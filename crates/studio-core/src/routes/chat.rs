@@ -1,0 +1,709 @@
+use super::media::OmniImport;
+use crate::{
+    authorized, coded_error, engine, error, inference, inkling, omni, omni_runtime, push_log,
+    InferenceGuard, Message, Studio,
+};
+use axum::{
+    body::Body,
+    extract::State,
+    http::{HeaderMap, StatusCode},
+    response::{IntoResponse, Response},
+    Json,
+};
+use serde_json::{json, Value};
+use std::{
+    sync::{atomic::Ordering, Arc},
+    time::Duration,
+};
+
+// The conversation and in-flight generation live here, rather than in a WebView.
+fn plain_chat_messages(messages: &[Message]) -> Value {
+    json!(messages
+        .iter()
+        .map(|m| json!({"role":m.role,"content":m.content}))
+        .collect::<Vec<_>>())
+}
+
+fn conversation_changed() -> Response {
+    coded_error(
+        StatusCode::CONFLICT,
+        "conversation_changed",
+        "Conversation changed; refresh before sending",
+    )
+}
+
+fn generation_in_progress(message: &str) -> Response {
+    coded_error(StatusCode::CONFLICT, "generation_in_progress", message)
+}
+
+pub(crate) async fn chat_budget(
+    State(studio): State<Arc<Studio>>,
+    headers: HeaderMap,
+    Json(input): Json<Value>,
+) -> Response {
+    if !authorized(&headers, &studio) {
+        return error(StatusCode::UNAUTHORIZED, "Studio token required");
+    }
+    // Finish a tokenizer exchange even if the preview client disconnects.
+    tokio::spawn(async move {
+        let _lifecycle = studio.lifecycle.lock().await;
+        let settings = studio.settings.read().await.clone();
+        let (port, key, inkling, inkling_vision) = {
+            let mut process = studio.process.lock().await;
+            if !process.is_running() {
+                return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
+            }
+            let inkling = process.memory.as_ref().is_some_and(|m| m["engine"] == inkling::BACKEND);
+            (process.port, process.key.clone(), inkling, process.memory.as_ref().is_some_and(|m| m["inklingVision"] == true))
+        };
+        let mlx = settings.engine == engine::Engine::VllmApple
+            && settings.vllm.backend == "mlx_lm" && !settings.vllm.launch_evidence().is_empty();
+        let prefix = settings.engine == engine::Engine::MlxPrefix;
+        let omni = settings.engine == engine::Engine::Lfm3Omni;
+        if !mlx && !inkling && !prefix && !omni {
+            return error(StatusCode::UNPROCESSABLE_ENTITY, "Exact text counting is unavailable for this engine");
+        }
+        let media = match input.get("media") {
+            None => None,
+            Some(value) if omni || inkling_vision => match serde_json::from_value::<OmniImport>(value.clone()) {
+                Ok(media) => Some(media),
+                Err(_) => return error(StatusCode::BAD_REQUEST, "Invalid Omni media draft"),
+            },
+            Some(_) => return error(StatusCode::UNPROCESSABLE_ENTITY, "Select Omni for media counting"),
+        };
+        let Some(content) = input["content"].as_str().filter(|s| (!s.trim().is_empty() || media.is_some()) && s.len() <= 1_000_000) else {
+            return error(StatusCode::BAD_REQUEST, "A plain-text draft is required");
+        };
+        let Some(output) = input["max_tokens"].as_u64().filter(|n| *n > 0 && *n <= u64::from(u32::MAX)) else {
+            return error(StatusCode::BAD_REQUEST, "Positive output budget required");
+        };
+        let mut messages = {
+            let doc = studio.document.read().await;
+            if input["conversationId"].as_str() != Some(doc.conversations.active_id.as_str()) {
+                return conversation_changed();
+            }
+            if doc.generating || studio.active_requests.load(Ordering::SeqCst) != 0 {
+                return generation_in_progress("A conversation is already generating or the engine is busy");
+            }
+            if !omni && !inkling_vision && doc.messages.iter().any(|m| !m.attachments.is_empty()) {
+                return error(StatusCode::UNPROCESSABLE_ENTITY, "Text counting requires a conversation without media");
+            }
+            doc.prompt_with(Message { role: "user".into(), content: content.into(), ..Message::default() })
+        };
+        if omni || inkling_vision {
+            let asset = if let Some(media) = media {
+                let _assets = studio.omni_assets.lock().await;
+                let root = settings.omni.media_root.clone();
+                match tokio::task::spawn_blocking(move || {
+                    omni_runtime::PreviewAsset::import(&root, &media.path, media.kind)
+                }).await {
+                    Ok(Ok(asset)) => Some(asset),
+                    Ok(Err(reason)) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
+                    Err(e) => return error(StatusCode::INTERNAL_SERVER_ERROR, e),
+                }
+            } else {
+                None
+            };
+            if let Some(asset) = &asset {
+                messages.last_mut().unwrap().attachments.push(asset.attachment.clone());
+            }
+            if inkling_vision {
+                let rendered = match inkling::messages(&messages, &settings.omni.media_root) {
+                    Ok(rendered) => rendered,
+                    Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
+                };
+                let mut body = json!({"model":"inkling-2-mini","messages":rendered,"max_tokens":output,"stream":true});
+                return match inkling::count_chat(&studio.client, port, &key, &mut body, true).await {
+                    Ok((count, output)) => Json(json!({"inputTokens":count,"outputTokens":output,"context":inkling::CONTEXT,
+                        "fits":count.checked_add(output).is_some_and(|total| total <= inkling::CONTEXT)})).into_response(),
+                    Err(response) => response,
+                };
+            }
+            let rendered = match omni_runtime::messages(&messages, &settings.omni) {
+                Ok(rendered) => rendered,
+                Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
+            };
+            let body = json!({"model":omni::MODEL_ID,"messages":rendered,"max_tokens":output,
+                "temperature":0,"stream":true,"stream_options":{"include_usage":true}});
+            let context = u64::from(settings.omni.context);
+            return match studio.omni_token_count(port, &key, &body, None).await {
+                Ok(count) => Json(json!({"inputTokens":count,"outputTokens":output,"context":context,
+                    "fits":count.checked_add(output).is_some_and(|total| total <= context)})).into_response(),
+                Err(e) => e.response(),
+            };
+        }
+        if prefix {
+            // The qualified worker rejects over-budget tokenization requests without a count.
+            // Reserve its minimum output to obtain the count whenever the input can fit.
+            let output = output.clamp(1, 128);
+            let body = json!({"model":"default_model","messages":plain_chat_messages(&messages),
+                "max_tokens":1,"temperature":0,"seed":0,"stream":true,
+                "stream_options":{"include_usage":true}});
+            return match studio.count_prefix(port, &key, &body).await {
+                Ok(count) => Json(json!({"inputTokens":count,"outputTokens":output,"context":512,
+                    "fits":count.is_some_and(|n| n + output <= 512)})).into_response(),
+                Err(response) => response,
+            };
+        }
+        let mut body = json!({"messages":plain_chat_messages(&messages),"max_tokens":output,"stream":true});
+        let (count, context) = if inkling {
+            match inkling::count_chat(&studio.client, port, &key, &mut body, false).await {
+                Ok((count, _)) => (count, inkling::CONTEXT),
+                Err(response) => return response,
+            }
+        } else {
+            match studio.token_counter.lock().await.count_chat(&settings, &body).await {
+                Ok(count) => (count, u64::from(settings.vllm.context)),
+                Err(rejection) => return rejection.response(),
+            }
+        };
+        Json(json!({"inputTokens":count,"outputTokens":output,"context":context,"fits":count + output <= context})).into_response()
+    }).await.unwrap_or_else(|e| error(StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+pub(crate) async fn chat(
+    State(s): State<Arc<Studio>>,
+    h: HeaderMap,
+    Json(mut body): Json<Value>,
+) -> Response {
+    let received = std::time::Instant::now();
+    if !authorized(&h, &s) {
+        return error(StatusCode::UNAUTHORIZED, "Studio token required");
+    }
+    let user = body["messages"]
+        .as_array()
+        .and_then(|a| a.last())
+        .and_then(|v| serde_json::from_value::<Message>(v.clone()).ok());
+    let user = match user {
+        Some(m)
+            if m.role == "user"
+                && (!m.content.trim().is_empty() || !m.attachments.is_empty())
+                && m.content.len() <= 1_000_000 =>
+        {
+            m
+        }
+        _ => return error(StatusCode::BAD_REQUEST, "Invalid user message"),
+    };
+    let waiting = std::time::Instant::now();
+    let lifecycle = s.lifecycle.lock().await;
+    let lifecycle_wait_ms = waiting.elapsed().as_secs_f64() * 1000.0;
+    let (port, key, engine_session, is_inkling, inkling_vision) = {
+        let mut p = s.process.lock().await;
+        if !p.is_running() {
+            return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
+        }
+        (
+            p.port,
+            p.key.clone(),
+            p.metrics_session.clone(),
+            p.memory
+                .as_ref()
+                .is_some_and(|m| m["engine"] == inkling::BACKEND),
+            p.memory
+                .as_ref()
+                .is_some_and(|m| m["inklingVision"] == true),
+        )
+    };
+    let settings = s.settings.read().await;
+    if settings.engine == engine::Engine::VllmApple {
+        body["model"] = json!(if settings.vllm.backend == "mlx_lm" {
+            "default_model"
+        } else {
+            &settings.vllm.model
+        });
+        body["stream_options"] = json!({"include_usage":true});
+    }
+    let is_prefix = settings.engine == engine::Engine::MlxPrefix;
+    if is_prefix {
+        body["model"] = json!("default_model");
+        body["temperature"] = json!(0);
+        body["seed"] = json!(0);
+        body["max_tokens"] = json!(body["max_tokens"].as_u64().unwrap_or(128).clamp(1, 128));
+        body["stream_options"] = json!({"include_usage":true});
+    }
+    let is_omni = settings.engine == engine::Engine::Lfm3Omni;
+    let omni_settings = settings.omni.clone();
+    if is_omni {
+        body["model"] = json!(omni::MODEL_ID);
+        body["temperature"] = json!(0);
+        body["stream_options"] = json!({"include_usage":true});
+    }
+    if !is_omni && !inkling_vision && !user.attachments.is_empty() {
+        return error(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Media requires the qualified Omni engine",
+        );
+    }
+    let engine_label = settings.engine.label().to_string();
+    let is_managed_mlx =
+        settings.engine == engine::Engine::VllmApple && settings.vllm.backend == "mlx_lm";
+    drop(settings);
+    let mut tracker = inference::Tracker::new("chat", body["model"].as_str().unwrap_or(""));
+    tracker.info.metrics.engine = Some(engine_label);
+    tracker.begin_gateway(received);
+    let gateway = tracker.info.metrics.gateway.as_mut().unwrap();
+    gateway.engine_session = engine_session;
+    gateway.lifecycle_wait_ms = Some(lifecycle_wait_ms);
+    let inference;
+    let conversation;
+    {
+        let mut d = s.document.write().await;
+        if body["conversationId"]
+            .as_str()
+            .is_some_and(|id| id != d.conversations.active_id)
+        {
+            return conversation_changed();
+        }
+        if d.generating {
+            return generation_in_progress("A conversation is already generating");
+        }
+        if is_omni && s.active_requests.load(Ordering::SeqCst) != 0 {
+            return generation_in_progress("Omni inference or media processing is busy");
+        }
+        if d.messages.len() >= 1000 {
+            return error(StatusCode::BAD_REQUEST, "Start a new conversation");
+        }
+        let pending = d.prompt_with(user.clone());
+        tracker.admission_started();
+        if is_omni {
+            let messages = match omni_runtime::messages(&pending, &omni_settings) {
+                Ok(v) => v,
+                Err(e) => return error(StatusCode::UNPROCESSABLE_ENTITY, e),
+            };
+            body["messages"] = json!(messages);
+            if let Err(e) = s.check_omni(port, &key, &body, omni_settings.context).await {
+                tracker.reject();
+                s.record_request(tracker.info.metrics.clone()).await;
+                return e.response();
+            }
+        } else {
+            if !inkling_vision && pending.iter().any(|m| !m.attachments.is_empty()) {
+                return error(
+                    StatusCode::UNPROCESSABLE_ENTITY,
+                    "Conversation contains Omni media; use Omni or a new conversation",
+                );
+            }
+            body["messages"] = if inkling_vision {
+                match inkling::messages(&pending, &omni_settings.media_root) {
+                    Ok(rendered) => rendered,
+                    Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
+                }
+            } else {
+                plain_chat_messages(&pending)
+            };
+            if is_inkling {
+                if s.active_requests.load(Ordering::SeqCst) != 0 {
+                    return generation_in_progress("Inkling inference is busy");
+                }
+                body.as_object_mut().unwrap().remove("conversationId");
+                body["model"] = json!("inkling-2-mini");
+                body["stream_options"] = json!({"include_usage":true});
+                if let Err(response) =
+                    inkling::admit(&s.client, port, &key, &mut body, inkling_vision).await
+                {
+                    tracker.reject();
+                    s.record_request(tracker.info.metrics.clone()).await;
+                    return response;
+                }
+            }
+            if is_prefix {
+                body.as_object_mut().unwrap().remove("conversationId");
+                if s.active_requests.load(Ordering::SeqCst) != 0 {
+                    return generation_in_progress("MLX SSD inference is busy");
+                }
+                if let Err(response) = s.check_prefix(port, &key, &body).await {
+                    tracker.reject();
+                    s.record_request(tracker.info.metrics.clone()).await;
+                    return response;
+                }
+            }
+            if let Err(rejection) = s
+                .token_counter
+                .lock()
+                .await
+                .check(&s.settings.read().await.clone(), &body)
+                .await
+            {
+                tracker.reject();
+                s.record_request(tracker.info.metrics.clone()).await;
+                return rejection.response();
+            }
+        }
+        conversation = d.conversations.active_id.clone();
+        inference = InferenceGuard::new(s.clone()).await;
+        d.generating = true;
+        d.conversations.touch();
+        let mut user = user;
+        user.inference = None;
+        d.messages_mut().push(user);
+        body["stream"] = json!(true);
+        d.messages_mut().push(Message {
+            attachments: Vec::new(),
+            role: "assistant".into(),
+            content: String::new(),
+            inference: Some(tracker.info.clone()),
+        });
+    }
+    body.as_object_mut().unwrap().remove("conversationId");
+    drop(lifecycle);
+    if is_omni {
+        body["_ssdConversation"] = json!(conversation);
+    }
+    let dispatch = dispatch_chat(
+        s,
+        inference,
+        tracker,
+        port,
+        key,
+        body,
+        is_omni,
+        is_managed_mlx,
+    );
+    if is_omni || is_managed_mlx {
+        // Native handoff and document cleanup outlive the HTTP handler.
+        return tokio::spawn(dispatch)
+            .await
+            .unwrap_or_else(|e| error(StatusCode::INTERNAL_SERVER_ERROR, e));
+    }
+    dispatch.await
+}
+
+enum OmniDispatchState {
+    Unconfirmed,
+    Processing,
+}
+
+async fn wait_for_omni_slot_idle(
+    studio: &Studio,
+    port: u16,
+    key: &str,
+    mut state: OmniDispatchState,
+) {
+    #[derive(serde::Deserialize)]
+    struct Slot {
+        id: usize,
+        is_processing: bool,
+    }
+
+    push_log(
+        &studio.logs,
+        match state {
+            OmniDispatchState::Unconfirmed => "[studio] Omni dispatch was interrupted before generation was confirmed. Waiting for a busy-to-idle transition. Restart the engine if it stays unavailable.",
+            OmniDispatchState::Processing => "[studio] Waiting for Omni slot after an interrupted response",
+        }.into(),
+    )
+    .await;
+    loop {
+        {
+            let mut process = studio.process.lock().await;
+            if process.port != port
+                || process.key != key
+                || process
+                    .child
+                    .as_mut()
+                    .is_none_or(|child| matches!(child.try_wait(), Ok(Some(_))))
+            {
+                return;
+            }
+        }
+        if let Ok(response) = studio
+            .client
+            .get(format!("http://127.0.0.1:{port}/slots"))
+            .bearer_auth(key)
+            .timeout(Duration::from_secs(1))
+            .send()
+            .await
+        {
+            if response.status().is_success() {
+                if let Ok(
+                    [Slot {
+                        id: 0,
+                        is_processing,
+                    }],
+                ) = response.json::<[Slot; 1]>().await
+                {
+                    // Native slot probes have priority over queued completion requests.
+                    // An idle observation alone cannot clear an unacknowledged dispatch.
+                    if is_processing {
+                        state = OmniDispatchState::Processing;
+                    } else if matches!(state, OmniDispatchState::Processing) {
+                        return;
+                    }
+                }
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+async fn fail_omni_ssd_dispatch(
+    studio: Arc<Studio>,
+    guard: InferenceGuard,
+    mut tracker: inference::Tracker,
+    port: u16,
+    key: String,
+) -> Response {
+    tracker.finish("error", false);
+    studio.document.write().await.generating = false;
+    studio.record_request(tracker.info.metrics.clone()).await;
+    tokio::spawn(async move {
+        let _guard = guard;
+        wait_for_omni_slot_idle(&studio, port, &key, OmniDispatchState::Unconfirmed).await;
+    });
+    error(StatusCode::BAD_GATEWAY, "Omni SSD slot operation failed")
+}
+
+pub(crate) async fn dispatch_chat(
+    s: Arc<Studio>,
+    inference: InferenceGuard,
+    mut tracker: inference::Tracker,
+    port: u16,
+    key: String,
+    mut body: Value,
+    is_omni: bool,
+    is_managed_mlx: bool,
+) -> Response {
+    let conversation = body
+        .as_object_mut()
+        .and_then(|body| body.remove("_ssdConversation"));
+    let cache = s
+        .process
+        .lock()
+        .await
+        .omni_ssd
+        .clone()
+        .filter(|cache| is_omni && cache.matches(&key));
+    let mut snapshot = None;
+    let mut cache_status = "miss";
+    if let (Some(cache), Some(conversation), Some(messages)) = (
+        &cache,
+        conversation.as_ref().and_then(Value::as_str),
+        body["messages"].as_array(),
+    ) {
+        // Every diagnostic request starts with an erased slot, including misses and media.
+        if cache.action(&s.client, port, "erase").await.is_err() {
+            return fail_omni_ssd_dispatch(s, inference, tracker, port, key).await;
+        }
+        if messages
+            .iter()
+            .all(|message| message["content"].is_string())
+        {
+            snapshot = Some(cache.identity(conversation, messages));
+            if messages.len() >= 3 {
+                let predecessor = cache.identity(conversation, &messages[..messages.len() - 2]);
+                let reader = cache.clone();
+                if matches!(
+                    tokio::task::spawn_blocking(move || reader.restore(&predecessor)).await,
+                    Ok(Ok(true))
+                ) {
+                    push_log(&s.logs, "[studio] Omni SSD restoring".into()).await;
+                    tokio::time::sleep(cache.verification_delay).await;
+                    let restored = cache.action(&s.client, port, "restore").await.is_ok();
+                    if !restored {
+                        return fail_omni_ssd_dispatch(s, inference, tracker, port, key).await;
+                    }
+                    cache.clear();
+                    cache_status = "hit";
+                    push_log(&s.logs, "[studio] Omni SSD cache restored".into()).await;
+                }
+            }
+        }
+    }
+    tracker.dispatched();
+    let send = || {
+        s.client
+            .post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
+            .bearer_auth(&key)
+            .json(&body)
+            .send()
+    };
+    let mut response = send().await;
+    let mut unavailable_body = None;
+    if is_managed_mlx {
+        // These responses are emitted before generation starts. Allow
+        // its previous request to release the slot without duplicating a started turn.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
+        while let Ok(rejected) = response {
+            if rejected.status() != StatusCode::SERVICE_UNAVAILABLE {
+                response = Ok(rejected);
+                break;
+            }
+            let mut rejected = rejected;
+            let mut bytes = Vec::new();
+            while let Ok(Some(chunk)) = rejected.chunk().await {
+                bytes.extend_from_slice(&chunk);
+            }
+            let bytes = axum::body::Bytes::from(bytes);
+            let retry = serde_json::from_slice::<Value>(&bytes).is_ok_and(|body| {
+                matches!(
+                    body["error"]["code"].as_str(),
+                    Some("server_busy" | "engine_busy")
+                )
+            });
+            if !retry || tokio::time::Instant::now() >= deadline {
+                unavailable_body = Some(bytes);
+                response = Ok(rejected);
+                break;
+            }
+            tokio::time::sleep_until(
+                (tokio::time::Instant::now() + Duration::from_millis(25)).min(deadline),
+            )
+            .await;
+            response = send().await;
+        }
+    }
+    if response.is_ok() {
+        tracker.upstream_headers_received();
+    }
+    let mut response = match response {
+        Ok(r) if r.status().is_success() => r,
+        other => {
+            {
+                let mut d = s.document.write().await;
+                d.generating = false;
+                tracker.finish("error", false);
+                if let Some(last) = d.messages_mut().last_mut() {
+                    last.inference = Some(tracker.info.clone());
+                }
+            }
+            s.record_request(tracker.info.metrics.clone()).await;
+            let _ = s.persist().await;
+            return match other {
+                Ok(r) => {
+                    let status = r.status();
+                    let bytes = match unavailable_body {
+                        Some(bytes) => bytes,
+                        None => r.bytes().await.unwrap_or_default(),
+                    };
+                    (status, bytes).into_response()
+                }
+                Err(e) => {
+                    if is_omni && !e.is_connect() && !e.is_builder() {
+                        tokio::spawn(async move {
+                            let _inference = inference;
+                            wait_for_omni_slot_idle(&s, port, &key, OmniDispatchState::Unconfirmed)
+                                .await;
+                        });
+                    }
+                    error(StatusCode::BAD_GATEWAY, e)
+                }
+            };
+        }
+    };
+    let (tx, rx) = tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(8);
+    let report_cache = cache.is_some();
+    tokio::spawn(async move {
+        let _inference = inference;
+        let mut fallback = "error";
+        let mut transport_lost = false;
+        loop {
+            let chunk = tokio::select! {_ = tx.closed()=>{fallback="cancelled";break},chunk=response.chunk()=>chunk};
+            match chunk {
+                Ok(Some(bytes)) => {
+                    tracker.feed(&bytes);
+                    {
+                        let mut d = s.document.write().await;
+                        if let Some(last) = d.messages_mut().last_mut() {
+                            last.content = tracker.answer.clone();
+                            last.inference = Some(tracker.info.clone());
+                        }
+                    }
+                    if tx.send(Ok(bytes)).await.is_err() {
+                        fallback = "cancelled";
+                        break;
+                    }
+                }
+                Ok(None) => break,
+                Err(e) => {
+                    transport_lost = true;
+                    let _ = tx.send(Err(std::io::Error::other(e))).await;
+                    break;
+                }
+            }
+        }
+        let mut saw_content = !tracker.answer.is_empty();
+        if is_omni && fallback == "cancelled" {
+            // Stop the native request as soon as a content delta confirms it started.
+            // Keep any post-disconnect tokens separate from the conversation.
+            let mut discarded = inference::Tracker::new("chat", "");
+            if !saw_content {
+                loop {
+                    match response.chunk().await {
+                        Ok(Some(bytes)) => {
+                            discarded.feed(&bytes);
+                            if !discarded.answer.is_empty() {
+                                break;
+                            }
+                        }
+                        Ok(None) => break,
+                        Err(_) => {
+                            transport_lost = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            saw_content |= !discarded.answer.is_empty();
+            transport_lost |= saw_content;
+        }
+        if is_omni && transport_lost {
+            drop(response);
+            let state = if saw_content {
+                OmniDispatchState::Processing
+            } else {
+                OmniDispatchState::Unconfirmed
+            };
+            wait_for_omni_slot_idle(&s, port, &key, state).await;
+        }
+        if fallback != "cancelled"
+            && !transport_lost
+            && tracker.info.metrics.finish_reason.as_deref() == Some("stop")
+        {
+            if let (Some(cache), Some(identity)) = (cache, snapshot) {
+                push_log(&s.logs, "[studio] Omni SSD saving".into()).await;
+                tokio::time::sleep(cache.verification_delay).await;
+                let exported = cache.action(&s.client, port, "save").await;
+                if exported.is_ok() {
+                    let writer = cache.clone();
+                    if matches!(
+                        tokio::task::spawn_blocking(move || writer.save(&identity)).await,
+                        Ok(Ok(()))
+                    ) {
+                        push_log(&s.logs, "[studio] Omni SSD cache saved".into()).await;
+                    }
+                } else if exported.is_err_and(|error| !error.is_status()) {
+                    wait_for_omni_slot_idle(&s, port, &key, OmniDispatchState::Unconfirmed).await;
+                }
+                cache.clear();
+            }
+        }
+        tracker.finish(fallback, false);
+        {
+            let mut d = s.document.write().await;
+            d.generating = false;
+            d.conversations.touch();
+            if let Some(last) = d.messages_mut().last_mut() {
+                last.content = tracker.answer.clone();
+                last.inference = Some(tracker.info.clone());
+            }
+        }
+        s.record_request(tracker.info.metrics.clone()).await;
+        if let Err(e) = s.persist().await {
+            push_log(&s.logs, format!("[studio] Save failed: {e}")).await;
+        }
+    });
+    let mut r = Response::new(Body::from_stream(
+        tokio_stream::wrappers::ReceiverStream::new(rx),
+    ));
+    if report_cache {
+        r.headers_mut().insert(
+            "x-soliton-omni-ssd",
+            axum::http::HeaderValue::from_static(cache_status),
+        );
+    }
+    r.headers_mut()
+        .insert("content-type", "text/event-stream".parse().unwrap());
+    r.headers_mut()
+        .insert("cache-control", "no-cache".parse().unwrap());
+    r
+}

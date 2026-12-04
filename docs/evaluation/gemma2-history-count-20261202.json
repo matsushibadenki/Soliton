@@ -1,0 +1,96 @@
+{
+  "requestsPerWorker": 96,
+  "inputRange": [
+    4053,
+    4055
+  ],
+  "sourceSha256": {
+    "before": "268050bf67e036aac09eff5f2172d410cb0a7d8b49285279e552ca7b3df98ea3",
+    "after": "b1fb5c8bea5133c3b2fcf602f82fd5e09c3a3bb48d7c297a594e0e2e5888a738"
+  },
+  "runs": [
+    {
+      "arm": "before",
+      "medianMs": {
+        "edit": 4.372,
+        "repeat": 0.993
+      },
+      "workerCpuMsIncludingStartup": 565.2
+    },
+    {
+      "arm": "after",
+      "medianMs": {
+        "edit": 1.045,
+        "repeat": 1.002
+      },
+      "workerCpuMsIncludingStartup": 415.2
+    },
+    {
+      "arm": "after",
+      "medianMs": {
+        "edit": 1.045,
+        "repeat": 0.988
+      },
+      "workerCpuMsIncludingStartup": 434.3
+    },
+    {
+      "arm": "before",
+      "medianMs": {
+        "edit": 4.36,
+        "repeat": 0.99
+      },
+      "workerCpuMsIncludingStartup": 564.8
+    }
+  ],
+  "model": "Gemma 2 2B IT 4-bit",
+  "host": "Apple M4 / 32 GiB",
+  "baselineCounterRevision": "5058d33d1d47371b6a4550f0993c8e674e0400a5",
+  "mlxLm": "0.32.2",
+  "scope": "Exact admission counts. Each edit changes the final turn. Each repeat resends the identical request. CPU includes startup. Times are worker pipe round trips; the first pair is excluded from medians.",
+  "gateway": {
+    "profile": "Authenticated /v1/chat/completions, local Gemma 2, 4096 tokens, SSD off, isolated state. Fresh server per arm; one before/after sequence.",
+    "languages": [
+      "en",
+      "ja",
+      "zh-CN",
+      "en"
+    ],
+    "promptTokensBothArms": [
+      4049,
+      4051,
+      4049,
+      4050
+    ],
+    "completionTokensBothArms": [
+      5,
+      5,
+      5,
+      5
+    ],
+    "answerBothArms": "42 \n",
+    "beforeFirstContentMs": [
+      7693.61,
+      140.11,
+      126.93,
+      136.29
+    ],
+    "afterFirstContentMs": [
+      7536.59,
+      140.1,
+      131.78,
+      139.79
+    ],
+    "boundariesPerArm": {
+      "acceptedAt4096": 4,
+      "rejectedAt4097": 4
+    },
+    "note": "First request cold. Each exact-fit request followed a deliberately over-budget attempt with the same messages, so its admission could hit the existing full-count cache.",
+    "formatRetry": {
+      "initialPromptTokens": 4049,
+      "reservedOutputTokens": 47,
+      "firstAnswerBeforeValidation": "42 (separate exact-fit control)",
+      "required": "OK",
+      "changedRetryBothArms": "HTTP 422 context_length_exceeded"
+    }
+  }
+}

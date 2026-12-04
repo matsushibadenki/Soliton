@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Soliton",
+  "version": "0.1.15",
+  "identifier": "dev.soliton.desktop",
+  "build": {
+    "beforeDevCommand": "npm run bundle:python && npm run bundle:engine && npm run dev",
+    "devUrl": "http://127.0.0.1:5180",
+    "beforeBuildCommand": "npm run bundle:python && npm run bundle:engine && npm run bundle:metal && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "dragDropEnabled": false,
+        "title": "Soliton",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 720,
+        "minHeight": 540
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:*; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "macOS": {
+      "minimumSystemVersion": "15.0",
+      "infoPlist": "Info.plist",
+      "entitlements": "Entitlements.plist",
+      "signingIdentity": "-"
+    },
+    "resources": {
+      "resources/strata.tar.gz": "strata.tar.gz",
+      "resources/python.tar.gz": "python.tar.gz"
+    }
+  }
+}

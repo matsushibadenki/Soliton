@@ -1,0 +1,566 @@
+use super::*;
+use crate::routes::chat::dispatch_chat;
+use axum::body::Body;
+#[tokio::test]
+async fn allocation_pump_keeps_reading_after_non_utf8_metadata() {
+    let collector = std::sync::Arc::new(tokio::sync::Mutex::new(
+        crate::allocation_report::Collector::default(),
+    ));
+    let logs = std::sync::Arc::new(tokio::sync::Mutex::new(Default::default()));
+    let stream: &[u8] = b"metadata \xff\nllama_kv_cache: Metal KV buffer size = 16.00 MiB\n";
+    super::pump_allocations(stream, logs, collector.clone())
+        .await
+        .unwrap();
+    let report = collector.lock().await.report("test".into(), 1);
+    assert_eq!(report.kv_bytes, Some(16 * 1024 * 1024));
+}
+
+#[tokio::test]
+async fn cancelled_inference_admission_does_not_leave_engine_busy() {
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let memory = studio.memory_usage.lock().await;
+    {
+        let mut admission = Box::pin(InferenceGuard::new(studio.clone()));
+        assert!(futures_util::poll!(admission.as_mut()).is_pending());
+    }
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
+    drop(memory);
+    let guard = InferenceGuard::new(studio.clone()).await;
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+    drop(guard);
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
+}
+
+#[tokio::test]
+async fn cancelled_omni_chat_holds_engine_until_native_stream_finishes() {
+    check_cancelled_omni_chat(false, false).await;
+}
+
+#[tokio::test]
+async fn cancelled_omni_chat_with_broken_stream_waits_for_idle_slot() {
+    check_cancelled_omni_chat(true, false).await;
+}
+
+#[tokio::test]
+async fn cancelled_omni_chat_discards_first_late_content_and_closes_native_stream() {
+    check_cancelled_omni_chat(false, true).await;
+}
+
+#[tokio::test]
+async fn managed_mlx_retries_only_explicit_pre_generation_busy() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let attempts = Arc::new(AtomicUsize::new(0));
+    let native_attempts = attempts.clone();
+    let upstream = axum::Router::new().route(
+        "/v1/chat/completions",
+        axum::routing::post(move || {
+            let attempt = native_attempts.fetch_add(1, Ordering::SeqCst);
+            async move {
+                let code = match attempt {
+                    0 => "server_busy",
+                    1 => "engine_busy",
+                    _ => "backend_unavailable",
+                };
+                (
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    Json(json!({"error": {"code": code}})),
+                )
+            }
+        }),
+    );
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let inference = InferenceGuard::new(studio.clone()).await;
+    let mut tracker = inference::Tracker::new("chat", "test");
+    tracker.begin_gateway(std::time::Instant::now());
+    let reply = dispatch_chat(
+        studio,
+        inference,
+        tracker,
+        port,
+        "test".into(),
+        json!({}),
+        false,
+        true,
+    )
+    .await;
+    assert_eq!(attempts.load(Ordering::SeqCst), 3);
+    assert_eq!(reply.status(), StatusCode::SERVICE_UNAVAILABLE);
+    let bytes = axum::body::to_bytes(reply.into_body(), 1024).await.unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap()["error"]["code"],
+        "backend_unavailable"
+    );
+    server.abort();
+}
+
+async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    studio.document.write().await.generating = true;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (upstream_tx, upstream_rx) =
+        tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(2);
+    upstream_tx
+        .send(Ok(axum::body::Bytes::from_static(b": ready\n\n")))
+        .await
+        .unwrap();
+    let upstream_rx = Arc::new(Mutex::new(Some(upstream_rx)));
+    let idle = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let probes = Arc::new(AtomicUsize::new(0));
+    let probe_idle = idle.clone();
+    let probe_count = probes.clone();
+    let upstream = axum::Router::new()
+        .route(
+            "/v1/chat/completions",
+            axum::routing::post(move || {
+                let upstream_rx = upstream_rx.clone();
+                async move {
+                    let rx = upstream_rx.lock().await.take().unwrap();
+                    Body::from_stream(tokio_stream::wrappers::ReceiverStream::new(rx))
+                }
+            }),
+        )
+        .route(
+            "/slots",
+            axum::routing::get(move || {
+                let idle = probe_idle.clone();
+                let count = probe_count.clone();
+                async move {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    Json(json!([{"id": 0, "is_processing": !idle.load(Ordering::SeqCst)}]))
+                }
+            }),
+        );
+    if break_stream || late_content {
+        let mut process = studio.process.lock().await;
+        process.key = "test".into();
+        process.port = port;
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("10")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let inference = InferenceGuard::new(studio.clone()).await;
+    let mut tracker = inference::Tracker::new("chat", "test");
+    tracker.begin_gateway(std::time::Instant::now());
+    let reply = dispatch_chat(
+        studio.clone(),
+        inference,
+        tracker,
+        port,
+        "test".into(),
+        json!({}),
+        true,
+        false,
+    )
+    .await;
+    assert_eq!(reply.status(), StatusCode::OK);
+    drop(reply);
+    // The same native connection remains open after the downstream body is dropped.
+    upstream_tx
+        .send(Ok(axum::body::Bytes::from_static(b": native tail\n\n")))
+        .await
+        .unwrap();
+    let wait_until_released = || async {
+        while studio.active_requests.load(Ordering::SeqCst) != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    };
+    assert!(
+        tokio::time::timeout(Duration::from_millis(50), wait_until_released())
+            .await
+            .is_err()
+    );
+    assert!(studio.document.read().await.generating);
+    if break_stream {
+        upstream_tx
+            .send(Err(std::io::Error::other("broken upstream")))
+            .await
+            .unwrap();
+    }
+    if late_content {
+        upstream_tx
+            .send(Ok(axum::body::Bytes::from_static(
+                b"data: {\"choices\":[{\"delta\":{\"content\":\"discarded\"}}]}\n\n",
+            )))
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(3), upstream_tx.closed())
+            .await
+            .unwrap();
+    }
+    drop(upstream_tx);
+    if break_stream || late_content {
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while probes.load(Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+        idle.store(true, Ordering::SeqCst);
+    }
+    tokio::time::timeout(Duration::from_secs(3), wait_until_released())
+        .await
+        .unwrap();
+    assert!(!studio.document.read().await.generating);
+    assert_eq!(
+        studio.requests.lock().await.back().unwrap().status,
+        "cancelled"
+    );
+    server.abort();
+}
+
+#[tokio::test]
+async fn interrupted_omni_dispatch_before_headers_keeps_queued_slot_owned() {
+    use tokio::io::{AsyncBufReadExt, BufReader};
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (observed_tx, mut observed_rx) = tokio::sync::mpsc::unbounded_channel();
+    let busy = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let native_busy = busy.clone();
+    let server = tokio::spawn(async move {
+        let (connection, _) = listener.accept().await.unwrap();
+        let mut connection = BufReader::new(connection);
+        let mut first_line = String::new();
+        connection.read_line(&mut first_line).await.unwrap();
+        assert!(first_line.starts_with("POST /v1/chat/completions "));
+        drop(connection);
+        let slots = axum::Router::new().route(
+            "/slots",
+            axum::routing::get(move || {
+                let observed = native_busy.load(Ordering::SeqCst);
+                observed_tx.send(observed).unwrap();
+                async move { Json(json!([{"id":0,"is_processing":observed}])) }
+            }),
+        );
+        axum::serve(listener, slots).await.unwrap();
+    });
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.key = "test".into();
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let guard = InferenceGuard::new(studio.clone()).await;
+    let tracker = inference::Tracker::new("chat", "test");
+    let response = dispatch_chat(
+        studio.clone(),
+        guard,
+        tracker,
+        port,
+        "test".into(),
+        json!({}),
+        true,
+        false,
+    )
+    .await;
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    tokio::time::timeout(Duration::from_secs(5), async {
+        // Two idle polls show the first observation was consumed without releasing.
+        for _ in 0..2 {
+            assert_eq!(observed_rx.recv().await, Some(false));
+        }
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+        busy.store(true, Ordering::SeqCst);
+        while observed_rx.recv().await == Some(false) {}
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+        busy.store(false, Ordering::SeqCst);
+        while studio.active_requests.load(Ordering::SeqCst) != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    server.abort();
+}
+
+#[tokio::test]
+async fn request_log_is_bounded_and_contains_no_response_text() {
+    let s = Studio::new(PathBuf::new(), 8080);
+    for i in 0..101 {
+        let mut t = inference::Tracker::new("api", "test");
+        t.info.metrics.id = i.to_string();
+        s.record_request(t.info.metrics).await;
+    }
+    let log = s.requests.lock().await;
+    assert_eq!(log.len(), 100);
+    assert_eq!(log.front().unwrap().id, "1");
+    assert_eq!(log.back().unwrap().id, "100");
+    let v = serde_json::to_value(log.back()).unwrap();
+    assert!(v.get("reasoning").is_none());
+}
+#[tokio::test]
+async fn appearance_changes_do_not_touch_engine_or_generation() {
+    let s = Arc::new(Studio::new(PathBuf::new(), 8080));
+    s.document.write().await.generating = true;
+    let before = s.settings.read().await.metal_memory.clone();
+    let mut h = HeaderMap::new();
+    h.insert("x-studio-token", s.token.parse().unwrap());
+    let r = action(
+        State(s.clone()),
+        h.clone(),
+        Json(json!({"action":"appearance","theme":"light","chatFontSize":24})),
+    )
+    .await;
+    assert_eq!(r.status(), StatusCode::OK);
+    assert!(s.document.read().await.generating);
+    assert_eq!(s.settings.read().await.metal_memory, before);
+    assert_eq!(s.settings.read().await.chat_font_size, 24);
+    let r = action(
+        State(s.clone()),
+        h,
+        Json(json!({"action":"appearance","theme":"invalid","chatFontSize":12})),
+    )
+    .await;
+    assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(s.settings.read().await.chat_font_size, 24);
+}
+#[test]
+fn appearance_defaults_migrate_and_validate() {
+    let mut legacy = serde_json::to_value(Settings::default()).unwrap();
+    legacy.as_object_mut().unwrap().remove("chatFontSize");
+    legacy.as_object_mut().unwrap().remove("theme");
+    let restored: Settings = serde_json::from_value(legacy).unwrap();
+    assert_eq!(restored.chat_font_size, 13);
+    assert_eq!(restored.theme, "dark");
+    assert!(valid_appearance(12, "light"));
+    assert!(valid_appearance(32, "dark"));
+    assert!(!valid_appearance(11, "light"));
+    assert!(!valid_appearance(33, "dark"));
+    assert!(!valid_appearance(16, "invalid"));
+}
+#[tokio::test]
+async fn memory_restart_checks_before_stopping_or_saving() {
+    let s = Studio::new(PathBuf::new(), 8080);
+    let before = s.settings.read().await.metal_memory.clone();
+    let mut changed = before.clone();
+    changed.context = 0;
+    assert!(s
+        .apply_memory_restart(changed)
+        .await
+        .unwrap_err()
+        .contains("Invalid"));
+    s.document.write().await.generating = true;
+    let mut changed = before.clone();
+    changed.automatic = false;
+    changed.context = 4096;
+    assert!(s
+        .apply_memory_restart(changed)
+        .await
+        .unwrap_err()
+        .contains("reply"));
+    assert_eq!(s.settings.read().await.metal_memory, before);
+}
+#[tokio::test]
+async fn failed_memory_restart_keeps_saved_values_and_reports_failure() {
+    let path = std::env::temp_dir().join(format!("restart-{}.json", uuid::Uuid::new_v4()));
+    let s = Studio::new(PathBuf::new(), 8080).with_storage(path.clone());
+    let memory = metal_policy::MemorySettings {
+        automatic: false,
+        context: 4096,
+        ..Default::default()
+    };
+    let error = s.apply_memory_restart(memory.clone()).await.unwrap_err();
+    assert!(error.contains("saved") && error.contains("restart failed"));
+    assert_eq!(
+        Studio::new(PathBuf::new(), 8080)
+            .with_storage(path.clone())
+            .settings
+            .read()
+            .await
+            .metal_memory,
+        memory
+    );
+    std::fs::remove_file(path).unwrap();
+}
+#[tokio::test]
+async fn refuses_missing_model_config() {
+    let s = Studio::new(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Strata"),
+        8080,
+    );
+    s.settings.write().await.config.clear();
+    assert!(s.start().await.unwrap_err().contains("config"));
+}
+#[tokio::test]
+async fn docking_actions_preserve_messages_and_guard_native_group_membership() {
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8081));
+    let mut headers = HeaderMap::new();
+    headers.insert("x-studio-token", studio.token.parse().unwrap());
+    studio.document.write().await.messages.push(Message {
+        attachments: Vec::new(),
+        role: "user".into(),
+        content: "keep".into(),
+        inference: None,
+    });
+    let apply = |value| action(State(studio.clone()), headers.clone(), Json(value));
+    assert_eq!(
+        apply(
+            json!({"action":"dockWorkspaceTab","tab":"logs","target":"chat","placement":"right"})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(studio.document.read().await.layout.groups().len(), 2);
+    studio
+        .document
+        .write()
+        .await
+        .detached
+        .push("group-logs".into());
+    for value in [
+        json!({"action":"resetWorkspace"}),
+        json!({"action":"dockWorkspaceTab","tab":"logs","target":"chat","placement":"center"}),
+    ] {
+        assert_eq!(apply(value).await.status(), StatusCode::BAD_REQUEST);
+    }
+    assert_eq!(
+        apply(json!({"action":"resizeWorkspace","ratio":61}))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        apply(json!({"action":"workspaceTab","tab":"logs"}))
+            .await
+            .status(),
+        StatusCode::OK
+    );
+    studio.document.write().await.detached.clear();
+    assert_eq!(
+        apply(
+            json!({"action":"dockWorkspaceTab","tab":"logs","target":"chat","placement":"center"})
+        )
+        .await
+        .status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        apply(json!({"action":"resizeWorkspace","ratio":999}))
+            .await
+            .status(),
+        StatusCode::BAD_REQUEST
+    );
+    let d = studio.document.read().await;
+    assert_eq!(d.messages.len(), 1);
+    assert_eq!(d.messages[0].content, "keep");
+    assert!(d.layout.workspace_split.is_none());
+    assert_eq!(d.layout.groups()[0].tabs, ["chat", "logs"]);
+}
+#[test]
+fn authentication_requires_exact_token() {
+    let s = Studio::new(PathBuf::new(), 8080);
+    let mut h = HeaderMap::new();
+    assert!(!authorized(&h, &s));
+    h.insert("x-studio-token", s.token.parse().unwrap());
+    assert!(authorized(&h, &s));
+}
+#[tokio::test]
+async fn saves_document_and_restores_without_stale_windows_or_generation() {
+    let path = std::env::temp_dir().join(format!("studio-{}.json", uuid::Uuid::new_v4()));
+    let s = Studio::new(PathBuf::new(), 8080).with_storage(path.clone());
+    {
+        let mut d = s.document.write().await;
+        d.messages.push(Message {
+            attachments: Vec::new(),
+            role: "user".into(),
+            content: "保存する会話".into(),
+            inference: Some(inference::Tracker::new("chat", "test").info),
+        });
+        d.detached.push("api".into());
+        d.generating = true;
+        d.layout.engine_width = 340;
+        d.layout.workspace("logs", Some("chat")).unwrap();
+        d.layout.workspace("logs", None).unwrap();
+        d.layout.dock("logs", "chat", "left").unwrap();
+        d.layout.resize_workspace(60).unwrap();
+    }
+    s.persist().await.unwrap();
+    let restored = Studio::new(PathBuf::new(), 8080).with_storage(path.clone());
+    let d = restored.document.read().await;
+    assert_eq!(d.messages[0].content, "保存する会話");
+    assert_eq!(
+        d.messages[0].inference.as_ref().unwrap().metrics.status,
+        "cancelled"
+    );
+    assert!(d.messages[0]
+        .inference
+        .as_ref()
+        .unwrap()
+        .metrics
+        .elapsed_ms
+        .is_none());
+    assert!(d.detached.is_empty());
+    assert!(!d.generating);
+    assert_eq!(d.layout.engine_width, 340);
+    assert_eq!(d.layout.workspace_order, ["logs", "chat"]);
+    assert_eq!(d.layout.workspace_active, "logs");
+    assert_eq!(d.layout.workspace_split.as_deref(), Some("horizontal"));
+    assert_eq!(d.layout.workspace_ratio, 60);
+    assert_ne!(s.token, restored.token);
+    std::fs::remove_file(path).unwrap();
+}
+
+#[tokio::test]
+async fn state_sampling_shares_frames_and_reuses_unchanged_messages() {
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let mut first = studio.state_frames.subscribe();
+    let mut second = studio.state_frames.subscribe();
+    let sampler = tokio::spawn({
+        let studio = studio.clone();
+        async move { sample_state_frames(&studio).await }
+    });
+    tokio::time::timeout(Duration::from_secs(8), async {
+        first.changed().await.unwrap();
+        second.changed().await.unwrap();
+        let initial = first.borrow_and_update().clone().unwrap();
+        assert!(Arc::ptr_eq(
+            &initial,
+            second.borrow_and_update().as_ref().unwrap()
+        ));
+
+        first.changed().await.unwrap();
+        let unchanged = first.borrow_and_update().clone().unwrap();
+        assert_eq!(initial.revision, unchanged.revision);
+        assert!(Arc::ptr_eq(&initial.messages, &unchanged.messages));
+
+        studio.document.write().await.messages_mut().push(Message {
+            role: "user".into(),
+            content: "Updated".into(),
+            ..Message::default()
+        });
+        first.changed().await.unwrap();
+        let updated = first.borrow_and_update().clone().unwrap();
+        assert_ne!(unchanged.revision, updated.revision);
+        assert_eq!(updated.messages[0]["content"], "Updated");
+        // The slower receiver can skip a sample and still read the latest history.
+        assert!(Arc::ptr_eq(
+            &updated,
+            second.borrow_and_update().as_ref().unwrap()
+        ));
+
+        drop(first);
+        drop(second);
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        assert!(studio.state_frames.borrow().is_none());
+    })
+    .await
+    .unwrap();
+    sampler.abort();
+}
