@@ -1,22 +1,70 @@
-//! Opt-in text profile for the reviewed Inkling GGUF and llama-server build.
+//! Opt-in profiles for checksum-pinned GGUF models and the shared llama-server build.
 use axum::http::StatusCode;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{io::Read, path::Path};
 
-pub(crate) const BACKEND: &str = "strata-inkling-metal";
+pub(crate) const INKLING_BACKEND: &str = "strata-inkling-metal";
+pub(crate) const RWKV_BACKEND: &str = "strata-rwkv7-metal";
 pub(crate) const CONTEXT: u64 = 4096;
 pub(crate) const MIN_MEMORY_BYTES: u64 = 32 * 1024 * 1024 * 1024;
-const MODEL_BYTES: u64 = 13_340_510_176;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Profile {
+    Inkling,
+    Rwkv7,
+}
+
+impl Profile {
+    pub(crate) fn from_backend(backend: &str) -> Option<Self> {
+        match backend {
+            INKLING_BACKEND => Some(Self::Inkling),
+            RWKV_BACKEND => Some(Self::Rwkv7),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn active(memory: Option<&Value>) -> Option<Self> {
+        Self::from_backend(memory?.get("engine")?.as_str()?)
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Inkling => "Inkling",
+            Self::Rwkv7 => "RWKV-7",
+        }
+    }
+
+    pub(crate) fn alias(self) -> &'static str {
+        match self {
+            Self::Inkling => "inkling-2-mini",
+            Self::Rwkv7 => "rwkv7-g1m-1.5b",
+        }
+    }
+
+    fn weights(self) -> (&'static str, u64) {
+        match self {
+            Self::Inkling => (
+                "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
+                13_340_510_176,
+            ),
+            Self::Rwkv7 => (
+                "b0185a37690a897475dba1ce93b48d87190091e6060407ad4ab0dae8044edead",
+                1_336_087_072,
+            ),
+        }
+    }
+}
 
 pub(crate) async fn verify(
+    profile: Profile,
     executable: &str,
     model: &str,
     projector: Option<&str>,
 ) -> Result<(), String> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err("Inkling requires Apple Silicon".into());
+        return Err(format!("{} requires Apple Silicon", profile.name()));
     }
     let executable = executable.to_owned();
     let model = model.to_owned();
@@ -28,7 +76,10 @@ pub(crate) async fn verify(
             || !model.is_absolute()
             || executable.file_name() != Some(std::ffi::OsStr::new("llama-server"))
         {
-            return Err("Select absolute Inkling llama-server and model paths".into());
+            return Err(format!(
+                "Select absolute {} llama-server and model paths",
+                profile.name()
+            ));
         }
         let root = executable
             .parent()
@@ -52,7 +103,7 @@ pub(crate) async fn verify(
                 && !name.to_str().is_some_and(|name| files.contains_key(name))
             {
                 return Err(format!(
-                    "Unexpected Inkling library: {}",
+                    "Unexpected llama.cpp library: {}",
                     name.to_string_lossy()
                 ));
             }
@@ -62,17 +113,17 @@ pub(crate) async fn verify(
             let target = root
                 .join(name)
                 .canonicalize()
-                .map_err(|e| format!("Inkling runtime {name}: {e}"))?;
+                .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
             if target.parent() != Some(root.as_path()) {
                 return Err(format!(
-                    "Inkling runtime file escapes its directory: {name}"
+                    "llama.cpp runtime file escapes its directory: {name}"
                 ));
             }
             // Release aliases resolve to the same file, but each name and expected digest
             // still has to match the manifest.
             if !verified_targets.contains(&(target.clone(), expected)) {
                 verify_file(&target, expected, None)
-                    .map_err(|e| format!("Inkling runtime {name}: {e}"))?;
+                    .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
                 verified_targets.insert((target, expected));
             }
         }
@@ -87,15 +138,13 @@ pub(crate) async fn verify(
                 Some(639_348_448),
             )?;
         }
-        verify_file(
-            model,
-            "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
-            Some(MODEL_BYTES),
-        )?;
+        let (hash, bytes) = profile.weights();
+        verify_file(model, hash, Some(bytes))
+            .map_err(|e| format!("{} weights: {e}", profile.name()))?;
         Ok(())
     })
     .await
-    .map_err(|_| "Inkling verification failed".to_owned())?
+    .map_err(|_| format!("{} verification failed", profile.name()))?
 }
 
 fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
@@ -125,25 +174,28 @@ fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), Str
 }
 
 pub(crate) async fn admit(
+    profile: Profile,
     client: &reqwest::Client,
     port: u16,
     key: &str,
     body: &mut Value,
     vision: bool,
 ) -> Result<(), axum::response::Response> {
-    let (count, output) = count_chat(client, port, key, body, vision).await?;
+    let (count, output) = count_chat(profile, client, port, key, body, vision).await?;
     if count
         .checked_add(output)
         .is_none_or(|total| total > CONTEXT)
     {
         return Err(crate::context_length_error(format!(
-            "Inkling prompt ({count}) plus output ({output}) exceeds {CONTEXT} tokens"
+            "{} prompt ({count}) plus output ({output}) exceeds {CONTEXT} tokens",
+            profile.name()
         )));
     }
     Ok(())
 }
 
 pub(crate) async fn count_chat(
+    profile: Profile,
     client: &reqwest::Client,
     port: u16,
     key: &str,
@@ -153,10 +205,24 @@ pub(crate) async fn count_chat(
     let bad = || {
         crate::error(
             StatusCode::UNPROCESSABLE_ENTITY,
-            "Inkling requires text, enabled inline images, and an explicit output budget",
+            match profile {
+                Profile::Inkling => {
+                    "Inkling requires text, enabled inline images, and an explicit output budget"
+                }
+                Profile::Rwkv7 => {
+                    "RWKV-7 requires plain text, the configured model and an explicit output budget"
+                }
+            },
         )
     };
     let fields = body.as_object_mut().ok_or_else(bad)?;
+    if profile == Profile::Rwkv7
+        && fields
+            .get("model")
+            .is_some_and(|model| model != profile.alias())
+    {
+        return Err(bad());
+    }
     if fields.keys().any(|key| {
         !matches!(
             key.as_str(),
@@ -189,45 +255,42 @@ pub(crate) async fn count_chat(
         .and_then(Value::as_u64)
         .filter(|n| *n > 0 && *n < CONTEXT)
         .ok_or_else(bad)?;
-    fields.insert(
-        "chat_template_kwargs".into(),
-        json!({"reasoning_effort":"none"}),
-    );
-    let unavailable = || crate::tokenization_unavailable("Inkling native token count unavailable");
-    let post = |path, value: Value| async move {
-        let response = client
-            .post(format!("http://127.0.0.1:{port}/{path}"))
-            .bearer_auth(key)
-            .timeout(std::time::Duration::from_secs(15))
-            .json(&value)
-            .send()
-            .await
-            .map_err(|_| unavailable())?;
-        super::backend_budget::bounded_json(response, 20 * 1024 * 1024)
-            .await
-            .map(|(v, _)| v)
-            .map_err(|_| unavailable())
-    };
-    if vision {
-        let response = post("v1/chat/completions/input_tokens", body.clone()).await?;
-        let count = response["input_tokens"]
-            .as_u64()
-            .filter(|&n| n > 0)
-            .ok_or_else(unavailable)?;
-        return Ok((count, output));
+    match profile {
+        Profile::Inkling => {
+            fields.insert(
+                "chat_template_kwargs".into(),
+                json!({"reasoning_effort":"none"}),
+            );
+        }
+        Profile::Rwkv7 => {
+            fields.insert("stop".into(), json!(["✿", "\nUser:", "\n### User"]));
+        }
     }
-    let rendered = post("apply-template", body.clone()).await?;
-    let prompt = rendered["prompt"].as_str().ok_or_else(unavailable)?;
-    let tokens = post(
-        "tokenize",
-        json!({"content":prompt,"add_special":true,"parse_special":true}),
-    )
-    .await?;
-    let count = tokens["tokens"]
-        .as_array()
-        .filter(|ids| !ids.is_empty() && ids.iter().all(|id| id.as_u64().is_some()))
-        .ok_or_else(unavailable)?
-        .len() as u64;
+    let unavailable = || {
+        crate::tokenization_unavailable(format!(
+            "{} native token count unavailable",
+            profile.name()
+        ))
+    };
+    // The pinned server renders and tokenizes this chat request in one call.
+    // It returns only the count, including for text-only sessions.
+    let response = client
+        .post(format!(
+            "http://127.0.0.1:{port}/v1/chat/completions/input_tokens"
+        ))
+        .bearer_auth(key)
+        .timeout(std::time::Duration::from_secs(15))
+        .json(&*body)
+        .send()
+        .await
+        .map_err(|_| unavailable())?;
+    let (value, _) = super::backend_budget::bounded_json(response, 64 * 1024)
+        .await
+        .map_err(|_| unavailable())?;
+    let count = value["input_tokens"]
+        .as_u64()
+        .filter(|&n| n > 0)
+        .ok_or_else(unavailable)?;
     Ok((count, output))
 }
 

@@ -1,6 +1,6 @@
 use super::media::OmniImport;
 use crate::{
-    authorized, coded_error, engine, error, inference, inkling, omni, omni_runtime, push_log,
+    authorized, coded_error, engine, error, inference, native_gguf, omni, omni_runtime, push_log,
     InferenceGuard, Message, Studio,
 };
 use axum::{
@@ -48,19 +48,19 @@ pub(crate) async fn chat_budget(
     tokio::spawn(async move {
         let _lifecycle = studio.lifecycle.lock().await;
         let settings = studio.settings.read().await.clone();
-        let (port, key, inkling, inkling_vision) = {
+        let (port, key, native, inkling_vision) = {
             let mut process = studio.process.lock().await;
             if !process.is_running() {
                 return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
             }
-            let inkling = process.memory.as_ref().is_some_and(|m| m["engine"] == inkling::BACKEND);
-            (process.port, process.key.clone(), inkling, process.memory.as_ref().is_some_and(|m| m["inklingVision"] == true))
+            (process.port, process.key.clone(), native_gguf::Profile::active(process.memory.as_ref()),
+                process.memory.as_ref().is_some_and(|m| m["inklingVision"] == true))
         };
         let mlx = settings.engine == engine::Engine::VllmApple
             && settings.vllm.backend == "mlx_lm" && !settings.vllm.launch_evidence().is_empty();
         let prefix = settings.engine == engine::Engine::MlxPrefix;
         let omni = settings.engine == engine::Engine::Lfm3Omni;
-        if !mlx && !inkling && !prefix && !omni {
+        if !mlx && native.is_none() && !prefix && !omni {
             return error(StatusCode::UNPROCESSABLE_ENTITY, "Exact text counting is unavailable for this engine");
         }
         let media = match input.get("media") {
@@ -108,14 +108,14 @@ pub(crate) async fn chat_budget(
                 messages.last_mut().unwrap().attachments.push(asset.attachment.clone());
             }
             if inkling_vision {
-                let rendered = match inkling::messages(&messages, &settings.omni.media_root) {
+                let rendered = match native_gguf::messages(&messages, &settings.omni.media_root) {
                     Ok(rendered) => rendered,
                     Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
                 };
                 let mut body = json!({"model":"inkling-2-mini","messages":rendered,"max_tokens":output,"stream":true});
-                return match inkling::count_chat(&studio.client, port, &key, &mut body, true).await {
-                    Ok((count, output)) => Json(json!({"inputTokens":count,"outputTokens":output,"context":inkling::CONTEXT,
-                        "fits":count.checked_add(output).is_some_and(|total| total <= inkling::CONTEXT)})).into_response(),
+                return match native_gguf::count_chat(native_gguf::Profile::Inkling, &studio.client, port, &key, &mut body, true).await {
+                    Ok((count, output)) => Json(json!({"inputTokens":count,"outputTokens":output,"context":native_gguf::CONTEXT,
+                        "fits":count.checked_add(output).is_some_and(|total| total <= native_gguf::CONTEXT)})).into_response(),
                     Err(response) => response,
                 };
             }
@@ -146,9 +146,9 @@ pub(crate) async fn chat_budget(
             };
         }
         let mut body = json!({"messages":plain_chat_messages(&messages),"max_tokens":output,"stream":true});
-        let (count, context) = if inkling {
-            match inkling::count_chat(&studio.client, port, &key, &mut body, false).await {
-                Ok((count, _)) => (count, inkling::CONTEXT),
+        let (count, context) = if let Some(profile) = native {
+            match native_gguf::count_chat(profile, &studio.client, port, &key, &mut body, false).await {
+                Ok((count, _)) => (count, native_gguf::CONTEXT),
                 Err(response) => return response,
             }
         } else {
@@ -187,7 +187,7 @@ pub(crate) async fn chat(
     let waiting = std::time::Instant::now();
     let lifecycle = s.lifecycle.lock().await;
     let lifecycle_wait_ms = waiting.elapsed().as_secs_f64() * 1000.0;
-    let (port, key, engine_session, is_inkling, inkling_vision) = {
+    let (port, key, engine_session, native, inkling_vision) = {
         let mut p = s.process.lock().await;
         if !p.is_running() {
             return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
@@ -196,9 +196,7 @@ pub(crate) async fn chat(
             p.port,
             p.key.clone(),
             p.metrics_session.clone(),
-            p.memory
-                .as_ref()
-                .is_some_and(|m| m["engine"] == inkling::BACKEND),
+            native_gguf::Profile::active(p.memory.as_ref()),
             p.memory
                 .as_ref()
                 .is_some_and(|m| m["inklingVision"] == true),
@@ -284,22 +282,22 @@ pub(crate) async fn chat(
                 );
             }
             body["messages"] = if inkling_vision {
-                match inkling::messages(&pending, &omni_settings.media_root) {
+                match native_gguf::messages(&pending, &omni_settings.media_root) {
                     Ok(rendered) => rendered,
                     Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
                 }
             } else {
                 plain_chat_messages(&pending)
             };
-            if is_inkling {
+            if let Some(profile) = native {
                 if s.active_requests.load(Ordering::SeqCst) != 0 {
-                    return generation_in_progress("Inkling inference is busy");
+                    return generation_in_progress("Native GGUF inference is busy");
                 }
                 body.as_object_mut().unwrap().remove("conversationId");
-                body["model"] = json!("inkling-2-mini");
+                body["model"] = json!(profile.alias());
                 body["stream_options"] = json!({"include_usage":true});
                 if let Err(response) =
-                    inkling::admit(&s.client, port, &key, &mut body, inkling_vision).await
+                    native_gguf::admit(profile, &s.client, port, &key, &mut body, inkling_vision).await
                 {
                     tracker.reject();
                     s.record_request(tracker.info.metrics.clone()).await;

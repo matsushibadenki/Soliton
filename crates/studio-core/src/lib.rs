@@ -6,7 +6,6 @@ pub mod conversations;
 pub mod docking;
 pub mod engine;
 pub mod inference;
-mod inkling;
 pub mod knowledge;
 mod knowledge_planner;
 pub mod layout;
@@ -15,6 +14,7 @@ pub mod memory_usage;
 pub mod metal_policy;
 mod model_budget;
 pub mod model_plan;
+mod native_gguf;
 pub mod omni;
 pub mod omni_realtime;
 pub mod omni_runtime;
@@ -962,29 +962,30 @@ impl Studio {
         if !s.mock {
             let config_bytes = std::fs::read(&s.config).map_err(|e| e.to_string())?;
             let config: Value = serde_json::from_slice(&config_bytes).map_err(|e| e.to_string())?;
-            let is_inkling = config["backend"] == inkling::BACKEND;
-            if is_inkling || config["backend"] == "strata-gemma3-metal" {
+            let native = native_gguf::Profile::from_backend(
+                config["backend"].as_str().unwrap_or_default(),
+            );
+            if native.is_some() || config["backend"] == "strata-gemma3-metal" {
                 let executable = config["exe"]
                     .as_str()
                     .ok_or("Missing GGUF runtime executable")?;
-                let inkling_model = config["model"].as_str().unwrap_or_default();
-                let projector = if is_inkling && config.get("mmproj").is_some() {
-                    Some(
-                        config["mmproj"]
-                            .as_str()
-                            .ok_or("Invalid Inkling projector path")?,
-                    )
-                } else {
-                    None
+                let model = config["model"].as_str().unwrap_or_default();
+                let projector = match (native, config.get("mmproj")) {
+                    (Some(native_gguf::Profile::Inkling), Some(path)) =>
+                        Some(path.as_str().ok_or("Invalid Inkling projector path")?),
+                    (Some(native_gguf::Profile::Rwkv7), Some(_)) =>
+                        return Err("RWKV-7 supports text only".into()),
+                    _ => None,
                 };
-                let context = if is_inkling { inkling::CONTEXT } else { 2048 };
+                let context = if native.is_some() { native_gguf::CONTEXT } else { 2048 };
+                let context_arg = context.to_string();
                 let mut artifact_verification_ms = None;
-                if is_inkling {
-                    if self.memory_bytes.unwrap_or(0) < inkling::MIN_MEMORY_BYTES {
-                        return Err("Inkling experimental profile requires at least 32 GiB".into());
+                if let Some(profile) = native {
+                    if self.memory_bytes.unwrap_or(0) < native_gguf::MIN_MEMORY_BYTES {
+                        return Err(format!("{} experimental profile requires at least 32 GiB", profile.name()));
                     }
                     let verification_started = std::time::Instant::now();
-                    inkling::verify(executable, inkling_model, projector).await?;
+                    native_gguf::verify(profile, executable, model, projector).await?;
                     artifact_verification_ms =
                         Some(verification_started.elapsed().as_secs_f64() * 1000.0);
                 }
@@ -992,12 +993,12 @@ impl Studio {
                     std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
                 let port = reserve.local_addr().map_err(|e| e.to_string())?.port();
                 let key = uuid::Uuid::new_v4().to_string();
-                let mut args: Vec<&str> = if is_inkling {
+                let mut args: Vec<&str> = if let Some(profile) = native {
                     vec![
                         "--model",
-                        inkling_model,
+                        model,
                         "--ctx-size",
-                        "4096",
+                        &context_arg,
                         "--parallel",
                         "1",
                         "--n-gpu-layers",
@@ -1005,7 +1006,7 @@ impl Studio {
                         "--jinja",
                         "--no-context-shift",
                         "--alias",
-                        "inkling-2-mini",
+                        profile.alias(),
                     ]
                 } else {
                     config["args"]
@@ -1018,8 +1019,15 @@ impl Studio {
                 if let Some(path) = projector {
                     args.extend(["--mmproj", path]);
                 }
+                // Rebuild recurrent state from request-owned history until state reuse is qualified.
+                if native == Some(native_gguf::Profile::Rwkv7) {
+                    args.extend([
+                        "--no-cache-prompt", "--cache-ram", "0", "--no-slots",
+                        "--chat-template", include_str!("rwkv7-chat.jinja"),
+                    ]);
+                }
                 let mut cmd = Command::new(executable);
-                if is_inkling {
+                if native.is_some() {
                     for (name, _) in std::env::vars_os() {
                         if ["LLAMA_", "DYLD_", "GGML_"]
                             .iter()
@@ -1068,7 +1076,7 @@ impl Studio {
                 let report = allocation_report::Session::new(
                     &s,
                     &config_bytes,
-                    child.id().ok_or("Missing Gemma process ID")?,
+                    child.id().ok_or("Missing GGUF process ID")?,
                 );
                 if let Some(out) = child.stdout.take() {
                     pump(out, self.logs.clone());
@@ -1218,8 +1226,8 @@ impl Studio {
             std::path::Path::new(&selected.config),
             std::path::Path::new(&selected.strata_root),
         );
-        if info.backend == inkling::BACKEND {
-            return Err("Inkling uses its fixed 4096-token context".into());
+        if let Some(profile) = native_gguf::Profile::from_backend(&info.backend) {
+            return Err(format!("{} uses its fixed 4096-token context", profile.name()));
         }
         if info.backend == "strata-gemma3-metal" {
             return Err(
@@ -1506,11 +1514,14 @@ impl Studio {
             std::path::Path::new(&settings.strata_root),
         );
         let strata_config = (settings.engine == engine::Engine::Strata).then_some(&config);
-        let inkling_running =
-            status == "ready" && memory_tuning["active"]["engine"] == inkling::BACKEND;
+        let native_running = if status == "ready" {
+            native_gguf::Profile::active(memory_tuning.get("active"))
+        } else {
+            None
+        };
         let profiles =
-            capabilities::inventory(&settings, &config, self.memory_bytes, inkling_running);
-        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":*self.settings.read().await,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == inkling::BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
+            capabilities::inventory(&settings, &config, self.memory_bytes, native_running);
+        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":*self.settings.read().await,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
     }
 }
 fn pump<T: tokio::io::AsyncRead + Unpin + Send + 'static>(

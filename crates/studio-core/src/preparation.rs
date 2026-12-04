@@ -158,7 +158,7 @@ pub fn inspect_config(path: &Path, root: &Path) -> ConfigInfo {
                 .as_str()
                 .is_some_and(|p| !p.is_empty() && resolve(&cwd, p).is_file());
             info.tokenizer_exists = if v["backend"] == "strata-gemma3-metal"
-                || v["backend"] == crate::inkling::BACKEND
+                || crate::native_gguf::Profile::from_backend(&info.backend).is_some()
             {
                 v["model"]
                     .as_str()

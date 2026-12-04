@@ -734,7 +734,9 @@ function App() {
   const hasBudgetDraft = Boolean(draftText || mediaDraft);
   const canCheckTextBudget = snapshot && !mediaDraft &&
     !messages.some(message => message.attachments?.length) &&
-    (snapshot.backend === "Inkling Metal (experimental)" || snapshot.settings.engine === "mlxPrefix" ||
+    (snapshot.backend === "Inkling Metal (experimental)" ||
+      snapshot.engineCapabilities?.some(profile => profile.setup === "rwkv7" && profile.running) ||
+      snapshot.settings.engine === "mlxPrefix" ||
       (snapshot.settings.engine === "vllmApple" && snapshot.settings.vllm.backend === "mlx_lm" &&
         Boolean(snapshot.settings.vllm.ssdPersistence
           ? snapshot.settings.vllm.ssdEvidence : snapshot.settings.vllm.evidence)));

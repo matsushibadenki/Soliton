@@ -5,7 +5,7 @@ export type Profile = {
   model: string;
   task: "text" | "media" | "voice";
   engine: string;
-  setup: "strata" | "shards" | "mlx" | "ssd" | "media" | "voice" | "inkling";
+  setup: "strata" | "shards" | "mlx" | "ssd" | "media" | "voice" | "inkling" | "rwkv7";
   experimental?: boolean;
   running?: boolean;
   supported?: boolean;
@@ -22,6 +22,7 @@ const labels = {
     running: "Running",
     unsupported: "Requires Apple Silicon with 32 GiB or more",
     inkling: "Select the reviewed GGUF and llama.cpp b12600 runtime in the Inkling configuration.",
+    rwkv7: "Select the RWKV-7 Strata configuration with the pinned Q6_K GGUF and llama.cpp b12600 runtime.",
     mediaTask: "Media to text",
     evidenceFound: "Qualification file present · checked on use",
     evidenceMissing: "Qualification file needed",
@@ -51,6 +52,7 @@ const labels = {
     running: "実行中",
     unsupported: "32 GiB以上のApple Siliconが必要",
     inkling: "Inklingの設定で検証済みのGGUFとllama.cpp b12600を指定してください。",
+    rwkv7: "固定のQ6_K GGUFとllama.cpp b12600を指定したRWKV-7用Strata設定を選んでください。",
     mediaTask: "画像・音声・動画へのテキスト回答",
     evidenceFound: "資格ファイルあり · 利用時に照合",
     evidenceMissing: "資格ファイルが必要",
@@ -79,6 +81,7 @@ const labels = {
     running: "运行中",
     unsupported: "需要至少 32 GiB 内存的 Apple Silicon",
     inkling: "在 Inkling 配置中指定经过验证的 GGUF 和 llama.cpp b12600 运行时。",
+    rwkv7: "选择使用固定 Q6_K GGUF 和 llama.cpp b12600 运行时的 RWKV-7 Strata 配置。",
     mediaTask: "图像、音频或视频转文本回复",
     evidenceFound: "已找到验证文件 · 使用时核验",
     evidenceMissing: "需要验证文件",

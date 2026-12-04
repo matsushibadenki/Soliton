@@ -125,7 +125,16 @@ pub fn inspect(settings: &Settings, memory: Option<u64>, inspection: &Value) -> 
             let mut disk = preparation::capacity_path(root, true);
             if let Some(v) = config(&path) {
                 let backend = v["backend"].as_str().unwrap_or("");
-                if matches!(backend, "metal" | "strata-gemma3-metal") {
+                if backend == crate::native_gguf::RWKV_BACKEND {
+                    p.backend = backend.into();
+                    p.context = Some(crate::native_gguf::CONTEXT);
+                    if let Some(model) = v["model"].as_str().filter(|s| Path::new(s).is_absolute()) {
+                        disk = PathBuf::from(model);
+                        p.weights_bytes = std::fs::metadata(&disk).ok()
+                            .filter(|metadata| metadata.is_file())
+                            .map(|metadata| metadata.len());
+                    }
+                } else if matches!(backend, "metal" | "strata-gemma3-metal") {
                     p.backend = backend.into();
                     p.context = context(
                         &v["args"],

@@ -1,15 +1,16 @@
 //! Reviewed execution profiles for discovery. Launch-time qualification remains authoritative.
-use super::{inkling, preparation::ConfigInfo, Settings};
+use super::{native_gguf, preparation::ConfigInfo, Settings};
 use serde_json::{json, Value};
 use std::{fs, io::Read, path::Path};
 
 const INKLING_MODEL: &str = "Inkling 2 Mini AD-IQ3_S";
+const RWKV_MODEL: &str = "RWKV7-G1m 1.5B Q6_K";
 
 pub(crate) fn inventory(
     s: &Settings,
     config: &ConfigInfo,
     memory_bytes: Option<u64>,
-    inkling_running: bool,
+    native_running: Option<native_gguf::Profile>,
 ) -> Value {
     let strata = crate::strata_terminal_root(Path::new(&s.strata_root))
         .join("serve/server.py")
@@ -46,28 +47,32 @@ pub(crate) fn inventory(
         json!({ "model": model, "task": task, "engine": engine, "setup": setup, "context": context,
             "output": output, "runtime": runtime, "evidence": evidence, "version": version })
     };
-    let inkling_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"))
-        && memory_bytes.is_some_and(|bytes| bytes >= inkling::MIN_MEMORY_BYTES);
-    let inkling_paths = inkling_supported
-        && config.backend == inkling::BACKEND
-        && config.valid
-        && config.engine_exists
-        && config.tokenizer_exists
-        && crate::strata_terminal_root(Path::new(&s.strata_root))
-            .join("serve/server.py")
-            .is_file();
-    let mut inkling_profile = profile(
-        INKLING_MODEL,
-        "text",
-        "Inkling Metal",
-        "inkling",
-        Some(inkling::CONTEXT as u32),
-        None,
-        inkling_paths,
-    );
-    inkling_profile["experimental"] = json!(true);
-    inkling_profile["running"] = json!(inkling_running);
-    inkling_profile["supported"] = json!(inkling_supported);
+    let native_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && memory_bytes.is_some_and(|bytes| bytes >= native_gguf::MIN_MEMORY_BYTES);
+    let native_profile = |model, engine, setup, backend| {
+        let kind = native_gguf::Profile::from_backend(backend);
+        let paths = native_supported
+            && config.backend == backend
+            && config.valid
+            && config.engine_exists
+            && config.tokenizer_exists
+            && crate::strata_terminal_root(Path::new(&s.strata_root))
+                .join("serve/server.py")
+                .is_file();
+        let mut row = profile(
+            model,
+            "text",
+            engine,
+            setup,
+            Some(native_gguf::CONTEXT as u32),
+            None,
+            paths,
+        );
+        row["experimental"] = json!(true);
+        row["running"] = json!(native_running.is_some() && native_running == kind);
+        row["supported"] = json!(native_supported);
+        row
+    };
     json!([
         profile(
             "Gemma 3 1B IT",
@@ -132,7 +137,18 @@ pub(crate) fn inventory(
             None,
             omni
         ),
-        inkling_profile,
+        native_profile(
+            INKLING_MODEL,
+            "Inkling Metal",
+            "inkling",
+            native_gguf::INKLING_BACKEND
+        ),
+        native_profile(
+            RWKV_MODEL,
+            "RWKV-7 Metal",
+            "rwkv7",
+            native_gguf::RWKV_BACKEND
+        ),
         profile(
             "Qwen3.8-Flash-Next",
             "text",
@@ -146,8 +162,11 @@ pub(crate) fn inventory(
 }
 
 pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static str> {
-    if inspection["backend"] == inkling::BACKEND {
+    if inspection["backend"] == native_gguf::INKLING_BACKEND {
         return Some(INKLING_MODEL);
+    }
+    if inspection["backend"] == native_gguf::RWKV_BACKEND {
+        return Some(RWKV_MODEL);
     }
     if inspection["model"] == "GEMMA3-1B" || inspection["backend"] == "strata-gemma3-metal" {
         return Some("Gemma 3 1B IT");
@@ -159,6 +178,9 @@ pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static 
         return Some("Qwen3.8-Flash-Next");
     }
     let name = path.file_name()?.to_str()?;
+    if name == "rwkv7-g1m-1.5b-Q6_K.gguf" {
+        return Some(RWKV_MODEL);
+    }
     if name == "LFM3-Omni-2B-Q4_K_M.gguf" {
         return Some("LFM3-Omni-2B");
     }
@@ -201,21 +223,21 @@ mod tests {
     fn inkling_is_discoverable_before_configuration_and_matches_library() {
         let settings = Settings::default();
         let config = super::super::preparation::inspect_config(Path::new(""), Path::new(""));
-        let profiles = inventory(&settings, &config, None, false);
+        let profiles = inventory(&settings, &config, None, None);
         let profile = profiles
             .as_array()
             .unwrap()
             .iter()
             .find(|profile| profile["model"] == INKLING_MODEL)
             .expect("Inkling profile must be discoverable");
-        assert_eq!(profile["context"], inkling::CONTEXT);
+        assert_eq!(profile["context"], native_gguf::CONTEXT);
         assert_eq!(profile["runtime"], false);
         assert_eq!(profile["running"], false);
         assert_eq!(profile["experimental"], true);
         assert_eq!(
             library_model(
                 Path::new("model.gguf"),
-                &json!({"backend": inkling::BACKEND})
+                &json!({"backend": native_gguf::INKLING_BACKEND})
             ),
             profile["model"].as_str()
         );

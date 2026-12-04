@@ -60,6 +60,8 @@ Preferences → Engine → Inference engine offers **Strata** (bundled text infe
 
 **How to choose.** Start with Strata for supported local text models in the packaged app. Choose vLLM-Apple / MLX LM for a separately prepared MLX model, or LFM3-Omni for voice and media. MLX SSD is an optional text profile for reusing prompt state after an engine restart. In Preferences, choose a model and task under Execution profiles, or select a file in Local models. The guide shows the limits measured for each profile. Soliton checks this Mac’s configuration and required evidence when the engine or Realtime session starts. The manual engine selector controls switching.
 
+**Engine development.** Soliton maintains the common chat interface and qualifies the runtime shipped or selected for each profile. Each engine can evolve and release independently. Soliton can maintain its own runtime changes or fork when measurements or deployment requirements justify it. [Engine development roadmap](docs/ROADMAP.md#independent-engine-development--2026-12-05)
+
 For vLLM-Apple, set its source directory (`vLLM-apple/` beside `Strata/`), absolute Python path, existing absolute local model directory, backend (`MLX LM` or `vLLM-Metal`) and absolute backend executable path. Use a compatible environment already prepared by vLLM-Apple. The packaged Strata runtime includes Python and dependencies; vLLM-Apple keeps its separate environment. Local models can download files from a Hugging Face URL, but engine compatibility is checked separately. Moving a virtual environment may leave executable shebangs pointing to its previous directory; repair or recreate the selected environment when necessary. MLX uses model alias `default_model`; vLLM-Metal uses the configured model path. The daemon's `inference_ready` controls chat availability.
 
 Chat, saved history, logs, process-memory history and request metrics are shared. Each new request records its engine; older saved requests show an unavailable engine value. Switching keeps the conversation, but the next engine receives it as a new prompt: KV caches are not transferred. Backend-specific context, role and tool support still apply. OpenAI routes are proxied; Anthropic `/v1/messages` is advertised only for Strata and is not translated for vLLM-Apple.
@@ -68,7 +70,7 @@ The desktop product is now **Soliton**, bundle ID `dev.soliton.desktop`. When it
 
 Run `npm run test:engines` after `npm run build` and `cargo build -p studio-server` for isolated protocol-fixture browser tests on port 18080 (no weights/GPU). Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if using an installed browser. Real model quality, memory peaks and long-run performance require separate validation.
 
-The local `vLLM-apple/` checkout remains an independent Git repository and is ignored by the parent repository. On another machine, clone it separately with `git clone https://github.com/matsushibadenki/vLLM-apple.git vLLM-apple`, then prepare its supported environment. Source changes and existing evaluation evidence stay under that repository's own version control.
+The local `vLLM-apple/` checkout has its own Git history. Soliton records its checkout revision. On another machine, clone it separately with `git clone https://github.com/matsushibadenki/vLLM-apple.git vLLM-apple`, then prepare its supported environment. Source changes and evaluation evidence for that engine follow its own release cycle.
 
 ## Run
 

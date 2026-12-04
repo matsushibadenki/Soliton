@@ -1,5 +1,5 @@
 use crate::{
-    authorized, engine, error, inference, inkling, omni_runtime, InferenceGuard, Message, Studio,
+    authorized, engine, error, inference, native_gguf, omni_runtime, InferenceGuard, Message, Studio,
 };
 use axum::{
     body::Body,
@@ -222,7 +222,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         .unwrap()
         .lifecycle_wait_ms = Some(waiting.elapsed().as_secs_f64() * 1000.0);
     trace.tracker.info.metrics.engine = Some(s.settings.read().await.engine.label().into());
-    let (port, key, ack_constraint, is_inkling, inkling_vision) = {
+    let (port, key, ack_constraint, native, inkling_vision) = {
         let mut p = s.process.lock().await;
         if !p.is_running() {
             return trace.reject(error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline"));
@@ -239,9 +239,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             p.port,
             p.key.clone(),
             p.qualified_ack_constraint,
-            p.memory
-                .as_ref()
-                .is_some_and(|m| m["engine"] == inkling::BACKEND),
+            native_gguf::Profile::active(p.memory.as_ref()),
             p.memory
                 .as_ref()
                 .is_some_and(|m| m["inklingVision"] == true),
@@ -433,12 +431,12 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             return trace.reject(rejection.response());
         }
     }
-    if is_inkling {
+    if let Some(profile) = native {
         match (parts.method.as_str(), path) {
             ("GET", "/v1/models" | "/status") => {}
             ("POST", "/v1/chat/completions" | "/v1/chat/completions/input_tokens") => {
                 if s.active_requests.load(Ordering::SeqCst) != 0 {
-                    return trace.reject(error(StatusCode::CONFLICT, "Inkling inference is busy"));
+                    return trace.reject(error(StatusCode::CONFLICT, format!("{} inference is busy", profile.name())));
                 }
                 let mut value: Value = match serde_json::from_slice(&body) {
                     Ok(v) => v,
@@ -448,14 +446,14 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                     }
                 };
                 if path == "/v1/chat/completions/input_tokens" {
-                    return match inkling::count_chat(&s.client, port, &key, &mut value, inkling_vision).await {
-                        Ok((count, output)) => Json(json!({"inputTokens":count,"outputTokens":output,"context":inkling::CONTEXT,
-                            "fits":count.checked_add(output).is_some_and(|total| total <= inkling::CONTEXT)})).into_response(),
+                    return match native_gguf::count_chat(profile, &s.client, port, &key, &mut value, inkling_vision).await {
+                        Ok((count, output)) => Json(json!({"inputTokens":count,"outputTokens":output,"context":native_gguf::CONTEXT,
+                            "fits":count.checked_add(output).is_some_and(|total| total <= native_gguf::CONTEXT)})).into_response(),
                         Err(response) => trace.reject(response),
                     };
                 }
                 if let Err(response) =
-                    inkling::admit(&s.client, port, &key, &mut value, inkling_vision).await
+                    native_gguf::admit(profile, &s.client, port, &key, &mut value, inkling_vision).await
                 {
                     return trace.reject(response);
                 }
@@ -466,7 +464,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             _ => {
                 return trace.reject(error(
                     StatusCode::UNPROCESSABLE_ENTITY,
-                    "Inkling supports text chat and model discovery only",
+                    format!("{} supports chat and model discovery only", profile.name()),
                 ))
             }
         }

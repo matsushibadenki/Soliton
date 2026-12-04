@@ -24,10 +24,6 @@ from urllib.request import Request, urlopen
 
 from host_load_guard import HostLoadGuard
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vLLM-apple"))
-from vllm_apple.hardware import detect_memory
-
-
 MIB = 1024**2
 ROUTE = "/v1/chat/completions"
 
@@ -44,7 +40,7 @@ class Footprint:
     def __init__(self, root):
         self.root = root
         self.lib = ctypes.CDLL("/usr/lib/libproc.dylib", use_errno=True)
-        self.peak = self.samples = 0
+        self.peak = self.peak_rss = self.samples = 0
         self.stop = threading.Event()
         self.error = None
 
@@ -65,6 +61,7 @@ class Footprint:
     def sample(self):
         pids = self.tree()
         total = 0
+        rss = 0
         for pid in pids:
             # Darwin rusage_info_v2: 16-byte UUID followed by 18 uint64s.
             info = (ctypes.c_uint64 * 20)()
@@ -73,11 +70,13 @@ class Footprint:
                     raise OSError(ctypes.get_errno(), "proc_pid_rusage")
                 return  # A short-lived store process exited during this sample.
             total += info[9]
+            rss += info[8]
         if total <= 0 or len(pids) < 2:
             raise RuntimeError("Missing live inference process")
         if pids != self.tree():
             return
         self.peak = max(total, self.peak)
+        self.peak_rss = max(rss, self.peak_rss)
         self.samples += 1
 
     def monitor(self):
@@ -224,14 +223,37 @@ class Gateway:
 
 
 @contextmanager
-def gateway(server, state, folder):
-    port = free_port()
+def gateway(server, state, folder, *, app_data=None):
     statefile = folder / "studio.json"
     statefile.write_text(json.dumps({"settings": state}))
-    with (folder / "studio.log").open("ab") as log:
-        env = dict(os.environ, STUDIO_PORT=str(port), STUDIO_STATE_PATH=str(statefile))
+    log_path = folder / "studio.log"
+    offset = log_path.stat().st_size if log_path.exists() else 0
+    with log_path.open("ab") as log:
+        env = dict(os.environ, STUDIO_STATE_PATH=str(statefile))
+        if app_data is None:
+            port = free_port()
+            env["STUDIO_PORT"] = str(port)
+        else:
+            env.pop("STRATA_ROOT", None)
+            env["SOLITON_DATA_DIR"] = str(app_data)
         host = subprocess.Popen([server], env=env, stdout=log, stderr=log)
         try:
+            if app_data is not None:
+                # The native app can use an OS-assigned port when 8080 is occupied.
+                # Discover only the listener reported by this owned process.
+                with log_path.open("rb") as observed:
+                    for _ in range(450):
+                        observed.seek(offset)
+                        line = re.search(rb"^Soliton: http://127\.0\.0\.1:(\d+)\s*$",
+                                         observed.read(), re.M)
+                        if line:
+                            port = int(line[1])
+                            break
+                        if host.poll() is not None:
+                            raise RuntimeError("Native app exited before binding")
+                        time.sleep(0.1)
+                    else:
+                        raise TimeoutError("Native listener startup")
             client = Gateway(port, host.pid)
             for _ in range(150):
                 try:
@@ -268,6 +290,9 @@ def messages(tag, code):
 
 
 def run(args):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vLLM-apple"))
+    from vllm_apple.hardware import detect_memory
+
     settings = {
         arm: json.loads(path.read_text())["settings"]
         for arm, path in [("off", args.mlx_state), ("on", args.ssd_state)]

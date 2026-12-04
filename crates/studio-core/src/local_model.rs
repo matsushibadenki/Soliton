@@ -160,7 +160,7 @@ fn ready_config(settings: &Settings, path: &str) -> Option<preparation::ConfigIn
             .map(PathBuf::from)
             .map(|p| if p.is_absolute() { p } else { root.join(p) })
             .unwrap_or(root.clone());
-        if info.backend == crate::inkling::BACKEND {
+        if crate::native_gguf::Profile::from_backend(&info.backend).is_some() {
             if v["model"]
                 .as_str()
                 .and_then(|model| cwd.join(model).canonicalize().ok())

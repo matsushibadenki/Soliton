@@ -1077,9 +1077,18 @@ async fn prefix_metrics_reject_oversized_worker_response() {
 
 #[tokio::test]
 async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() {
+    let malformed = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let counter = malformed.clone();
     let upstream = Router::new()
-        .route("/v1/chat/completions/input_tokens", post(|| async {
-            Json(json!({"input_tokens": 4095}))
+        .route("/v1/chat/completions/input_tokens", post(move || {
+            let counter = counter.clone();
+            async move {
+                Json(if counter.load(Ordering::SeqCst) {
+                    json!({"input_tokens": "invalid"})
+                } else {
+                    json!({"input_tokens": 4095})
+                })
+            }
         }))
         .route("/tokenize", post(|| async {
             StatusCode::UNPROCESSABLE_ENTITY
@@ -1089,10 +1098,18 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
     let task = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
     let studio = studio();
     let mut body = json!({"messages": [{"role": "user", "content": "fixture"}], "max_tokens": 1});
-    assert!(inkling::admit(&studio.client, port, "key", &mut body.clone(), true).await.is_ok());
+    for (profile, vision) in [
+        (native_gguf::Profile::Inkling, true),
+        (native_gguf::Profile::Inkling, false),
+        (native_gguf::Profile::Rwkv7, false),
+    ] {
+        native_gguf::admit(profile, &studio.client, port, "key", &mut body.clone(), vision)
+            .await
+            .unwrap();
+    }
     assert_eq!(studio.check_omni(port, "key", &body, 4096).await.unwrap(), 4095);
     body["max_tokens"] = json!(2);
-    let inkling = inkling::admit(&studio.client, port, "key", &mut body.clone(), true).await.unwrap_err();
+    let inkling = native_gguf::admit(native_gguf::Profile::Inkling, &studio.client, port, "key", &mut body.clone(), true).await.unwrap_err();
     let omni = studio.check_omni(port, "key", &body, 4096).await.unwrap_err().response();
     body["model"] = json!("default_model");
     let prefix = studio.check_prefix(port, "key", &body).await.unwrap_err();
@@ -1113,7 +1130,8 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
     let reply: Value = serde_json::from_slice(&bytes).unwrap();
     assert!(reply["error"].get("code").is_none());
     body["max_tokens"] = json!(2);
-    let inkling = inkling::count_chat(&studio.client, port, "key", &mut body.clone(), false)
+    malformed.store(true, Ordering::SeqCst);
+    let inkling = native_gguf::count_chat(native_gguf::Profile::Inkling, &studio.client, port, "key", &mut body.clone(), false)
         .await
         .unwrap_err();
     studio.omni_counter_failed.store(true, Ordering::SeqCst);
