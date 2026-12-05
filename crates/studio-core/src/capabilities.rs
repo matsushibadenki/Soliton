@@ -55,10 +55,7 @@ pub(crate) fn inventory(
             && config.backend == backend
             && config.valid
             && config.engine_exists
-            && config.tokenizer_exists
-            && crate::strata_terminal_root(Path::new(&s.strata_root))
-                .join("serve/server.py")
-                .is_file();
+            && config.tokenizer_exists;
         let mut row = profile(
             model,
             "text",

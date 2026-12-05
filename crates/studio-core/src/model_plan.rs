@@ -39,19 +39,7 @@ fn resolve(root: &Path, value: &str) -> PathBuf {
     }
 }
 fn config(path: &Path) -> Option<Value> {
-    if !std::fs::metadata(path).ok()?.is_file() {
-        return None;
-    }
-    let file = std::fs::File::open(path).ok()?;
-    if !file.metadata().ok()?.is_file() {
-        return None;
-    }
-    let mut bytes = Vec::new();
-    file.take(1024 * 1024 + 1).read_to_end(&mut bytes).ok()?;
-    if bytes.len() > 1024 * 1024 {
-        return None;
-    }
-    serde_json::from_slice(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes)).ok()
+    preparation::read_config(path).ok().map(|(_, value)| value)
 }
 fn reviewed_source(path: &Path) -> bool {
     let read = || -> Option<Vec<u8>> {
@@ -125,14 +113,17 @@ pub fn inspect(settings: &Settings, memory: Option<u64>, inspection: &Value) -> 
             let mut disk = preparation::capacity_path(root, true);
             if let Some(v) = config(&path) {
                 let backend = v["backend"].as_str().unwrap_or("");
-                if backend == crate::native_gguf::RWKV_BACKEND {
+                if let Some(profile) = crate::native_gguf::Profile::from_backend(backend) {
                     p.backend = backend.into();
                     p.context = Some(crate::native_gguf::CONTEXT);
-                    if let Some(model) = v["model"].as_str().filter(|s| Path::new(s).is_absolute()) {
-                        disk = PathBuf::from(model);
+                    if let Ok(paths) = profile.artifacts(&v) {
+                        disk = PathBuf::from(paths.model);
                         p.weights_bytes = std::fs::metadata(&disk).ok()
                             .filter(|metadata| metadata.is_file())
                             .map(|metadata| metadata.len());
+                    }
+                    if p.weights_bytes.is_none() {
+                        p.warnings.push("model_missing");
                     }
                 } else if matches!(backend, "metal" | "strata-gemma3-metal") {
                     p.backend = backend.into();

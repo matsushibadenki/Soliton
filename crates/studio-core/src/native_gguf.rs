@@ -3,7 +3,7 @@ use axum::http::StatusCode;
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{io::Read, path::Path};
+use std::{io::Read, path::{Path, PathBuf}};
 
 pub(crate) const INKLING_BACKEND: &str = "strata-inkling-metal";
 pub(crate) const RWKV_BACKEND: &str = "strata-rwkv7-metal";
@@ -43,6 +43,26 @@ impl Profile {
         }
     }
 
+    pub(crate) fn artifacts(self, config: &Value) -> Result<Artifacts<'_>, String> {
+        let executable = config["exe"].as_str().unwrap_or_default();
+        let model = config["model"].as_str().unwrap_or_default();
+        let executable_path = Path::new(executable);
+        if !executable_path.is_absolute()
+            || executable_path.file_name() != Some(std::ffi::OsStr::new("llama-server"))
+            || !Path::new(model).is_absolute()
+        {
+            return Err(format!("Select absolute {} llama-server and model paths", self.name()));
+        }
+        let projector = match (self, config.get("mmproj")) {
+            (_, None) => None,
+            (Self::Rwkv7, Some(_)) => return Err("RWKV-7 supports text only".into()),
+            (Self::Inkling, Some(value)) => Some(value.as_str()
+                .filter(|path| Path::new(path).is_absolute())
+                .ok_or("Select an absolute Inkling projector path")?),
+        };
+        Ok(Artifacts { executable, model, projector })
+    }
+
     fn weights(self) -> (&'static str, u64) {
         match self {
             Self::Inkling => (
@@ -57,97 +77,86 @@ impl Profile {
     }
 }
 
-pub(crate) async fn verify(
-    profile: Profile,
-    executable: &str,
-    model: &str,
-    projector: Option<&str>,
-) -> Result<(), String> {
+pub(crate) struct Artifacts<'a> {
+    pub executable: &'a str,
+    pub model: &'a str,
+    pub projector: Option<&'a str>,
+}
+
+pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Result<PathBuf, String> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err(format!("{} requires Apple Silicon", profile.name()));
     }
-    let executable = executable.to_owned();
-    let model = model.to_owned();
-    let projector = projector.map(str::to_owned);
+    let executable = PathBuf::from(artifacts.executable);
+    let model = PathBuf::from(artifacts.model);
+    let projector = artifacts.projector.map(PathBuf::from);
     tokio::task::spawn_blocking(move || {
-        let executable = Path::new(&executable);
-        let model = Path::new(&model);
-        if !executable.is_absolute()
-            || !model.is_absolute()
-            || executable.file_name() != Some(std::ffi::OsStr::new("llama-server"))
-        {
-            return Err(format!(
-                "Select absolute {} llama-server and model paths",
-                profile.name()
-            ));
-        }
         let root = executable
             .parent()
-            .unwrap()
+            .ok_or("Missing llama.cpp runtime directory")?
             .canonicalize()
             .map_err(|e| e.to_string())?;
-        let manifest = include_str!("inkling-b12600.sha256");
-        let files: std::collections::BTreeMap<_, _> = manifest
-            .lines()
-            .map(|line| {
-                let (hash, name) = line
-                    .split_once("  ")
-                    .expect("valid built-in runtime manifest");
-                (name, hash)
-            })
-            .collect();
-        for entry in root.read_dir().map_err(|e| e.to_string())? {
-            let entry = entry.map_err(|e| e.to_string())?;
-            let name = entry.file_name();
-            if entry.path().extension().is_some_and(|ext| ext == "dylib")
-                && !name.to_str().is_some_and(|name| files.contains_key(name))
-            {
-                return Err(format!(
-                    "Unexpected llama.cpp library: {}",
-                    name.to_string_lossy()
-                ));
-            }
-        }
-        let mut verified_targets = std::collections::HashSet::new();
-        for (name, expected) in files {
-            let target = root
-                .join(name)
-                .canonicalize()
-                .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
-            if target.parent() != Some(root.as_path()) {
-                return Err(format!(
-                    "llama.cpp runtime file escapes its directory: {name}"
-                ));
-            }
-            // Release aliases resolve to the same file, but each name and expected digest
-            // still has to match the manifest.
-            if !verified_targets.contains(&(target.clone(), expected)) {
-                verify_file(&target, expected, None)
-                    .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
-                verified_targets.insert((target, expected));
-            }
-        }
+        verify_runtime(&root)?;
         if let Some(projector) = projector {
-            let path = Path::new(&projector);
-            if !path.is_absolute() {
-                return Err("Select an absolute Inkling projector path".into());
-            }
             verify_file(
-                path,
+                &projector,
                 "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6",
                 Some(639_348_448),
             )?;
         }
         let (hash, bytes) = profile.weights();
-        verify_file(model, hash, Some(bytes))
+        verify_file(&model, hash, Some(bytes))
             .map_err(|e| format!("{} weights: {e}", profile.name()))?;
-        Ok(())
+        Ok(root)
     })
     .await
     .map_err(|_| format!("{} verification failed", profile.name()))?
 }
 
-fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
+pub(crate) fn runtime_manifest() -> impl Iterator<Item = (&'static str, &'static str)> {
+    include_str!("inkling-b12600.sha256").lines().map(|line| {
+        let (hash, name) = line.split_once("  ").expect("valid built-in runtime manifest");
+        (name, hash)
+    })
+}
+
+pub(crate) fn verify_runtime(root: &Path) -> Result<(), String> {
+    let files: std::collections::BTreeMap<_, _> = runtime_manifest().collect();
+    for entry in root.read_dir().map_err(|e| e.to_string())? {
+        let entry = entry.map_err(|e| e.to_string())?;
+        let name = entry.file_name();
+        if entry.path().extension().is_some_and(|ext| ext == "dylib")
+            && !name.to_str().is_some_and(|name| files.contains_key(name))
+        {
+            return Err(format!(
+                "Unexpected llama.cpp library: {}",
+                name.to_string_lossy()
+            ));
+        }
+    }
+    let mut verified_targets = std::collections::HashSet::new();
+    for (name, expected) in files {
+        let target = root
+            .join(name)
+            .canonicalize()
+            .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
+        if target.parent() != Some(root) {
+            return Err(format!(
+                "llama.cpp runtime file escapes its directory: {name}"
+            ));
+        }
+        // Release aliases resolve to the same file, but each name and expected digest
+        // still has to match the manifest.
+        if !verified_targets.contains(&(target.clone(), expected)) {
+            verify_file(&target, expected, None)
+                .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
+            verified_targets.insert((target, expected));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
     let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file() || size.is_some_and(|n| metadata.len() != n) {

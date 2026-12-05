@@ -78,16 +78,33 @@ def run(args, directory):
                                   "exe": str(args.runtime.resolve()), "model": str(args.model.resolve()),
                                   "args": []}, indent=2) + "\n")
     app_data = directory / "app-data" if args.app else None
-    strata = app_data / "Strata-metal-v2" if app_data else Path("Strata").resolve()
+    bundled_strata = app_data / "Strata-metal-v2" if app_data else Path("Strata").resolve()
+    strata = directory / "missing-strata" if args.without_strata else bundled_strata
     server = args.app / "Contents/MacOS/soliton" if args.app else args.server
     settings = {"engine": "strata", "strataRoot": str(strata),
                 "config": str(config), "mock": False, "temperature": 0, "maxTokens": 32,
-                "python": "python3", "language": "ja"}
+                "python": str(directory / "missing-python") if args.without_strata else "python3",
+                "language": "ja"}
     with gateway(server.resolve(), settings, directory, app_data=app_data) as api:
         if app_data:
             assert (app_data / "python-3.12.16/bin/python3").is_file()
-            assert (strata / "terminal/serve/server.py").is_file()
+            assert (bundled_strata / "terminal/serve/server.py").is_file()
+        if args.without_strata:
+            assert not strata.exists() and not Path(settings["python"]).exists()
+            profiles = api.api("/studio/state")["engineCapabilities"]
+            assert any(p["setup"] == "rwkv7" and p["runtime"] for p in profiles)
         startup = api.start()
+        runtime_cwd_verified = False
+        if args.without_strata:
+            pid = subprocess.check_output(
+                ["/usr/bin/pgrep", "-P", str(api.pid), "-x", "llama-server"], text=True
+            ).strip()
+            cwd = subprocess.check_output(
+                ["/usr/sbin/lsof", "-a", "-p", pid, "-d", "cwd", "-Fn"], text=True
+            )
+            assert any(Path(line[1:]).samefile(args.runtime.resolve().parent)
+                       for line in cwd.splitlines() if line.startswith("n")), cwd
+            runtime_cwd_verified = True
         state = api.api("/studio/state")
         profiles = state["engineCapabilities"]
         assert any(p["setup"] == "rwkv7" and p["running"] and p["context"] == 4096 for p in profiles)
@@ -155,6 +172,7 @@ def run(args, directory):
             assert "8316" in after_cancel["answer"] and "4279" not in after_cancel["answer"]
             host_samples.append(host_memory())
         api.action("stop")
+        assert not args.without_strata or not strata.exists()
         api.start()
         follow_up_after_restart = desktop("What was the separate reference code?")
         assert "8316" in follow_up_after_restart["answer"], follow_up_after_restart
@@ -163,6 +181,8 @@ def run(args, directory):
         api.action("stop")
         return {"model": MODEL, "runtime": "llama.cpp b12600", "startupMs": startup,
                 "hostApplication": "Soliton.app" if args.app else "studio-server",
+                "missingStrataAndPython": args.without_strata,
+                "runtimeWorkingDirectoryVerified": runtime_cwd_verified,
                 "context": 4096, "parallel": 1, "rows": rows, "boundary": boundary,
                 "overflowStatus": status, "multiturn": [first, follow_up],
                 "cancelledContent": interrupted["answer"], "afterCancel": after_cancel,
@@ -178,6 +198,8 @@ if __name__ == "__main__":
     entry = parser.add_mutually_exclusive_group()
     entry.add_argument("--server", type=Path, default=Path("target/debug/studio-server"))
     entry.add_argument("--app", type=Path, help="Test a packaged app using fresh isolated application data")
+    parser.add_argument("--without-strata", action="store_true",
+                        help="Point the selected profile at absent Strata and Python paths")
     for option in ("runtime", "model", "output"):
         parser.add_argument("--" + option, required=True, type=Path)
     args = parser.parse_args()

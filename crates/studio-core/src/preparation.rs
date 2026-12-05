@@ -1,5 +1,5 @@
 use super::*;
-use std::path::Path;
+use std::{io::Read, path::Path};
 use std::time::Instant;
 
 #[derive(Clone, Serialize)]
@@ -128,7 +128,37 @@ fn resolve(base: &Path, value: &str) -> PathBuf {
     }
 }
 pub fn inspect_config(path: &Path, root: &Path) -> ConfigInfo {
-    let mut info = ConfigInfo {
+    match read_config(path) {
+        Ok((_, value)) => inspect_config_value(path, root, &value),
+        Err(error) => ConfigInfo {
+            error: Some(error),
+            ..config_info(path)
+        },
+    }
+}
+
+pub(crate) fn read_config(path: &Path) -> Result<(Vec<u8>, Value), String> {
+    const LIMIT: u64 = 1024 * 1024;
+    let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    if !metadata.is_file() {
+        return Err("Select a regular engine config file".into());
+    }
+    if metadata.len() > LIMIT {
+        return Err("Config exceeds 1 MiB".into());
+    }
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take(LIMIT + 1).read_to_end(&mut bytes).map_err(|e| e.to_string())?;
+    if bytes.len() as u64 > LIMIT {
+        return Err("Config exceeds 1 MiB".into());
+    }
+    let value = serde_json::from_slice(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes))
+        .map_err(|e| e.to_string())?;
+    Ok((bytes, value))
+}
+
+fn config_info(path: &Path) -> ConfigInfo {
+    ConfigInfo {
         path: path.to_string_lossy().into(),
         model: String::new(),
         backend: String::new(),
@@ -136,47 +166,45 @@ pub fn inspect_config(path: &Path, root: &Path) -> ConfigInfo {
         tokenizer_exists: false,
         valid: false,
         error: None,
-    };
-    let parsed = (|| -> Result<Value, String> {
-        let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
-        if len > 1024 * 1024 {
-            return Err("Config exceeds 1 MiB".into());
-        }
-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        serde_json::from_slice(bytes.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(&bytes))
-            .map_err(|e| e.to_string())
-    })();
-    match parsed {
-        Ok(v) => {
-            info.model = v["model_name"].as_str().unwrap_or("").into();
-            info.backend = v["backend"].as_str().unwrap_or("").into();
-            let cwd = v["cwd"]
-                .as_str()
-                .map(|p| resolve(root, p))
-                .unwrap_or(root.to_path_buf());
-            info.engine_exists = v["exe"]
-                .as_str()
-                .is_some_and(|p| !p.is_empty() && resolve(&cwd, p).is_file());
-            info.tokenizer_exists = if v["backend"] == "strata-gemma3-metal"
-                || crate::native_gguf::Profile::from_backend(&info.backend).is_some()
-            {
-                v["model"]
-                    .as_str()
-                    .is_some_and(|p| resolve(&cwd, p).is_file())
-            } else {
-                v["tokenizer"]
-                    .as_str()
-                    .is_some_and(|p| resolve(&cwd, p).join("vocab.json").is_file())
-            };
-            info.valid = v.is_object()
-                && v["exe"].as_str().is_some_and(|p| !p.is_empty())
-                && v["args"].is_array();
-            if !info.valid {
-                info.error = Some("Expected an engine config with exe and args".into());
+    }
+}
+
+pub(crate) fn inspect_config_value(path: &Path, root: &Path, value: &Value) -> ConfigInfo {
+    let mut info = config_info(path);
+    info.model = value["model_name"].as_str().unwrap_or("").into();
+    info.backend = value["backend"].as_str().unwrap_or("").into();
+    info.valid = value.is_object()
+        && value["exe"].as_str().is_some_and(|path| !path.is_empty())
+        && value["args"].is_array();
+    if !info.valid {
+        info.error = Some("Expected an engine config with exe and args".into());
+    }
+    if let Some(profile) = native_gguf::Profile::from_backend(&info.backend) {
+        match profile.artifacts(value) {
+            Ok(artifacts) => {
+                info.engine_exists = Path::new(artifacts.executable).is_file();
+                info.tokenizer_exists = Path::new(artifacts.model).is_file()
+                    && artifacts.projector.is_none_or(|path| Path::new(path).is_file());
+            }
+            Err(error) => {
+                info.valid = false;
+                info.error = Some(error);
             }
         }
-        Err(e) => info.error = Some(e),
+        return info;
     }
+    let cwd = value["cwd"]
+        .as_str()
+        .map(|path| resolve(root, path))
+        .unwrap_or_else(|| root.to_path_buf());
+    info.engine_exists = value["exe"]
+        .as_str()
+        .is_some_and(|path| !path.is_empty() && resolve(&cwd, path).is_file());
+    info.tokenizer_exists = if value["backend"] == "strata-gemma3-metal" {
+        value["model"].as_str().is_some_and(|path| resolve(&cwd, path).is_file())
+    } else {
+        value["tokenizer"].as_str().is_some_and(|path| resolve(&cwd, path).join("vocab.json").is_file())
+    };
     info
 }
 pub(crate) fn configs(root: &Path) -> Vec<ConfigInfo> {

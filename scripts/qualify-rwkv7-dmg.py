@@ -18,6 +18,7 @@ import time
 
 support = runpy.run_path(str(Path(__file__).with_name("compare-managed-mlx-ssd.py")))
 gateway, Footprint, Busy = support["gateway"], support["Footprint"], support["Busy"]
+HostLoadGuard = support["HostLoadGuard"]
 CONTEXT, OUTPUT = 4096, 128
 ROUTE = "/v1/chat/completions"
 RWKV = "rwkv7-g1m-1.5b"
@@ -79,6 +80,19 @@ def watch_host(samples):
         samples.append(memory_sample(start))
         if errors:
             raise RuntimeError("Host memory sampling failed") from errors[0]
+
+
+@contextmanager
+def track_cpu(pid, enabled):
+    if not enabled:
+        yield None
+        return
+    guard = HostLoadGuard()
+    try:
+        guard.set_owned((os.getpid(), *Footprint(pid).tree()))
+        yield guard
+    finally:
+        guard.stop()
 
 
 def message(role, content):
@@ -187,7 +201,9 @@ def completion(api, body, *, recovering):
 
 
 def settings_for(args, directory):
-    shared = {"mock": False, "temperature": 0, "maxTokens": OUTPUT, "language": "en"}
+    shared = {"mock": False, "temperature": 0, "maxTokens": OUTPUT, "language": "en",
+              "strataRoot": str(directory / "app-data/Strata-metal-v2"),
+              "python": "python3", "config": ""}
     if args.mlx_profile:
         profile = json.loads(args.mlx_profile.read_text())
         mlx = profile["vllm"]
@@ -199,8 +215,7 @@ def settings_for(args, directory):
         "backend": "strata-rwkv7-metal", "model_name": "RWKV7-G1m 1.5B Q6_K",
         "exe": str(args.runtime.resolve()), "model": str(args.model.resolve()), "args": [],
     }))
-    return {**shared, "engine": "strata", "strataRoot": str(directory / "app-data/Strata-metal-v2"),
-            "config": str(config), "python": "python3"}, RWKV
+    return {**shared, "engine": "strata", "config": str(config)}, RWKV
 
 
 def snapshot(report, path):
@@ -240,17 +255,24 @@ def run(args):
                     if model == RWKV:
                         assert any(p["setup"] == "rwkv7" and p["running"] and p["context"] == CONTEXT
                                    for p in state["engineCapabilities"])
-                    with Footprint(api.pid) as memory:
+                    with Footprint(api.pid) as memory, track_cpu(api.pid, args.measure_cpu) as cpu:
                         report["warmup"] = []
                         conversation(api, model, 0, report["warmup"], fixed_history=args.seconds == 0)
+                        if cpu:
+                            report["cpuByConversation"] = []
                         start = time.monotonic()
                         index = 0
                         recovery = None
                         while (index < args.conversations
                                or time.monotonic() - start < args.seconds or recovery is not None):
+                            mark = cpu.mark() if cpu else None
                             history = conversation(api, model, index + 1, report["completed"],
                                                    fixed_history=args.seconds == 0,
                                                    recovering=recovery is not None)
+                            if cpu:
+                                report["cpuByConversation"].append(
+                                    {"conversation": index + 1, **cpu.interval(mark, cpu.mark())}
+                                )
                             if recovery is not None:
                                 recovery["completedRecoveryConversation"] = index + 1
                                 recovery["recoveredWithExpectedCode"] = all(
@@ -308,6 +330,7 @@ if __name__ == "__main__":
     parser.add_argument("--seconds", type=int, default=1800,
                         help="Use 0 for a fixed-history comparison with the requested conversation count")
     parser.add_argument("--conversations", type=int, default=6)
+    parser.add_argument("--measure-cpu", action="store_true", help="Sample background CPU for each conversation")
     args = parser.parse_args()
     if args.output.exists() or args.seconds < 0 or args.conversations < 3:
         parser.error("Use a new output file, nonnegative duration and at least three conversations")

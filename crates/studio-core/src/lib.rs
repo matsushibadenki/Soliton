@@ -15,6 +15,7 @@ pub mod metal_policy;
 mod model_budget;
 pub mod model_plan;
 mod native_gguf;
+pub mod native_runtime;
 pub mod omni;
 pub mod omni_realtime;
 pub mod omni_runtime;
@@ -920,19 +921,26 @@ impl Studio {
             return Ok(());
         }
         let root = PathBuf::from(&s.strata_root);
-        let terminal_root = strata_terminal_root(&root);
-        if !terminal_root.join("serve/server.py").is_file() {
-            return Err("Strata server entry point not found; set STRATA_ROOT".into());
-        }
-        if !s.mock {
-            if s.config.is_empty() || !PathBuf::from(&s.config).is_file() {
+        let config_path = std::path::Path::new(&s.config);
+        let configured = if s.mock {
+            None
+        } else {
+            if !config_path.is_file() {
                 return Err(
                     "Select an existing strata-*.json config produced by Strata/setup.sh".into(),
                 );
             }
+            Some(preparation::read_config(config_path)?)
+        };
+        let native = configured.as_ref().and_then(|(_, config)| {
+            native_gguf::Profile::from_backend(config["backend"].as_str().unwrap_or_default())
+        });
+        let terminal_root = native.is_none().then(|| strata_terminal_root(&root));
+        if terminal_root.as_ref().is_some_and(|root| !root.join("serve/server.py").is_file()) {
+            return Err("Strata server entry point not found; set STRATA_ROOT".into());
         }
-        if !s.mock {
-            let info = preparation::inspect_config(&PathBuf::from(&s.config), &root);
+        if let Some((config_bytes, config)) = configured {
+            let info = preparation::inspect_config_value(config_path, &root, &config);
             if !info.valid {
                 return Err(info.error.unwrap_or("Invalid Strata engine config".into()));
             }
@@ -940,11 +948,15 @@ impl Studio {
                 return Err("Configured engine executable was not found".into());
             }
             if !info.tokenizer_exists {
-                return Err("Configured tokenizer/vocab.json was not found".into());
+                return Err(if native.is_some() {
+                    "Configured GGUF model or projector was not found"
+                } else {
+                    "Configured tokenizer/vocab.json was not found"
+                }.into());
             }
-            if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            if native.is_none() && cfg!(all(target_os = "macos", target_arch = "aarch64")) {
                 if let Some(profile) = metal_policy::apply_with_settings(
-                    &PathBuf::from(&s.config),
+                    config_path,
                     self.memory_bytes,
                     &s.metal_memory,
                 )? {
@@ -958,37 +970,28 @@ impl Studio {
                     .await;
                 }
             }
-        }
-        if !s.mock {
-            let config_bytes = std::fs::read(&s.config).map_err(|e| e.to_string())?;
-            let config: Value = serde_json::from_slice(&config_bytes).map_err(|e| e.to_string())?;
-            let native = native_gguf::Profile::from_backend(
-                config["backend"].as_str().unwrap_or_default(),
-            );
             if native.is_some() || config["backend"] == "strata-gemma3-metal" {
                 let executable = config["exe"]
                     .as_str()
                     .ok_or("Missing GGUF runtime executable")?;
                 let model = config["model"].as_str().unwrap_or_default();
-                let projector = match (native, config.get("mmproj")) {
-                    (Some(native_gguf::Profile::Inkling), Some(path)) =>
-                        Some(path.as_str().ok_or("Invalid Inkling projector path")?),
-                    (Some(native_gguf::Profile::Rwkv7), Some(_)) =>
-                        return Err("RWKV-7 supports text only".into()),
-                    _ => None,
-                };
+                let artifacts = native.map(|profile| profile.artifacts(&config)).transpose()?;
+                let projector = artifacts.as_ref().and_then(|paths| paths.projector);
                 let context = if native.is_some() { native_gguf::CONTEXT } else { 2048 };
                 let context_arg = context.to_string();
                 let mut artifact_verification_ms = None;
-                if let Some(profile) = native {
+                let runtime_dir = if let Some((profile, artifacts)) = native.zip(artifacts.as_ref()) {
                     if self.memory_bytes.unwrap_or(0) < native_gguf::MIN_MEMORY_BYTES {
                         return Err(format!("{} experimental profile requires at least 32 GiB", profile.name()));
                     }
                     let verification_started = std::time::Instant::now();
-                    native_gguf::verify(profile, executable, model, projector).await?;
+                    let directory = native_gguf::verify(profile, artifacts).await?;
                     artifact_verification_ms =
                         Some(verification_started.elapsed().as_secs_f64() * 1000.0);
-                }
+                    Some(directory)
+                } else {
+                    None
+                };
                 let reserve =
                     std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
                 let port = reserve.local_addr().map_err(|e| e.to_string())?.port();
@@ -1026,6 +1029,10 @@ impl Studio {
                         "--chat-template", include_str!("rwkv7-chat.jinja"),
                     ]);
                 }
+                let executable = runtime_dir.as_ref().map_or_else(
+                    || PathBuf::from(executable),
+                    |directory| directory.join("llama-server"),
+                );
                 let mut cmd = Command::new(executable);
                 if native.is_some() {
                     for (name, _) in std::env::vars_os() {
@@ -1037,7 +1044,7 @@ impl Studio {
                         }
                     }
                 }
-                cmd.current_dir(&root)
+                cmd.current_dir(runtime_dir.as_deref().unwrap_or(&root))
                     .args(&args)
                     .args(["--host", "127.0.0.1", "--port", &port.to_string()])
                     .env("LLAMA_API_KEY", &key)
@@ -1074,7 +1081,8 @@ impl Studio {
                 startup.artifact_verification_ms = artifact_verification_ms;
                 p.startup = Some(startup);
                 let report = allocation_report::Session::new(
-                    &s,
+                    &s.config,
+                    native.is_none().then_some(s.strata_root.as_str()),
                     &config_bytes,
                     child.id().ok_or("Missing GGUF process ID")?,
                 );
@@ -1103,6 +1111,7 @@ impl Studio {
                 return Ok(());
             }
         }
+        let terminal_root = terminal_root.ok_or("Missing Strata terminal directory")?;
         let probe = tokio::time::timeout(Duration::from_secs(10), Command::new(&s.python)
             .args(["-c", "import sys; assert sys.version_info >= (3,10), 'Python 3.10+ required'; import jinja2, regex, numpy, PIL"])
             .kill_on_drop(true).output()).await.map_err(|_| "Python check timed out")?

@@ -963,6 +963,52 @@ fn inkling_loading_time_is_recorded_once_from_spawn() {
     assert!(startup.snapshot()["controlReadyObservedMs"].is_null());
 }
 
+#[tokio::test]
+async fn native_gguf_reaches_artifact_verification_without_strata() {
+    let dir = std::env::temp_dir().join(format!("soliton-native-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let config = dir.join("profile.json");
+    let executable = dir.join("llama-server");
+    let model = dir.join("model.gguf");
+    std::fs::write(&executable, b"fixture").unwrap();
+    std::fs::write(&model, b"fixture").unwrap();
+    let mut studio = Studio::new(dir.join("absent-strata"), 0);
+    studio.memory_bytes = Some(native_gguf::MIN_MEMORY_BYTES);
+    {
+        let mut settings = studio.settings.write().await;
+        settings.config = config.to_string_lossy().into();
+        settings.python = dir.join("absent-python").to_string_lossy().into();
+        settings.mock = false;
+    }
+    for (backend, setup) in [
+        (native_gguf::RWKV_BACKEND, "rwkv7"),
+        (native_gguf::INKLING_BACKEND, "inkling"),
+    ] {
+        let mut value = json!({"backend":backend, "exe":executable, "model":model, "args":[]});
+        std::fs::write(&config, serde_json::to_vec(&value).unwrap()).unwrap();
+        let state = studio.snapshot().await;
+        let line = state["engineCapabilities"].as_array().unwrap().iter()
+            .find(|entry| entry["setup"] == setup).unwrap();
+        assert_eq!(line["runtime"], cfg!(all(target_os = "macos", target_arch = "aarch64")));
+        let error = studio.start().await.unwrap_err();
+        if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+            assert!(error.contains("llama.cpp runtime "), "{error}");
+        } else {
+            assert!(error.contains("requires Apple Silicon"), "{error}");
+        }
+        assert!(studio.process.lock().await.child.is_none());
+
+        value["model"] = json!("model.gguf");
+        std::fs::write(&config, serde_json::to_vec(&value).unwrap()).unwrap();
+        let error = studio.start().await.unwrap_err();
+        assert!(error.contains("absolute"), "{error}");
+    }
+    studio.settings.write().await.mock = true;
+    let error = studio.start().await.unwrap_err();
+    assert!(error.contains("Strata server entry point"), "{error}");
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn launch_spans_follow_real_launch_restart_failure_and_stop() {

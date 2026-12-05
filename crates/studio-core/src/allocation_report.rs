@@ -164,7 +164,7 @@ fn digest(bytes: &[u8]) -> Vec<u8> {
 #[derive(Clone)]
 enum Binding {
     Strata {
-        root: String,
+        root: Option<String>,
         config: String,
         hash: Vec<u8>,
     },
@@ -179,12 +179,12 @@ pub(crate) struct Session {
     binding: Binding,
 }
 impl Session {
-    pub fn new(settings: &Settings, bytes: &[u8], pid: u32) -> Self {
+    pub fn new(config: &str, strata_root: Option<&str>, bytes: &[u8], pid: u32) -> Self {
         Self::bound(
             pid,
             Binding::Strata {
-                root: settings.strata_root.clone(),
-                config: settings.config.clone(),
+                root: strata_root.map(str::to_owned),
+                config: config.to_owned(),
                 hash: digest(bytes),
             },
         )
@@ -208,7 +208,7 @@ impl Session {
             Binding::Strata { root, config, hash } => {
                 if settings.mock
                     || settings.engine != Engine::Strata
-                    || &settings.strata_root != root
+                    || root.as_ref().is_some_and(|root| root != &settings.strata_root)
                     || &settings.config != config
                 {
                     return None;
@@ -328,16 +328,22 @@ mod tests {
         std::fs::write(&path, b"{}").unwrap();
         let mut settings = Settings::default();
         settings.config = path.to_string_lossy().into();
-        let a = Session::new(&settings, b"{}", 123);
-        let b = Session::new(&settings, b"{}", 124);
+        let a = Session::new(&settings.config, Some(&settings.strata_root), b"{}", 123);
+        let b = Session::new(&settings.config, Some(&settings.strata_root), b"{}", 124);
+        let native = Session::new(&settings.config, None, b"{}", 125);
         a.collector
             .lock()
             .await
             .observe("sched_reserve: CPU compute buffer size = 1.00 MiB");
         assert!(a.snapshot(&settings).await.is_some());
         assert!(b.snapshot(&settings).await.is_none());
-        std::fs::write(&path, b"{\"changed\":true}").unwrap();
+        native.collector.lock().await
+            .observe("sched_reserve: CPU compute buffer size = 1.00 MiB");
+        settings.strata_root = "unrelated-strata".into();
         assert!(a.snapshot(&settings).await.is_none());
+        assert!(native.snapshot(&settings).await.is_some());
+        std::fs::write(&path, b"{\"changed\":true}").unwrap();
+        assert!(native.snapshot(&settings).await.is_none());
         std::fs::remove_file(path).unwrap();
     }
 }

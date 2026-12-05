@@ -25,6 +25,10 @@ parser.add_argument(
 )
 parser.add_argument("--seconds", type=int, default=1800)
 parser.add_argument("--output", type=Path, required=True)
+parser.add_argument("--runtime", type=Path, default=root / "llama-b12600/llama-server",
+                    help="llama-server path, including a managed current/llama-server selection")
+parser.add_argument("--without-strata", action="store_true",
+                    help="Point the selected profile at absent Strata and Python paths")
 args = parser.parse_args()
 if args.seconds < 0 or args.output.exists():
     parser.error("Use a nonnegative duration and a new report path")
@@ -36,6 +40,7 @@ report = {
     "projector": "F16",
     "context": 4096,
     "parallel": 1,
+    "missingStrataAndPython": args.without_strata,
     "cases": [],
     "cancellations": [],
 }
@@ -66,7 +71,7 @@ with tempfile.TemporaryDirectory() as tmp:
         json.dumps(
             {
                 "backend": "strata-inkling-metal",
-                "exe": str(root / "llama-b12600/llama-server"),
+                "exe": str(args.runtime.absolute()),
                 "model": str(root / "model.gguf"),
                 "args": [],
                 "mmproj": str(root / "mmproj-f16.gguf"),
@@ -79,10 +84,10 @@ with tempfile.TemporaryDirectory() as tmp:
             {
                 "settings": {
                     "engine": "strata",
-                    "strataRoot": str(repo / "Strata"),
+                    "strataRoot": str(tmp / "missing-strata" if args.without_strata else repo / "Strata"),
                     "config": str(config),
                     "mock": False,
-                    "python": "python3",
+                    "python": str(tmp / "missing-python") if args.without_strata else "python3",
                     "temperature": 0,
                     "maxTokens": 128,
                     "language": "en",
@@ -196,7 +201,7 @@ with tempfile.TemporaryDirectory() as tmp:
         finally:
             conn.close()
 
-    with (root / "vision-gateway.log").open("w") as log:
+    with args.output.with_suffix(".log").open("x") as log:
         host = subprocess.Popen(
             [repo / "target/debug/studio-server"],
             env={
@@ -214,6 +219,9 @@ with tempfile.TemporaryDirectory() as tmp:
             token = headers.pop("x-studio-token")
             req(diag, request([image(question)]), 401)
             headers["x-studio-token"] = token
+            if args.without_strata:
+                profiles = req("/studio/state")["engineCapabilities"]
+                assert any(p["setup"] == "inkling" and p["runtime"] for p in profiles)
             began = time.monotonic()
             req("/studio/action", {"action": "start"})
             poll(lambda: req("/studio/state")["status"] == "ready")
@@ -296,6 +304,7 @@ with tempfile.TemporaryDirectory() as tmp:
                         "soak", round(time.monotonic() - began), index + 1, flush=True
                     )
             report["elapsedSeconds"] = time.monotonic() - began
+            assert not args.without_strata or not (tmp / "missing-strata").exists()
             report["passed"] = True
         finally:
             done.set()

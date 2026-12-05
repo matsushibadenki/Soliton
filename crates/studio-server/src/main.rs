@@ -1,6 +1,11 @@
 use std::{path::PathBuf, sync::Arc};
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().as_deref() == Some(std::ffi::OsStr::new("native-runtime")) {
+        println!("{}", studio_core::native_runtime::command(args).map_err(std::io::Error::other)?);
+        return Ok(());
+    }
     let root = std::env::var_os("STRATA_ROOT")
         .map(PathBuf::from)
         .unwrap_or(std::env::current_dir()?.join("Strata"));
