@@ -2,6 +2,8 @@
 mod hub;
 mod installation;
 mod strata_migration;
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+mod strata_runtime;
 #[cfg(target_os = "macos")]
 mod microphone;
 use std::{path::PathBuf, sync::Arc};
@@ -812,8 +814,15 @@ fn bind_studio_listener() -> std::io::Result<std::net::TcpListener> {
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
-    if args.next().as_deref() == Some(std::ffi::OsStr::new("native-runtime")) {
-        match studio_core::native_runtime::command(args) {
+    let command = args.next();
+    let result = match command.as_deref().and_then(std::ffi::OsStr::to_str) {
+        Some("native-runtime") => Some(studio_core::native_runtime::command(args)),
+        #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+        Some("strata-runtime") => Some(strata_runtime::command(args)),
+        _ => None,
+    };
+    if let Some(result) = result {
+        match result {
             Ok(output) => println!("{output}"),
             Err(error) => {
                 eprintln!("{error}");

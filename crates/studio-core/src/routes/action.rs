@@ -189,7 +189,13 @@ pub(crate) async fn action(
                 if settings.engine != current.engine {
                     return error(StatusCode::CONFLICT, "Use switchEngine to change engines");
                 }
-                if settings.vllm != current.vllm
+                let strata_runtime_changed = current.engine == engine::Engine::Strata
+                    && (settings.strata_root != current.strata_root
+                        || settings.python != current.python
+                        || settings.config != current.config
+                        || settings.mock != current.mock);
+                if strata_runtime_changed
+                    || settings.vllm != current.vllm
                     || settings.omni != current.omni
                     || settings.prefix_cache != current.prefix_cache
                 {

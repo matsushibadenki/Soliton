@@ -1,0 +1,87 @@
+{
+  "date": "2026-12-05",
+  "host": {
+    "chip": "Apple M4",
+    "architecture": "arm64",
+    "physicalMemoryBytes": 34359738368
+  },
+  "scope": "Explicit Strata runtime selection with the standard Gemma 3 1B IT GGUF profile through authenticated chat in the application copied from a local ad-hoc-signed DMG.",
+  "limits": "Both Strata archives use the same Gemma runner revision. First-launch provisioning and existing Q2_0 profiles are tracked separately. Startup samples record lifecycle readiness with the retained OS cache and unequal warm-up conditions.",
+  "dmg": {
+    "version": "0.1.15",
+    "sha256": "910ac396ba8a82db8f24be2b44bf124f41ebe20c9e7f43783565d151ba2224ec",
+    "appExecutableSha256": "76c4bbe9b59ae54ac3d1e5ae2e360fc996e66ac98229381a603ab84f37e5fa1d",
+    "preflightPassed": true,
+    "verifiedNativeFiles": 66,
+    "archives": 2,
+    "inputBaseCommit": "9c64becbfdf592e5ad76cb277310d7dc1aec27e4",
+    "builtWithWorkingTreeChanges": true
+  },
+  "strataVersions": {
+    "a34979fc94f3d126b9bb8210f4ad311345688b52": "0.2.20",
+    "70ac2f24647cbd6c645de9e8916ea30435aa9f86": "0.2.24"
+  },
+  "lifecycle": {
+    "passed": true,
+    "trials": [
+      {
+        "revision": "a34979fc94f3d126b9bb8210f4ad311345688b52",
+        "startupMs": 18545.87,
+        "workerDirectoryMatched": true,
+        "answer": "42",
+        "promptTokens": 24
+      },
+      {
+        "revision": "70ac2f24647cbd6c645de9e8916ea30435aa9f86",
+        "startupMs": 951.64,
+        "workerDirectoryMatched": true,
+        "answer": "42",
+        "promptTokens": 47
+      },
+      {
+        "revision": "a34979fc94f3d126b9bb8210f4ad311345688b52",
+        "startupMs": 529.44,
+        "workerDirectoryMatched": true,
+        "answer": "42",
+        "promptTokens": 75
+      }
+    ],
+    "runningSettingsRefusal": 409,
+    "sourceConfigAndModelUnchanged": true,
+    "failedOverwrite": "File exists (os error 17)",
+    "failedArchiveChecksum": "Strata archive SHA-256 mismatch",
+    "failedTreeChecksum": "Strata installation receipt or runtime checksum mismatch",
+    "archiveDigests": [
+      "6deb822e4af42e6b67ee08621000d0175b286b0390b42f648a71329d04e23bc8",
+      "0a6c8fc08380ebfebcae4849bf87644b9c8aad860141a04f717601a4b9e1c4fc"
+    ],
+    "cleanStop": true,
+    "selectedGemmaPayloads": [
+      {
+        "archiveSha256": "6deb822e4af42e6b67ee08621000d0175b286b0390b42f648a71329d04e23bc8",
+        "gemmaCommit": "3cf03257f219afbe7334045ff7c6a06ac68c627d",
+        "revision": "a34979fc94f3d126b9bb8210f4ad311345688b52",
+        "runtimeTreeSha256": "e8513a9a147852fa5822fdee98fda7e9a67940ad7577694e52fa9502cfc6f16d",
+        "schemaVersion": 1
+      },
+      {
+        "archiveSha256": "0a6c8fc08380ebfebcae4849bf87644b9c8aad860141a04f717601a4b9e1c4fc",
+        "gemmaCommit": "3cf03257f219afbe7334045ff7c6a06ac68c627d",
+        "revision": "70ac2f24647cbd6c645de9e8916ea30435aa9f86",
+        "runtimeTreeSha256": "e38c50b7bd32220e43682eb9b37f1861b931a0de499f77b8e70f777d37382881",
+        "schemaVersion": 1
+      }
+    ]
+  },
+  "tests": {
+    "soliton": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 1
+    },
+    "studioCore": {
+      "passed": 192,
+      "failed": 0
+    }
+  }
+}
