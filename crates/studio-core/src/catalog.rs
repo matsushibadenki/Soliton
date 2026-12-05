@@ -124,9 +124,7 @@ fn roots(settings: &Settings, env: &Environment) -> Vec<(String, PathBuf)> {
     let mut roots = Vec::new();
     let root = env.expand(&settings.strata_root);
     add_root(&mut roots, "strata", root.clone());
-    if let Some(parent) = root.parent() {
-        add_root(&mut roots, "strata", parent.join("Strata-data"));
-    }
+    add_root(&mut roots, "strata", crate::strata_data_root(&root));
     let config_home = env
         .var("XDG_CONFIG_HOME")
         .unwrap_or_else(|| env.home.join(".config"));

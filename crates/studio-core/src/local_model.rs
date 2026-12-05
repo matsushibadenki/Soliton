@@ -275,10 +275,8 @@ pub(crate) fn stage(root: &Path, input: &LocalInput) -> Result<(PathBuf, PathBuf
         meta.len().hash(&mut hash);
         meta.modified().ok().hash(&mut hash);
     }
-    let base = root
-        .parent()
-        .ok_or("Invalid Strata root")?
-        .join("Strata-data/local-models")
+    let base = crate::strata_data_root(root)
+        .join("local-models")
         .join(format!("{}-{:016x}", input.model, hash.finish()));
     let stage = base.join("sources");
     std::fs::create_dir_all(&stage).map_err(|e| e.to_string())?;

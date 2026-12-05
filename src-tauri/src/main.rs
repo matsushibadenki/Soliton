@@ -1,11 +1,11 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod hub;
 mod installation;
+#[cfg(target_os = "macos")]
+mod microphone;
 mod strata_migration;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod strata_runtime;
-#[cfg(target_os = "macos")]
-mod microphone;
 use std::{path::PathBuf, sync::Arc};
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
@@ -20,13 +20,20 @@ struct Runtime {
     panels: tokio::sync::Mutex<()>,
     shutdown: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
 }
-fn provision(resources: &std::path::Path, data: &std::path::Path) -> Result<(), serde_json::Value> {
+fn provision(
+    resources: &std::path::Path,
+    data: &std::path::Path,
+) -> Result<PathBuf, serde_json::Value> {
     installation::preflight(data)?;
-    install_bundled_engine(&resources.join("strata.tar.gz"), data)
-        .map_err(|e| installation::failure(data, "installation", &e))?;
+    let archive = resources.join("strata.tar.gz");
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    let root = strata_runtime::install_bundled(&archive, data);
+    #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+    let root = install_bundled_engine(&archive, data);
+    let root = root.map_err(|e| installation::failure(data, "installation", &e))?;
     install_bundled_python(&resources.join("python.tar.gz"), data)
         .map_err(|e| installation::failure(data, "installation", &e))?;
-    Ok(())
+    Ok(root)
 }
 #[tauri::command]
 async fn open_preferences(app: tauri::AppHandle, tab: String, title: String) -> Result<(), String> {
@@ -69,7 +76,10 @@ fn installation_status(runtime: State<Runtime>) -> Option<serde_json::Value> {
     runtime.installation.lock().unwrap().clone()
 }
 #[tauri::command]
-async fn retry_installation(runtime: State<'_, Runtime>) -> Result<(), String> {
+async fn retry_installation(
+    app: tauri::AppHandle,
+    runtime: State<'_, Runtime>,
+) -> Result<(), String> {
     let _guard = runtime.install_lock.lock().await;
     if runtime.installation.lock().unwrap().is_none() {
         return Ok(());
@@ -80,8 +90,9 @@ async fn retry_installation(runtime: State<'_, Runtime>) -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
     match result {
-        Ok(()) => {
-            *runtime.installation.lock().unwrap() = None;
+        Ok(_) => {
+            runtime.studio.shutdown().await?;
+            app.request_restart();
             Ok(())
         }
         Err(error) => {
@@ -604,6 +615,7 @@ fn install_bundled_python(
     }
     result
 }
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn bundled_component_current(
     archive: &std::path::Path,
     root: &std::path::Path,
@@ -626,6 +638,7 @@ fn bundled_component_current(
     };
     output.status.success() && output.stdout == installed
 }
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn gemma_addon_current(archive: &std::path::Path, root: &std::path::Path) -> bool {
     bundled_component_current(
         archive,
@@ -637,6 +650,7 @@ fn gemma_addon_current(archive: &std::path::Path, root: &std::path::Path) -> boo
         ],
     )
 }
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn install_gemma_addon(archive: &std::path::Path, root: &std::path::Path) -> Result<(), String> {
     install_runtime_files(
         archive,
@@ -651,6 +665,7 @@ fn install_gemma_addon(archive: &std::path::Path, root: &std::path::Path) -> Res
 }
 // Replace only owned runtime resources. Back up previous files and publish the
 // manifest last; a failed extraction never touches the working installation.
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn install_runtime_files(
     archive: &std::path::Path,
     root: &std::path::Path,
@@ -714,6 +729,7 @@ fn managed_strata_root(app_data: &std::path::Path) -> PathBuf {
     app_data.join("Strata-metal-v2")
 }
 
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn bundled_strata_paths(root: &std::path::Path) -> (&'static str, &'static str, &'static str) {
     if studio_core::strata_terminal_root(root) != root {
         (
@@ -732,6 +748,7 @@ fn bundled_strata_paths(root: &std::path::Path) -> (&'static str, &'static str, 
 
 // Install the immutable bundled source into a writable per-user directory.  A
 // partially extracted tree is never treated as an installation.
+#[cfg(any(test, not(all(target_os = "macos", target_arch = "aarch64"))))]
 fn install_bundled_engine(
     archive: &std::path::Path,
     app_data: &std::path::Path,
@@ -848,10 +865,13 @@ fn main() {
             };
             let resources = app.path().resource_dir()?;
             let managed = !cfg!(debug_assertions) && std::env::var_os("STRATA_ROOT").is_none();
-            let install_error = if managed {
-                provision(&resources, &app_data).err()
+            let (installed_root, install_error) = if managed {
+                match provision(&resources, &app_data) {
+                    Ok(root) => (Some(root), None),
+                    Err(error) => (None, Some(error)),
+                }
             } else {
-                None
+                (None, None)
             };
             let root = if let Some(root) = std::env::var_os("STRATA_ROOT") {
                 PathBuf::from(root)
@@ -866,7 +886,14 @@ fn main() {
                 .join("dev.strata.studio/studio.json");
             let mut studio = studio_core::Studio::new(root, address.port());
             if managed {
-                studio.settings.get_mut().python = app_data
+                let settings = studio.settings.get_mut();
+                if let Some(root) = &installed_root {
+                    if PathBuf::from(&settings.strata_root) != *root {
+                        settings.strata_root = root.to_string_lossy().into();
+                        settings.config.clear();
+                    }
+                }
+                settings.python = app_data
                     .join("python-3.12.16/bin/python3")
                     .to_string_lossy()
                     .into();
@@ -877,9 +904,16 @@ fn main() {
             } else {
                 studio.with_legacy_storage(app_data.join("studio.json"), legacy)
             };
-            if managed && install_error.is_none()
-            {
-                match strata_migration::stage(studio.settings.get_mut(), &app_data) {
+            if let Some(root) = &installed_root {
+                // A saved empty default can survive an earlier failed setup.
+                let settings = studio.settings.get_mut();
+                if settings.config.is_empty()
+                    && !settings.mock
+                    && PathBuf::from(&settings.strata_root) == managed_strata_root(&app_data)
+                {
+                    settings.strata_root = root.to_string_lossy().into();
+                }
+                match strata_migration::stage(studio.settings.get_mut(), &app_data, root) {
                     Ok(Some((next, path))) => {
                         let previous = std::mem::replace(studio.settings.get_mut(), next);
                         if let Err(error) = tauri::async_runtime::block_on(studio.persist()) {
@@ -889,7 +923,9 @@ fn main() {
                         }
                     }
                     Ok(None) => {}
-                    Err(error) => eprintln!("Soliton kept its legacy Strata configuration: {error}"),
+                    Err(error) => {
+                        eprintln!("Soliton kept its legacy Strata configuration: {error}")
+                    }
                 }
             }
             let studio = Arc::new(studio);

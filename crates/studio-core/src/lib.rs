@@ -34,6 +34,18 @@ pub fn strata_terminal_root(root: &std::path::Path) -> PathBuf {
     }
 }
 
+fn strata_data_root(root: &std::path::Path) -> PathBuf {
+    let parent = root.parent().unwrap_or(root);
+    let base = if parent.file_name().is_some_and(|name| name == "strata-runtimes")
+        && root.join(".soliton-strata-runtime.json").is_file()
+    {
+        parent.parent().unwrap_or(parent)
+    } else {
+        parent
+    };
+    base.join("Strata-data")
+}
+
 pub fn strata_setup_path(root: &std::path::Path) -> PathBuf {
     if strata_terminal_root(root) != root {
         root.join("engine/metal/setup_mac.py")

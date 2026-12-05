@@ -88,7 +88,9 @@ def run(args, directory):
     with gateway(server.resolve(), settings, directory, app_data=app_data) as api:
         if app_data:
             assert (app_data / "python-3.12.16/bin/python3").is_file()
-            assert (bundled_strata / "terminal/serve/server.py").is_file()
+            installed = [bundled_strata, *(p.parent for p in
+                         (app_data / "strata-runtimes").glob("*/.soliton-strata-runtime.json"))]
+            assert any((root / "terminal/serve/server.py").is_file() for root in installed)
         if args.without_strata:
             assert not strata.exists() and not Path(settings["python"]).exists()
             profiles = api.api("/studio/state")["engineCapabilities"]

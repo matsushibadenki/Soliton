@@ -32,7 +32,7 @@ impl ModelOption {
 pub fn capacity_path(root: &Path, local: bool) -> PathBuf {
     let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     if local {
-        root.parent().unwrap_or(&root).join("Strata-data")
+        crate::strata_data_root(&root)
     } else {
         root
     }
@@ -368,7 +368,7 @@ if not py.is_file() or (root / '.bundled-metal.json').is_file():
 prefix = subprocess.check_output([str(py), '-c', "import sys; print(sys.prefix if sys.prefix != sys.base_prefix else '')"], text=True).strip()
 assert prefix and Path(prefix).resolve() == env.resolve(), 'Strata .venv is not isolated'
 setup = root / ('engine/metal/setup_mac.py' if (root / 'terminal/serve/server.py').is_file() else 'metal/setup_mac.py')
-os.execv(str(py), [str(py), '-u', str(setup), '--yes', '--setup', '--no-start', '--no-browser', '--vision', 'no', '--model', sys.argv[1], '--context', sys.argv[2], '--data-dir', str(root.parent / 'Strata-data')])
+os.execv(str(py), [str(py), '-u', str(setup), '--yes', '--setup', '--no-start', '--no-browser', '--vision', 'no', '--model', sys.argv[1], '--context', sys.argv[2], '--data-dir', sys.argv[3]])
 "#;
         let mut local_args = Vec::new();
         let bootstrap = if let Some(input) = local {
@@ -386,6 +386,7 @@ os.execv(str(py), [str(py), '-u', str(setup), '--yes', '--setup', '--no-start', 
             ];
             crate::local_model::LOCAL_BOOTSTRAP
         } else {
+            local_args.push(crate::strata_data_root(&root).to_string_lossy().into());
             default_bootstrap
         };
         let mut cmd = Command::new(&s.python);
