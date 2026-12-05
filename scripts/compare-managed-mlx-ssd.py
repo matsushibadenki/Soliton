@@ -129,11 +129,11 @@ class Gateway:
         self.origin = f"http://127.0.0.1:{port}"
         self.headers = {"Origin": self.origin, "Content-Type": "application/json"}
 
-    def api(self, path, data=None):
+    def api(self, path, data=None, *, timeout=120):
         body = None if data is None else json.dumps(data).encode()
         try:
             with urlopen(
-                Request(self.origin + path, body, self.headers), timeout=120
+                Request(self.origin + path, body, self.headers), timeout=timeout
             ) as response:
                 return json.load(response)
         except HTTPError as err:
@@ -142,10 +142,10 @@ class Gateway:
     def action(self, name, **kwargs):
         return self.api("/studio/action", {"action": name, **kwargs})
 
-    def start(self):
+    def start(self, *, timeout=120):
         started = time.monotonic()
-        self.action("start")
-        while time.monotonic() - started < 120:
+        self.api("/studio/action", {"action": "start"}, timeout=timeout)
+        while time.monotonic() - started < timeout:
             view = self.api("/studio/state")
             if view["status"] == "ready":
                 return round((time.monotonic() - started) * 1000, 2)

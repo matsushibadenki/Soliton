@@ -1,4 +1,4 @@
-"""Run a sustained, authenticated text-chat workload against a DMG-installed Soliton."""
+"""Qualify authenticated text chat with RWKV-7, Inkling, or a matched MLX profile."""
 
 import argparse
 from contextlib import contextmanager
@@ -22,6 +22,11 @@ HostLoadGuard = support["HostLoadGuard"]
 CONTEXT, OUTPUT = 4096, 128
 ROUTE = "/v1/chat/completions"
 RWKV = "rwkv7-g1m-1.5b"
+INKLING = "inkling-2-mini"
+NATIVE_PROFILES = {
+    "rwkv7": (RWKV, "strata-rwkv7-metal", "RWKV7-G1m 1.5B Q6_K"),
+    "inkling": (INKLING, "strata-inkling-metal", "Inkling 2 Mini AD-IQ3_S"),
+}
 FIXTURES = (
     ("en", "The current room code is {code}. Reply with the number only.",
      "What is the room code? Reply with digits only."),
@@ -108,13 +113,16 @@ def payload(model, history, budget=OUTPUT):
 def request(api, body, *, cancel=False, expected_status=200):
     connection = HTTPConnection("127.0.0.1", api.port, timeout=180)
     start, first, usage, done, answer = time.monotonic(), None, None, False, ""
+    first_generation, finish_reason = None, None
     try:
         connection.request("POST", ROUTE, json.dumps(body), api.headers)
         with connection.getresponse() as response:
             if response.status != expected_status:
                 detail = response.read(600).decode("utf-8", errors="replace")
-                if response.status == 503 and any(
+                if (response.status == 503 and any(
                     code in detail for code in ('"server_busy"', '"engine_busy"')
+                )) or (
+                    response.status == 409 and " inference is busy" in detail
                 ):
                     raise Busy(response.status, detail)
                 raise RuntimeError((response.status, detail))
@@ -131,18 +139,26 @@ def request(api, body, *, cancel=False, expected_status=200):
                 assert "error" not in frame, frame
                 usage = frame.get("usage") or usage
                 for choice in frame.get("choices") or ():
-                    content = choice.get("delta", {}).get("content")
+                    delta = choice.get("delta", {})
+                    content = delta.get("content")
+                    finish_reason = choice.get("finish_reason") or finish_reason
+                    if content or delta.get("reasoning_content"):
+                        first_generation = first_generation or time.monotonic()
+                        if cancel:
+                            phase = "content" if content else "reasoning_content"
+                            connection.sock.shutdown(socket.SHUT_RDWR)
+                            return {"cancelledOn": phase, "firstGenerationMs": round(
+                                (first_generation - start) * 1000, 2)}
                     if content:
                         first = first or time.monotonic()
                         answer += content
-                if cancel and first is not None:
-                    connection.sock.shutdown(socket.SHUT_RDWR)
-                    break
     finally:
         connection.close()
-    assert first is not None and (cancel or (done and usage)), (answer, usage, done)
-    return {"answer": answer.strip(), "usage": usage,
-            "firstContentMs": round((first - start) * 1000, 2),
+    assert not cancel and done and usage, (answer, usage, done)
+    answer = answer.strip()
+    return {"answer": answer, "usage": usage, "finishReason": finish_reason,
+            "firstGenerationMs": round((first_generation - start) * 1000, 2) if first_generation else None,
+            "firstContentMs": round((first - start) * 1000, 2) if first and answer else None,
             "completionMs": round((time.monotonic() - start) * 1000, 2)}
 
 
@@ -156,28 +172,42 @@ def cancelled(api):
     raise TimeoutError("Gateway did not record cancellation")
 
 
-def conversation(api, model, index, rows, *, fixed_history, recovering=False):
+def conversation(api, model, index, rows, *, fixed_history, recovering=False, reference=None):
     language, setup, recall = FIXTURES[index % len(FIXTURES)]
     code = str(7300 + index % 100)
-    history = [message("user", setup.format(code=code))]
-    padded = "Reference notes:" + " sample" * 3820 + "\n" + recall
-    for turn, question in enumerate((None, padded, recall)):
-        if question:
-            history.append(message("user", question))
+    notes = "Reference notes:" + " sample" * 3820 + "\n"
+    if model == INKLING:
+        prompts = (notes + setup.format(code=code), recall, recall)
+    else:
+        prompts = (setup.format(code=code), notes + recall, recall)
+    history = []
+    for turn, question in enumerate(prompts):
+        history.append(message("user", question))
         body = payload(model, history)
-        preview = api.api(ROUTE + "/input_tokens", body) if model == RWKV else None
+        preview = api.api(ROUTE + "/input_tokens", body) if model in (RWKV, INKLING) else None
         reply = completion(api, body, recovering=recovering and turn == 0)
         count = reply["usage"]["prompt_tokens"]
         correct = re.findall(r"\d+", reply["answer"]) == [code]
+        history_hash = sha256(json.dumps(history, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+        if reference:
+            baseline = reference[turn]
+            assert baseline["historySha256"] == history_hash, (index, turn + 1, baseline)
+            assert baseline["usage"]["prompt_tokens"] == count, (index, turn + 1, baseline, count)
         rows.append({"conversation": index, "language": language, "turn": turn + 1,
-                     "expected": code, "correct": correct, "preview": preview, **reply})
-        if not fixed_history:
+                     "expected": code, "correct": correct, "historySha256": history_hash,
+                     "preview": preview, **reply})
+        if not fixed_history and model != INKLING:
             assert correct, rows[-1]
-        if turn:
+        if turn or model == INKLING:
             assert 3800 <= count <= CONTEXT - OUTPUT, rows[-1]
         if preview is not None:
             assert preview["fits"] and preview["inputTokens"] == count, rows[-1]
-        history.append(message("assistant", code if fixed_history else reply["answer"]))
+        content = reply["answer"]
+        if reference:
+            content = reference[turn]["answer"]
+        elif fixed_history:
+            content = code
+        history.append(message("assistant", content))
     return history
 
 
@@ -188,7 +218,9 @@ def completion(api, body, *, recovering):
             attempt = time.monotonic()
             reply = request(api, body)
             if recovering:
-                for key in ("firstContentMs", "completionMs"):
+                for key in ("firstGenerationMs", "firstContentMs", "completionMs"):
+                    if reply[key] is None:
+                        continue
                     reply[key] = round(reply[key] + (attempt - start) * 1000, 2)
                 reply["busyBeforeRecovery"] = retries
             return reply
@@ -210,12 +242,32 @@ def settings_for(args, directory):
         assert (mlx["backend"], mlx["context"], mlx["kvCacheMiB"],
                 mlx["allocatorCacheMiB"]) == ("mlx_lm", CONTEXT, 1536, 512)
         return {**shared, "engine": "vllmApple", "vllm": mlx}, "default_model"
-    config = directory / "strata-rwkv7.json"
+    model, backend, name = NATIVE_PROFILES[args.profile]
+    config = directory / f"strata-{args.profile}.json"
     config.write_text(json.dumps({
-        "backend": "strata-rwkv7-metal", "model_name": "RWKV7-G1m 1.5B Q6_K",
-        "exe": str(args.runtime.resolve()), "model": str(args.model.resolve()), "args": [],
+        "backend": backend, "model_name": name,
+        "exe": str(args.runtime.absolute()), "model": str(args.model.resolve()), "args": [],
     }))
-    return {**shared, "engine": "strata", "config": str(config)}, RWKV
+    return {**shared, "engine": "strata", "config": str(config)}, model
+
+
+def verify_worker(api, state, profile, runtime, expected):
+    active = state["memoryTuning"]["active"]
+    release = active["runtimeRelease"]
+    assert active["context"] == CONTEXT and not active["inklingVision"], active
+    assert expected is None or release == expected, (expected, release)
+    assert any(row["setup"] == profile and row["running"] and row["context"] == CONTEXT
+               and row.get("version") == f"llama.cpp {release}"
+               for row in state["engineCapabilities"]), state["engineCapabilities"]
+    pid = subprocess.check_output(
+        ["/usr/bin/pgrep", "-P", str(api.pid), "-x", "llama-server"], text=True
+    ).strip()
+    listing = subprocess.check_output(
+        ["/usr/sbin/lsof", "-a", "-p", pid, "-d", "cwd", "-Fn"], text=True
+    )
+    assert any(Path(line[1:]).samefile(runtime.resolve().parent)
+               for line in listing.splitlines() if line.startswith("n")), listing
+    return release
 
 
 def snapshot(report, path):
@@ -234,7 +286,7 @@ def run(args):
               "appSha256": digest(executable), "context": CONTEXT,
               "parallel": 1, "reservation": OUTPUT, "requestedSeconds": args.seconds,
               "minimumConversations": args.conversations, "completed": [],
-              "historyMode": "fixed" if args.seconds == 0 else "live",
+              "historyMode": "replay" if args.replay else "fixed" if args.seconds == 0 else "live",
               "cancellations": [], "hostSamples": []}
     try:
         with tempfile.TemporaryDirectory(prefix="soliton-dmg-chat-") as directory:
@@ -244,31 +296,53 @@ def run(args):
             report["identity"] = (
                 {"qualificationSha256": digest(Path(settings["vllm"]["evidence"]))}
                 if args.mlx_profile else
-                {"modelSha256": digest(args.model), "runtimeSha256": digest(args.runtime)}
+                {"modelSha256": digest(args.model),
+                 "runtimeSha256": digest(args.runtime),
+                 "serverLibrarySha256": digest(args.runtime.resolve().parent / "libllama-server-impl.dylib")}
             )
+            replay = None
+            if args.replay:
+                reference = json.loads(args.replay.read_text())
+                assert reference["model"] == model and reference["context"] == CONTEXT
+                assert reference["identity"]["modelSha256"] == report["identity"]["modelSha256"]
+                for key in ("appSha256", "reservation", "parallel"):
+                    assert reference[key] == report[key], key
+                replay = {
+                    index: [row for row in reference["completed"] if row["conversation"] == index]
+                    for index in range(1, args.conversations + 1)
+                }
+                assert all(len(rows) == 3 for rows in replay.values()), "Incomplete reference histories"
+                report["replayOfRuntime"] = reference["runtimeRelease"]
             with watch_host(report["hostSamples"]):
                 with gateway(executable, settings, folder, app_data=folder / "app-data") as api:
                     report["anonymousStatus"] = 401
-                    report["startupMs"] = api.start()
+                    report["startupMs"] = api.start(timeout=300)
                     state = api.api("/studio/state")
                     report["backend"] = state["backend"]
-                    if model == RWKV:
-                        assert any(p["setup"] == "rwkv7" and p["running"] and p["context"] == CONTEXT
-                                   for p in state["engineCapabilities"])
+                    if not args.mlx_profile:
+                        report["runtimeRelease"] = verify_worker(
+                            api, state, args.profile, args.runtime, args.expected_release
+                        )
+                        report["verifiedWorkerDirectory"] = True
                     with Footprint(api.pid) as memory, track_cpu(api.pid, args.measure_cpu) as cpu:
                         report["warmup"] = []
-                        conversation(api, model, 0, report["warmup"], fixed_history=args.seconds == 0)
+                        conversation(api, model, 0, report["warmup"], fixed_history=args.seconds == 0,
+                                     reference=reference["warmup"] if replay else None)
                         if cpu:
                             report["cpuByConversation"] = []
                         start = time.monotonic()
                         index = 0
                         recovery = None
+                        print(model, report.get("runtimeRelease", "mlx"), "ready", flush=True)
+                        snapshot(report, args.output)
+                        report["conversationSamples"] = []
                         while (index < args.conversations
                                or time.monotonic() - start < args.seconds or recovery is not None):
                             mark = cpu.mark() if cpu else None
                             history = conversation(api, model, index + 1, report["completed"],
                                                    fixed_history=args.seconds == 0,
-                                                   recovering=recovery is not None)
+                                                   recovering=recovery is not None,
+                                                   reference=replay.get(index + 1) if replay else None)
                             if cpu:
                                 report["cpuByConversation"].append(
                                     {"conversation": index + 1, **cpu.interval(mark, cpu.mark())}
@@ -279,7 +353,8 @@ def run(args):
                                     row["correct"] for row in report["completed"][-3:]
                                 )
                                 recovery = None
-                            if index % 4 == 0:
+                            # A fixed-length replay ends with a complete recovery pair.
+                            if index % 4 == 0 and (index + 1 < args.conversations or args.seconds):
                                 cancel_body = payload(model, history + [message(
                                     "user", "Count upwards from 1 and separate the numbers with commas.")])
                                 reply = request(api, cancel_body, cancel=True)
@@ -290,6 +365,13 @@ def run(args):
                             report["elapsedSeconds"] = round(time.monotonic() - start, 3)
                             report["peakPhysicalMiB"] = round(memory.peak / 1024**2, 2)
                             report["peakSummedRssMiB"] = round(memory.peak_rss / 1024**2, 2)
+                            report["conversationSamples"].append({
+                                "conversation": index,
+                                "elapsedSeconds": report["elapsedSeconds"],
+                                "hostSampleCount": len(report["hostSamples"]),
+                                "peakPhysicalMiB": report["peakPhysicalMiB"],
+                                "peakSummedRssMiB": report["peakSummedRssMiB"],
+                            })
                             print(model, report["elapsedSeconds"], index,
                                   len(report["cancellations"]), flush=True)
                             snapshot(report, args.output)
@@ -302,6 +384,7 @@ def run(args):
                         assert over["error"]["code"] == "context_length_exceeded", over
                         report["boundary"] = {"inputTokens": last_count,
                                               "reservedOutput": CONTEXT - last_count,
+                                              "answer": exact["answer"],
                                               "overflowStatus": 422}
                         report["peakPhysicalMiB"] = round(memory.peak / 1024**2, 2)
                         report["peakSummedRssMiB"] = round(memory.peak_rss / 1024**2, 2)
@@ -309,15 +392,20 @@ def run(args):
                     api.action("stop")
                     report["ownedStop"] = api.api("/studio/state")["status"] == "offline"
                     assert report["ownedStop"]
-        long = [row for row in report["completed"] if row["turn"] > 1]
-        report["medianNearLimitFirstContentMs"] = median(row["firstContentMs"] for row in long)
+        long = [row for row in report["completed"] if row["usage"]["prompt_tokens"] >= 3800]
+        first_content = [row["firstContentMs"] for row in long if row["firstContentMs"] is not None]
+        report["medianNearLimitFirstContentMs"] = median(first_content) if first_content else None
         report["medianNearLimitCompletionMs"] = median(row["completionMs"] for row in long)
-        report["result"] = "passed"
+        report["qualityFailures"] = sum(not row["correct"] for row in report["completed"])
+        report["result"] = "passed" if not report["qualityFailures"] and all(
+            row.get("recoveredWithExpectedCode") for row in report["cancellations"]
+        ) else "failed"
     except BaseException as error:
         report.update(result="failed", failure=f"{type(error).__name__}: {error}")
         raise
     finally:
         snapshot(report, args.output)
+    return report["result"] == "passed"
 
 
 if __name__ == "__main__":
@@ -327,6 +415,9 @@ if __name__ == "__main__":
     parser.add_argument("--runtime", type=Path)
     parser.add_argument("--model", type=Path)
     parser.add_argument("--mlx-profile", type=Path)
+    parser.add_argument("--profile", choices=NATIVE_PROFILES, default="rwkv7")
+    parser.add_argument("--expected-release", choices=["b12600", "b12602"])
+    parser.add_argument("--replay", type=Path, help="Repeat the same histories from an earlier native run")
     parser.add_argument("--seconds", type=int, default=1800,
                         help="Use 0 for a fixed-history comparison with the requested conversation count")
     parser.add_argument("--conversations", type=int, default=6)
@@ -337,5 +428,10 @@ if __name__ == "__main__":
     if (args.mlx_profile and (args.runtime or args.model)) or (
         not args.mlx_profile and not (args.runtime and args.model)
     ):
-        parser.error("Use either an MLX profile or the RWKV runtime and model")
-    run(args)
+        parser.error("Use either an MLX profile or a native GGUF runtime and model")
+    if args.mlx_profile and args.expected_release:
+        parser.error("A llama.cpp release applies only to a native GGUF profile")
+    if args.replay and (args.mlx_profile or args.seconds):
+        parser.error("A replay uses a native GGUF profile and --seconds 0")
+    if not run(args):
+        raise SystemExit(1)

@@ -185,13 +185,31 @@ Soliton owns the gateway contract, supported profiles and distribution decisions
 - 🟢 [Done] On M4 / 32 GiB, the app copied from a local 0.1.15 DMG ran authenticated Gemma 3 1B chat with Strata 0.2.20 → 0.2.24 → 0.2.20. The two archives carried the same Gemma runner revision. The worker used the selected installation each time, and the same conversation recalled `42` after both switches. An invalid archive digest, a modified installation, an existing destination profile, and an edit to a running worker's settings were rejected. The original profile and model were preserved. The DMG preflight and 202 Rust tests passed. [Evidence](evaluation/strata-runtime-store-20261205.json)
 - 🟢 [Done] Apple Silicon DMGs now provision bundled Strata into the versioned store. Relaunch reuses a verified installation, while model preparation uses the shared `Strata-data` directory. A selected managed Q2_0 text profile from either former fixed layout reuses its prepared pack, shards, tokenizer and working directory. The app saves a separate profile, and `bind-q2` can select an older installation for the same assets. [Setup and rollback](STRATA_RUNTIME.md)
 - 🟢 [Done] On M4 / 32 GiB, a copy from the local 0.1.15 DMG provisioned Strata 0.2.24 with empty app data, prepared a local Gemma 3 1B model and answered `4` over authenticated chat. A separate legacy Q2_0 fixture reused the prepared model and recalled `42` after automatic migration to 0.2.24 and after rolling back to 0.2.20 and relaunching the app. The worker used the selected executable in each case. The old configuration and 13 watched assets stayed intact, and neither Q2_0 run invoked model preparation. The DMG preflight and 203 Rust tests passed. [Evidence](evaluation/strata-managed-dmg-migration-20261205.json)
-- 🟠 [Next] Run sustained b12602 qualification before considering a default switch for native GGUF.
+- 🟢 [Done] Qualified RWKV-7 with b12602 for 1,821.421 seconds on M4 / 32 GiB through authenticated shared chat in the 0.1.15 DMG app. All 228 answers and input-count previews passed, with 152 near-limit turns at 3,870–3,914 input plus 128 reserved output tokens. All 19 disconnects recovered on a new conversation with the correct code. The gateway accepted 3,914 input plus 182 output tokens and returned HTTP 422 for 183. Sampled peak app-and-descendant physical memory was 222.93 MiB. Host swap started and peaked at 4,521.00 MiB and ended at 4,375.00 MiB.
+- 🟢 [Done] Completed 1,820.601 seconds of Inkling AD-IQ3_S text chat with b12602 on the same Mac and DMG. All 114 input-count previews matched at 3,852–3,908 input tokens. The 3,894 + 202 boundary passed, one token over returned HTTP 422, and all 10 disconnects recovered to a completed new conversation. Answer quality failed: 88 of 114 turns returned the expected code, and 24 exhausted the 128-token budget with an empty visible answer in Japanese or Simplified Chinese. Sampled peak physical memory was 2,162.76 MiB. Host swap went from 10,298.38 MiB to a peak of 11,036.81 MiB and ended at 11,020.81 MiB.
+- 🟢 [Done] Replayed the first 12 live conversations per model on b12600 using the same DMG executable, weights, histories, output reservation and cancellation schedule. The exact replies, usage records and prompt counts matched all 36 pairs for each model. Inkling reproduced the same eight empty visible answers and two truncated codes on both releases. All three disconnects per replay reached the next complete conversation. The replay also accepted the 4,096-token boundary and returned HTTP 422 for one token over. [Runner](../scripts/qualify-rwkv7-dmg.py) · [Measurements](evaluation/native-gguf-b12602-qualification-20261205.json)
+- 🟢 [Done] **Keep b12600 as the recommended native GGUF release and retain b12602 as an explicit selection.** The paired samples showed a lower RWKV-7 completion median and a higher Inkling completion median with b12602. Background CPU and memory pressure varied between arms. Inkling's answer-quality failure also reproduced on b12600 under the same inputs.
+
+Matched near-limit text requests. First visible content uses pairs with a visible answer on both releases. Completion includes requests that finished with an empty visible answer. Physical memory covers the app and its descendants from engine readiness through the first 12 conversations. Host swap was sampled from app launch through the same 12 conversations.
+
+| Profile | Release | First visible p50 / p95 (s) | Completion p50 / p95 (s) | Peak physical (MiB) | Host swap start / peak / end (MiB) |
+| --- | --- | ---: | ---: | ---: | ---: |
+| RWKV-7 | b12600 | 11.75 / 12.09 | 11.82 / 12.20 | 215.52 | 4,375.00 / 4,375.00 / 4,351.00 |
+| RWKV-7 | b12602 | 9.26 / 11.60 | 9.30 / 11.69 | 221.89 | 4,521.00 / 4,521.00 / 4,497.00 |
+| Inkling | b12600 | 12.49 / 19.74 | 14.06 / 24.45 | 2,177.25 | 11,020.81 / 11,020.81 / 10,828.81 |
+| Inkling | b12602 | 12.58 / 20.67 | 16.08 / 25.85 | 2,162.08 | 10,298.38 / 10,463.94 / 10,330.38 |
+
+- 🟠 [Next] Recheck the Inkling output budget on the matched Japanese and Simplified Chinese failures. Before promoting b12602, repeat the paired performance comparison under similar background CPU load and memory pressure.
 - 🟠 [Next] Put launch, readiness, token accounting, generation, cancellation and cleanup behind each engine's tested adapter contract. Give each engine a CI and release job that can run on its own. Require a clean DMG installation and the workload relevant to that engine before changing its product qualification.
 - 🔴 [Later] Where profiling shows a sustained benefit, maintain a Soliton-owned fork or replace a component behind the existing adapter. Track retained notices, baseline parity and selectively reviewed upstream fixes. Split the repository once the independent build, license, artifact and regression checks are in place.
 
 日本語：DMGの初回起動で同梱Strataを版別に導入します。M4・32 GiBでは空のデータ領域からGemma 3 1Bの実応答を確認しました。既存Q2_0は準備済みモデルを再利用し、0.2.24への移行後と0.2.20への切り戻し・アプリ再起動後の両方で、同じ会話の「42」を参照できました。
 
+日本語：b12602の30分試験ではRWKV-7が合格し、Inklingでは計数・上限・キャンセル復旧を確認しました。Inklingは出力上限による空回答を含め114ターン中88件が正答で、応答品質は不合格でした。b12600でも同じ履歴で空回答が再現し、性能測定時の背景負荷も異なるため、推奨版はb12600を維持します。
+
 简体中文：首次启动 DMG 版时，内置 Strata 按版本安装。在 M4 / 32 GiB 上，使用空数据目录完成首次启动，并验证了 Gemma 3 1B 的实际回复。已有 Q2_0 配置复用准备好的模型，迁移到 0.2.24 后，以及回滚到 0.2.20 并重启应用后，均能从同一会话中引用“42”。
+
+简体中文：b12602 的 30 分钟测试中，RWKV-7 合格。Inkling 通过了计数、上下文边界和取消恢复检查，但 114 轮中有 88 轮答对，部分回复用完输出预算后仍为空。b12600 重放相同历史时也出现空回复，且各次性能测量的后台负载不同，因此继续推荐 b12600。
 
 ### Gemma 2 SSD integration decision — 2026-11-21
 
