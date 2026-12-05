@@ -224,6 +224,10 @@ pub(crate) async fn count_chat(
         .and_then(Value::as_u64)
         .filter(|n| *n > 0 && *n < CONTEXT)
         .ok_or_else(bad)?;
+    let prefill_inkling_text = profile == Profile::Inkling
+        && (64..=128).contains(&output)
+        && messages.last().is_some_and(|message| message["role"] == "user")
+        && messages.iter().all(|message| message["content"].is_string());
     match profile {
         Profile::Inkling => {
             fields.insert(
@@ -235,6 +239,47 @@ pub(crate) async fn count_chat(
             fields.insert("stop".into(), json!(["✿", "\nUser:", "\n### User"]));
         }
     }
+    if prefill_inkling_text {
+        // The pinned Inkling template lacks an assistant opener and can spend
+        // short output reservations in its thinking channel. Continue a blank
+        // assistant prefix so the template opens the visible text channel.
+        fields
+            .get_mut("messages")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(bad)?
+            .push(json!({"role":"assistant","content":" "}));
+        fields.insert("add_generation_prompt".into(), json!(false));
+        fields.insert("continue_final_message".into(), json!("content"));
+        fields.insert(
+            "stop".into(),
+            json!(["<|end_message|>", "<|content_model_end_sampling|>"]),
+        );
+    }
+    let mut count = input_token_count(profile, client, port, key, body).await?;
+    if prefill_inkling_text && count.saturating_add(output) > CONTEXT {
+        // A prompt that already fits keeps its exact reservation at the edge.
+        // Count the same unprefilled body that the caller will send to generation.
+        let fields = body.as_object_mut().ok_or_else(bad)?;
+        fields
+            .get_mut("messages")
+            .and_then(Value::as_array_mut)
+            .ok_or_else(bad)?
+            .pop();
+        fields.remove("add_generation_prompt");
+        fields.remove("continue_final_message");
+        fields.remove("stop");
+        count = input_token_count(profile, client, port, key, body).await?;
+    }
+    Ok((count, output))
+}
+
+async fn input_token_count(
+    profile: Profile,
+    client: &reqwest::Client,
+    port: u16,
+    key: &str,
+    body: &Value,
+) -> Result<u64, axum::response::Response> {
     let unavailable = || {
         crate::tokenization_unavailable(format!(
             "{} native token count unavailable",
@@ -249,18 +294,17 @@ pub(crate) async fn count_chat(
         ))
         .bearer_auth(key)
         .timeout(std::time::Duration::from_secs(15))
-        .json(&*body)
+        .json(body)
         .send()
         .await
         .map_err(|_| unavailable())?;
     let (value, _) = super::backend_budget::bounded_json(response, 64 * 1024)
         .await
         .map_err(|_| unavailable())?;
-    let count = value["input_tokens"]
+    value["input_tokens"]
         .as_u64()
         .filter(|&n| n > 0)
-        .ok_or_else(unavailable)?;
-    Ok((count, output))
+        .ok_or_else(unavailable)
 }
 
 const MAX_IMAGE_BYTES: u64 = 4 * 1024 * 1024;

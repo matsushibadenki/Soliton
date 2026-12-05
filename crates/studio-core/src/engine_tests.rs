@@ -1125,14 +1125,18 @@ async fn prefix_metrics_reject_oversized_worker_response() {
 async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() {
     let malformed = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let counter = malformed.clone();
+    let input_tokens = Arc::new(std::sync::atomic::AtomicU64::new(4095));
+    let reported_tokens = input_tokens.clone();
     let upstream = Router::new()
-        .route("/v1/chat/completions/input_tokens", post(move || {
+        .route("/v1/chat/completions/input_tokens", post(move |Json(body): Json<Value>| {
             let counter = counter.clone();
+            let reported_tokens = reported_tokens.clone();
             async move {
                 Json(if counter.load(Ordering::SeqCst) {
                     json!({"input_tokens": "invalid"})
                 } else {
-                    json!({"input_tokens": 4095})
+                    let extra = if body["continue_final_message"] == "content" { 3 } else { 0 };
+                    json!({"input_tokens": reported_tokens.load(Ordering::SeqCst) + extra})
                 })
             }
         }))
@@ -1153,6 +1157,56 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
             .await
             .unwrap();
     }
+    let inline_image = format!(
+        "data:image/png;base64,{}",
+        base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b"\x89PNG\r\n\x1a\n")
+    );
+    input_tokens.store(3900, Ordering::SeqCst);
+    use native_gguf::Profile::{Inkling, Rwkv7};
+    let image = json!([
+        {"type":"text","text":"fixture"},
+        {"type":"image_url","image_url":{"url":inline_image}}
+    ]);
+    for (profile, output, role, content, prefill) in [
+        (Inkling, 63, "user", json!("fixture"), false),
+        (Inkling, 64, "user", json!("fixture"), true),
+        (Inkling, 128, "user", json!("fixture"), true),
+        (Inkling, 129, "user", json!("fixture"), false),
+        (Inkling, 128, "user", image, false),
+        (Inkling, 128, "assistant", json!("fixture"), false),
+        (Rwkv7, 128, "user", json!("fixture"), false),
+    ] {
+        let mut request = json!({"messages":[{"role":role,"content":content}],"max_tokens":output});
+        let counted = native_gguf::count_chat(profile, &studio.client, port, "key", &mut request, true)
+            .await
+            .unwrap();
+        assert_eq!(counted, (if prefill { 3903 } else { 3900 }, output));
+        assert_eq!(request["max_tokens"], output);
+        if prefill {
+            assert_eq!(request["continue_final_message"], "content");
+            assert_eq!(request["add_generation_prompt"], false);
+            assert_eq!(request["messages"][1], json!({"role":"assistant","content":" "}));
+            assert_eq!(
+                request["stop"],
+                json!(["<|end_message|>", "<|content_model_end_sampling|>"])
+            );
+        } else {
+            assert!(request.get("continue_final_message").is_none());
+            assert_eq!(request["messages"].as_array().unwrap().len(), 1);
+        }
+    }
+
+    input_tokens.store(3968, Ordering::SeqCst);
+    let mut exact = json!({"messages":body["messages"],"max_tokens":128});
+    let preview = native_gguf::count_chat(Inkling, &studio.client, port, "key", &mut exact, false)
+        .await
+        .unwrap();
+    assert_eq!(preview, (3968, 128));
+    assert_eq!(exact["messages"], body["messages"]);
+    assert!(exact.get("continue_final_message").is_none());
+    assert!(exact.get("add_generation_prompt").is_none());
+    assert!(exact.get("stop").is_none());
+    input_tokens.store(4095, Ordering::SeqCst);
     assert_eq!(studio.check_omni(port, "key", &body, 4096).await.unwrap(), 4095);
     body["max_tokens"] = json!(2);
     let inkling = native_gguf::admit(native_gguf::Profile::Inkling, &studio.client, port, "key", &mut body.clone(), true).await.unwrap_err();
