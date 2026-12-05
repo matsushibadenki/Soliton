@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from urllib.error import HTTPError
 
 support = runpy.run_path(str(Path(__file__).with_name("compare-managed-mlx-ssd.py")))
 gateway, Footprint, Busy = support["gateway"], support["Footprint"], support["Busy"]
@@ -112,7 +113,7 @@ def payload(model, history, budget=OUTPUT):
 
 def request(api, body, *, cancel=False, expected_status=200):
     connection = HTTPConnection("127.0.0.1", api.port, timeout=180)
-    start, first, usage, done, answer = time.monotonic(), None, None, False, ""
+    start, first, usage, done_at, answer = time.monotonic(), None, None, None, ""
     first_generation, finish_reason = None, None
     try:
         connection.request("POST", ROUTE, json.dumps(body), api.headers)
@@ -129,12 +130,14 @@ def request(api, body, *, cancel=False, expected_status=200):
             if expected_status != 200:
                 return json.load(response)
             for line in response:
-                if not line.startswith(b"data:"):
+                if done_at is not None or not line.startswith(b"data:"):
                     continue
                 data = line[5:].strip()
                 if data == b"[DONE]":
-                    done = True
-                    break
+                    # Preserve response timing at [DONE] and drain the HTTP
+                    # body so the gateway can release its inference slot.
+                    done_at = time.monotonic()
+                    continue
                 frame = json.loads(data)
                 assert "error" not in frame, frame
                 usage = frame.get("usage") or usage
@@ -154,12 +157,12 @@ def request(api, body, *, cancel=False, expected_status=200):
                         answer += content
     finally:
         connection.close()
-    assert not cancel and done and usage, (answer, usage, done)
+    assert not cancel and done_at is not None and usage, (answer, usage, done_at)
     answer = answer.strip()
     return {"answer": answer, "usage": usage, "finishReason": finish_reason,
             "firstGenerationMs": round((first_generation - start) * 1000, 2) if first_generation else None,
             "firstContentMs": round((first - start) * 1000, 2) if first and answer else None,
-            "completionMs": round((time.monotonic() - start) * 1000, 2)}
+            "completionMs": round((done_at - start) * 1000, 2)}
 
 
 def cancelled(api):
@@ -184,8 +187,13 @@ def conversation(api, model, index, rows, *, fixed_history, recovering=False, re
     for turn, question in enumerate(prompts):
         history.append(message("user", question))
         body = payload(model, history)
-        preview = api.api(ROUTE + "/input_tokens", body) if model in (RWKV, INKLING) else None
-        reply = completion(api, body, recovering=recovering and turn == 0)
+        recovering_turn = recovering and turn == 0
+        preview, preview_retries = None, []
+        if model in (RWKV, INKLING):
+            # Preview is read-only. [DONE] and cancellation accounting can
+            # precede the release of the preceding request's slot.
+            preview, _, preview_retries = retry_busy(lambda: preview_input(api, body), True)
+        reply = completion(api, body, recovering=recovering_turn)
         count = reply["usage"]["prompt_tokens"]
         correct = re.findall(r"\d+", reply["answer"]) == [code]
         history_hash = sha256(json.dumps(history, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
@@ -196,6 +204,8 @@ def conversation(api, model, index, rows, *, fixed_history, recovering=False, re
         rows.append({"conversation": index, "language": language, "turn": turn + 1,
                      "expected": code, "correct": correct, "historySha256": history_hash,
                      "preview": preview, **reply})
+        if preview_retries:
+            rows[-1]["previewBusyRetries"] = preview_retries
         if not fixed_history and model != INKLING:
             assert correct, rows[-1]
         if turn or model == INKLING:
@@ -211,25 +221,38 @@ def conversation(api, model, index, rows, *, fixed_history, recovering=False, re
     return history
 
 
-def completion(api, body, *, recovering):
+def preview_input(api, body):
+    try:
+        return api.api(ROUTE + "/input_tokens", body)
+    except RuntimeError as error:
+        cause = error.__cause__
+        if isinstance(cause, HTTPError) and cause.code == 409 and " inference is busy" in str(error):
+            raise Busy(cause.code, str(error)) from error
+        raise
+
+
+def retry_busy(operation, allow_retry):
     start, retries = time.monotonic(), []
     while True:
         try:
             attempt = time.monotonic()
-            reply = request(api, body)
-            if recovering:
-                for key in ("firstGenerationMs", "firstContentMs", "completionMs"):
-                    if reply[key] is None:
-                        continue
-                    reply[key] = round(reply[key] + (attempt - start) * 1000, 2)
-                reply["busyBeforeRecovery"] = retries
-            return reply
+            return operation(), (attempt - start) * 1000, retries
         except Busy as error:
             elapsed = time.monotonic() - start
-            if not recovering or elapsed >= 1:
+            if not allow_retry or elapsed >= 1:
                 raise
             retries.append({"status": error.args[0], "elapsedMs": round(elapsed * 1000, 2)})
             time.sleep(0.05)
+
+
+def completion(api, body, *, recovering):
+    reply, delay, retries = retry_busy(lambda: request(api, body), recovering)
+    if recovering:
+        for key in ("firstGenerationMs", "firstContentMs", "completionMs"):
+            if reply[key] is not None:
+                reply[key] = round(reply[key] + delay, 2)
+        reply["busyBeforeRecovery"] = retries
+    return reply
 
 
 def settings_for(args, directory):
@@ -268,6 +291,47 @@ def verify_worker(api, state, profile, runtime, expected):
     assert any(Path(line[1:]).samefile(runtime.resolve().parent)
                for line in listing.splitlines() if line.startswith("n")), listing
     return release
+
+
+def inkling_boundary(api, model, history, counted_input):
+    # A short reply can use a different rendered prompt than an output budget
+    # above 128. Build the exact-fit case using the original template's count.
+    route = ROUTE + "/input_tokens"
+    target = CONTEXT - OUTPUT
+    plain = api.api(route, payload(model, history, OUTPUT + 1))["inputTokens"]
+    prefix = counted_input - plain
+    assert 0 <= prefix < OUTPUT, (counted_input, plain)
+
+    def fit_plain(target):
+        messages = [row.copy() for row in history]
+        for _ in range(6):
+            count = api.api(route, payload(model, messages, OUTPUT + 1))["inputTokens"]
+            if count == target:
+                return payload(model, messages)
+            assert count < target, (count, target)
+            lead = "Reference notes:"
+            assert messages[0]["content"].startswith(lead)
+            messages[0]["content"] = messages[0]["content"].replace(
+                lead, lead + " sample" * (target - count), 1
+            )
+        raise AssertionError("Could not construct the Inkling context boundary")
+
+    original = fit_plain(target)
+    assert api.api(route, original)["inputTokens"] == target
+    reply = request(api, original)
+    assert reply["usage"]["prompt_tokens"] == target
+    over = request(api, {**original, "max_tokens": OUTPUT + 1}, expected_status=422)
+    assert over["error"]["code"] == "context_length_exceeded", over
+    result = {"inputTokens": target, "reservedOutput": OUTPUT, "answer": reply["answer"],
+              "overflowStatus": 422}
+    if prefix:
+        prefilled = fit_plain(target - prefix)
+        assert api.api(route, prefilled)["inputTokens"] == target
+        visible = request(api, prefilled)
+        assert visible["usage"]["prompt_tokens"] == target
+        result["prefilledAnswer"] = visible["answer"]
+        result["addedPrefixTokens"] = prefix
+    return result
 
 
 def snapshot(report, path):
@@ -338,6 +402,7 @@ def run(args):
                         report["conversationSamples"] = []
                         while (index < args.conversations
                                or time.monotonic() - start < args.seconds or recovery is not None):
+                            host_start = len(report["hostSamples"])
                             mark = cpu.mark() if cpu else None
                             history = conversation(api, model, index + 1, report["completed"],
                                                    fixed_history=args.seconds == 0,
@@ -368,6 +433,7 @@ def run(args):
                             report["conversationSamples"].append({
                                 "conversation": index,
                                 "elapsedSeconds": report["elapsedSeconds"],
+                                "firstHostSample": host_start,
                                 "hostSampleCount": len(report["hostSamples"]),
                                 "peakPhysicalMiB": report["peakPhysicalMiB"],
                                 "peakSummedRssMiB": report["peakSummedRssMiB"],
@@ -376,16 +442,19 @@ def run(args):
                                   len(report["cancellations"]), flush=True)
                             snapshot(report, args.output)
                         last_count = report["completed"][-1]["usage"]["prompt_tokens"]
-                        boundary = payload(model, history[:-1], CONTEXT - last_count)
-                        exact = request(api, boundary)
-                        assert exact["usage"]["prompt_tokens"] == last_count
-                        over = request(api, {**boundary, "max_tokens": CONTEXT - last_count + 1},
-                                       expected_status=422)
-                        assert over["error"]["code"] == "context_length_exceeded", over
-                        report["boundary"] = {"inputTokens": last_count,
-                                              "reservedOutput": CONTEXT - last_count,
-                                              "answer": exact["answer"],
-                                              "overflowStatus": 422}
+                        if model == INKLING:
+                            report["boundary"] = inkling_boundary(api, model, history[:-1], last_count)
+                        else:
+                            boundary = payload(model, history[:-1], CONTEXT - last_count)
+                            exact = request(api, boundary)
+                            assert exact["usage"]["prompt_tokens"] == last_count
+                            over = request(api, {**boundary, "max_tokens": CONTEXT - last_count + 1},
+                                           expected_status=422)
+                            assert over["error"]["code"] == "context_length_exceeded", over
+                            report["boundary"] = {"inputTokens": last_count,
+                                                  "reservedOutput": CONTEXT - last_count,
+                                                  "answer": exact["answer"],
+                                                  "overflowStatus": 422}
                         report["peakPhysicalMiB"] = round(memory.peak / 1024**2, 2)
                         report["peakSummedRssMiB"] = round(memory.peak_rss / 1024**2, 2)
                         report["physicalSamples"] = memory.samples

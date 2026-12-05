@@ -201,7 +201,9 @@ Matched near-limit text requests. First visible content uses pairs with a visibl
 
 - 🟢 [Done] Inkling's embedded template can enter its thinking channel at effort zero. For plain-text requests ending in a user message with 64–128 tokens reserved, the native adapter opens the text channel through assistant continuation and stops at the first message terminator. Preview and generation use the same rendered prompt. If the prefix would exceed the 4,096-token reservation, both use the original template and count it exactly. The caller's output reservation is preserved.
 - 🟢 [Done] M4 / 32 GiB tests of the rebuilt local 0.1.15 DMG improved eight matched English, Japanese and Simplified Chinese replies from 4/8 to 8/8 on both b12600 and b12602. The same eight requests used 837 → 24 output tokens on each release, with three extra input tokens per prefixed request. Both releases also passed 64-token reservations, ordinary text questions, streaming and nonstreaming, and cancellation recovery. Desktop preview matched generation at 3,859 input tokens. Both the prefixed and original-template paths accepted 3,968 + 128. The prefixed case returned `7301`, and the original-template case still yielded an empty visible reply. An unprefixed request one token over returned HTTP 422. All 203 Rust tests passed. [Evidence](evaluation/inkling-short-text-prefill-20261205.json)
-- 🟠 [Next] Repeat the sustained Inkling qualification with the short-text fix under similar background CPU load and memory pressure before reconsidering b12602 as the recommended release.
+- 🟢 [Done] The Inkling short-text fix passed 1,802.284 seconds with b12602 on M4 / 32 GiB in the local 0.1.15 DMG. All 378 authenticated shared-chat turns answered correctly in English, Japanese and Simplified Chinese. All previews matched 3,855–3,913 input tokens, and all replies used three output tokens. Each of 32 disconnects recovered on a separate conversation with the correct code. Both paths completed with 3,968 input plus 128 reserved output tokens, and the API rejected the unprefilled one-token overflow with HTTP 422. Peak app-tree physical memory was 2,170.89 MiB. Host swap started at 9,507.88 MiB and peaked at 10,157.81 MiB. [Evidence](evaluation/inkling-short-text-requalification-20261205.json)
+- 🟢 [Done] The qualification runner now tests the context boundary for both Inkling prompt forms. It drains completed SSE streams and retries explicit busy responses on the read-only preview for up to one second, after a reverse replay exposed a transient HTTP 409 between ordinary turns. The final runner passed nine replayed turns and cancellation recovery on each release. [Runner](../scripts/qualify-rwkv7-dmg.py)
+- 🟢 [Done] **Keep b12600 as the recommended native GGUF release.** Across 36 primary replay pairs in both orders, b12600 and b12602 returned identical answers and usage on the corrected workload. None of the primary conversations met all three host matching criteria. Two supplemental comparisons yielded six matched turns apiece within 10 percentage points of background CPU and 256 MiB of initial swap at the same pressure level. From b12600 to b12602, median completion was 1.93 → 1.99 s at normal pressure and 4.27 → 3.23 s at warning pressure. The direction differed across these short windows. The sustained b12602 pass supports explicit selection. [Paired data and retry traces](evaluation/inkling-short-text-requalification-20261205.json)
 - 🟠 [Next] Put launch, readiness, token accounting, generation, cancellation and cleanup behind each engine's tested adapter contract. Give each engine a CI and release job that can run on its own. Require a clean DMG installation and the workload relevant to that engine before changing its product qualification.
 - 🔴 [Later] Where profiling shows a sustained benefit, maintain a Soliton-owned fork or replace a component behind the existing adapter. Track retained notices, baseline parity and selectively reviewed upstream fixes. Split the repository once the independent build, license, artifact and regression checks are in place.
 
@@ -211,11 +213,15 @@ Matched near-limit text requests. First visible content uses pairs with a visibl
 
 Inklingの短いテキスト回答では、本文の開始と終了を明示する方式を追加しました。日英中の固定8件で、b12600・b12602とも正答が4件から8件に増えました。追加の3入力トークンが収まらない場合は従来のテンプレートに戻し、4,096トークンちょうどの要求を引き続き受け付けます。
 
+b12602で短文修正の30分再資格確認を行い、378ターンの正答と32回のキャンセル復旧を確認しました。両版の回答と使用量は一致し、条件を揃えた補足試行ではメモリプレッシャーの水準によって速度差の方向が異なりました。推奨版はb12600を維持します。
+
 简体中文：首次启动 DMG 版时，内置 Strata 按版本安装。在 M4 / 32 GiB 上，使用空数据目录完成首次启动，并验证了 Gemma 3 1B 的实际回复。已有 Q2_0 配置复用准备好的模型，迁移到 0.2.24 后，以及回滚到 0.2.20 并重启应用后，均能从同一会话中引用“42”。
 
 简体中文：b12602 的 30 分钟测试中，RWKV-7 合格。Inkling 通过了计数、上下文边界和取消恢复检查，但 114 轮中有 88 轮答对，部分回复用完输出预算后仍为空。b12600 重放相同历史时也出现空回复，且各次性能测量的后台负载不同，因此继续推荐 b12600。
 
 Inkling 的短文本回复现在显式进入文本通道，并在首条消息结束时停止。日语、英语和简体中文的 8 个固定案例在 b12600 和 b12602 上均从答对 4 个提升到 8 个。如果上下文放不下新增的 3 个输入令牌，应用会使用原模板，继续接受恰好为 4,096 个令牌的请求。
+
+b12602 通过修复后的 30 分钟重新验证，378 轮全部答对，32 次取消后均恢复。两版重放的答案与令牌用量一致，条件相近的补充试验在不同内存压力下呈现了不同的速度趋势，因此继续推荐 b12600。
 
 ### Gemma 2 SSD integration decision — 2026-11-21
 
