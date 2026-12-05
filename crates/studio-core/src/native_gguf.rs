@@ -83,7 +83,7 @@ pub(crate) struct Artifacts<'a> {
     pub projector: Option<&'a str>,
 }
 
-pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Result<PathBuf, String> {
+pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Result<(PathBuf, &'static str), String> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err(format!("{} requires Apple Silicon", profile.name()));
     }
@@ -96,7 +96,7 @@ pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Resul
             .ok_or("Missing llama.cpp runtime directory")?
             .canonicalize()
             .map_err(|e| e.to_string())?;
-        verify_runtime(&root)?;
+        let release = crate::native_runtime::verify_runtime(&root)?;
         if let Some(projector) = projector {
             verify_file(
                 &projector,
@@ -107,56 +107,20 @@ pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Resul
         let (hash, bytes) = profile.weights();
         verify_file(&model, hash, Some(bytes))
             .map_err(|e| format!("{} weights: {e}", profile.name()))?;
-        Ok(root)
+        Ok((root, release))
     })
     .await
     .map_err(|_| format!("{} verification failed", profile.name()))?
 }
 
-pub(crate) fn runtime_manifest() -> impl Iterator<Item = (&'static str, &'static str)> {
-    include_str!("inkling-b12600.sha256").lines().map(|line| {
-        let (hash, name) = line.split_once("  ").expect("valid built-in runtime manifest");
-        (name, hash)
-    })
-}
-
-pub(crate) fn verify_runtime(root: &Path) -> Result<(), String> {
-    let files: std::collections::BTreeMap<_, _> = runtime_manifest().collect();
-    for entry in root.read_dir().map_err(|e| e.to_string())? {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let name = entry.file_name();
-        if entry.path().extension().is_some_and(|ext| ext == "dylib")
-            && !name.to_str().is_some_and(|name| files.contains_key(name))
-        {
-            return Err(format!(
-                "Unexpected llama.cpp library: {}",
-                name.to_string_lossy()
-            ));
-        }
-    }
-    let mut verified_targets = std::collections::HashSet::new();
-    for (name, expected) in files {
-        let target = root
-            .join(name)
-            .canonicalize()
-            .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
-        if target.parent() != Some(root) {
-            return Err(format!(
-                "llama.cpp runtime file escapes its directory: {name}"
-            ));
-        }
-        // Release aliases resolve to the same file, but each name and expected digest
-        // still has to match the manifest.
-        if !verified_targets.contains(&(target.clone(), expected)) {
-            verify_file(&target, expected, None)
-                .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
-            verified_targets.insert((target, expected));
-        }
+pub(crate) fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
+    if file_sha256(path, size)? != expected {
+        return Err("SHA-256 mismatch".into());
     }
     Ok(())
 }
 
-pub(crate) fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
+pub(crate) fn file_sha256(path: &Path, size: Option<u64>) -> Result<String, String> {
     let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file() || size.is_some_and(|n| metadata.len() != n) {
@@ -171,15 +135,11 @@ pub(crate) fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Res
         }
         hash.update(&buffer[..bytes]);
     }
-    let actual: String = hash
+    Ok(hash
         .finalize()
         .iter()
         .map(|byte| format!("{byte:02x}"))
-        .collect();
-    if actual != expected {
-        return Err("SHA-256 mismatch".into());
-    }
-    Ok(())
+        .collect())
 }
 
 pub(crate) async fn admit(

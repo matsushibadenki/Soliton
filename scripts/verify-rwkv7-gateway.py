@@ -75,7 +75,7 @@ def run(args, directory):
     initial = host_memory()
     config = directory / "strata-rwkv7.json"
     config.write_text(json.dumps({"backend": "strata-rwkv7-metal", "model_name": "RWKV7-G1m 1.5B Q6_K",
-                                  "exe": str(args.runtime.resolve()), "model": str(args.model.resolve()),
+                                  "exe": str(args.runtime.absolute()), "model": str(args.model.resolve()),
                                   "args": []}, indent=2) + "\n")
     app_data = directory / "app-data" if args.app else None
     bundled_strata = app_data / "Strata-metal-v2" if app_data else Path("Strata").resolve()
@@ -108,6 +108,11 @@ def run(args, directory):
         state = api.api("/studio/state")
         profiles = state["engineCapabilities"]
         assert any(p["setup"] == "rwkv7" and p["running"] and p["context"] == 4096 for p in profiles)
+        runtime_version = state["memoryTuning"]["active"].get("runtimeRelease")
+        if args.expected_release:
+            assert runtime_version == args.expected_release
+            assert any(p["setup"] == "rwkv7" and p["version"] == f"llama.cpp {runtime_version}"
+                       for p in profiles)
         assert not state["inklingVision"]
         assert state["modelPlan"]["context"] == 4096
         assert state["modelPlan"]["weightsBytes"] == 1_336_087_072
@@ -179,7 +184,8 @@ def run(args, directory):
         host_samples.append(host_memory())
         logs = api.api("/studio/state")["logs"]
         api.action("stop")
-        return {"model": MODEL, "runtime": "llama.cpp b12600", "startupMs": startup,
+        return {"model": MODEL, "runtime": f"llama.cpp {runtime_version}" if runtime_version else None,
+                "startupMs": startup,
                 "hostApplication": "Soliton.app" if args.app else "studio-server",
                 "missingStrataAndPython": args.without_strata,
                 "runtimeWorkingDirectoryVerified": runtime_cwd_verified,
@@ -200,6 +206,7 @@ if __name__ == "__main__":
     entry.add_argument("--app", type=Path, help="Test a packaged app using fresh isolated application data")
     parser.add_argument("--without-strata", action="store_true",
                         help="Point the selected profile at absent Strata and Python paths")
+    parser.add_argument("--expected-release", help="Require the gateway to report this verified release")
     for option in ("runtime", "model", "output"):
         parser.add_argument("--" + option, required=True, type=Path)
     args = parser.parse_args()

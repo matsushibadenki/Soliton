@@ -980,12 +980,14 @@ impl Studio {
                 let context = if native.is_some() { native_gguf::CONTEXT } else { 2048 };
                 let context_arg = context.to_string();
                 let mut artifact_verification_ms = None;
+                let mut runtime_release = None;
                 let runtime_dir = if let Some((profile, artifacts)) = native.zip(artifacts.as_ref()) {
                     if self.memory_bytes.unwrap_or(0) < native_gguf::MIN_MEMORY_BYTES {
                         return Err(format!("{} experimental profile requires at least 32 GiB", profile.name()));
                     }
                     let verification_started = std::time::Instant::now();
-                    let directory = native_gguf::verify(profile, artifacts).await?;
+                    let (directory, release) = native_gguf::verify(profile, artifacts).await?;
+                    runtime_release = Some(release);
                     artifact_verification_ms =
                         Some(verification_started.elapsed().as_secs_f64() * 1000.0);
                     Some(directory)
@@ -1098,7 +1100,7 @@ impl Studio {
                 p.group = child.id();
                 p.child = Some(child);
                 p.memory = Some(
-                    json!({"engine":config["backend"],"context":context,"inklingVision":projector.is_some()}),
+                    json!({"engine":config["backend"],"context":context,"inklingVision":projector.is_some(),"runtimeRelease":runtime_release}),
                 );
                 push_log(
                     &self.logs,
@@ -1525,6 +1527,7 @@ impl Studio {
         let strata_config = (settings.engine == engine::Engine::Strata).then_some(&config);
         let native_running = if status == "ready" {
             native_gguf::Profile::active(memory_tuning.get("active"))
+                .map(|profile| (profile, memory_tuning["active"]["runtimeRelease"].as_str()))
         } else {
             None
         };

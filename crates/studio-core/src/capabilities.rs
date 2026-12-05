@@ -10,7 +10,7 @@ pub(crate) fn inventory(
     s: &Settings,
     config: &ConfigInfo,
     memory_bytes: Option<u64>,
-    native_running: Option<native_gguf::Profile>,
+    native_running: Option<(native_gguf::Profile, Option<&str>)>,
 ) -> Value {
     let strata = crate::strata_terminal_root(Path::new(&s.strata_root))
         .join("serve/server.py")
@@ -66,7 +66,11 @@ pub(crate) fn inventory(
             paths,
         );
         row["experimental"] = json!(true);
-        row["running"] = json!(native_running.is_some() && native_running == kind);
+        let running = native_running.filter(|(profile, _)| Some(*profile) == kind);
+        row["running"] = json!(running.is_some());
+        if let Some((_, Some(release))) = running {
+            row["version"] = json!(format!("llama.cpp {release}"));
+        }
         row["supported"] = json!(native_supported);
         row
     };

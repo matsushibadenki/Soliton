@@ -27,6 +27,7 @@ parser.add_argument("--seconds", type=int, default=1800)
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--runtime", type=Path, default=root / "llama-b12600/llama-server",
                     help="llama-server path, including a managed current/llama-server selection")
+parser.add_argument("--expected-release", help="Require the gateway to report this verified release")
 parser.add_argument("--without-strata", action="store_true",
                     help="Point the selected profile at absent Strata and Python paths")
 args = parser.parse_args()
@@ -226,6 +227,12 @@ with tempfile.TemporaryDirectory() as tmp:
             req("/studio/action", {"action": "start"})
             poll(lambda: req("/studio/state")["status"] == "ready")
             report["startSeconds"] = time.monotonic() - began
+            state = req("/studio/state")
+            report["runtimeRelease"] = state["memoryTuning"]["active"].get("runtimeRelease")
+            if args.expected_release:
+                assert report["runtimeRelease"] == args.expected_release
+                assert any(p["setup"] == "inkling" and p["version"] == f"llama.cpp {args.expected_release}"
+                           for p in state["engineCapabilities"])
             pid = int(
                 subprocess.check_output(
                     ["/usr/bin/pgrep", "-P", str(host.pid), "llama-server"]

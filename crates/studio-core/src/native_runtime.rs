@@ -1,6 +1,119 @@
 //! Install reviewed native GGUF runtimes independently of the desktop bundle.
 use std::ffi::OsString;
 
+use crate::native_gguf::{file_sha256, verify_file};
+use std::{
+    collections::{BTreeMap, HashSet},
+    path::Path,
+};
+
+const RELEASES: &[Release] = &[
+    Release {
+        tag: "b12600",
+        revision: "29b52d398b294509746ec0a3f28948a3107c0213",
+        archive_bytes: 16_578_695,
+        archive_hash: "9ced6f8cbce915968a865ded7718c2c4d14a69876bf9abf544533aec9b76e975",
+        manifest: include_str!("inkling-b12600.sha256"),
+    },
+    Release {
+        tag: "b12602",
+        revision: "418fe97b5f01b11eeb89f30d8a0459433edbf1d2",
+        archive_bytes: 16_578_617,
+        archive_hash: "bf9131abd5406665ec46348c6432b13adbd40f9ffad553af12116a82527965ae",
+        manifest: include_str!("native-gguf-b12602.sha256"),
+    },
+];
+const SERVER_IMPL: &str = "libllama-server-impl.dylib";
+
+struct Release {
+    tag: &'static str,
+    revision: &'static str,
+    archive_bytes: u64,
+    archive_hash: &'static str,
+    manifest: &'static str,
+}
+
+impl Release {
+    fn files(&self) -> impl Iterator<Item = (&'static str, &'static str)> {
+        self.manifest.lines().map(|line| {
+            let (hash, name) = line
+                .split_once("  ")
+                .expect("valid built-in runtime manifest");
+            (name, hash)
+        })
+    }
+
+    fn verify(&self, root: &Path) -> Result<(), String> {
+        let files: BTreeMap<_, _> = self.files().collect();
+        for entry in root.read_dir().map_err(|e| e.to_string())? {
+            let entry = entry.map_err(|e| e.to_string())?;
+            let name = entry.file_name();
+            if entry.path().extension().is_some_and(|ext| ext == "dylib")
+                && !name.to_str().is_some_and(|name| files.contains_key(name))
+            {
+                return Err(format!(
+                    "Unexpected llama.cpp library: {}",
+                    name.to_string_lossy()
+                ));
+            }
+        }
+        let mut verified_targets = HashSet::new();
+        for (name, expected) in files {
+            let target = root
+                .join(name)
+                .canonicalize()
+                .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
+            if target.parent() != Some(root) {
+                return Err(format!(
+                    "llama.cpp runtime file escapes its directory: {name}"
+                ));
+            }
+            // Release aliases resolve to the same file, but each name and expected digest
+            // still has to match the manifest.
+            if !verified_targets.contains(&(target.clone(), expected)) {
+                verify_file(&target, expected, None)
+                    .map_err(|e| format!("llama.cpp runtime {name}: {e}"))?;
+                verified_targets.insert((target, expected));
+            }
+        }
+        Ok(())
+    }
+
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    fn archive_root(&self) -> String {
+        format!("llama-{}", self.tag)
+    }
+}
+
+pub(crate) fn verify_runtime(root: &Path) -> Result<&'static str, String> {
+    // Several releases can share the small launcher binary. The server library
+    // narrows the candidates, and a full single-release manifest binds the rest.
+    let server = root
+        .join(SERVER_IMPL)
+        .canonicalize()
+        .map_err(|e| format!("llama.cpp runtime {SERVER_IMPL}: {e}"))?;
+    if server.parent() != Some(root) {
+        return Err(format!(
+            "llama.cpp runtime file escapes its directory: {SERVER_IMPL}"
+        ));
+    }
+    let digest =
+        file_sha256(&server, None).map_err(|e| format!("llama.cpp runtime {SERVER_IMPL}: {e}"))?;
+    let mut failure = None;
+    for release in RELEASES {
+        if release
+            .files()
+            .any(|(name, hash)| name == SERVER_IMPL && hash == digest)
+        {
+            match release.verify(root) {
+                Ok(()) => return Ok(release.tag),
+                Err(error) => failure = Some(error),
+            }
+        }
+    }
+    Err(failure.unwrap_or_else(|| format!("llama.cpp runtime {SERVER_IMPL}: no reviewed SHA-256")))
+}
+
 const USAGE: &str = "native-runtime install <store> <archive.tar.gz>\n\
                       native-runtime status <store>\n\
                       native-runtime activate <store> <installation-id>";
@@ -32,9 +145,8 @@ pub fn command(args: impl IntoIterator<Item = OsString>) -> Result<String, Strin
 
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 mod mac {
-    use crate::native_gguf::{
-        runtime_manifest, verify_file, verify_runtime, INKLING_BACKEND, RWKV_BACKEND,
-    };
+    use super::{Release, RELEASES};
+    use crate::native_gguf::{verify_file, INKLING_BACKEND, RWKV_BACKEND};
     use serde_json::{json, Value};
     use sha2::{Digest, Sha256};
     use std::fs::{self, DirBuilder, File};
@@ -44,10 +156,6 @@ mod mac {
     use std::process::{Command, Stdio};
     use uuid::Uuid;
 
-    const RELEASE: &str = "llama-b12600";
-    const REVISION: &str = "29b52d398b294509746ec0a3f28948a3107c0213";
-    const ARCHIVE_BYTES: u64 = 16_578_695;
-    const ARCHIVE_HASH: &str = "9ced6f8cbce915968a865ded7718c2c4d14a69876bf9abf544533aec9b76e975";
     const LICENSE_HASH: &str = "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d";
     const INSTALLATIONS: &str = "installations";
     const RECEIPT: &str = "runtime.json";
@@ -75,38 +183,49 @@ mod mac {
         error.to_string()
     }
 
-    fn verified_archive(path: &Path) -> Result<Vec<u8>, String> {
+    fn verified_archive(path: &Path) -> Result<(Vec<u8>, &'static Release), String> {
         if !fs::metadata(path).map_err(io_error)?.is_file() {
             return Err("Select a regular llama.cpp archive".into());
         }
+        let max_bytes = RELEASES
+            .iter()
+            .map(|release| release.archive_bytes)
+            .max()
+            .unwrap_or(0);
         let mut bytes = Vec::new();
         File::open(path)
             .map_err(io_error)?
-            .take(ARCHIVE_BYTES + 1)
+            .take(max_bytes + 1)
             .read_to_end(&mut bytes)
             .map_err(io_error)?;
         let digest: String = Sha256::digest(&bytes)
             .iter()
             .map(|byte| format!("{byte:02x}"))
             .collect();
-        if bytes.len() as u64 != ARCHIVE_BYTES || digest != ARCHIVE_HASH {
-            return Err(
-                "Archive does not match the reviewed macOS arm64 llama.cpp b12600 SHA-256".into(),
-            );
-        }
-        Ok(bytes)
+        let release = RELEASES
+            .iter()
+            .find(|release| {
+                bytes.len() as u64 == release.archive_bytes && digest == release.archive_hash
+            })
+            .ok_or("Archive SHA-256 does not match a reviewed macOS arm64 llama.cpp release")?;
+        Ok((bytes, release))
     }
 
-    fn extract(archive: &[u8], stage: &Path) -> Result<(), String> {
+    fn extract(archive: &[u8], stage: &Path, release: &Release) -> Result<(), String> {
         // Pass the verified bytes themselves so replacing the input file cannot change extraction.
+        let archive_root = release.archive_root();
         let mut command = Command::new("/usr/bin/tar");
         command
             .env_clear()
             .args(["-xzf", "-", "--no-same-owner", "-C"])
             .arg(stage)
             .arg("--")
-            .args(runtime_manifest().map(|(name, _)| format!("{RELEASE}/{name}")))
-            .arg(format!("{RELEASE}/LICENSE"));
+            .args(
+                release
+                    .files()
+                    .map(|(name, _)| format!("{archive_root}/{name}")),
+            )
+            .arg(format!("{archive_root}/LICENSE"));
         let mut tar = command
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
@@ -132,12 +251,13 @@ mod mac {
         Ok(dir)
     }
 
-    fn installation_id(path: &Path) -> Option<&str> {
+    fn installation(path: &Path) -> Option<(&str, &'static Release)> {
         let id = path.to_str()?;
-        let value = id.strip_prefix("b12600-")?;
+        let (tag, value) = id.split_once('-')?;
+        let release = RELEASES.iter().find(|release| release.tag == tag)?;
         Uuid::parse_str(value)
             .is_ok_and(|uuid| uuid.to_string() == value)
-            .then_some(id)
+            .then_some((id, release))
     }
 
     fn current(root: &Path) -> Result<Option<String>, String> {
@@ -146,16 +266,16 @@ mod mac {
             Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
             Err(error) => return Err(format!("Cannot read the native runtime selection: {error}")),
         };
-        let id = target
+        let (id, _) = target
             .strip_prefix(INSTALLATIONS)
             .ok()
-            .and_then(installation_id)
+            .and_then(installation)
             .ok_or("Invalid native runtime selection")?;
         Ok(Some(id.to_owned()))
     }
 
-    fn verify_installation(path: &Path) -> Result<(), String> {
-        verify_runtime(path)?;
+    fn verify_installation(path: &Path, release: &Release) -> Result<(), String> {
+        release.verify(path)?;
         verify_file(&path.join("LICENSE"), LICENSE_HASH, None)
             .map_err(|e| format!("llama.cpp license: {e}"))?;
         if fs::metadata(path.join("llama-server"))
@@ -170,24 +290,24 @@ mod mac {
         Ok(())
     }
 
-    fn receipt(id: &str) -> Value {
+    fn receipt(id: &str, release: &Release) -> Value {
         json!({
             "schemaVersion": 1,
-            "runtimeId": "llama-cpp-metal-apple-arm64-b12600",
+            "runtimeId": format!("llama-cpp-metal-apple-arm64-{}", release.tag),
             "installationId": id,
-            "revision": REVISION,
+            "revision": release.revision,
             "platform": "macos-arm64",
             "protocolVersion": 1,
             "profiles": [INKLING_BACKEND, RWKV_BACKEND],
-            "archiveSha256": ARCHIVE_HASH,
-            "runtimeFilesSha256": runtime_manifest().collect::<std::collections::BTreeMap<_, _>>(),
+            "archiveSha256": release.archive_hash,
+            "runtimeFilesSha256": release.files().collect::<std::collections::BTreeMap<_, _>>(),
             "license": { "spdx": "MIT", "path": "LICENSE", "sha256": LICENSE_HASH },
-            "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b12600",
+            "release": format!("https://github.com/ggml-org/llama.cpp/releases/tag/{}", release.tag),
         })
     }
 
     pub(super) fn install(root: &Path, archive: &Path) -> Result<Value, String> {
-        let bytes = verified_archive(archive)?;
+        let (bytes, release) = verified_archive(archive)?;
         DirBuilder::new()
             .recursive(true)
             .mode(0o700)
@@ -204,14 +324,15 @@ mod mac {
         }
         let installations = installations(&root)?;
         let stage = Stage::new(&root)?;
-        extract(&bytes, &stage.0)?;
-        let runtime = stage.0.join(RELEASE);
-        verify_installation(&runtime)?;
+        extract(&bytes, &stage.0, release)?;
+        let runtime = stage.0.join(release.archive_root());
+        verify_installation(&runtime, release)?;
 
-        let id = format!("b12600-{}", Uuid::new_v4());
+        let id = format!("{}-{}", release.tag, Uuid::new_v4());
         let dir = installations.join(&id);
         let mut file = File::create(runtime.join(RECEIPT)).map_err(io_error)?;
-        serde_json::to_writer_pretty(&mut file, &receipt(&id)).map_err(|e| e.to_string())?;
+        serde_json::to_writer_pretty(&mut file, &receipt(&id, release))
+            .map_err(|e| e.to_string())?;
         file.sync_all().map_err(io_error)?;
         fs::rename(&runtime, &dir).map_err(io_error)?;
         Ok(
@@ -220,7 +341,7 @@ mod mac {
     }
 
     pub(super) fn activate(root: &Path, id: &Path) -> Result<Value, String> {
-        let id = installation_id(id).ok_or("Invalid native runtime installation ID")?;
+        let (id, release) = installation(id).ok_or("Invalid native runtime installation ID")?;
         let root = root.canonicalize().map_err(io_error)?;
         let slot = installations(&root)?.join(id);
         if !fs::symlink_metadata(&slot).map_err(io_error)?.is_dir() {
@@ -234,10 +355,10 @@ mod mac {
         let recorded: Value =
             serde_json::from_reader(File::open(receipt_path).map_err(io_error)?.take(8192))
                 .map_err(|e| format!("Invalid native runtime installation receipt: {e}"))?;
-        if recorded != receipt(id) {
+        if recorded != receipt(id, release) {
             return Err("Native runtime installation receipt does not match this build".into());
         }
-        verify_installation(&slot)?;
+        verify_installation(&slot, release)?;
         let stage = Stage::new(&root)?;
         let link = stage.0.join("current");
         symlink(Path::new(INSTALLATIONS).join(id), &link).map_err(io_error)?;
@@ -252,7 +373,7 @@ mod mac {
         for entry in fs::read_dir(installations(&root)?).map_err(io_error)? {
             let entry = entry.map_err(io_error)?;
             let name = entry.file_name();
-            if let Some(id) = installation_id(Path::new(&name)) {
+            if let Some((id, _)) = installation(Path::new(&name)) {
                 if entry.file_type().map_err(io_error)?.is_dir() {
                     installed.push(id.to_owned());
                 }
@@ -285,9 +406,11 @@ mod mac {
             let id = format!("b12600-{}", Uuid::new_v4());
             assert_eq!(current(&scratch.0).unwrap(), None);
             fs::create_dir_all(scratch.0.join(INSTALLATIONS).join(&id)).unwrap();
+            let next = format!("b12602-{}", Uuid::new_v4());
+            fs::create_dir_all(scratch.0.join(INSTALLATIONS).join(&next)).unwrap();
             symlink(Path::new(INSTALLATIONS).join(&id), &link).unwrap();
             assert_eq!(current(&scratch.0).unwrap(), Some(id.clone()));
-            assert_eq!(status(&scratch.0).unwrap()["installed"], json!([id]));
+            assert_eq!(status(&scratch.0).unwrap()["installed"], json!([id, next]));
             fs::remove_file(&link).unwrap();
             symlink("../../elsewhere", &link).unwrap();
             assert!(current(&scratch.0).is_err());
