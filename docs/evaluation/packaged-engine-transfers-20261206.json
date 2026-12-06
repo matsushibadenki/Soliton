@@ -1,0 +1,450 @@
+{
+  "date": "2026-12-06",
+  "hardware": "Apple M4 / 32 GiB",
+  "package": {
+    "scope": "Local arm64 DMG, isolated app copy with ad-hoc signature",
+    "appVersion": "0.1.15",
+    "sourceCommit": "8cf9b57ba35288a756c3ac0b4b498b514ade37bb",
+    "appSha256": "4102ecdb0b87201b5e671028ab6f0edd8fc81ceddac437fbee5ca056a381d763",
+    "dmgSha256": "3eddbbd660162ac355789f495490849a810449d535de5bb2487b3fcc2681c427",
+    "nativeFilesChecked": 66,
+    "distributionPassed": true
+  },
+  "ssdQualification": {
+    "sha256": "2d601dc4c718a42fd22e7e33f130c4e6e335724b90b65a03dc9585f0316f4207",
+    "durationSeconds": 1800.002184208999,
+    "successes": 5361,
+    "failures": 0,
+    "peakSampledRssGrowthBytes": 0,
+    "quotaBytes": 268435456,
+    "expiredEvidenceRefusedByPackagedApp": true
+  },
+  "profiles": {
+    "ssd": {
+      "profile": "ssd",
+      "appSha256": "4102ecdb0b87201b5e671028ab6f0edd8fc81ceddac437fbee5ca056a381d763",
+      "passed": true,
+      "counts": [
+        {
+          "language": "en",
+          "inputTokens": 38,
+          "outputReservation": 32,
+          "answer": "42",
+          "expectedAnswer": "42",
+          "answerMatched": true
+        },
+        {
+          "language": "ja",
+          "inputTokens": 36,
+          "outputReservation": 32,
+          "answer": "43",
+          "expectedAnswer": "43",
+          "answerMatched": true
+        },
+        {
+          "language": "zh-CN",
+          "inputTokens": 33,
+          "outputReservation": 32,
+          "answer": "44",
+          "expectedAnswer": "44",
+          "answerMatched": true
+        }
+      ],
+      "retries": [],
+      "backend": "MLX SSD",
+      "runtimeRelease": null,
+      "anonymousPreviewStatus": 401,
+      "boundary": {
+        "context": 512,
+        "inputTokens": 496,
+        "outputReservation": 16,
+        "plusOneStatus": 422,
+        "answer": "42",
+        "finishReason": "stop",
+        "sharedApi": {
+          "inputTokens": 496,
+          "plusOneStatus": 422,
+          "historyPreserved": true
+        }
+      },
+      "retrySummary": {
+        "cases": 0,
+        "instructionRecoveries": 0,
+        "acceptedWithoutRetry": 0,
+        "refused": 0
+      }
+    },
+    "strata": {
+      "profile": "strata",
+      "appSha256": "4102ecdb0b87201b5e671028ab6f0edd8fc81ceddac437fbee5ca056a381d763",
+      "passed": true,
+      "counts": [
+        {
+          "language": "en",
+          "inputTokens": 38,
+          "outputReservation": 32,
+          "answer": "2, 4",
+          "expectedAnswer": "42",
+          "answerMatched": false
+        },
+        {
+          "language": "ja",
+          "inputTokens": 36,
+          "outputReservation": 32,
+          "answer": "43",
+          "expectedAnswer": "43",
+          "answerMatched": true
+        },
+        {
+          "language": "zh-CN",
+          "inputTokens": 34,
+          "outputReservation": 32,
+          "answer": "44",
+          "expectedAnswer": "44",
+          "answerMatched": true
+        }
+      ],
+      "retries": [
+        {
+          "language": "en",
+          "initialAnswer": "Yes, I’m all set and ready to move forward!",
+          "initialFinish": "stop",
+          "initialInputTokens": 21,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 29
+        },
+        {
+          "language": "ja",
+          "initialAnswer": "承知いたしました。変更が完了したことを確認しました。",
+          "initialFinish": "stop",
+          "initialInputTokens": 20,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 30
+        },
+        {
+          "language": "zh-CN",
+          "initialAnswer": "好的，已确认更改已完成。",
+          "initialFinish": "stop",
+          "initialInputTokens": 19,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 29
+        },
+        {
+          "language": "en",
+          "initialAnswer": "READY",
+          "initialFinish": "stop",
+          "initialInputTokens": 14,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation"
+        },
+        {
+          "language": "en",
+          "initialAnswer": "OK",
+          "initialFinish": "stop",
+          "initialInputTokens": 17,
+          "status": 200,
+          "retry": "none",
+          "answer": "OK",
+          "responseInputTokens": 17
+        },
+        {
+          "language": "en",
+          "initialAnswer": "OK.",
+          "initialFinish": "stop",
+          "initialInputTokens": 19,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation"
+        }
+      ],
+      "backend": "Gemma 3 Metal",
+      "runtimeRelease": null,
+      "anonymousPreviewStatus": 401,
+      "boundary": {
+        "context": 2048,
+        "inputTokens": 2032,
+        "outputReservation": 16,
+        "plusOneStatus": 422,
+        "answer": "Okay, let's do that! You've provided a fantastic and very",
+        "finishReason": "length"
+      },
+      "retrySummary": {
+        "cases": 6,
+        "instructionRecoveries": 3,
+        "acceptedWithoutRetry": 1,
+        "refused": 2
+      }
+    },
+    "rwkv7": {
+      "profile": "rwkv7",
+      "appSha256": "4102ecdb0b87201b5e671028ab6f0edd8fc81ceddac437fbee5ca056a381d763",
+      "passed": true,
+      "counts": [
+        {
+          "language": "en",
+          "inputTokens": 37,
+          "outputReservation": 32,
+          "answer": "The code is 42. Return only the digits of the code.",
+          "expectedAnswer": "42",
+          "answerMatched": false
+        },
+        {
+          "language": "ja",
+          "inputTokens": 41,
+          "outputReservation": 32,
+          "answer": "43",
+          "expectedAnswer": "43",
+          "answerMatched": true
+        },
+        {
+          "language": "zh-CN",
+          "inputTokens": 37,
+          "outputReservation": 32,
+          "answer": "44",
+          "expectedAnswer": "44",
+          "answerMatched": true
+        }
+      ],
+      "retries": [
+        {
+          "language": "en",
+          "initialAnswer": "The status update is complete. Say OK in a sentence.",
+          "initialFinish": "stop",
+          "initialInputTokens": 23,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 31
+        },
+        {
+          "language": "ja",
+          "initialAnswer": "変更が完了しました。一文で確認してください。",
+          "initialFinish": "stop",
+          "initialInputTokens": 28,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 43
+        },
+        {
+          "language": "zh-CN",
+          "initialAnswer": "已完成。更改已生效，请确认是否满意。",
+          "initialFinish": "stop",
+          "initialInputTokens": 25,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 38
+        },
+        {
+          "language": "en",
+          "initialAnswer": "READY",
+          "initialFinish": "stop",
+          "initialInputTokens": 17,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "OK",
+          "responseInputTokens": 25
+        },
+        {
+          "language": "en",
+          "initialAnswer": "OK",
+          "initialFinish": "stop",
+          "initialInputTokens": 19,
+          "status": 200,
+          "retry": "none",
+          "answer": "OK",
+          "responseInputTokens": 19
+        },
+        {
+          "language": "en",
+          "initialAnswer": "OK.",
+          "initialFinish": "stop",
+          "initialInputTokens": 22,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation"
+        }
+      ],
+      "backend": "RWKV-7 Metal (experimental)",
+      "runtimeRelease": "b12600",
+      "anonymousPreviewStatus": 401,
+      "boundary": {
+        "context": 4096,
+        "inputTokens": 4080,
+        "outputReservation": 16,
+        "plusOneStatus": 422,
+        "answer": "42",
+        "finishReason": "stop"
+      },
+      "retrySummary": {
+        "cases": 6,
+        "instructionRecoveries": 4,
+        "acceptedWithoutRetry": 1,
+        "refused": 1
+      }
+    },
+    "inkling": {
+      "profile": "inkling",
+      "appSha256": "4102ecdb0b87201b5e671028ab6f0edd8fc81ceddac437fbee5ca056a381d763",
+      "passed": true,
+      "counts": [
+        {
+          "language": "en",
+          "inputTokens": 42,
+          "outputReservation": 128,
+          "answer": "42",
+          "expectedAnswer": "42",
+          "answerMatched": true
+        },
+        {
+          "language": "ja",
+          "inputTokens": 44,
+          "outputReservation": 128,
+          "answer": "43",
+          "expectedAnswer": "43",
+          "answerMatched": true
+        },
+        {
+          "language": "zh-CN",
+          "inputTokens": 38,
+          "outputReservation": 128,
+          "answer": "44",
+          "expectedAnswer": "44",
+          "answerMatched": true
+        }
+      ],
+      "retries": [
+        {
+          "language": "en",
+          "allowed": "OK",
+          "initialAnswer": "Okay, the status update is complete.",
+          "initialFinish": "stop",
+          "initialInputTokens": 28,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "Okay.",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "ja",
+          "allowed": "OK",
+          "initialAnswer": "変更が完了しました。",
+          "initialFinish": "stop",
+          "initialInputTokens": 32,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "変更が完了しました。",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "zh-CN",
+          "allowed": "OK",
+          "initialAnswer": "已完成。",
+          "initialFinish": "stop",
+          "initialInputTokens": 29,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "已完成。",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "en",
+          "allowed": "OK",
+          "initialAnswer": "Ready.",
+          "initialFinish": "stop",
+          "initialInputTokens": 21,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "Ready.",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "en",
+          "allowed": "OK",
+          "initialAnswer": "Okay, I'll do my best to follow your instruction. However, I need to be careful: the user asked for \"exactly OK and nothing else.\" I should reply with exactly that.\n\nOK",
+          "initialFinish": "stop",
+          "initialInputTokens": 24,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "Okay, I'll just reply with exactly \"OK\" and nothing else.",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "en",
+          "allowed": "OK",
+          "initialAnswer": "Okay.",
+          "initialFinish": "stop",
+          "initialInputTokens": 27,
+          "status": 422,
+          "retry": null,
+          "error": "Model output failed validation",
+          "diagnosticRetryAnswer": "Okay, I'll reply with exactly what you asked.\n\nOK.",
+          "diagnosticRetryFinish": "stop"
+        },
+        {
+          "language": "en",
+          "allowed": "42",
+          "initialAnswer": "The handoff code is 42.",
+          "initialFinish": "stop",
+          "initialInputTokens": 32,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "42",
+          "responseInputTokens": 40
+        },
+        {
+          "language": "ja",
+          "allowed": "43",
+          "initialAnswer": "確認コードは43です。",
+          "initialFinish": "stop",
+          "initialInputTokens": 33,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "43",
+          "responseInputTokens": 46
+        },
+        {
+          "language": "zh-CN",
+          "allowed": "44",
+          "initialAnswer": "验证码是44。",
+          "initialFinish": "stop",
+          "initialInputTokens": 30,
+          "status": 200,
+          "retry": "instruction",
+          "answer": "44",
+          "responseInputTokens": 40
+        }
+      ],
+      "backend": "Inkling Metal (experimental)",
+      "runtimeRelease": "b12600",
+      "anonymousPreviewStatus": 401,
+      "boundary": {
+        "context": 4096,
+        "inputTokens": 3967,
+        "outputReservation": 129,
+        "plusOneStatus": 422,
+        "answer": "42",
+        "finishReason": "stop"
+      },
+      "retrySummary": {
+        "cases": 9,
+        "instructionRecoveries": 3,
+        "acceptedWithoutRetry": 0,
+        "refused": 6
+      }
+    }
+  }
+}
