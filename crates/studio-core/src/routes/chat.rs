@@ -15,6 +15,7 @@ use std::{
     sync::{atomic::Ordering, Arc},
     time::Duration,
 };
+use tokio::sync::oneshot;
 
 // The conversation and in-flight generation live here, rather than in a WebView.
 fn plain_chat_messages(messages: &[Message]) -> Value {
@@ -347,7 +348,7 @@ pub(crate) async fn chat(
     if is_omni {
         body["_ssdConversation"] = json!(conversation);
     }
-    let dispatch = dispatch_chat(
+    dispatch_chat(
         s,
         inference,
         tracker,
@@ -356,14 +357,8 @@ pub(crate) async fn chat(
         body,
         is_omni,
         is_managed_mlx,
-    );
-    if is_omni || is_managed_mlx {
-        // Native handoff and document cleanup outlive the HTTP handler.
-        return tokio::spawn(dispatch)
-            .await
-            .unwrap_or_else(|e| error(StatusCode::INTERNAL_SERVER_ERROR, e));
-    }
-    dispatch.await
+    )
+    .await
 }
 
 enum OmniDispatchState {
@@ -454,13 +449,58 @@ async fn fail_omni_ssd_dispatch(
 pub(crate) async fn dispatch_chat(
     s: Arc<Studio>,
     inference: InferenceGuard,
+    tracker: inference::Tracker,
+    port: u16,
+    key: String,
+    body: Value,
+    is_omni: bool,
+    is_managed_mlx: bool,
+) -> Response {
+    let (mut reply, response) = oneshot::channel();
+    // Keep ownership of the admitted turn and its cleanup after the handler exits.
+    tokio::spawn(async move {
+        if let Some(response) = dispatch_owned_chat(
+            s, inference, tracker, port, key, body, is_omni, is_managed_mlx, &mut reply,
+        )
+        .await
+        {
+            let _ = reply.send(response);
+        }
+    });
+    response
+        .await
+        .unwrap_or_else(|e| error(StatusCode::INTERNAL_SERVER_ERROR, e))
+}
+
+async fn finish_chat(studio: &Studio, mut tracker: inference::Tracker, fallback: &str) {
+    tracker.finish(fallback, false);
+    let metrics = tracker.info.metrics.clone();
+    {
+        let mut document = studio.document.write().await;
+        document.generating = false;
+        document.conversations.touch();
+        if let Some(last) = document.messages_mut().last_mut() {
+            last.content = tracker.answer;
+            last.inference = Some(tracker.info);
+        }
+    }
+    studio.record_request(metrics).await;
+    if let Err(e) = studio.persist().await {
+        push_log(&studio.logs, format!("[studio] Save failed: {e}")).await;
+    }
+}
+
+async fn dispatch_owned_chat(
+    s: Arc<Studio>,
+    inference: InferenceGuard,
     mut tracker: inference::Tracker,
     port: u16,
     key: String,
     mut body: Value,
     is_omni: bool,
     is_managed_mlx: bool,
-) -> Response {
+    reply: &mut oneshot::Sender<Response>,
+) -> Option<Response> {
     let conversation = body
         .as_object_mut()
         .and_then(|body| body.remove("_ssdConversation"));
@@ -480,7 +520,7 @@ pub(crate) async fn dispatch_chat(
     ) {
         // Every diagnostic request starts with an erased slot, including misses and media.
         if cache.action(&s.client, port, "erase").await.is_err() {
-            return fail_omni_ssd_dispatch(s, inference, tracker, port, key).await;
+            return Some(fail_omni_ssd_dispatch(s, inference, tracker, port, key).await);
         }
         if messages
             .iter()
@@ -498,7 +538,7 @@ pub(crate) async fn dispatch_chat(
                     tokio::time::sleep(cache.verification_delay).await;
                     let restored = cache.action(&s.client, port, "restore").await.is_ok();
                     if !restored {
-                        return fail_omni_ssd_dispatch(s, inference, tracker, port, key).await;
+                        return Some(fail_omni_ssd_dispatch(s, inference, tracker, port, key).await);
                     }
                     cache.clear();
                     cache_status = "hit";
@@ -515,9 +555,11 @@ pub(crate) async fn dispatch_chat(
             .json(&body)
             .send()
     };
-    let mut response = send().await;
-    let mut unavailable_body = None;
-    if is_managed_mlx {
+    let upstream = async {
+        let mut response = send().await;
+        if !is_managed_mlx {
+            return (response, None);
+        }
         // These responses are emitted before generation starts. Allow
         // its previous request to release the slot without duplicating a started turn.
         let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
@@ -539,9 +581,7 @@ pub(crate) async fn dispatch_chat(
                 )
             });
             if !retry || tokio::time::Instant::now() >= deadline {
-                unavailable_body = Some(bytes);
-                response = Ok(rejected);
-                break;
+                return (Ok(rejected), Some(bytes));
             }
             tokio::time::sleep_until(
                 (tokio::time::Instant::now() + Duration::from_millis(25)).min(deadline),
@@ -549,24 +589,30 @@ pub(crate) async fn dispatch_chat(
             .await;
             response = send().await;
         }
-    }
+        (response, None)
+    };
+    let upstream = if is_omni {
+        // Preserve the native slot handoff even if the caller has disconnected.
+        Some(upstream.await)
+    } else {
+        tokio::select! {
+            biased;
+            _ = reply.closed() => None,
+            result = upstream => Some(result),
+        }
+    };
+    let Some((response, unavailable_body)) = upstream else {
+        finish_chat(&s, tracker, "cancelled").await;
+        return None;
+    };
     if response.is_ok() {
         tracker.upstream_headers_received();
     }
     let mut response = match response {
         Ok(r) if r.status().is_success() => r,
         other => {
-            {
-                let mut d = s.document.write().await;
-                d.generating = false;
-                tracker.finish("error", false);
-                if let Some(last) = d.messages_mut().last_mut() {
-                    last.inference = Some(tracker.info.clone());
-                }
-            }
-            s.record_request(tracker.info.metrics.clone()).await;
-            let _ = s.persist().await;
-            return match other {
+            finish_chat(&s, tracker, "error").await;
+            return Some(match other {
                 Ok(r) => {
                     let status = r.status();
                     let bytes = match unavailable_body {
@@ -585,7 +631,7 @@ pub(crate) async fn dispatch_chat(
                     }
                     error(StatusCode::BAD_GATEWAY, e)
                 }
-            };
+            });
         }
     };
     let (tx, rx) = tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(8);
@@ -595,7 +641,11 @@ pub(crate) async fn dispatch_chat(
         let mut fallback = "error";
         let mut transport_lost = false;
         loop {
-            let chunk = tokio::select! {_ = tx.closed()=>{fallback="cancelled";break},chunk=response.chunk()=>chunk};
+            let chunk = tokio::select! {
+                biased;
+                _ = tx.closed() => { fallback = "cancelled"; break }
+                chunk = response.chunk() => chunk,
+            };
             match chunk {
                 Ok(Some(bytes)) => {
                     tracker.feed(&bytes);
@@ -644,8 +694,8 @@ pub(crate) async fn dispatch_chat(
             saw_content |= !discarded.answer.is_empty();
             transport_lost |= saw_content;
         }
+        drop(response);
         if is_omni && transport_lost {
-            drop(response);
             let state = if saw_content {
                 OmniDispatchState::Processing
             } else {
@@ -675,20 +725,7 @@ pub(crate) async fn dispatch_chat(
                 cache.clear();
             }
         }
-        tracker.finish(fallback, false);
-        {
-            let mut d = s.document.write().await;
-            d.generating = false;
-            d.conversations.touch();
-            if let Some(last) = d.messages_mut().last_mut() {
-                last.content = tracker.answer.clone();
-                last.inference = Some(tracker.info.clone());
-            }
-        }
-        s.record_request(tracker.info.metrics.clone()).await;
-        if let Err(e) = s.persist().await {
-            push_log(&s.logs, format!("[studio] Save failed: {e}")).await;
-        }
+        finish_chat(&s, tracker, fallback).await;
     });
     let mut r = Response::new(Body::from_stream(
         tokio_stream::wrappers::ReceiverStream::new(rx),
@@ -703,5 +740,5 @@ pub(crate) async fn dispatch_chat(
         .insert("content-type", "text/event-stream".parse().unwrap());
     r.headers_mut()
         .insert("cache-control", "no-cache".parse().unwrap());
-    r
+    Some(r)
 }

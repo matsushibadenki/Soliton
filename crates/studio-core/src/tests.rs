@@ -32,6 +32,139 @@ async fn cancelled_inference_admission_does_not_leave_engine_busy() {
 }
 
 #[tokio::test]
+async fn cancelled_chat_before_headers_releases_strata() {
+    check_cancelled_chat_before_headers(engine::Engine::Strata).await;
+}
+
+#[tokio::test]
+async fn cancelled_chat_before_headers_releases_managed_mlx() {
+    check_cancelled_chat_before_headers(engine::Engine::VllmApple).await;
+}
+
+async fn check_cancelled_chat_before_headers(engine: engine::Engine) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let started = Arc::new(tokio::sync::Notify::new());
+    let disconnected = Arc::new(tokio::sync::Notify::new());
+    let backend = tokio::spawn({
+        let started = started.clone();
+        let disconnected = disconnected.clone();
+        async move {
+            use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
+            let (connection, _) = listener.accept().await.unwrap();
+            let mut connection = BufReader::new(connection);
+            let mut request = String::new();
+            while !request.ends_with("\r\n\r\n") {
+                assert_ne!(connection.read_line(&mut request).await.unwrap(), 0);
+            }
+            assert!(request.starts_with("POST /v1/chat/completions "));
+            let size = request
+                .lines()
+                .find_map(|line| line.strip_prefix("content-length: "))
+                .unwrap()
+                .parse::<usize>()
+                .unwrap();
+            connection.read_exact(&mut vec![0; size]).await.unwrap();
+            started.notify_one();
+            // Wait for Studio to close this connection without sending headers.
+            assert_eq!(connection.read(&mut [0]).await.unwrap(), 0);
+            disconnected.notify_one();
+            let app = axum::Router::new().route(
+                "/v1/chat/completions",
+                axum::routing::post(|Json(body): Json<Value>| async move {
+                    assert_eq!(body["messages"], json!([{"role":"user","content":"second"}]));
+                    "data: {\"choices\":[{\"delta\":{\"content\":\"42\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+                }),
+            );
+            axum::serve(listener, app).await.unwrap();
+        }
+    });
+    let storage = std::env::temp_dir().join(format!("chat-cancel-{}.json", uuid::Uuid::new_v4()));
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
+    studio.settings.write().await.engine = engine;
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let gateway = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}/studio/chat", gateway.local_addr().unwrap());
+    let app = router(studio.clone());
+    let gateway = tokio::spawn(async move { axum::serve(gateway, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let request = |conversation: String, content: &'static str| {
+        client
+            .post(&url)
+            .header("x-studio-token", &studio.token)
+            .json(&json!({
+                "conversationId": conversation, "messages": [{"role":"user","content":content}]
+            }))
+    };
+    let original = studio.document.read().await.conversations.active_id.clone();
+    let first = tokio::spawn(request(original.clone(), "first").send());
+    tokio::time::timeout(Duration::from_secs(3), started.notified())
+        .await
+        .unwrap();
+    assert!(studio.document.read().await.generating);
+    first.abort();
+    assert!(first.await.unwrap_err().is_cancelled());
+    tokio::time::timeout(Duration::from_secs(3), disconnected.notified())
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while studio.active_requests.load(Ordering::SeqCst) != 0
+            || studio.document.read().await.generating
+        {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        studio.requests.lock().await.back().unwrap().status,
+        "cancelled"
+    );
+    let saved: Value = serde_json::from_slice(&tokio::fs::read(&storage).await.unwrap()).unwrap();
+    assert_eq!(saved["document"]["generating"], false);
+    assert_eq!(saved["document"]["messages"][0]["content"], "first");
+    assert_eq!(
+        saved["document"]["messages"][1]["inference"]["metrics"]["status"],
+        "cancelled"
+    );
+    let next = {
+        let mut doc = studio.document.write().await;
+        assert_eq!(doc.messages[0].content, "first");
+        assert_eq!(
+            doc.messages[1].inference.as_ref().unwrap().metrics.status,
+            "cancelled"
+        );
+        assert!(doc.messages[1].content.is_empty());
+        conversations::change(&mut doc, "newConversation", "").unwrap();
+        doc.conversations.active_id.clone()
+    };
+    assert_ne!(next, original);
+    let reply = request(next, "second")
+        .timeout(Duration::from_secs(3))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(reply.status(), StatusCode::OK);
+    assert!(reply.text().await.unwrap().contains("\"42\""));
+    let doc = studio.document.read().await;
+    assert!(!doc.generating);
+    assert_eq!(doc.messages[1].content, "42");
+    tokio::fs::remove_file(storage).await.unwrap();
+    gateway.abort();
+    backend.abort();
+}
+
+#[tokio::test]
 async fn cancelled_omni_chat_holds_engine_until_native_stream_finishes() {
     check_cancelled_omni_chat(false, false).await;
 }
