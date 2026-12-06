@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacheHistory, verifyCacheMemory } from "./cache-memory-workload.mjs";
+import { cacheHistory, sharedPrefixHistory, verifyCacheMemory } from "./cache-memory-workload.mjs";
 
 test("diverse prefixes retain six historical pairs and keep the identifier out of the last question", () => {
   const prefixes = new Set();
@@ -11,6 +11,22 @@ test("diverse prefixes retain six historical pairs and keep the identifier out o
     prefixes.add(messages[0].content.split("\n")[0]);
   }
   assert.equal(prefixes.size, 16);
+});
+
+test("shared-prefix workload changes the question while preserving the history and cold target", () => {
+  for (const [index, language] of ["en", "ja", "zh"].entries()) {
+    const cold = sharedPrefixHistory(index, "cold");
+    const seed = sharedPrefixHistory(index, "seed");
+    const branch = sharedPrefixHistory(index, "branch");
+    assert.equal(branch.language, language);
+    assert.deepEqual(seed.messages.slice(0, -1), branch.messages.slice(0, -1));
+    assert.deepEqual(cold.messages.slice(1), branch.messages.slice(1));
+    assert.notEqual(cold.messages[0].content, branch.messages[0].content);
+    assert.notEqual(seed.messages.at(-1).content, branch.messages.at(-1).content);
+    assert(!branch.messages.at(-1).content.includes(branch.expected));
+    assert.equal(cold.expected, branch.expected);
+    assert.notEqual(seed.expected, branch.expected);
+  }
 });
 
 function mock(t, { missing = false, capacity = 10 } = {}) {

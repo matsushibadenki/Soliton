@@ -1,21 +1,27 @@
 // Real qualified shared-API pressure check; requires dedicated QA state.
 import assert from 'node:assert/strict';import {readFile, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {cacheHistory} from './cache-memory-workload.mjs';
+import {cacheHistory, sharedPrefixHistory} from './cache-memory-workload.mjs';
 import {contextMessages} from './context-matrix.mjs';
 const args=process.argv.slice(2),value=n=>args[args.indexOf(n)+1];assert(args.includes('--isolated')&&args.includes('--api')&&args.includes('--output'));
 const api=value('--api');assert.equal(new URL(api).hostname,'127.0.0.1');assert(!['8080','8081',''].includes(new URL(api).port));
-const output=value('--output');await writeFile(output,'',{flag:'wx',mode:0o600});
+const mixed = args.includes('--mixed');
+const append = args.includes('--append');
+const fresh = args.includes('--fresh-long');
+const shared = args.includes('--shared-prefix');
+assert([append, mixed, fresh, shared].filter(Boolean).length <= 1, 'Choose one workload');
+const measurePrefill = fresh || shared || args.includes('--prefill-spans');
+assert(!measurePrefill || mixed || append || fresh || shared, '--prefill-spans requires --mixed, --append, --fresh-long or --shared-prefix');
 const {token}=await fetch(api+'/studio/session',{method:'POST',headers:{Origin:api}}).then(r=>r.json());const headers={'Content-Type':'application/json','x-studio-token':token};
 async function request(path,body){const r=await fetch(api+path,{method:body===undefined?'GET':'POST',headers,body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(180000)});assert.equal(r.status,200,(await r.clone().text()).slice(0,300));return r.json();}
 const state=()=>request('/studio/state'),action=(action,data={})=>request('/studio/action',{action,...data});
 const initial=await state();assert.equal(initial.status,'offline');assert.equal(initial.settings.engine,'vllmApple');assert.equal(initial.settings.vllm.context,4096);assert.equal(initial.settings.vllm.kvCacheMiB,1536);
-const mixed = args.includes('--mixed');
-const append = args.includes('--append');
-const fresh = args.includes('--fresh-long');
-assert([append, mixed, fresh].filter(Boolean).length <= 1, 'Choose one workload');
-const measurePrefill = fresh || args.includes('--prefill-spans');
-assert(!measurePrefill || mixed || append || fresh, '--prefill-spans requires --mixed or --append');
+if (shared) {
+ assert.equal(initial.settings.vllm.backend, 'mlx_lm');
+ assert.equal(initial.settings.vllm.allocatorCacheMiB, 512);
+ assert(!initial.settings.vllm.ssdPersistence, 'Shared-prefix workload requires RAM-only KV');
+}
+const output=value('--output');await writeFile(output,'',{flag:'wx',mode:0o600});
 const prefillNames = ['batch.prefill', 'sequential.prefill_first'];
 function prefillSnapshot(budget) {
  const ledger = budget?.backendSpans;
@@ -50,14 +56,28 @@ if (fresh) {
  // One independent long history per language, without revisits or short prompts.
  for (let index = 0; index < 3; index++) plan.push(['churn', index]);
 }
+if (shared) {
+ plan.length = 0;
+ for (let index = 0; index < 3; index++) {
+  const phases = index % 2 ? ['seed', 'branch', 'cold'] : ['cold', 'seed', 'branch'];
+  for (const phase of phases) plan.push([phase, index]);
+ }
+}
 const report={result:'running',scope:'Qualified shared API, more histories than retained capacity; functional cap/recompute/reheat verification, no controlled performance claim',samples:[],workload:fresh?'fresh-long':append?'append':mixed?'mixed':'long-only'};let owned=false,restoreSettings=null;
+if (shared) {
+ report.workload = 'shared-prefix';
+ report.scope = 'Qualified shared API, matched long histories with distinct branch questions, serial KV reuse pilot; descriptive timings';
+}
+const coldAnswers = new Map();
+const branchAnswers = new Map();
 try{
  const evidence = await readFile(initial.settings.vllm.evidence);
  report.evidenceSha256 = createHash('sha256').update(evidence).digest('hex');
  await action('start');owned=true;let ready;
  for(let i=0;i<300;i++){ready=await state();if(ready.status==='ready')break;if(ready.status==='offline') {
-  const mismatch = ready.logs?.some(line => line.includes('architecture evidence identity mismatch'));
-  throw Error(mismatch ? 'Qualified startup refused: architecture evidence identity mismatch' : 'Qualified startup refused');
+  const reason = ['architecture evidence identity mismatch', 'architecture evidence expired or dated in the future']
+   .find(message => ready.logs?.some(line => line.includes(message)));
+  throw Error(reason ? `Qualified startup refused: ${reason}` : 'Qualified startup refused');
  }await new Promise(r=>setTimeout(r,250));}assert.equal(ready.status,'ready');report.engineSession=ready.engineSession;
  let previousPrefill;
  if (measurePrefill) {
@@ -68,7 +88,8 @@ try{
   report.prefillBasis = 'Session ledger deltas on an isolated serial workload, host wall time without added GPU synchronization';
  }
  for (const [phase, index] of plan) {
-  const {language, messages: longMessages} = cacheHistory(index);
+  const fixture = shared ? sharedPrefixHistory(index, phase) : cacheHistory(index);
+  const {language, messages: longMessages, expected = 'STRATA-7391'} = fixture;
   const messages = phase === 'short' ? contextMessages(8, language, false, 'middle') : longMessages;
   if (phase === 'append') {
    messages.push(
@@ -81,8 +102,15 @@ try{
    model: 'default_model', messages, max_tokens: 64, temperature: 0, stream: false,
   });
   const responseMs = performance.now() - started;
-  assert.equal(result.choices[0].message.content.trim(),'STRATA-7391');
+  const answer = result.choices[0].message.content;
+  assert.equal(answer.trim(), expected, `${phase}/${language} returned an unexpected answer`);
+  if (shared && phase === 'cold') coldAnswers.set(index, answer);
+  if (shared && phase === 'branch') branchAnswers.set(index, answer);
   const usage=result.usage;assert(usage.prompt_tokens+64<=4096);const cached=usage.prompt_tokens_details.cached_tokens;assert(Number.isInteger(cached)&&cached>=0&&cached<=usage.prompt_tokens);
+  if (shared) {
+   assert(Number.isSafeInteger(usage.prompt_tokens) && usage.prompt_tokens >= 3500);
+   assert(Number.isSafeInteger(usage.completion_tokens) && usage.completion_tokens > 0 && usage.completion_tokens <= 64);
+  }
   await action('refreshBackendBudget');const snapshot=await state();const kv=snapshot.modelPlan.backendBudget?.retainedKv;assert(kv);assert.equal(kv.limitBytes,1536*1024**2);assert(kv.bytes<=kv.limitBytes);
   assert.equal(snapshot.engineSession, report.engineSession);
   assert(snapshot.memoryUsage.current.availableBytes>=4*1024**3);
@@ -100,6 +128,7 @@ try{
   report.samples.push({
    ...(prefill && {prefill}),
    phase, index, language, promptTokens: usage.prompt_tokens, cachedTokens: cached,
+   ...(shared && {completionTokens: usage.completion_tokens}),
    uncachedTokens: usage.prompt_tokens - cached, responseMs, kv,
    availableBytes: snapshot.memoryUsage.current.availableBytes,
    engineMemory: snapshot.memoryUsage.engine.current,
@@ -144,7 +173,8 @@ try{
     total.prefillWallMs = (total.prefillWallMs ?? 0) + span.wallMs;
    }
   }
-  assert(totalsByPhase[append ? 'seed' : 'churn'].prefillCalls > 0, 'No prefill observations during seed or churn');
+  const baselinePhase = shared ? 'cold' : append ? 'seed' : 'churn';
+  assert(totalsByPhase[baselinePhase].prefillCalls > 0, `No prefill observations during ${baselinePhase}`);
  }
  report.totalsByPhase = totalsByPhase;
  report.peakRetainedBytes = Math.max(...report.samples.map(row => row.kv.bytes));
@@ -156,6 +186,21 @@ try{
    assert(next.promptTokens > seed.promptTokens);
    assert(next.cachedTokens >= seed.promptTokens - 16, `Long prefix reuse missing for ${seed.language}`);
   }
+ } else if (shared) {
+  for (let index = 0; index < 3; index++) {
+   const cold = report.samples.find(row => row.phase === 'cold' && row.index === index);
+   const seed = report.samples.find(row => row.phase === 'seed' && row.index === index);
+   const branch = report.samples.find(row => row.phase === 'branch' && row.index === index);
+   assert(cold.cachedTokens <= 64 && seed.cachedTokens <= 64, `Unexpected baseline reuse for ${cold.language}`);
+   assert.equal(branch.promptTokens, cold.promptTokens, `Input count differs for ${cold.language}`);
+   assert.equal(branch.completionTokens, cold.completionTokens, `Output count differs for ${cold.language}`);
+   assert.equal(branchAnswers.get(index), coldAnswers.get(index), `Raw answer differs for ${cold.language}`);
+  }
+  report.sharedPrefix = {
+   matchedPairs: 3,
+   additionalCachedTokens: totalsByPhase.branch.cachedTokens - totalsByPhase.cold.cachedTokens,
+   branchInputTokens: totalsByPhase.branch.promptTokens,
+  };
  } else if (fresh) {
   for (const row of report.samples) {
    assert(row.promptTokens >= 3500 && row.cachedTokens <= 64,

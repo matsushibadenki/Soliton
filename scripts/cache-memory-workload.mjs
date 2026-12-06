@@ -11,6 +11,23 @@ export function cacheHistory(index) {
   return { language, messages };
 }
 
+const branchInstructions = {
+  en: "Do not look up the verification code. Reply with READY only.",
+  ja: "確認コードは検索せず、READY だけを出力してください。",
+  zh: "无需查找验证码，只输出 READY。",
+};
+
+export function sharedPrefixHistory(index, phase) {
+  assert(Number.isInteger(index) && index >= 0 && index < 3);
+  assert(["cold", "seed", "branch"].includes(phase));
+  // The cold target has the same history except for a different opening marker.
+  const fixture = cacheHistory(phase === "cold" ? index + 3 : index);
+  if (phase === "seed") {
+    fixture.messages.at(-1).content = branchInstructions[fixture.language];
+  }
+  return { ...fixture, expected: phase === "seed" ? "READY" : "STRATA-7391" };
+}
+
 export async function verifyCacheMemory({
   base,
   headers,
