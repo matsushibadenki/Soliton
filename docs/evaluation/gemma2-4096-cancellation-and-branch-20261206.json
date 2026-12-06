@@ -1,0 +1,234 @@
+{
+  "date": "2026-12-06",
+  "profile": {
+    "hardware": "Apple M4 / 32 GiB",
+    "model": "Gemma 2 2B IT 4-bit",
+    "mlxLmVersion": "0.32.2",
+    "context": 4096,
+    "concurrency": 1,
+    "retainedKvMiB": 1536,
+    "allocatorMiB": 512,
+    "prefillStep": 512,
+    "ssdPersistence": false
+  },
+  "qualification": {
+    "scope": "text_smoke_30min",
+    "evidenceSha256": "6e185905affd2fedd42f8d3740c526fdfc4dccd6a80be2ad9a71b515b7f1dd8b",
+    "createdAtUnixSeconds": 1796521013.004895,
+    "elapsedSeconds": 1800.005,
+    "successes": 11526,
+    "failures": 0,
+    "peakSampledRssGrowthBytes": 32768,
+    "shutdownClean": true
+  },
+  "authenticatedChatCancellation": {
+    "passed": true,
+    "cancellations": [
+      {
+        "promptProcessedAtDisconnect": 512,
+        "promptTotalAtDisconnect": 3935,
+        "disconnectMs": 1725.79,
+        "startupMs": 3072.15,
+        "gateway": {
+          "admissionMs": 1.8883750000000001,
+          "admissionRejected": false,
+          "dispatchMs": 1.9330420000000001,
+          "elapsedMs": 1725.60175,
+          "firstContentMs": null,
+          "lifecycleWaitMs": 0.002,
+          "upstreamHeadersMs": 565.6415000000001
+        },
+        "workerCalls": {
+          "batch.prefill": 4,
+          "batch.decode": 0,
+          "sequential.prefill_first": 0,
+          "sequential.decode": 0
+        },
+        "cancelledTurnPersisted": true,
+        "followupInputTokens": 19,
+        "followupAnswer": "42",
+        "isolatedHistory": true
+      },
+      {
+        "promptProcessedAtDisconnect": 512,
+        "promptTotalAtDisconnect": 3935,
+        "disconnectMs": 1212.93,
+        "startupMs": 3091.04,
+        "gateway": {
+          "admissionMs": 1.732459,
+          "admissionRejected": false,
+          "dispatchMs": 1.762375,
+          "elapsedMs": 1212.7263340000002,
+          "firstContentMs": null,
+          "lifecycleWaitMs": 0.001083,
+          "upstreamHeadersMs": 411.645334
+        },
+        "workerCalls": {
+          "batch.prefill": 4,
+          "batch.decode": 0,
+          "sequential.prefill_first": 0,
+          "sequential.decode": 0
+        },
+        "cancelledTurnPersisted": true,
+        "followupInputTokens": 19,
+        "followupAnswer": "43",
+        "isolatedHistory": true
+      },
+      {
+        "promptProcessedAtDisconnect": 512,
+        "promptTotalAtDisconnect": 3935,
+        "disconnectMs": 1519.04,
+        "startupMs": 3099.76,
+        "gateway": {
+          "admissionMs": 1.7265,
+          "admissionRejected": false,
+          "dispatchMs": 1.75575,
+          "elapsedMs": 1518.882625,
+          "firstContentMs": null,
+          "lifecycleWaitMs": 0.00125,
+          "upstreamHeadersMs": 396.903666
+        },
+        "workerCalls": {
+          "batch.prefill": 4,
+          "batch.decode": 0,
+          "sequential.prefill_first": 0,
+          "sequential.decode": 0
+        },
+        "cancelledTurnPersisted": true,
+        "followupInputTokens": 19,
+        "followupAnswer": "44",
+        "isolatedHistory": true
+      }
+    ],
+    "control": {
+      "answer": "STRATA-7391",
+      "usage": {
+        "prompt_tokens": 3935,
+        "completion_tokens": 10,
+        "total_tokens": 3945,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "completionMs": 11408.89,
+      "reservedOutputTokens": 161,
+      "oneTokenOverflowRefused": true,
+      "workerCalls": {
+        "batch.prefill": 20,
+        "batch.decode": 10,
+        "sequential.prefill_first": 0,
+        "sequential.decode": 0
+      }
+    }
+  },
+  "sharedPrefix": {
+    "scope": "Serial authenticated shared API; completion timing per response excludes the seed. Prefill uses host wall spans.",
+    "samples": [
+      {
+        "phase": "cold",
+        "language": "en",
+        "promptTokens": 3935,
+        "completionTokens": 10,
+        "cachedTokens": 0,
+        "responseMs": 7311.006
+      },
+      {
+        "phase": "seed",
+        "language": "en",
+        "promptTokens": 3938,
+        "completionTokens": 4,
+        "cachedTokens": 8,
+        "responseMs": 6943.136
+      },
+      {
+        "phase": "branch",
+        "language": "en",
+        "promptTokens": 3935,
+        "completionTokens": 10,
+        "cachedTokens": 3920,
+        "responseMs": 388.414
+      },
+      {
+        "phase": "seed",
+        "language": "ja",
+        "promptTokens": 3937,
+        "completionTokens": 4,
+        "cachedTokens": 8,
+        "responseMs": 7797.353
+      },
+      {
+        "phase": "branch",
+        "language": "ja",
+        "promptTokens": 3937,
+        "completionTokens": 10,
+        "cachedTokens": 3922,
+        "responseMs": 380.803
+      },
+      {
+        "phase": "cold",
+        "language": "ja",
+        "promptTokens": 3937,
+        "completionTokens": 10,
+        "cachedTokens": 8,
+        "responseMs": 8101.843
+      },
+      {
+        "phase": "cold",
+        "language": "zh",
+        "promptTokens": 3930,
+        "completionTokens": 10,
+        "cachedTokens": 8,
+        "responseMs": 8326.395
+      },
+      {
+        "phase": "seed",
+        "language": "zh",
+        "promptTokens": 3931,
+        "completionTokens": 4,
+        "cachedTokens": 8,
+        "responseMs": 8853.38
+      },
+      {
+        "phase": "branch",
+        "language": "zh",
+        "promptTokens": 3930,
+        "completionTokens": 10,
+        "cachedTokens": 3918,
+        "responseMs": 377.81
+      }
+    ],
+    "phaseSummary": {
+      "cold": {
+        "requests": 3,
+        "promptTokens": 11802,
+        "cachedTokens": 16,
+        "uncachedTokens": 11786,
+        "reusePercent": 0.136,
+        "responseMedianMs": 8101.843,
+        "prefillWallMs": 22348.086
+      },
+      "seed": {
+        "requests": 3,
+        "promptTokens": 11806,
+        "cachedTokens": 24,
+        "uncachedTokens": 11782,
+        "reusePercent": 0.203,
+        "responseMedianMs": 7797.353,
+        "prefillWallMs": 23024.44
+      },
+      "branch": {
+        "requests": 3,
+        "promptTokens": 11802,
+        "cachedTokens": 11760,
+        "uncachedTokens": 42,
+        "reusePercent": 99.644,
+        "responseMedianMs": 380.803,
+        "prefillWallMs": 292.516
+      }
+    },
+    "rawAnswerAndTokenCountParity": true,
+    "historyPreserved": true,
+    "peakSampledRetainedKvBytes": 1260380160,
+    "minimumSampledAvailableBytes": 5344608256
+  }
+}
