@@ -222,7 +222,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         .unwrap()
         .lifecycle_wait_ms = Some(waiting.elapsed().as_secs_f64() * 1000.0);
     trace.tracker.info.metrics.engine = Some(s.settings.read().await.engine.label().into());
-    let (port, key, ack_constraint, native, inkling_vision, strata_text_context) = {
+    let (port, key, ack_constraint, native, inkling_vision, strata_text_context, inkling_ok_profile) = {
         let mut p = s.process.lock().await;
         if !p.is_running() {
             return trace.reject(error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline"));
@@ -235,15 +235,18 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             .as_mut()
             .unwrap()
             .engine_session = p.metrics_session.clone();
+        let native = native_gguf::Profile::active(p.memory.as_ref());
         (
             p.port,
             p.key.clone(),
             p.qualified_ack_constraint,
-            native_gguf::Profile::active(p.memory.as_ref()),
+            native,
             p.memory
                 .as_ref()
                 .is_some_and(|m| m["inklingVision"] == true),
             p.memory.as_ref().and_then(|m| m["strataTextContext"].as_u64()),
+            native == Some(native_gguf::Profile::Inkling)
+                && p.memory.as_ref().is_some_and(|m| m["runtimeRelease"] == "b12600"),
         )
     };
     let mut body = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
@@ -523,6 +526,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             );
         };
         let mut retried = false;
+        let mut constrained = validation.constrain_ok_retry || validation.constrain_yes_no_retry;
         if validation.matches(&bytes) == Some(false) {
             if let (Some(mut value), Some(request)) = (retry_body, retry_request) {
                 let lifecycle = s.lifecycle.lock().await;
@@ -553,6 +557,16 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                     trace.fail();
                     return response;
                 }
+                if inkling_ok_profile
+                    && validation.retry_acknowledgement
+                    && validation.one_of == ["OK"]
+                    && value["continue_final_message"] == "content"
+                {
+                    // The admitted short text prompt stays intact. This fixed grammar
+                    // affects only sampling and is never read from a client request.
+                    value["grammar"] = json!("root ::= \"OK\"");
+                    constrained = true;
+                }
                 drop(lifecycle);
                 let reply = match request.body(serde_json::to_vec(&value).expect("JSON value serializes")).send().await {
                     Ok(reply) if reply.status().is_success() => read_validated_output(reply).await,
@@ -576,7 +590,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         trace.json = true;
         trace.feed(&bytes);
         let retry_status =
-            if retried && (validation.constrain_ok_retry || validation.constrain_yes_no_retry) {
+            if retried && constrained {
                 "constrained"
             } else if retried {
                 "instruction"

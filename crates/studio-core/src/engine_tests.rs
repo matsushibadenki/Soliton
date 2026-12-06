@@ -1122,6 +1122,144 @@ async fn prefix_metrics_reject_oversized_worker_response() {
 }
 
 #[tokio::test]
+async fn inkling_ok_grammar_is_applied_only_to_the_qualified_short_retry() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let generated = Arc::new(Mutex::new(Vec::new()));
+    let upstream = Router::new()
+        .route("/v1/chat/completions/input_tokens", post(|Json(body): Json<Value>| async move {
+            assert!(body.get("grammar").is_none());
+            let text = body["messages"][0]["content"].as_str().unwrap();
+            let count = if text.starts_with("tight") && body["continue_final_message"] == "content" {
+                3970
+            } else if text.starts_with("tight") {
+                3968
+            } else {
+                32
+            };
+            Json(json!({"input_tokens":count}))
+        }))
+        .route("/v1/chat/completions", post({
+            let generated = generated.clone();
+            move |Json(body): Json<Value>| {
+                let generated = generated.clone();
+                async move {
+                    let text = body["messages"][0]["content"].as_str().unwrap();
+                    let grammar = body["grammar"].as_str().map(str::to_owned);
+                    let answer = if text == "valid first" || grammar.is_some() && !text.starts_with("wrong twice") {
+                        "OK"
+                    } else {
+                        "Okay."
+                    };
+                    generated.lock().await.push(grammar);
+                    Json(json!({"choices":[{"message":{"content":answer},"finish_reason":"stop"}]}))
+                }
+            }
+        }));
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let studio = studio();
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.key = "fixture".into();
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    for (release, text, reserve, ack, literal, expected, grammar_on_retry) in [
+        ("b12600", "ordinary", 64, true, "OK", StatusCode::OK, true),
+        (
+            "b12600",
+            "valid first",
+            64,
+            true,
+            "OK",
+            StatusCode::OK,
+            false,
+        ),
+        (
+            "b12600",
+            "wrong twice",
+            64,
+            true,
+            "OK",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            true,
+        ),
+        (
+            "b12600",
+            "tight",
+            128,
+            true,
+            "OK",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            false,
+        ),
+        (
+            "b12602",
+            "ordinary",
+            64,
+            true,
+            "OK",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            false,
+        ),
+        (
+            "b12600",
+            "ordinary",
+            64,
+            false,
+            "OK",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            false,
+        ),
+        (
+            "b12600",
+            "ordinary",
+            64,
+            true,
+            "READY",
+            StatusCode::UNPROCESSABLE_ENTITY,
+            false,
+        ),
+    ] {
+        studio.process.lock().await.memory = Some(json!({"engine":native_gguf::INKLING_BACKEND,
+                                                         "runtimeRelease":release}));
+        let value = json!({"messages":[{"role":"user","content":text}],"max_tokens":reserve,
+           "soliton_output_validation":{"one_of":[literal],"retry_once":true,"retry_language":"en",
+                                        "retry_acknowledgement":ack}});
+        let request = Request::post("/v1/chat/completions")
+            .header("x-studio-token", &studio.token)
+            .header("content-type", "application/json")
+            .body(Body::from(value.to_string()))
+            .unwrap();
+        let response = routes::proxy::proxy(State(studio.clone()), request).await;
+        assert_eq!(response.status(), expected, "{release}/{text}/{literal}");
+        let calls = std::mem::take(&mut *generated.lock().await);
+        assert_eq!(calls.len(), if text == "valid first" { 1 } else { 2 });
+        assert_eq!(calls[0], None);
+        if grammar_on_retry {
+            assert_eq!(calls[1].as_deref(), Some("root ::= \"OK\""));
+        } else {
+            assert!(calls.iter().all(Option::is_none));
+        }
+        if response.status() == StatusCode::OK {
+            let expected = if grammar_on_retry {
+                "constrained"
+            } else {
+                "none"
+            };
+            assert_eq!(response.headers()["x-soliton-output-retry"], expected);
+        }
+    }
+    server.abort();
+}
+
+#[tokio::test]
 async fn native_text_profiles_recheck_instruction_retry_and_reuse_exact_counting() {
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
