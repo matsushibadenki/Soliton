@@ -1122,9 +1122,135 @@ async fn prefix_metrics_reject_oversized_worker_response() {
 }
 
 #[tokio::test]
+async fn native_text_profiles_recheck_instruction_retry_and_reuse_exact_counting() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let generated = Arc::new(AtomicUsize::new(0));
+    let upstream = Router::new()
+        .route("/v1/chat/completions/input_tokens", post(|Json(body): Json<Value>| async move {
+            let prompt = body["messages"][0]["content"].as_str().unwrap();
+            let count = if prompt.starts_with("tight") && prompt.contains("\n\n") {
+                2048
+            } else {
+                2047
+            };
+            Json(json!({"input_tokens":count}))
+        }))
+        .route("/v1/chat/completions", post({
+            let generated = generated.clone();
+            move |Json(body): Json<Value>| {
+                generated.fetch_add(1, Ordering::SeqCst);
+                async move {
+                    let prompt = body["messages"][0]["content"].as_str().unwrap();
+                    assert!(body.get("logit_bias").is_none());
+                    let answer = if prompt.starts_with("valid") || !prompt.starts_with("always wrong")
+                        && prompt.contains("次の答えだけをそのまま出力") { "OK" } else { "READY" };
+                    Json(json!({"choices":[{"message":{"content":answer},"finish_reason":"stop"}]}))
+                }
+            }
+        }));
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+    let studio = studio();
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.key = "fixture".into();
+        process.memory =
+            Some(json!({"engine":native_gguf::GEMMA3_BACKEND,"strataTextContext":2048}));
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let mut headers = HeaderMap::new();
+    headers.insert("x-studio-token", studio.token.parse().unwrap());
+    let conversation = studio.document.read().await.conversations.active_id.clone();
+    let preview = routes::chat::chat_budget(
+        State(studio.clone()),
+        headers,
+        Json(json!({
+            "conversationId":conversation,"content":"tight budget","max_tokens":2
+        })),
+    )
+    .await;
+    assert_eq!(preview.status(), StatusCode::OK);
+    let output = axum::body::to_bytes(preview.into_body(), 4096)
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&output).unwrap(),
+        json!({
+            "inputTokens":2047,"outputTokens":2,"context":2048,"fits":false
+        })
+    );
+
+    let send = |prompt, reserve, constraint| {
+        let value = json!({"messages":[{"role":"user","content":prompt}],"max_tokens":reserve,
+            "soliton_output_validation": {"one_of":["OK"],"retry_once":true,
+                "retry_language":"ja","constrain_ok_retry":constraint}});
+        let request = Request::post("/v1/chat/completions")
+            .header("x-studio-token", &studio.token)
+            .header("content-type", "application/json")
+            .body(Body::from(value.to_string()))
+            .unwrap();
+        routes::proxy::proxy(State(studio.clone()), request)
+    };
+    let response = send("tight budget", 2, false).await;
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(generated.load(Ordering::SeqCst), 0);
+    let response = send("tight retry", 1, false).await;
+    assert_eq!(response.status(), StatusCode::UNPROCESSABLE_ENTITY);
+    let bytes = axum::body::to_bytes(response.into_body(), 4096)
+        .await
+        .unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&bytes).unwrap()["error"]["code"],
+        "context_length_exceeded"
+    );
+    assert_eq!(generated.load(Ordering::SeqCst), 1);
+    for memory in [
+        json!({"engine":native_gguf::GEMMA3_BACKEND,"strataTextContext":2048}),
+        json!({"engine":native_gguf::RWKV_BACKEND}),
+    ] {
+        studio.process.lock().await.memory = Some(memory);
+        let response = send("language retry", 1, false).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["x-soliton-output-retry"], "instruction");
+        let bytes = axum::body::to_bytes(response.into_body(), 4096)
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::from_slice::<Value>(&bytes).unwrap()["choices"][0]["message"]["content"],
+            "OK"
+        );
+    }
+    assert_eq!(generated.load(Ordering::SeqCst), 5);
+    let response = send("valid immediately", 1, false).await;
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(response.headers()["x-soliton-output-retry"], "none");
+    assert_eq!(generated.load(Ordering::SeqCst), 6);
+    assert_eq!(
+        send("always wrong", 1, false).await.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(generated.load(Ordering::SeqCst), 8);
+    assert_eq!(
+        send("language retry", 1, true).await.status(),
+        StatusCode::UNPROCESSABLE_ENTITY
+    );
+    assert_eq!(generated.load(Ordering::SeqCst), 8);
+    assert!(studio.document.read().await.messages.is_empty());
+    server.abort();
+}
+
+#[tokio::test]
 async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() {
     let malformed = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let counter = malformed.clone();
+    let oversized_prefix = malformed.clone();
     let input_tokens = Arc::new(std::sync::atomic::AtomicU64::new(4095));
     let reported_tokens = input_tokens.clone();
     let upstream = Router::new()
@@ -1140,8 +1266,15 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
                 })
             }
         }))
-        .route("/tokenize", post(|| async {
-            StatusCode::UNPROCESSABLE_ENTITY
+        .route("/tokenize", post(move || {
+            let oversized = oversized_prefix.load(Ordering::SeqCst);
+            async move {
+                if oversized {
+                    Json(json!({"identity":"fixture","context":512,"count":3,"padding":"x".repeat(64 * 1024)})).into_response()
+                } else {
+                    StatusCode::UNPROCESSABLE_ENTITY.into_response()
+                }
+            }
         }));
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
@@ -1236,8 +1369,9 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
         .unwrap_err();
     studio.omni_counter_failed.store(true, Ordering::SeqCst);
     let omni = studio.check_omni(port, "key", &body, 4096).await.unwrap_err().response();
-    studio.prefix_counter_failed.store(true, Ordering::SeqCst);
+    studio.process.lock().await.memory = Some(json!({"prefixIdentity":"fixture"}));
     let prefix = studio.check_prefix(port, "key", &body).await.unwrap_err();
+    assert!(studio.prefix_counter_failed.load(Ordering::SeqCst));
     for response in [inkling, omni, prefix] {
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
         let bytes = axum::body::to_bytes(response.into_body(), 4096).await.unwrap();

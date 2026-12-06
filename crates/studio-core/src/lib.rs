@@ -737,7 +737,7 @@ impl Studio {
                 return Ok(None);
             }
             if response.status().is_success() {
-                if let Ok(value) = response.json::<Value>().await {
+                if let Ok((value, _)) = backend_budget::bounded_json(response, 64 * 1024).await {
                     if value["identity"].as_str() == identity.as_deref()
                         && identity.is_some()
                         && value["context"] == 512
@@ -982,14 +982,14 @@ impl Studio {
                     .await;
                 }
             }
-            if native.is_some() || config["backend"] == "strata-gemma3-metal" {
+            if native.is_some() || config["backend"] == native_gguf::GEMMA3_BACKEND {
                 let executable = config["exe"]
                     .as_str()
                     .ok_or("Missing GGUF runtime executable")?;
                 let model = config["model"].as_str().unwrap_or_default();
                 let artifacts = native.map(|profile| profile.artifacts(&config)).transpose()?;
                 let projector = artifacts.as_ref().and_then(|paths| paths.projector);
-                let context = if native.is_some() { native_gguf::CONTEXT } else { 2048 };
+                let context = if native.is_some() { native_gguf::CONTEXT } else { native_gguf::GEMMA3_CONTEXT };
                 let context_arg = context.to_string();
                 let mut artifact_verification_ms = None;
                 let mut runtime_release = None;
@@ -1036,6 +1036,11 @@ impl Studio {
                 if let Some(path) = projector {
                     args.extend(["--mmproj", path]);
                 }
+                let strata_text_context = if native.is_none() {
+                    native_gguf::gemma3_text_context(&args, model)
+                } else {
+                    None
+                };
                 // Rebuild recurrent state from request-owned history until state reuse is qualified.
                 if native == Some(native_gguf::Profile::Rwkv7) {
                     args.extend([
@@ -1112,7 +1117,7 @@ impl Studio {
                 p.group = child.id();
                 p.child = Some(child);
                 p.memory = Some(
-                    json!({"engine":config["backend"],"context":context,"inklingVision":projector.is_some(),"runtimeRelease":runtime_release}),
+                    json!({"engine":config["backend"],"context":context,"inklingVision":projector.is_some(),"runtimeRelease":runtime_release,"strataTextContext":strata_text_context}),
                 );
                 push_log(
                     &self.logs,
@@ -1545,7 +1550,7 @@ impl Studio {
         };
         let profiles =
             capabilities::inventory(&settings, &config, self.memory_bytes, native_running);
-        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":*self.settings.read().await,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
+        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":*self.settings.read().await,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
     }
 }
 fn pump<T: tokio::io::AsyncRead + Unpin + Send + 'static>(

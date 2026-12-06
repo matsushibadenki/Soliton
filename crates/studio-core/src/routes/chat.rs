@@ -49,19 +49,20 @@ pub(crate) async fn chat_budget(
     tokio::spawn(async move {
         let _lifecycle = studio.lifecycle.lock().await;
         let settings = studio.settings.read().await.clone();
-        let (port, key, native, inkling_vision) = {
+        let (port, key, native, inkling_vision, strata_text_context) = {
             let mut process = studio.process.lock().await;
             if !process.is_running() {
                 return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
             }
             (process.port, process.key.clone(), native_gguf::Profile::active(process.memory.as_ref()),
-                process.memory.as_ref().is_some_and(|m| m["inklingVision"] == true))
+                process.memory.as_ref().is_some_and(|m| m["inklingVision"] == true),
+                process.memory.as_ref().and_then(|m| m["strataTextContext"].as_u64()))
         };
         let mlx = settings.engine == engine::Engine::VllmApple
             && settings.vllm.backend == "mlx_lm" && !settings.vllm.launch_evidence().is_empty();
         let prefix = settings.engine == engine::Engine::MlxPrefix;
         let omni = settings.engine == engine::Engine::Lfm3Omni;
-        if !mlx && native.is_none() && !prefix && !omni {
+        if !mlx && native.is_none() && !prefix && !omni && strata_text_context.is_none() {
             return error(StatusCode::UNPROCESSABLE_ENTITY, "Exact text counting is unavailable for this engine");
         }
         let media = match input.get("media") {
@@ -152,13 +153,19 @@ pub(crate) async fn chat_budget(
                 Ok((count, _)) => (count, native_gguf::CONTEXT),
                 Err(response) => return response,
             }
+        } else if let Some(context) = strata_text_context {
+            match native_gguf::input_token_count("Strata Gemma 3", &studio.client, port, &key, &body).await {
+                Ok(count) => (count, context),
+                Err(response) => return response,
+            }
         } else {
             match studio.token_counter.lock().await.count_chat(&settings, &body).await {
                 Ok(count) => (count, u64::from(settings.vllm.context)),
                 Err(rejection) => return rejection.response(),
             }
         };
-        Json(json!({"inputTokens":count,"outputTokens":output,"context":context,"fits":count + output <= context})).into_response()
+        Json(json!({"inputTokens":count,"outputTokens":output,"context":context,
+            "fits":count.checked_add(output).is_some_and(|total| total <= context)})).into_response()
     }).await.unwrap_or_else(|e| error(StatusCode::INTERNAL_SERVER_ERROR, e))
 }
 
@@ -188,7 +195,7 @@ pub(crate) async fn chat(
     let waiting = std::time::Instant::now();
     let lifecycle = s.lifecycle.lock().await;
     let lifecycle_wait_ms = waiting.elapsed().as_secs_f64() * 1000.0;
-    let (port, key, engine_session, native, inkling_vision) = {
+    let (port, key, engine_session, native, inkling_vision, strata_text_context) = {
         let mut p = s.process.lock().await;
         if !p.is_running() {
             return error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline");
@@ -201,6 +208,7 @@ pub(crate) async fn chat(
             p.memory
                 .as_ref()
                 .is_some_and(|m| m["inklingVision"] == true),
+            p.memory.as_ref().and_then(|m| m["strataTextContext"].as_u64()),
         )
     };
     let settings = s.settings.read().await;
@@ -299,6 +307,16 @@ pub(crate) async fn chat(
                 body["stream_options"] = json!({"include_usage":true});
                 if let Err(response) =
                     native_gguf::admit(profile, &s.client, port, &key, &mut body, inkling_vision).await
+                {
+                    tracker.reject();
+                    s.record_request(tracker.info.metrics.clone()).await;
+                    return response;
+                }
+            }
+            if let Some(context) = strata_text_context {
+                body["stream_options"] = json!({"include_usage":true});
+                if let Err(response) =
+                    native_gguf::admit_gemma3_text(&s.client, port, &key, &body, context).await
                 {
                     tracker.reject();
                     s.record_request(tracker.info.metrics.clone()).await;

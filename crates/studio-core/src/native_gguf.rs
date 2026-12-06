@@ -7,6 +7,8 @@ use std::{io::Read, path::{Path, PathBuf}};
 
 pub(crate) const INKLING_BACKEND: &str = "strata-inkling-metal";
 pub(crate) const RWKV_BACKEND: &str = "strata-rwkv7-metal";
+pub(crate) const GEMMA3_BACKEND: &str = "strata-gemma3-metal";
+pub(crate) const GEMMA3_CONTEXT: u64 = 2048;
 pub(crate) const CONTEXT: u64 = 4096;
 pub(crate) const MIN_MEMORY_BYTES: u64 = 32 * 1024 * 1024 * 1024;
 
@@ -81,6 +83,87 @@ pub(crate) struct Artifacts<'a> {
     pub executable: &'a str,
     pub model: &'a str,
     pub projector: Option<&'a str>,
+}
+
+pub(crate) fn gemma3_text_context(args: &[&str], model: &str) -> Option<u64> {
+    // The bundled single-slot profile has a fixed context and no context shift.
+    // Custom launch arguments keep their existing admission path.
+    (args
+        == [
+            "--model",
+            model,
+            "--ctx-size",
+            "2048",
+            "--parallel",
+            "1",
+            "--n-gpu-layers",
+            "99",
+            "--jinja",
+            "--alias",
+            "strata-gemma3",
+            "--no-webui",
+            "--no-context-shift",
+        ])
+    .then_some(GEMMA3_CONTEXT)
+}
+
+pub(crate) fn plain_text_chat(body: &Value) -> bool {
+    body["messages"].as_array().is_some_and(|messages| {
+        !messages.is_empty()
+            && messages.iter().all(|message| {
+                message.as_object().is_some_and(|fields| fields.len() == 2)
+                    && matches!(
+                        message["role"].as_str(),
+                        Some("system" | "user" | "assistant")
+                    )
+                    && message["content"].is_string()
+            })
+    })
+}
+
+pub(crate) async fn admit_gemma3_text(
+    client: &reqwest::Client,
+    port: u16,
+    key: &str,
+    body: &Value,
+    context: u64,
+) -> Result<(), axum::response::Response> {
+    let Some(output) = gemma3_output_reservation(body) else {
+        return Ok(());
+    };
+    let count = input_token_count("Strata Gemma 3", client, port, key, body).await?;
+    if count
+        .checked_add(output)
+        .is_none_or(|total| total > context)
+    {
+        return Err(crate::context_length_error(format!(
+            "Strata Gemma 3 prompt ({count}) plus output ({output}) exceeds {context} tokens"
+        )));
+    }
+    Ok(())
+}
+
+pub(crate) fn gemma3_output_reservation(body: &Value) -> Option<u64> {
+    if !plain_text_chat(body)
+        || !body.as_object().is_some_and(|fields| {
+            fields.keys().all(|name| {
+                matches!(
+                    name.as_str(),
+                    "model"
+                        | "messages"
+                        | "max_tokens"
+                        | "stream"
+                        | "stream_options"
+                        | "temperature"
+                        | "seed"
+                        | "conversationId"
+                )
+            })
+        })
+    {
+        return None;
+    }
+    body["max_tokens"].as_u64().filter(|&n| n > 0)
 }
 
 pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Result<(PathBuf, &'static str), String> {
@@ -255,7 +338,7 @@ pub(crate) async fn count_chat(
             json!(["<|end_message|>", "<|content_model_end_sampling|>"]),
         );
     }
-    let mut count = input_token_count(profile, client, port, key, body).await?;
+    let mut count = input_token_count(profile.name(), client, port, key, body).await?;
     if prefill_inkling_text && count.saturating_add(output) > CONTEXT {
         // A prompt that already fits keeps its exact reservation at the edge.
         // Count the same unprefilled body that the caller will send to generation.
@@ -268,13 +351,13 @@ pub(crate) async fn count_chat(
         fields.remove("add_generation_prompt");
         fields.remove("continue_final_message");
         fields.remove("stop");
-        count = input_token_count(profile, client, port, key, body).await?;
+        count = input_token_count(profile.name(), client, port, key, body).await?;
     }
     Ok((count, output))
 }
 
-async fn input_token_count(
-    profile: Profile,
+pub(crate) async fn input_token_count(
+    profile_name: &str,
     client: &reqwest::Client,
     port: u16,
     key: &str,
@@ -282,8 +365,7 @@ async fn input_token_count(
 ) -> Result<u64, axum::response::Response> {
     let unavailable = || {
         crate::tokenization_unavailable(format!(
-            "{} native token count unavailable",
-            profile.name()
+            "{profile_name} native token count unavailable"
         ))
     };
     // The pinned server renders and tokenizes this chat request in one call.

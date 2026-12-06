@@ -222,7 +222,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         .unwrap()
         .lifecycle_wait_ms = Some(waiting.elapsed().as_secs_f64() * 1000.0);
     trace.tracker.info.metrics.engine = Some(s.settings.read().await.engine.label().into());
-    let (port, key, ack_constraint, native, inkling_vision) = {
+    let (port, key, ack_constraint, native, inkling_vision, strata_text_context) = {
         let mut p = s.process.lock().await;
         if !p.is_running() {
             return trace.reject(error(StatusCode::SERVICE_UNAVAILABLE, "Engine is offline"));
@@ -243,6 +243,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             p.memory
                 .as_ref()
                 .is_some_and(|m| m["inklingVision"] == true),
+            p.memory.as_ref().and_then(|m| m["strataTextContext"].as_u64()),
         )
     };
     let mut body = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
@@ -334,12 +335,13 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             }
             if let Some(rule) = validation.as_ref().filter(|rule| rule.retry_once) {
                 retry_body = rule.retry_body(&value);
-                if retry_body.is_none()
-                    || s.settings.read().await.engine != engine::Engine::VllmApple
-                {
+                let supported = s.settings.read().await.engine == engine::Engine::VllmApple
+                    || native.is_some() && native_gguf::plain_text_chat(&value)
+                    || strata_text_context.is_some() && native_gguf::gemma3_output_reservation(&value).is_some();
+                if retry_body.is_none() || !supported {
                     return trace.reject(error(
                         StatusCode::BAD_REQUEST,
-                        "Output retry requires vLLM-Apple and a final plain-text user message",
+                        "Output retry requires a supported text profile and a final plain-text user message",
                     ));
                 }
             }
@@ -430,6 +432,11 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         if let Err(rejection) = s.token_counter.lock().await.check(&settings, &value).await {
             return trace.reject(rejection.response());
         }
+        if let Some(context) = strata_text_context.filter(|_| path.split('?').next() == Some("/v1/chat/completions")) {
+            if let Err(response) = native_gguf::admit_gemma3_text(&s.client, port, &key, &value, context).await {
+                return trace.reject(response);
+            }
+        }
     }
     if let Some(profile) = native {
         match (parts.method.as_str(), path) {
@@ -485,11 +492,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             request = request.header(name, value);
         }
     }
-    let retry_request = retry_body.as_ref().and_then(|value| {
-        request
-            .try_clone()
-            .map(|request| request.body(serde_json::to_vec(value).expect("JSON value serializes")))
-    });
+    let retry_request = retry_body.as_ref().and_then(|_| request.try_clone());
     let inference = InferenceGuard::new(s.clone()).await;
     drop(lifecycle);
     trace.tracker.dispatched();
@@ -521,7 +524,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         };
         let mut retried = false;
         if validation.matches(&bytes) == Some(false) {
-            if let (Some(value), Some(request)) = (retry_body, retry_request) {
+            if let (Some(mut value), Some(request)) = (retry_body, retry_request) {
                 let lifecycle = s.lifecycle.lock().await;
                 {
                     let mut process = s.process.lock().await;
@@ -539,8 +542,19 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                     trace.fail();
                     return rejection.response();
                 }
+                let admission = if let Some(profile) = native {
+                    native_gguf::admit(profile, &s.client, port, &key, &mut value, false).await
+                } else if let Some(context) = strata_text_context {
+                    native_gguf::admit_gemma3_text(&s.client, port, &key, &value, context).await
+                } else {
+                    Ok(())
+                };
+                if let Err(response) = admission {
+                    trace.fail();
+                    return response;
+                }
                 drop(lifecycle);
-                let reply = match request.send().await {
+                let reply = match request.body(serde_json::to_vec(&value).expect("JSON value serializes")).send().await {
                     Ok(reply) if reply.status().is_success() => read_validated_output(reply).await,
                     _ => None,
                 };
