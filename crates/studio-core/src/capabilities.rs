@@ -197,6 +197,79 @@ pub(crate) fn inventory(
     json!(profiles)
 }
 
+/// Resolve selectable profiles on demand. The library catalogue also describes
+/// models that could be installed, and must never be used as the launch list.
+impl crate::Studio {
+    pub(crate) async fn engine_choices(&self) -> Value {
+        let settings = self.settings.read().await.clone();
+        let mut configs = Vec::new();
+        let mut models = Vec::new();
+        let mut custom = None;
+        let mut include = |setup: &str, model: &str| {
+            let entry = json!({"setup":setup,"model":model});
+            if !models.contains(&entry) {
+                models.push(entry);
+            }
+        };
+        match settings.engine {
+            Engine::Strata => {
+                configs = self.selectable_strata_configs(&settings).await;
+                for config in &configs {
+                    if let Some(model) = strata_model(config) {
+                        let setup = match model {
+                            INKLING_MODEL => "inkling",
+                            RWKV_MODEL => "rwkv7",
+                            QWEN_MODEL => "shards",
+                            _ => "strata",
+                        };
+                        include(setup, model);
+                    }
+                }
+            }
+            Engine::Photon => {
+                if crate::photon::reader_available(&settings).await {
+                    include("photon", crate::photon::MODEL);
+                }
+            }
+            Engine::VllmApple => {
+                let path = Path::new(&settings.vllm.model);
+                if crate::vllm_inspect::inspect_profile(&settings.vllm).await
+                    .is_ok_and(|inspection| inspection.runnable) {
+                    match (settings.vllm.backend.as_str(), mlx_model(path)) {
+                        ("mlx_lm", Some(model)) => include("mlx", model),
+                        (backend, _) => {
+                            if let Some(model) = path.file_name().and_then(|s| s.to_str()) {
+                                let setup = if backend == "mlx_lm" { "mlx" } else { "vllmMetal" };
+                                custom = Some(json!({"model":model,"setup":setup,"engine":"vLLM-Apple",
+                                    "task":"text","runtime":true,"context":settings.vllm.context,
+                                    "evidence":true,"output":null,"version":null}));
+                            }
+                        }
+                    }
+                }
+            }
+            Engine::MlxPrefix => {
+                if mlx_model(Path::new(&settings.prefix_cache.model)) == Some("Gemma 2 2B")
+                    && settings.prefix_cache.command(18082, &uuid::Uuid::new_v4().to_string()).await.is_ok() {
+                    include("ssd", "Gemma 2 2B");
+                }
+            }
+            Engine::Lfm3Omni => {
+                let omni = settings.omni;
+                let verified = tokio::task::spawn_blocking(move || {
+                    let identity = omni.verify().ok()?;
+                    Some(omni.verify_realtime(&identity).is_ok())
+                }).await.ok().flatten();
+                if let Some(voice) = verified {
+                    include("media", "LFM3-Omni-2B");
+                    if voice { include("voice", "LFM3-Omni-2B"); }
+                }
+            }
+        }
+        json!({"engine":settings.engine,"configs":configs,"models":models,"custom":custom})
+    }
+}
+
 pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static str> {
     if inspection["backend"] == native_gguf::INKLING_BACKEND {
         return Some(INKLING_MODEL);
@@ -229,7 +302,11 @@ pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static 
     if path.extension()?.to_str()? != "safetensors" {
         return None;
     }
-    let config = path.parent()?.join("config.json");
+    mlx_model(path.parent()?)
+}
+
+fn mlx_model(directory: &Path) -> Option<&'static str> {
+    let config = directory.join("config.json");
     if !fs::metadata(&config).ok()?.is_file() {
         return None;
     }

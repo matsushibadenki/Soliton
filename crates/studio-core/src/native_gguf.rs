@@ -10,6 +10,7 @@ pub(crate) const RWKV_BACKEND: &str = "strata-rwkv7-metal";
 pub(crate) const GEMMA3_BACKEND: &str = "strata-gemma3-metal";
 pub(crate) const GEMMA3_CONTEXT: u64 = 2048;
 pub(crate) const CONTEXT: u64 = 4096;
+pub(crate) const INKLING_PROJECTOR_BYTES: u64 = 639_348_448;
 pub(crate) const MIN_MEMORY_BYTES: u64 = 32 * 1024 * 1024 * 1024;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -65,7 +66,7 @@ impl Profile {
         Ok(Artifacts { executable, model, projector })
     }
 
-    fn weights(self) -> (&'static str, u64) {
+    pub(crate) fn weights(self) -> (&'static str, u64) {
         match self {
             Self::Inkling => (
                 "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
@@ -184,7 +185,7 @@ pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Resul
             verify_file(
                 &projector,
                 "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6",
-                Some(639_348_448),
+                Some(INKLING_PROJECTOR_BYTES),
             )?;
         }
         let (hash, bytes) = profile.weights();

@@ -15,6 +15,7 @@ export type ConfigInfo = {
   path: string;
   model: string;
   valid: boolean;
+  selectable: boolean;
   engineExists: boolean;
   tokenizerExists: boolean;
   error: string | null;
@@ -79,6 +80,7 @@ export function SetupDialog({
   const reuseOnly = localView || (busy && !!job.localReuse);
   const selected = inspection?.models.find((m) => m.id === model) ??
     (reuseOnly && model === "GEMMA3-1B" ? { id: model, downloadGb: 2, workingGb: 4.5 } : undefined);
+  const availableConfigs = inspection?.configs.filter(c => c.selectable) ?? [];
   const plans = inspection?.diskPlans?.find(p=>p.id===model);
   const diskPlan = reuseOnly ? plans?.local : plans?.download;
   const workingGb = selected
@@ -183,20 +185,14 @@ export function SetupDialog({
           {t.installedConfigs}
           <select
             aria-label={t.installedConfigs}
-            value={config}
+            value={availableConfigs.some(c => c.path === config) ? config : ""}
             disabled={working || busy || !engineOffline}
             onChange={(e) => run(() => onConfig(e.target.value))}
           >
             <option value="">{t.selectConfig}</option>
-            {config && !inspection?.configs.some((c) => c.path === config) ? (
-              <option value={config}>
-                {inspection?.selected?.model || config.split("/").pop()}
-              </option>
-            ) : null}
-            {inspection?.configs.map((c) => (
+            {availableConfigs.map((c) => (
               <option key={c.path} value={c.path}>
                 {c.model || c.path.split("/").pop()}
-                {!c.valid ? " ⚠" : ""}
               </option>
             ))}
           </select>

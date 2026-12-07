@@ -117,6 +117,7 @@ pub struct ConfigInfo {
     pub engine_exists: bool,
     pub tokenizer_exists: bool,
     pub valid: bool,
+    pub selectable: bool,
     pub error: Option<String>,
 }
 impl ConfigInfo {
@@ -170,6 +171,7 @@ fn config_info(path: &Path) -> ConfigInfo {
         engine_exists: false,
         tokenizer_exists: false,
         valid: false,
+        selectable: false,
         error: None,
     }
 }
@@ -188,8 +190,12 @@ pub(crate) fn inspect_config_value(path: &Path, root: &Path, value: &Value) -> C
         match profile.artifacts(value) {
             Ok(artifacts) => {
                 info.engine_exists = Path::new(artifacts.executable).is_file();
+                let has_size = |path: &str, bytes| std::fs::metadata(path)
+                    .is_ok_and(|m| m.is_file() && m.len() == bytes);
                 info.tokenizer_exists = Path::new(artifacts.model).is_file()
                     && artifacts.projector.is_none_or(|path| Path::new(path).is_file());
+                info.selectable = info.usable() && has_size(artifacts.model, profile.weights().1)
+                    && artifacts.projector.is_none_or(|path| has_size(path, native_gguf::INKLING_PROJECTOR_BYTES));
             }
             Err(error) => {
                 info.valid = false;
@@ -210,6 +216,20 @@ pub(crate) fn inspect_config_value(path: &Path, root: &Path, value: &Value) -> C
     } else {
         value["tokenizer"].as_str().is_some_and(|path| resolve(&cwd, path).join("vocab.json").is_file())
     };
+    if value["args"].as_array().is_some_and(|args| args.iter().enumerate().any(|(i, arg)| {
+        let flag = arg.as_str().unwrap_or("");
+        if !matches!(flag, "--native" | "--native-dense-gguf" | "--ple-gguf" | "--pack" | "--model") {
+            return false;
+        }
+        args.get(i + 1).and_then(Value::as_str).is_none_or(|value| {
+            let path = resolve(&cwd, value);
+            if flag == "--pack" { !path.is_dir() } else { !path.is_file() }
+        })
+    })) {
+        info.valid = false;
+        info.error = Some("Configured model weights or pack were not found".into());
+    }
+    info.selectable = info.usable();
     info
 }
 pub(crate) fn configs(root: &Path) -> Vec<ConfigInfo> {
@@ -292,7 +312,25 @@ impl Studio {
             }
         }
         found.sort_by(|a, b| a.model.cmp(&b.model).then_with(|| a.path.cmp(&b.path)));
+        let native_supported = cfg!(all(target_os = "macos", target_arch = "aarch64"))
+            && self.memory_bytes.is_some_and(|bytes| bytes >= native_gguf::MIN_MEMORY_BYTES);
+        let server = crate::strata_terminal_root(Path::new(&settings.strata_root)).join("serve/server.py");
+        let python = Path::new(&settings.python);
+        let runtime = server.is_file() && (python.is_file() ||
+            (python.components().count() == 1 && std::env::var_os("PATH").is_some_and(|paths|
+                std::env::split_paths(&paths).any(|dir| dir.join(python).is_file()))));
+        for c in &mut found {
+            c.selectable &= if native_gguf::Profile::from_backend(&c.backend).is_some() {
+                native_supported
+            } else { runtime };
+        }
         found
+    }
+
+    pub(crate) async fn selectable_strata_configs(&self, settings: &Settings) -> Vec<ConfigInfo> {
+        let mut configs = self.strata_configs(settings).await;
+        configs.retain(|config| config.selectable);
+        configs
     }
 
     pub(crate) async fn select_strata_config(&self, path: &str) -> Result<(), String> {
@@ -304,7 +342,7 @@ impl Studio {
         if selected.engine != crate::engine::Engine::Strata {
             return Err("Select Strata before using a Strata model".into());
         }
-        if !self.strata_configs(&selected).await.iter().any(|info| info.path == path && info.usable()) {
+        if !self.selectable_strata_configs(&selected).await.iter().any(|info| info.path == path) {
             return Err("The selected model configuration is no longer available".into());
         }
         let mut settings = self.settings.write().await;

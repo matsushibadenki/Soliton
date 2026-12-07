@@ -124,6 +124,7 @@ const enginePresetKeys = {
   lfm3Omni: ["omni"],
   photon: ["photonPython"],
 } as const;
+type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null };
 type EnginePreset = {
   engine: Settings["engine"];
   name: string;
@@ -254,7 +255,7 @@ function App() {
   const [setupLocalView, setSetupLocalView] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [inspection, setInspection] = useState<Inspection | null>(null);
-  const [installedConfigs, setInstalledConfigs] = useState<ConfigInfo[]>([]);
+  const [engineChoices, setEngineChoices] = useState<{ key: string; value: EngineChoices } | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [enginePresets, setEnginePresets] = useState(readEnginePresets);
   const [presetName, setPresetName] = useState("");
@@ -904,25 +905,36 @@ function App() {
     }
   }
   const status = online ? snapshot?.status || "offline" : "offline";
-  const showModelPicker = online && settings.engine === "strata" &&
+  const showModelPicker = online &&
     (panelView === "engine" || ((preferencesOpen || preferencesWindow) && preferenceTab === "engine"));
-  const savedConfig = snapshot?.settings.config;
-  const savedStrataRoot = snapshot?.settings.strataRoot;
-  const preparationStatus = snapshot?.preparation.status;
+  const saved = snapshot?.settings;
+  const choicesKey = saved && JSON.stringify([saved.engine, presetSettings(saved.engine, saved),
+    saved.engine === "photon" && [saved.vllm.backend, saved.vllm.executable],
+    snapshot.preparation.status, snapshot.status, snapshot.engineSession]);
   useEffect(() => {
-    if (!showModelPicker) return;
+    if (!showModelPicker || !choicesKey) return;
     const lifetime = new AbortController();
-    setInstalledConfigs([]);
-    void withBackgroundReadDeadline(lifetime.signal, (signal) =>
-      request("/studio/action", { action: "strataConfigs" }, signal).then((r) => r.json()),
-    ).then((configs: ConfigInfo[]) => {
-      if (!lifetime.signal.aborted) setInstalledConfigs(configs);
-    }).catch((error: Error) => {
-      if (!lifetime.signal.aborted) setError(error);
-    });
+    setEngineChoices(null);
+    void request("/studio/action", { action: "engineChoices" }, lifetime.signal)
+      .then((response) => response.json())
+      .then((value: EngineChoices) => {
+        if (!lifetime.signal.aborted) setEngineChoices({ key: choicesKey, value });
+      }).catch((error: Error) => {
+        if (!lifetime.signal.aborted) {
+          setError(error);
+          setEngineChoices({ key: choicesKey, value: { engine: settings.engine, configs: [], models: [] } });
+        }
+      });
     return () => lifetime.abort();
-  }, [showModelPicker, savedConfig, savedStrataRoot, preparationStatus]);
+  }, [showModelPicker, choicesKey]);
+  const choices = engineChoices && engineChoices.key === choicesKey &&
+    engineChoices.value.engine === settings.engine ? engineChoices.value : null;
+  const installedConfigs = choices?.configs ?? [];
+  const catalogProfiles = snapshot?.engineCapabilities?.filter(profile =>
+    choices?.models.some(item => item.model === profile.model && item.setup === profile.setup))
+    .map(profile => ({ ...profile, runtime: true })) ?? [];
 
+  const selectableProfiles = choices?.custom ? [...catalogProfiles, choices.custom] : catalogProfiles;
   const runningSettings = status === "offline" ? undefined : snapshot?.settings;
   const engineLabel = (selected: Settings) => ({
     strata: selected.mock ? t.mock : "Strata",
@@ -1101,7 +1113,7 @@ function App() {
       JSON.stringify(presetSettings(settings.engine, settings)),
     );
     const presetLocked = !online || pending || preparing || status !== "offline";
-    const selectedConfig = settings.mock ? "" : settings.config;
+    const selectedConfig = !settings.mock && installedConfigs.some(c => c.path === settings.config) ? settings.config : "";
     const name = presetName.trim();
     const nameTaken = presets.some((item) => item.name === name);
     function savePreset() {
@@ -1136,7 +1148,8 @@ function App() {
               <button
                 className="primary"
                 disabled={
-                  pending || !online || status !== "offline" || preparing
+                  pending || !online || status !== "offline" || preparing ||
+                  (settings.engine === "strata" && !settings.mock && !selectedConfig)
                 }
                 onClick={() =>
                   run(async () => {
@@ -1238,11 +1251,6 @@ function App() {
                 }}
               >
                 <option value="" disabled>{settings.mock ? t.mock : t.selectConfig}</option>
-                {selectedConfig && !installedConfigs.some((config) => config.path === selectedConfig) && (
-                  <option value={selectedConfig}>
-                    {configuredModel(settings) || selectedConfig.split(/[\\/]/).at(-1)}
-                  </option>
-                )}
                 {installedConfigs.map((config) => (
                   <option key={config.path} value={config.path}>
                     {config.model || config.path.split(/[\\/]/).at(-1)}
@@ -1280,7 +1288,7 @@ function App() {
               {presets.map((preset) => <option key={preset.name}>{preset.name}</option>)}
             </select>
           </label>
-          {snapshot?.engineCapabilities && <EngineGuide key={savedConfig} profiles={snapshot.engineCapabilities} language={language} />}
+          {snapshot?.engineCapabilities && <EngineGuide key={`guide-${settings.engine}`} profiles={selectableProfiles} loading={!choices} language={language} />}
           <details className="engine-details" key={settings.engine}>
             <summary>{labels.details}</summary>
             <div className="engine-details-content">
@@ -1296,7 +1304,7 @@ function App() {
                   {labels.save}
                 </button>
               </div>
-              {settings.engine === "photon" ? <code>photon-long-reading-fp16</code> : settings.engine === "mlxPrefix" ? (
+              {settings.engine === "photon" ? (selectableProfiles[0] && <code>{selectableProfiles[0].model}</code>) : settings.engine === "mlxPrefix" ? (
                 <PrefixEngineSettings value={settings.prefixCache || defaultPrefixSettings} language={language}
                   locked={status !== "offline" || pending} running={status === "ready"}
                   onChange={(value) => update("prefixCache", value)} onSave={persist} />
@@ -2467,6 +2475,7 @@ function App() {
           language={language}
           directories={settings.modelDirectories || []}
           locked={preparing}
+          canUseLocalModel={settings.engine === "strata"}
           engineOffline={status === "offline"}
           onUse={async (path) => {
             if (dirty.current) await persist();
@@ -2527,8 +2536,8 @@ function App() {
           onModels={() => setModelsOpen(true)}
           onInspect={inspectSetup}
           onConfig={async (path) => {
-            update("config", path);
-            await persist();
+            if (path) await selectStrataModel(path);
+            else { update("config", ""); await persist(); }
             await inspectSetup();
           }}
           onPrepare={async (model) => {

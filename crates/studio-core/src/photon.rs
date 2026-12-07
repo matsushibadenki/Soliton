@@ -38,7 +38,7 @@ pub(crate) fn command(
         return Err("Photon requires Apple Silicon and MLX".into());
     }
     let root = resources();
-    if !root.join("studio_worker.py").is_file()
+    if !["studio_worker.py", "photon.py", "run.py"].iter().all(|file| root.join(file).is_file())
         || !root
             .join("checkpoints/long-reading-fp16.safetensors")
             .is_file()
@@ -55,6 +55,17 @@ pub(crate) fn command(
         .arg(language)
         .env("SOLITON_PHOTON_KEY", key);
     Ok(cmd)
+}
+
+pub(crate) async fn reader_available(settings: &crate::Settings) -> bool {
+    let Ok(worker) = command(settings, 0, "", &settings.language) else {
+        return false;
+    };
+    let mut probe = Command::new(worker.as_std().get_program());
+    probe.args(["-B", "-c", "import mlx.core, mlx_lm.models.llama"])
+        .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).kill_on_drop(true);
+    matches!(tokio::time::timeout(std::time::Duration::from_secs(15), probe.status()).await,
+        Ok(Ok(status)) if status.success())
 }
 
 pub(crate) const CONTEXT: usize = 8192;

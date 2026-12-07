@@ -65,10 +65,10 @@ pub(crate) async fn action(
         "cleanupPrefixStaging" => return maintain_prefix_operation(&s, false, true).await,
         "inspectVllm" => s.inspect_vllm().await,
         "refreshBackendBudget" => s.refresh_backend_budget().await,
+        "engineChoices" => return Json(s.engine_choices().await).into_response(),
         "strataConfigs" => {
             let settings = s.settings.read().await.clone();
-            let mut configs = s.strata_configs(&settings).await;
-            configs.retain(crate::preparation::ConfigInfo::usable);
+            let configs = s.selectable_strata_configs(&settings).await;
             return Json(configs).into_response();
         }
         "selectStrataConfig" => s.select_strata_config(v["config"].as_str().unwrap_or("")).await,

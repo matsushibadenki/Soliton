@@ -55,21 +55,8 @@ try {
   await page.goto(origin);
   await preferences(page, "engine");
   const pref = page.locator(".preferences-dialog .engine-guide");
-  for (const [model, task, expected] of [
-    ["Gemma 3 1B IT", "text", "Strata"],
-    ["Gemma 2 2B", "text", "MLX SSD"],
-    ["photon-long-reading-fp16", "dispatch", "Photon-apple"],
-    ["LFM3-Omni-2B", "voice", "LFM3-Omni"],
-  ]) {
-    await pref.locator("select").first().selectOption(model);
-    if (task === "dispatch") {
-      assert.equal(await pref.locator("select").last().inputValue(), "dispatch");
-      await pref.locator("select").last().selectOption("text");
-      assert.equal(await pref.locator(".engine-guide-row").count(), 0);
-    }
-    await pref.locator("select").last().selectOption(task);
-    assert((await pref.innerText()).includes(expected));
-  }
+  const modelOptions = pref.locator("select").first().locator("option");
+  assert(!(await modelOptions.allTextContents()).includes("photon-long-reading-fp16"));
   const state = () =>
     page.evaluate(async () => {
       const { token } = await (
@@ -87,23 +74,6 @@ try {
       };
     });
   const before = await state();
-  await pref.locator("select").first().selectOption("Gemma 2 2B");
-  assert.equal(await pref.locator(".engine-guide-row").count(), 0);
-  await pref.locator("select").first().selectOption("LFM3-Omni-2B");
-  const expected = await pref.locator(".engine-guide-row").innerText();
-  const gemma = [];
-  for (const [folder, model] of [
-    ["gemma-two", "Gemma 2 2B"],
-    ["gemma-three", "Gemma 3 1B IT"],
-  ]) {
-    await pref.locator("select").first().selectOption(model);
-    await pref.locator("select").last().selectOption("text");
-    gemma.push([
-      folder,
-      await pref.locator(".engine-guide-row").allInnerTexts(),
-    ]);
-  }
-  assert.deepEqual(await state(), before);
   const manual = page.getByRole("combobox", {
     name: /^(Inference engine|推論エンジン|推理引擎)$/,
   });
@@ -121,6 +91,11 @@ try {
       assert(await migration.isDisabled(), "An unconfigured 4,096-token profile needs setup");
       assert(await page.getByRole("textbox", { name: /SSD controller folder|SSDコントローラーのフォルダ|SSD 控制器文件夹/ }).isVisible());
       assert(await page.getByRole("textbox", { name: /SSD qualification JSON|SSD資格情報JSON|SSD 验证 JSON/ }).isVisible());
+    }
+    if (engine === "photon" || engine === "mlxPrefix" || engine === "vllmApple") {
+      // This fixture has no configured MLX, SSD or Photon interpreter.
+      await page.waitForFunction(() => document.querySelector(".preferences-dialog .engine-guide select")?.disabled);
+      assert.deepEqual(await modelOptions.allTextContents(), []);
     }
     const snapshot = await state();
     assert.equal(snapshot.selectedEngine, engine);
@@ -147,8 +122,8 @@ try {
     .click();
   const guide = library.locator(".engine-guide");
   await guide.locator("select").selectOption("voice");
-  assert.equal(await guide.locator(".engine-guide-row").innerText(), expected);
-  for (const [folder, rows] of gemma) {
+  assert.match(await guide.locator(".engine-guide-row").innerText(), /LFM3-Omni/);
+  for (const [folder, engines] of [["gemma-two", ["MLX SSD", "vLLM-Apple"]], ["gemma-three", ["Strata", "vLLM-Apple"]]]) {
     await library
       .locator(".model-file")
       .filter({ hasText: join(dir, folder) })
@@ -157,10 +132,8 @@ try {
       .click();
     await guide.locator("select").selectOption("text");
     await guide.locator(".engine-guide-row").first().waitFor();
-    assert.deepEqual(
-      await guide.locator(".engine-guide-row").allInnerTexts(),
-      rows,
-    );
+    const labels = await guide.locator(".engine-guide-row").allTextContents();
+    for (const engine of engines) assert(labels.some(label => label.includes(engine)));
   }
   const after = await state();
   assert.equal(after.selectedEngine, before.selectedEngine);
@@ -174,16 +147,15 @@ try {
   await mkdir(managed);
   await writeFile(join(dir, "vocab.json"), "{}");
   const exe = process.execPath;
-  const native = join(dir, "llama-server");
-  await writeFile(native, "");
+
   const qwen = join(managed, "strata-q2_0.json");
-  const inkling = join(dir, "inkling.json");
+  const gemmaConfig = join(dir, "gemma.json");
   await writeFile(qwen, JSON.stringify({
     exe, args: [], backend: "metal", tokenizer: dir, model_name: "qwen3.8-flash-next-q2_0",
   }));
-  await writeFile(inkling, JSON.stringify({
-    exe: native, args: [], backend: "strata-inkling-metal", model: join(dir, fixture),
-    model_name: "Inkling 2 Mini AD-IQ3_S",
+  await writeFile(gemmaConfig, JSON.stringify({
+    exe, args: [], backend: "strata-gemma3-metal", model: join(dir, "gemma-three/model.safetensors"),
+    model_name: "GEMMA3-1B",
   }));
   const act = (action, data) => page.evaluate(async ({ action, data }) => {
     const { token } = await (await fetch("/studio/session", { method: "POST" })).json();
@@ -195,15 +167,15 @@ try {
     return { status: response.status, body: await response.json() };
   }, { action, data });
   assert.equal((await act("settings", {
-    settings: { ...after.settings, config: inkling, mock: false },
+    settings: { ...after.settings, config: gemmaConfig, mock: false },
   })).status, 200);
   await page.reload();
   await preferences(page, "engine");
   const launchModel = page.getByRole("combobox", { name: /Model to start|起動するモデル|启动模型/ });
   await launchModel.locator(`option[value="${qwen}"]`).waitFor({ state: "attached" });
-  assert.equal(await launchModel.inputValue(), inkling);
+  assert.equal(await launchModel.inputValue(), gemmaConfig);
   await pref.locator("select").first().selectOption("Qwen3.8-Flash-Next");
-  assert.equal(await launchModel.inputValue(), inkling);
+  assert.equal(await launchModel.inputValue(), gemmaConfig);
   const selected = page.waitForResponse((response) =>
     response.request().postDataJSON()?.action === "selectStrataConfig",
   );
@@ -211,14 +183,23 @@ try {
   assert((await selected).ok());
   await closePreferences(page);
   await preferences(page, "engine");
-  await launchModel.locator(`option[value="${inkling}"]`).waitFor({ state: "attached" });
+  await launchModel.locator(`option[value="${gemmaConfig}"]`).waitFor({ state: "attached" });
   assert.equal(await launchModel.inputValue(), qwen);
   assert.equal(await pref.locator("select").first().inputValue(), "Qwen3.8-Flash-Next");
-  const stale = await act("start", { strataConfig: inkling, mock: false });
+  const stale = await act("start", { strataConfig: gemmaConfig, mock: false });
   assert.equal(stale.status, 409);
   assert.equal(stale.body.error.code, "model_selection_changed");
   assert.equal((await state()).settings.config, qwen);
   assert.equal(JSON.parse(await readFile(join(dir, "studio.json"), "utf8")).settings.config, qwen);
+  // A saved choice whose weights disappear must not reappear as a fallback option.
+  await writeFile(qwen, JSON.stringify({exe, args:["--native", join(dir, "missing.gguf")],
+    backend:"metal", tokenizer:dir, model_name:"qwen3.8-flash-next-q2_0"}));
+  await page.reload();
+  await preferences(page, "engine");
+  await launchModel.locator(`option[value="${gemmaConfig}"]`).waitFor({state:"attached"});
+  assert.equal(await launchModel.inputValue(), "");
+  assert.equal(await launchModel.locator(`option[value="${qwen}"]`).count(), 0);
+  assert.equal((await act("selectStrataConfig", {config:qwen})).status, 400);
   assert.deepEqual(errors, []);
   console.log(
     "Profiles match across views. Launch selection persists and rejects a stale start.",

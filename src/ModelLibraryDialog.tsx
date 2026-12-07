@@ -48,6 +48,7 @@ export function ModelLibraryDialog({
   directories,
   locked,
   onDirectories,
+  canUseLocalModel,
   onUse,
   engineOffline,
   onClose,
@@ -57,6 +58,7 @@ export function ModelLibraryDialog({
   directories: string[];
   locked: boolean;
   onDirectories: (paths: string[]) => Promise<void>;
+  canUseLocalModel: boolean;
   onUse: (path: string) => Promise<void>;
   engineOffline: boolean;
   onClose: () => void;
@@ -480,6 +482,7 @@ export function ModelLibraryDialog({
             disabled={
               busy ||
               locked ||
+              !canUseLocalModel ||
               !engineOffline ||
               checking ||
               applying ||

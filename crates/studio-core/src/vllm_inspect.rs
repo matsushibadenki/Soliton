@@ -16,6 +16,7 @@ pub(crate) struct Cached {
 #[serde(rename_all = "camelCase")]
 pub struct Inspection {
     pub status: String,
+    pub runnable: bool,
     pub reason: String,
     pub architecture: Option<String>,
     pub fits_memory: Option<bool>,
@@ -68,6 +69,7 @@ impl Inspection {
         };
         Self {
             status: status.into(),
+            runnable: success && status != "blocked" && v["runnable"] == true,
             reason: reason.into(),
             architecture: v["architecture"]
                 .as_str()

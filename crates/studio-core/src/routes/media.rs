@@ -142,22 +142,7 @@ pub(crate) async fn omni_realtime_route(
         if qualification {
             return Ok(());
         }
-        use std::io::Read;
-        let mut bytes = Vec::new();
-        std::fs::File::open(&config.realtime_evidence)
-            .map_err(|e| e.to_string())?
-            .take(65537)
-            .read_to_end(&mut bytes)
-            .map_err(|e| e.to_string())?;
-        if bytes.len() > 65536 {
-            return Err("Realtime evidence too large".into());
-        }
-        let proof = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
-            .as_secs();
-        omni_realtime::verify_audio_scope(&proof, &identity, now)
+        config.verify_realtime(&identity)
     })
     .await;
     if !matches!(approval, Ok(Ok(()))) {

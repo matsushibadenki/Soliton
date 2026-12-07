@@ -170,6 +170,26 @@ impl Settings {
         validate_evidence(&v, &identity, now)?;
         Ok(identity)
     }
+    pub(crate) fn verify_realtime(&self, identity: &Value) -> Result<(), String> {
+        if identity["runtimeSha256"] != REALTIME_RUNTIME_HASH {
+            return Err("Native Realtime reservation capability required".into());
+        }
+        let mut bytes = Vec::new();
+        std::fs::File::open(&self.realtime_evidence)
+            .map_err(|e| e.to_string())?
+            .take(65537)
+            .read_to_end(&mut bytes)
+            .map_err(|e| e.to_string())?;
+        if bytes.len() > 65536 {
+            return Err("Realtime evidence too large".into());
+        }
+        let proof = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(|e| e.to_string())?
+            .as_secs();
+        crate::omni_realtime::verify_audio_scope(&proof, identity, now)
+    }
     pub fn command(&self, port: u16, key: &str) -> Result<Command, String> {
         let identity = self.verify()?;
         private_directory(Path::new(&self.media_root))?;

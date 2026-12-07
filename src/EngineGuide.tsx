@@ -5,7 +5,7 @@ export type Profile = {
   model: string;
   task: "text" | "media" | "voice" | "dispatch";
   engine: string;
-  setup: "strata" | "shards" | "mlx" | "ssd" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
+  setup: "strata" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
   experimental?: boolean;
   running?: boolean;
   selected?: boolean;
@@ -42,6 +42,7 @@ const labels = {
     strata: "Prepare local SafeTensors with bundled Strata.",
     shards:
       "Select a supported complete shard set and prepare the Metal config.",
+    vllmMetal: "Use the configured vLLM Metal backend.",
     mlx: "Set the MLX model directory, Python, backend executable and matching qualification.",
     ssd: "Set the MLX worker, SSD store, cache directory and volume-bound qualification.",
     media:
@@ -72,6 +73,7 @@ const labels = {
     missing: "ランタイムのパスを要確認",
     strata: "同梱のStrataでローカルのSafeTensorsを準備してください。",
     shards: "対応する全シャードを選び、Metal設定を準備してください。",
+    vllmMetal: "設定済みのvLLM Metalバックエンドを使います。",
     mlx: "MLXモデルのフォルダ、Python、バックエンド実行ファイル、一致する資格情報を指定してください。",
     ssd: "MLXワーカー、SSDストア、保存先、そのボリュームの資格情報を指定してください。",
     media:
@@ -102,6 +104,7 @@ const labels = {
     missing: "请检查运行时路径",
     strata: "使用内置Strata准备本地SafeTensors。",
     shards: "选择受支持的完整分片并准备Metal配置。",
+    vllmMetal: "使用已配置的 vLLM Metal 后端。",
     mlx: "设置MLX模型目录、Python、后端可执行文件及匹配的验证记录。",
     ssd: "设置MLX工作进程、SSD存储、缓存目录及对应卷的验证记录。",
     media: "选择官方GGUF、投影器及匹配的媒体验证记录。",
@@ -113,35 +116,36 @@ export function EngineGuide({
   profiles,
   language,
   model,
+  loading = false,
 }: {
   profiles: Profile[];
   language: Language;
   model?: string | null;
+  loading?: boolean;
 }) {
   const t = labels[language];
   const [choice, setChoice] = useState("");
-  const [generalTask, setGeneralTask] = useState<Profile["task"]>("text");
-  const [readingTask, setReadingTask] = useState<Profile["task"]>("dispatch");
+  const [preferredTask, setTask] = useState<Profile["task"]>("text");
   const models = [...new Set(profiles.map((p) => p.model))];
   const activeModel = profiles.find((p) => p.running)?.model
     ?? profiles.find((p) => p.selected)?.model;
-  const selected =
-    model === undefined
-      ? (models.includes(choice) ? choice : activeModel ?? models[0])
-      : model;
-  const readingModel = profiles.some(p => p.model === selected && p.task === "dispatch");
-  const [task, setTask] = readingModel ? [readingTask, setReadingTask] : [generalTask, setGeneralTask];
+  const selected = model === undefined
+    ? (models.includes(choice) ? choice : activeModel ?? models[0]) : model;
+  const tasks = [...new Set(profiles.filter(p => p.model === selected).map(p => p.task))];
+  const task = tasks.includes(preferredTask) ? preferredTask : tasks[0];
+  const taskLabels = { text: t.text, media: t.mediaTask, voice: t.voice, dispatch: words[language].dispatchReading };
   const matches = profiles.filter(
     (p) => p.model === selected && p.task === task,
   );
   return (
-    <section aria-label={t.title} className="engine-guide">
+    <section aria-label={t.title} className="engine-guide" aria-busy={loading}>
       <strong>{t.title}</strong>
       <div className="engine-guide-fields">
         {model === undefined && (
           <label>
             {t.model}
             <select
+              disabled={!models.length}
               value={selected || ""}
               onChange={(e) => setChoice(e.target.value)}
             >
@@ -154,13 +158,11 @@ export function EngineGuide({
         <label>
           {t.task}
           <select
-            value={task}
+            disabled={!tasks.length}
+            value={task ?? ""}
             onChange={(e) => setTask(e.target.value as Profile["task"])}
           >
-            <option value="text">{t.text}</option>
-            <option value="dispatch">{words[language].dispatchReading}</option>
-            <option value="media">{t.mediaTask}</option>
-            <option value="voice">{t.voice}</option>
+            {tasks.map(id => <option key={id} value={id}>{taskLabels[id]}</option>)}
           </select>
         </label>
       </div>
@@ -182,7 +184,7 @@ export function EngineGuide({
           <small>{t[p.setup === "voice" ? "audio" : p.setup]}</small>
         </div>
       ))}
-      {!matches.length && <small>{t.none}</small>}
+      {!matches.length && <small>{loading ? words[language].checkingModel : model === undefined ? words[language].noEngineModels : t.none}</small>}
     </section>
   );
 }
