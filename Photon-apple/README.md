@@ -1,0 +1,78 @@
+# Photon-apple
+
+Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で独立実装しました。単体で学習、保存、HierGen・RecGen による生成ができます。Soliton の実行プロファイルへの登録と、会話モデルとしての品質評価は今後の作業です。[PHOTON 論文 v2](https://arxiv.org/html/2512.20687v2)
+
+**English** — A standalone MLX implementation of two-level PHOTON. Train a checkpoint locally and use the same weights for hierarchical or recursive generation. The timing data below uses randomly initialized weights.
+
+**简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。以下测速使用随机初始化的权重，语言质量仍待评估。
+
+## 実行方法
+
+Apple Silicon の Mac で、リポジトリ直下から実行します。次の例は短い文字列を使った動作確認です。
+
+```sh
+cd Photon-apple
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+python3 -c 'print("Apple Silicon runs PHOTON. " * 80)' > /tmp/photon-training.txt
+.venv/bin/python run.py train /tmp/photon-training.txt --checkpoint /tmp/photon.safetensors --steps 300
+.venv/bin/python run.py generate "Apple" --checkpoint /tmp/photon.safetensors --mode hier
+.venv/bin/python run.py generate "Apple" --checkpoint /tmp/photon.safetensors --mode rec
+.venv/bin/python -m unittest -v
+```
+
+小型構成は UTF-8 のバイト列で動作します。600M・900M・1.2B 構成では、語彙数 32,000 のトークナイザーで作った整数 ID 列を渡します。入力は空白区切りのテキスト、または一次元の整数 NumPy 配列です。`.npy` はメモリマップで読み込みます。`--epoch` は完全な非重複区間を一巡し、端数の区間を除外します。学習用の長さはチャンク長の二乗の倍数にします。推論の入力長と出力長は任意です。
+
+```sh
+.venv/bin/python run.py train tokens.npy --ids --size 600m --chunk 4 \
+  --length 2048 --epoch --batch 1 --rate 0.0003 --warmup 3000 \
+  --alpha 0.1 --checkpoint /tmp/photon-600m.safetensors
+.venv/bin/python run.py generate "Hello" --checkpoint /tmp/photon-600m.safetensors \
+  --tokenizer ./training-tokenizer --mode rec --tokens 128
+```
+
+`--tokenizer` には学習 ID の作成に使用したローカルトークナイザーを指定します。省略時は整数 ID を入力・出力できます。上の学習コマンドは利用例で、600M 以上の全量学習に必要なメモリは今回の M4 では測定していません。
+
+## 計算経路
+
+| 処理 | 実装 |
+| --- | --- |
+| 符号化 | 既定では 4 トークンの埋め込みを連結して下位状態を作り、下位状態 4 個を線形変換して上位状態を作ります。各段の因果 Attention は異なる時間間隔で更新します。 |
+| HierGen | 上位状態から下位状態を再構成し、各チャンクで局所的にトークンを生成します。次の上位状態は実際に生成したトークンを再符号化して求めます。 |
+| RecGen | プロンプトの完全な区間を階層的に符号化し、端数は局所デコーダーに渡します。生成中は再構成した下位状態から上位状態を更新します。伸長する KV キャッシュは最上位の一組だけです。 |
+| 並列生成 | 同じ上位状態に属する完全な 4 チャンクをバッチにまとめます。区間の先頭と末尾にある端数は逐次処理します。 |
+| 学習 | 次トークンの交差エントロピーと、各段の再構成に対するコサイン距離を組み合わせます。`--alpha 0` で再構成項の寄与をゼロにできます。 |
+
+階層制御、損失、チェックポイント形式、生成セッションはこのディレクトリで実装しました。LLaMA ブロック、RoPE、KV キャッシュには Soliton の MLX エンジンでも利用する MLX-LM を使っています。上位・下位それぞれに学習可能な開始ベクトルを設け、下位の再構成損失ではデコーダー幅を入力埋め込み幅に射影します。これらは本実装で選んだ仕様です。著者の重みとの互換性は未検証です。
+
+## M4・32 GiB での確認
+
+FP16・バッチ 1・入力 256・後続 64 トークン。表は同じ固定 ID 列を HierGen、RecGen、RecGen、HierGen の順に別プロセスで処理した各方式 2 回の中央値です。各回でプロンプトと 16 ステップのウォームアップを行いました。メモリ値は MLX アロケータのデコード終了時の使用量で、プロセス全体のピーク物理メモリとは計測範囲が異なります。[全試行の計測値](measurements/m4-fp16.json)
+
+| 構成 | 実装のパラメータ数 | 論文付録のパラメータ数 | HierGen トークン/秒 | RecGen トークン/秒 | HierGen / RecGen 使用量 (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 600M | 647,086,336 | 646,399,104 | 90.98 | 113.71 | 1,247 / 974 |
+| 900M | 907,959,808 | 907,162,368 | 66.67 | 73.76 | 1,750 / 1,353 |
+| 1.2B | 1,230,447,360 | 1,229,531,520 | 45.79 | 55.62 | 2,370 / 1,821 |
+
+320 トークン処理後、HierGen のグローバル KV は各層で下位 80・上位 20 位置、RecGen は上位 20 位置でした。prefill を含む MLX ピークも生データに記録しています。RecGen も prefill で下位エンコーダーを使用するため、ピーク時の差はデコード終了時の差より小さくなります。
+
+```sh
+.venv/bin/python benchmark.py --size 600m --mode rec --prompt 256 --steps 64
+.venv/bin/python benchmark.py --size 600m --mode rec --workload parallel --prompt 2048 --steps 128
+```
+
+小型構成のテストでは、因果性、複数のチャンク境界での一括・逐次計算の一致、再帰更新、チェックポイントの往復、並列と逐次の greedy 生成の一致を確認します。小型構成は反復文字列で学習・保存して両方式で読み戻し、300 ステップで学習損失が 5.79970 から 0.66067 に低下しました。大規模 3 構成の計測には乱数重みを使用しました。論文の学習コーパスでの事前学習、WikiText perplexity、下流タスクの精度および H200 でのスループット再現は未実施です。
+
+### チャンク並列生成
+
+600M の同じ初期化と入力 ID で greedy 生成を比較しました。各行の速度は 1 試行のデコード値です。最後の並列条件は単独で再計測し、初回と同じ出力ハッシュを確認しました。
+
+| 入力 / 出力トークン数 | 方式 | 逐次 (トークン/秒) | 並列 (トークン/秒) | 出力列の SHA-256 |
+| --- | --- | ---: | ---: | --- |
+| 2,048 / 128 | hier | 84.60 | 277.15 | 不一致 |
+| 2,048 / 128 | rec | 97.34 | 208.86 | 一致 |
+| 128 / 2,048 | hier | 74.53 | 200.69 | 不一致 |
+| 128 / 2,048 | rec | 89.00 | 222.16 | 不一致 |
+
+並列化により全条件で速度が上がりましたが、FP16 の長い生成では逐次版と出力列が異なる条件がありました。小型 FP32 の回帰テストは一致しています。差が回答品質に与える影響は未評価のため、CLI は逐次生成を既定とし、並列生成は `generate --parallel-chunks` で明示的に選べるようにしています。

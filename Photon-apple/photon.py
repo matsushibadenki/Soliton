@@ -1,0 +1,221 @@
+"""Two-level PHOTON language model for MLX. Logits at index i predict token i."""
+from copy import copy
+from dataclasses import dataclass
+
+import mlx.core as mx
+import mlx.nn as nn
+from mlx_lm.models.base import create_attention_mask
+from mlx_lm.models.cache import ConcatenateKVCache, KVCache
+from mlx_lm.models.llama import ModelArgs, TransformerBlock
+
+
+@dataclass(frozen=True)
+class Config:
+    vocab: int = 256
+    width: int = 64
+    intermediate: int = 128
+    heads: int = 4
+    depth: int = 1
+    chunk: int = 4
+    prefix: int = 2
+
+    def __post_init__(self):
+        if min(vars(self).values()) < 1 or self.width % self.chunk or self.width % (2 * self.heads):
+            raise ValueError("Invalid dimension, chunk length or rotary head size")
+
+
+def paper_config(size):
+    width, intermediate, depth = {
+        "600m": (1664, 4096, 4), "900m": (1792, 4608, 5), "1.2b": (1920, 5120, 6),
+    }[size]
+    return Config(32000, width, intermediate, 32, depth)
+
+
+class Stack(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        args = ModelArgs("llama", c.width, c.depth, c.intermediate, c.heads, 1e-5, c.vocab)
+        self.layers = [TransformerBlock(args) for _ in range(c.depth)]
+        self.norm = nn.RMSNorm(c.width, eps=1e-5)
+
+    def __call__(self, x, cache=None):
+        mask = create_attention_mask(x, None if cache is None else cache[0])
+        for i, layer in enumerate(self.layers):
+            x = layer(x, mask, None if cache is None else cache[i])
+        return self.norm(x)
+
+    def cache(self, *, local=False):
+        kind = ConcatenateKVCache if local else KVCache
+        return [kind() for _ in self.layers]
+
+
+class Photon(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        self.config = c = config
+        self.input_embedding = nn.Embedding(c.vocab, c.width // c.chunk)
+        self.token_embedding = nn.Embedding(c.vocab, c.width)
+        self.lower = Stack(c)
+        self.token_reconstruction = nn.Linear(c.width, c.width // c.chunk, bias=False)
+        self.chunker = nn.Linear(c.width * c.chunk, c.width, bias=False)
+        self.upper = Stack(c)
+        self.middle_converter = nn.Linear(c.width, c.prefix * c.width, bias=True)
+        self.token_converter = nn.Linear(c.width, c.prefix * c.width, bias=True)
+        self.middle = Stack(c)
+        self.local = Stack(c)
+        self.start = 0.02 * mx.random.normal((1, 1, c.width))
+        self.lower_start = 0.02 * mx.random.normal((1, 1, c.width))
+        self.head = nn.Linear(c.width, c.vocab, bias=False)
+
+    def encode_lower(self, ids, cache=None):
+        b = ids.shape[0]
+        return self.lower(self.input_embedding(ids).reshape(b, -1, self.config.width), cache)
+
+    def encode_upper(self, lower, cache=None):
+        b = lower.shape[0]
+        chunks = lower.reshape(b, -1, self.config.width * self.config.chunk)
+        return self.upper(self.chunker(chunks), cache)
+
+    def prefix_vectors(self, converter, context):
+        return converter(context).reshape(-1, self.config.prefix, self.config.width)
+
+    def reconstruct(self, previous):
+        # Decode all independent meta-contexts as one batch, autoregressing within each.
+        c = self.config
+        cache = self.middle.cache(local=True)
+        hidden = self.middle(self.prefix_vectors(self.middle_converter, previous), cache)[:, -1:]
+        states = [hidden]
+        for _ in range(1, c.chunk):
+            hidden = self.middle(hidden, cache)
+            states.append(hidden)
+        return mx.concatenate(states, axis=1).reshape(previous.shape[0], -1, c.width)
+
+    def forward(self, ids):
+        c = self.config
+        b, length = ids.shape
+        if length < 1 or length % (c.chunk ** 2):
+            raise ValueError("Training sequence must contain whole meta-contexts")
+        lower = self.encode_lower(ids)
+        upper = self.encode_upper(lower)
+        previous = mx.concatenate([mx.broadcast_to(self.start, (b, 1, c.width)), upper[:, :-1]], axis=1)
+        rebuilt = self.reconstruct(previous)
+        previous_lower = mx.concatenate([mx.broadcast_to(self.lower_start, (b, 1, c.width)), rebuilt[:, :-1]], axis=1)
+        prefixes = self.prefix_vectors(self.token_converter, previous_lower)
+        tokens = self.token_embedding(ids).reshape(-1, c.chunk, c.width)
+        inputs = mx.concatenate([prefixes, tokens[:, :-1]], axis=1)
+        decoded = self.local(inputs)[:, c.prefix - 1:].reshape(b, length, c.width)
+        return self.head(decoded), rebuilt, lower, decoded
+
+    def __call__(self, ids):
+        return self.forward(ids)[0]
+
+    def loss(self, ids, alpha=0.1):
+        if ids.shape[1] < 2:
+            raise ValueError("Next-token loss requires two or more tokens")
+        logits, rebuilt, lower, decoded = self.forward(ids)
+        token_loss = nn.losses.cross_entropy(logits[:, 1:], ids[:, 1:], reduction="mean")
+        if alpha == 0:
+            return token_loss
+
+        def distance(predicted, target):
+            a = mx.sqrt(mx.sum(mx.square(predicted), axis=-1) + 1e-8)
+            b = mx.sqrt(mx.sum(mx.square(target), axis=-1) + 1e-8)
+            return (1 - (predicted * target).sum(-1) / mx.maximum(a * b, 1e-8)).mean()
+        reconstruction = distance(rebuilt, lower) + distance(self.token_reconstruction(decoded), self.input_embedding(ids))
+        return token_loss + alpha * reconstruction
+
+
+class Session:
+    """One request owns all mutable caches. Prefill can end inside either chunk."""
+    def __init__(self, model, prompt=(), mode="hier"):
+        if mode not in ("hier", "rec"):
+            raise ValueError("Expected hier or rec")
+        self.model = model
+        self.recursive = mode == "rec"
+        self.lower_cache = None if self.recursive else model.lower.cache()
+        self.upper_cache = model.upper.cache()
+        c = model.config
+        aligned = len(prompt) // (c.chunk ** 2) * c.chunk ** 2
+        top = model.start
+        self.previous_lower = model.lower_start
+        if aligned:
+            ids = mx.array(prompt[:aligned]).reshape(1, -1)
+            lower = model.encode_lower(ids, self.lower_cache)
+            upper = model.encode_upper(lower, self.upper_cache)
+            predecessor = upper[:, -2:-1] if upper.shape[1] > 1 else model.start
+            self.previous_lower = model.reconstruct(predecessor)[:, -1:]
+            top = upper[:, -1:]
+        self._begin(top)
+        for token in prompt[aligned:]:
+            self.consume(token)
+        if self.recursive:
+            # Share the decoder tensors; a standalone session can release its prefill model.
+            self.model = copy(model)
+            del self.model.lower, self.model.input_embedding, self.model.token_reconstruction
+
+    def _begin(self, top):
+        self.rebuilt = self.model.reconstruct(top)
+        self.encoded = []
+        self.group = 0
+        self._begin_local()
+
+    def _begin_local(self):
+        m = self.model
+        self.local_cache = m.local.cache(local=True)
+        self.tokens = []
+        prefix = m.prefix_vectors(m.token_converter, self.previous_lower)
+        self.logits = m.head(m.local(prefix, self.local_cache)[:, -1])
+
+    def consume(self, token):
+        m = self.model
+        if not 0 <= token < m.config.vocab:
+            raise ValueError("Token outside vocabulary")
+        self.tokens.append(token)
+        if len(self.tokens) < m.config.chunk:
+            x = m.token_embedding(mx.array([[token]]))
+            self.logits = m.head(m.local(x, self.local_cache)[:, -1])
+            return
+        if not self.recursive:
+            self.encoded.append(m.encode_lower(mx.array([self.tokens]), self.lower_cache))
+        self.previous_lower = self.rebuilt[:, self.group:self.group + 1]
+        self.group += 1
+        if self.group == m.config.chunk:
+            summary = self.rebuilt if self.recursive else mx.concatenate(self.encoded, axis=1)
+            self._begin(m.encode_upper(summary, self.upper_cache))
+        else:
+            self._begin_local()
+
+    def generate(self, count, temperature=0.0, *, parallel_chunks=False):
+        """Generate full meta-contexts in parallel across chunks, streaming the edges."""
+        if count < 0 or temperature < 0:
+            raise ValueError("Invalid output length or temperature")
+
+        def sample(logits):
+            if temperature:
+                return mx.random.categorical(logits / temperature)
+            return mx.argmax(logits, axis=-1)
+
+        result = []
+        m = self.model
+        c = m.config
+        while len(result) < count:
+            if not parallel_chunks or self.group or self.tokens or count - len(result) < c.chunk**2:
+                token = sample(self.logits).item()
+                self.consume(token)
+                result.append(token)
+                continue
+            conditions = mx.concatenate([self.previous_lower, self.rebuilt[:, :-1]], axis=1)
+            cache = m.local.cache(local=True)
+            hidden = m.local(m.prefix_vectors(m.token_converter, conditions), cache)[:, -1]
+            columns = []
+            for position in range(c.chunk):
+                tokens = sample(m.head(hidden))
+                columns.append(tokens)
+                if position + 1 < c.chunk:
+                    hidden = m.local(m.token_embedding(tokens[:, None]), cache)[:, -1]
+            block = mx.stack(columns, axis=1).reshape(1, -1)
+            result.extend(block[0].tolist())
+            summary = self.rebuilt if self.recursive else m.encode_lower(block, self.lower_cache)
+            self.previous_lower = self.rebuilt[:, -1:]
+            self._begin(m.encode_upper(summary, self.upper_cache))
+        return result

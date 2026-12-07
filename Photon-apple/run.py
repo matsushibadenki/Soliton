@@ -1,0 +1,148 @@
+"""Train a PHOTON checkpoint on UTF-8 bytes or token IDs, then generate from it."""
+import argparse
+from dataclasses import asdict, replace
+import json
+import math
+import os
+from pathlib import Path
+import tempfile
+
+import mlx.core as mx
+import mlx.nn as nn
+import mlx.optimizers as optim
+import numpy as np
+from mlx.utils import tree_flatten
+
+from photon import Config, Photon, Session, paper_config
+
+
+def token_ids(text, use_ids, vocab):
+    ids = [int(n) for n in text.split()] if use_ids else list(text.encode())
+    if any(n < 0 or n >= vocab for n in ids):
+        raise ValueError("Token outside checkpoint vocabulary")
+    return ids
+
+
+def save(model, path, use_ids):
+    with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".safetensors", delete=False) as f:
+        temp = Path(f.name)
+    try:
+        mx.save_safetensors(str(temp), dict(tree_flatten(model.parameters())), metadata={
+            "format": "photon-apple-v1", "config": json.dumps(asdict(model.config)),
+            "encoding": "ids" if use_ids else "utf8",
+        })
+        os.replace(temp, path)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def load(path):
+    weights, meta = mx.load(str(path), return_metadata=True)
+    if meta.get("format") != "photon-apple-v1" or meta.get("encoding") not in ("ids", "utf8"):
+        raise ValueError("Unsupported checkpoint format")
+    model = Photon(Config(**json.loads(meta["config"])))
+    model.load_weights(list(weights.items()), strict=True)
+    return model, meta["encoding"] == "ids"
+
+
+def train(args):
+    c = Config() if args.size == "tiny" else paper_config(args.size)
+    c = replace(c, chunk=args.chunk)
+    length = args.length
+    if args.warmup < 0 or length < 2 or length % c.chunk**2 or args.steps < 1 or args.batch < 1:
+        raise ValueError("Use positive steps and batch, and a length divisible by the meta-context size")
+    if not math.isfinite(args.alpha) or args.alpha < 0 or not math.isfinite(args.rate) or args.rate <= 0:
+        raise ValueError("Expected a nonnegative loss weight and positive learning rate")
+    if args.corpus.suffix == ".npy":
+        if not args.ids:
+            raise ValueError("Use --ids for pre-tokenized .npy input")
+        data = np.load(args.corpus, mmap_mode="r", allow_pickle=False)
+        if data.ndim != 1 or data.dtype.kind not in "iu":
+            raise ValueError("Expected a one-dimensional integer token array")
+    else:
+        data = np.asarray(token_ids(args.corpus.read_text(encoding="utf8"), args.ids, c.vocab))
+    if len(data) < length:
+        raise ValueError("Corpus shorter than the training sequence")
+    model = Photon(c)
+    schedule = optim.linear_schedule(0, args.rate, args.warmup) if args.warmup else args.rate
+    optimizer = optim.Adam(learning_rate=schedule)
+    grad = nn.value_and_grad(model, lambda m, x: m.loss(x, args.alpha))
+    rng = np.random.default_rng(args.seed)
+    windows = len(data) // length
+    steps = math.ceil(windows / args.batch) if args.epoch else args.steps
+    for step in range(steps):
+        if args.epoch:
+            first = step * args.batch
+            starts = np.arange(first, min(first + args.batch, windows)) * length
+        else:
+            starts = rng.integers(0, len(data) - length + 1, size=args.batch)
+        batch = data[starts[:, None] + np.arange(length)]
+        if batch.min() < 0 or batch.max() >= c.vocab:
+            raise ValueError("Token outside vocabulary")
+        loss, gradients = grad(model, mx.array(batch.astype(np.int32)))
+        optimizer.update(model, gradients)
+        mx.eval(model.parameters(), optimizer.state, loss)
+        value = loss.item()
+        if not math.isfinite(value):
+            raise ValueError("Non-finite training loss")
+        if step == 0 or step + 1 == steps:
+            print(f"step {step + 1} loss {value:.5f}")
+    save(model, args.checkpoint, args.ids)
+
+
+def generate(args):
+    model, use_ids = load(args.checkpoint)
+    if args.tokens < 0 or not math.isfinite(args.temperature) or args.temperature < 0:
+        raise ValueError("Invalid output length or temperature")
+    tokenizer = None
+    if args.tokenizer:
+        if not use_ids:
+            raise ValueError("A UTF-8 byte checkpoint uses its built-in encoding")
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
+        prompt = tokenizer.encode(args.prompt, add_special_tokens=False)
+        if len(tokenizer) != model.config.vocab or any(i < 0 or i >= model.config.vocab for i in prompt):
+            raise ValueError("Tokenizer vocabulary size or IDs do not match the checkpoint")
+    else:
+        prompt = token_ids(args.prompt, use_ids, model.config.vocab)
+    session = Session(model, prompt, args.mode)
+    del model
+    result = session.generate(args.tokens, args.temperature, parallel_chunks=args.parallel_chunks)
+    if tokenizer:
+        print(tokenizer.decode(result))
+    elif use_ids:
+        print(" ".join(map(str, result)))
+    else:
+        print(bytes(result).decode("utf8", errors="replace"))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    train_parser = commands.add_parser("train")
+    train_parser.add_argument("corpus", type=Path)
+    train_parser.add_argument("--ids", action="store_true", help="Use whitespace-separated integer token IDs")
+    train_parser.add_argument("--size", choices=("tiny", "600m", "900m", "1.2b"), default="tiny")
+    train_parser.add_argument("--epoch", action="store_true", help="Visit each complete non-overlapping sequence once")
+    train_parser.add_argument("--warmup", type=int, default=0)
+    train_parser.add_argument("--chunk", type=int, choices=(2, 4), default=4)
+    train_parser.add_argument("--steps", type=int, default=100)
+    train_parser.add_argument("--batch", type=int, default=4)
+    train_parser.add_argument("--length", type=int, default=64)
+    train_parser.add_argument("--alpha", type=float, default=0.1)
+    train_parser.add_argument("--rate", type=float, default=0.001)
+    gen_parser = commands.add_parser("generate")
+    gen_parser.add_argument("prompt")
+    gen_parser.add_argument("--tokenizer", type=Path, help="Local tokenizer used to prepare the training IDs")
+    gen_parser.add_argument("--mode", choices=("hier", "rec"), default="hier")
+    gen_parser.add_argument("--tokens", type=int, default=32)
+    gen_parser.add_argument("--parallel-chunks", action="store_true", help="Batch independent token chunks")
+    gen_parser.add_argument("--temperature", type=float, default=0)
+    for command in (train_parser, gen_parser):
+        command.add_argument("--checkpoint", type=Path, required=True)
+        command.add_argument("--seed", type=int, default=0)
+    args = parser.parse_args()
+    if args.command == "train" and args.size != "tiny" and not args.ids:
+        parser.error("Supply pre-tokenized data and --ids for a 32,000-token configuration")
+    mx.random.seed(args.seed)
+    (train if args.command == "train" else generate)(args)
