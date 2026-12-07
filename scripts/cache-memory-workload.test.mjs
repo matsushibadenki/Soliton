@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacheHistory, sharedPrefixHistory, verifyCacheMemory } from "./cache-memory-workload.mjs";
+import { cacheHistory, revisedPrefixHistory, sharedPrefixHistory, verifyCacheMemory } from "./cache-memory-workload.mjs";
 
 test("diverse prefixes retain six historical pairs and keep the identifier out of the last question", () => {
   const prefixes = new Set();
@@ -26,6 +26,27 @@ test("shared-prefix workload changes the question while preserving the history a
     assert(!branch.messages.at(-1).content.includes(branch.expected));
     assert.equal(cold.expected, branch.expected);
     assert.notEqual(seed.expected, branch.expected);
+  }
+});
+
+test("revision workload updates only the active record value after the shared archive", () => {
+  for (const [index, language] of ["en", "ja", "zh"].entries()) {
+    const cold = revisedPrefixHistory(index, "cold");
+    const seed = revisedPrefixHistory(index, "seed");
+    const branch = revisedPrefixHistory(index, "branch");
+    assert.equal(branch.language, language);
+    assert.deepEqual(cold.messages.slice(1), branch.messages.slice(1));
+    assert.notEqual(cold.messages[0].content, branch.messages[0].content);
+    assert.deepEqual(seed.messages.slice(0, -3), branch.messages.slice(0, -3));
+    assert.deepEqual(seed.messages.slice(-2), branch.messages.slice(-2));
+    assert.equal(seed.messages.at(-3).content.replace(seed.expected, branch.expected), branch.messages.at(-3).content);
+    assert.equal(cold.expected, branch.expected);
+    const archive = branch.messages.slice(0, -3).map(message => message.content).join("\n");
+    assert(archive.includes("CASE-7414") && archive.includes("STRATA-7392"));
+    assert(archive.includes("CASE-7415") && archive.includes(seed.expected));
+    assert(!archive.includes(branch.expected));
+    assert(branch.messages.at(-1).content.includes("CASE-7415"));
+    assert(!branch.messages.at(-1).content.includes(branch.expected));
   }
 });
 

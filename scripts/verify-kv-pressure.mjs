@@ -1,7 +1,7 @@
 // Real qualified shared-API pressure check; requires dedicated QA state.
 import assert from 'node:assert/strict';import {readFile, writeFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {cacheHistory, sharedPrefixHistory} from './cache-memory-workload.mjs';
+import {cacheHistory, revisedPrefixHistory, sharedPrefixHistory} from './cache-memory-workload.mjs';
 import {contextMessages} from './context-matrix.mjs';
 const args=process.argv.slice(2),value=n=>args[args.indexOf(n)+1];assert(args.includes('--isolated')&&args.includes('--api')&&args.includes('--output'));
 const api=value('--api');assert.equal(new URL(api).hostname,'127.0.0.1');assert(!['8080','8081',''].includes(new URL(api).port));
@@ -9,6 +9,8 @@ const mixed = args.includes('--mixed');
 const append = args.includes('--append');
 const fresh = args.includes('--fresh-long');
 const shared = args.includes('--shared-prefix');
+const revisions = args.includes('--shared-prefix-revisions');
+assert(!revisions || shared, '--shared-prefix-revisions requires --shared-prefix');
 assert([append, mixed, fresh, shared].filter(Boolean).length <= 1, 'Choose one workload');
 const measurePrefill = fresh || shared || args.includes('--prefill-spans');
 assert(!measurePrefill || mixed || append || fresh || shared, '--prefill-spans requires --mixed, --append, --fresh-long or --shared-prefix');
@@ -65,8 +67,10 @@ if (shared) {
 }
 const report={result:'running',scope:'Qualified shared API, more histories than retained capacity; functional cap/recompute/reheat verification, no controlled performance claim',samples:[],workload:fresh?'fresh-long':append?'append':mixed?'mixed':'long-only'};let owned=false,restoreSettings=null;
 if (shared) {
- report.workload = 'shared-prefix';
- report.scope = 'Qualified shared API, matched long histories with distinct branch questions, serial KV reuse pilot; descriptive timings';
+ report.workload = revisions ? 'shared-prefix-revisions' : 'shared-prefix';
+ report.scope = revisions
+  ? 'Qualified shared API, superseded archive values and neighboring record IDs in matched cold and branched histories; descriptive timings'
+  : 'Qualified shared API, matched long histories with distinct branch questions, serial KV reuse pilot; descriptive timings';
 }
 const coldAnswers = new Map();
 const branchAnswers = new Map();
@@ -88,7 +92,8 @@ try{
   report.prefillBasis = 'Session ledger deltas on an isolated serial workload, host wall time without added GPU synchronization';
  }
  for (const [phase, index] of plan) {
-  const fixture = shared ? sharedPrefixHistory(index, phase) : cacheHistory(index);
+  const fixture = revisions ? revisedPrefixHistory(index, phase)
+   : shared ? sharedPrefixHistory(index, phase) : cacheHistory(index);
   const {language, messages: longMessages, expected = 'STRATA-7391'} = fixture;
   const messages = phase === 'short' ? contextMessages(8, language, false, 'middle') : longMessages;
   if (phase === 'append') {
@@ -103,7 +108,7 @@ try{
   });
   const responseMs = performance.now() - started;
   const answer = result.choices[0].message.content;
-  assert.equal(answer.trim(), expected, `${phase}/${language} returned an unexpected answer`);
+  if (!revisions) assert.equal(answer.trim(), expected, `${phase}/${language} returned an unexpected answer`);
   if (shared && phase === 'cold') coldAnswers.set(index, answer);
   if (shared && phase === 'branch') branchAnswers.set(index, answer);
   const usage=result.usage;assert(usage.prompt_tokens+64<=4096);const cached=usage.prompt_tokens_details.cached_tokens;assert(Number.isInteger(cached)&&cached>=0&&cached<=usage.prompt_tokens);
@@ -129,6 +134,7 @@ try{
    ...(prefill && {prefill}),
    phase, index, language, promptTokens: usage.prompt_tokens, cachedTokens: cached,
    ...(shared && {completionTokens: usage.completion_tokens}),
+   ...(revisions && {answer, expected, correct: answer.trim() === expected}),
    uncachedTokens: usage.prompt_tokens - cached, responseMs, kv,
    availableBytes: snapshot.memoryUsage.current.availableBytes,
    engineMemory: snapshot.memoryUsage.engine.current,
@@ -187,6 +193,12 @@ try{
    assert(next.cachedTokens >= seed.promptTokens - 16, `Long prefix reuse missing for ${seed.language}`);
   }
  } else if (shared) {
+  if (revisions) {
+   report.revisionRecall = Object.fromEntries(['cold', 'seed', 'branch'].map(phase => {
+    const rows = report.samples.filter(row => row.phase === phase);
+    return [phase, {correct: rows.filter(row => row.correct).length, cases: rows.length}];
+   }));
+  }
   for (let index = 0; index < 3; index++) {
    const cold = report.samples.find(row => row.phase === 'cold' && row.index === index);
    const seed = report.samples.find(row => row.phase === 'seed' && row.index === index);
@@ -195,6 +207,7 @@ try{
    assert.equal(branch.promptTokens, cold.promptTokens, `Input count differs for ${cold.language}`);
    assert.equal(branch.completionTokens, cold.completionTokens, `Output count differs for ${cold.language}`);
    assert.equal(branchAnswers.get(index), coldAnswers.get(index), `Raw answer differs for ${cold.language}`);
+   if (revisions) assert(branch.cachedTokens >= seed.promptTokens - 128, `Long prefix reuse missing for ${seed.language}`);
   }
   report.sharedPrefix = {
    matchedPairs: 3,
@@ -211,6 +224,7 @@ try{
  assert(by('hot').cachedTokens>=by('hot').promptTokens-1);assert(by('revisit').cachedTokens<by('hot').cachedTokens/2);assert(by('reheat').cachedTokens>=by('reheat').promptTokens-1);
  }
  assert.deepEqual((await state()).document.messages,initial.document.messages);report.historyPreserved=true;
+ if (revisions) assert(report.samples.every(row => row.correct), 'Archive revision recall failed');
  if(args.includes('--control-evidence')){
   await action('stop');owned=false;
   const correct=(await state()).settings;restoreSettings=correct;

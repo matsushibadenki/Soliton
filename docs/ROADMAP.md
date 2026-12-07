@@ -579,6 +579,16 @@ Within individual backends, this performance order supersedes older performance 
 
 简体中文：通过30分钟重新认证后，3次在首段正文前取消的请求均未进入工作进程的解码阶段，后续对话保持隔离。认证共享 API 的三语言测试中，分支复用了99.64%的输入令牌，响应完成时间中位数由8.10秒降至0.381秒。
 
+### PHOTON Rebuilt reference review · 2026-12-07
+
+- 🟢 [Done] Reviewed the independent α1.0 implementation at `850e0f6`. The converter binds its hierarchy sidecar to the exact base GGUF hash and the Inkling worker offers an offline full-context reference. Its retrieval uses identifiers from the original prompt to locate relevant archived records. Adopted the matched-history evaluation and distractor cases in Soliton's existing long-history runner. `--shared-prefix --shared-prefix-revisions` checks an old and a revised value for the same record alongside a neighboring record ID, in English, Japanese and Simplified Chinese. It compares the revised answer in cold and shared-KV histories, and records every answer before applying the quality gate. [Reviewed source](https://github.com/kiyo2010/Fujitsu-Kozuchi-PHOTON-Rebuilt-Ver/tree/850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560) · [Soliton runner](../scripts/verify-kv-pressure.mjs)
+- 🟢 [Done] M4 / 32 GiB, qualified Gemma 2 2B 4-bit / MLX-LM 0.32.2, 4,096-token context and one request at a time. All nine authenticated requests returned the expected values. Each cold/branch pair matched in raw answer and input/output counts. Branches reused 11,449 of 11,591 input tokens (98.77%), with 16 reused tokens across the cold controls. Median completion was 7.402 s cold and 0.426 s after seeding. The branch timing excludes the seed and gives a descriptive single-run result. Existing chat history was preserved. [Measurements](evaluation/photon-rebuilt-revisions-20261207.json)
+- ⭕️ [Pending] The supplied Inkling HierGen sample needs the matching `inkling2_loop` Shino Engine build and its Linux x86-64/CUDA 13 worker. The generic CPU build instructions cover compatible GGUFs, and the supplied source does not establish execution of that Inkling sample on Apple Silicon. Original PHOTON Rebuilt code carries a noncommercial, no-fee license. Any future local adapter needs a compatible runtime, paired full-context quality checks and confirmed distribution terms. [Runtime requirements](https://github.com/kiyo2010/Fujitsu-Kozuchi-PHOTON-Rebuilt-Ver/tree/850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560/runtime) · [Source license](https://github.com/kiyo2010/Fujitsu-Kozuchi-PHOTON-Rebuilt-Ver/blob/850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560/LICENSE)
+
+日本語：PHOTON Rebuiltの照合方法を長履歴試験に取り入れました。同じIDの旧値・新値と類似IDを含む三言語の認証付きAPI試験で、全9件が正答し、分岐では入力の98.77%を再利用しました。Inkling用HierGen本体のApple Silicon対応は保留です。
+
+简体中文：将 PHOTON Rebuilt 的对照方法用于长历史测试。在包含同一 ID 的新旧值及相似 ID 的三语认证 API 测试中，9 次请求全部正确，分支复用了 98.77% 的输入令牌。Inkling HierGen 的 Apple Silicon 支持暂挂。
+
 ## Current priorities — 2026-11-08
 
 - 🟢 [Done] Prioritized evaluation reliability: rubric v1 exact/explicit-alternative matching, language-tagged indirect probes, raw-answer retention checks and legacy-report safeguards. Real twelve-probe suite rejected an adapter whose English three-question subset passed while multilingual/indirect/locality checks failed. Rust 144 tests, three-language 320px UI and native export/floating/docking passed. [Evidence](evaluation/knowledge-rubric-v1-20261104.json).

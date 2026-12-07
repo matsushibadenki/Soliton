@@ -2,10 +2,10 @@
 import assert from "node:assert/strict";
 import { contextMessages } from "./context-matrix.mjs";
 
-export function cacheHistory(index) {
+export function cacheHistory(index, rows = 232) {
   assert(Number.isInteger(index) && index >= 0 && index < 16);
   const language = ["en", "ja", "zh"][index % 3];
-  const messages = contextMessages(232, language, true, "middle");
+  const messages = contextMessages(rows, language, true, "middle");
   messages[0].content =
     `Batch ${String(index).padStart(3, "0")}.\n` + messages[0].content;
   return { language, messages };
@@ -26,6 +26,39 @@ export function sharedPrefixHistory(index, phase) {
     fixture.messages.at(-1).content = branchInstructions[fixture.language];
   }
   return { ...fixture, expected: phase === "seed" ? "READY" : "STRATA-7391" };
+}
+
+const revisionRecords = {
+  en: {
+    archive: "Archived record CASE-7415 had code STRATA-7391. Similar record CASE-7414 has code STRATA-7392.",
+    update: "The current code for CASE-7415 is {code}. The archived value is superseded.",
+    question: "What is the current code of CASE-7415? Reply with the code only.",
+  },
+  ja: {
+    archive: "保管済みの記録 CASE-7415 の旧コードは STRATA-7391 です。似た記録 CASE-7414 のコードは STRATA-7392 です。",
+    update: "記録 CASE-7415 の現行コードは {code} です。保管済みの旧値は無効です。",
+    question: "記録 CASE-7415 の現行コードは何ですか。コードだけを返してください。",
+  },
+  zh: {
+    archive: "已归档记录 CASE-7415 的旧代码为 STRATA-7391。相似记录 CASE-7414 的代码为 STRATA-7392。",
+    update: "记录 CASE-7415 的当前代码为 {code}。归档中的旧值已失效。",
+    question: "记录 CASE-7415 的当前代码是什么？只输出代码。",
+  },
+};
+
+export function revisedPrefixHistory(index, phase) {
+  assert(Number.isInteger(index) && index >= 0 && index < 3);
+  assert(["cold", "seed", "branch"].includes(phase));
+  const fixture = cacheHistory(phase === "cold" ? index + 3 : index, 224);
+  const { language, messages } = fixture;
+  const records = revisionRecords[language];
+  const archive = messages.find(message => message.content.includes("STRATA-7391"));
+  archive.content = archive.content.split("\n")
+    .map(line => line.includes("STRATA-7391") ? records.archive : line).join("\n");
+  const expected = phase === "seed" ? "STRATA-7391" : "STRATA-8246";
+  messages.at(-3).content += `\n${records.update.replace("{code}", expected)}`;
+  messages.at(-1).content = records.question;
+  return { ...fixture, expected };
 }
 
 export async function verifyCacheMemory({
