@@ -1,4 +1,4 @@
-"""Train a PHOTON checkpoint on UTF-8 bytes or token IDs, then generate from it."""
+"""Train and run PHOTON checkpoints or extract a stated measurement from a document."""
 import argparse
 from dataclasses import asdict, replace
 import json
@@ -6,14 +6,6 @@ import math
 import os
 from pathlib import Path
 import tempfile
-
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
-import numpy as np
-from mlx.utils import tree_flatten
-
-from photon import Config, Photon, Session, paper_config
 
 
 def token_ids(text, use_ids, vocab):
@@ -24,6 +16,9 @@ def token_ids(text, use_ids, vocab):
 
 
 def save(model, path, use_ids):
+    import mlx.core as mx
+    from mlx.utils import tree_flatten
+
     with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".safetensors", delete=False) as f:
         temp = Path(f.name)
     try:
@@ -37,6 +32,9 @@ def save(model, path, use_ids):
 
 
 def load(path):
+    import mlx.core as mx
+    from photon import Config, Photon
+
     weights, meta = mx.load(str(path), return_metadata=True)
     if meta.get("format") != "photon-apple-v1" or meta.get("encoding") not in ("ids", "utf8"):
         raise ValueError("Unsupported checkpoint format")
@@ -46,6 +44,12 @@ def load(path):
 
 
 def train(args):
+    import mlx.core as mx
+    import mlx.nn as nn
+    import mlx.optimizers as optim
+    import numpy as np
+    from photon import Config, Photon, paper_config
+
     c = Config() if args.size == "tiny" else paper_config(args.size)
     c = replace(c, chunk=args.chunk)
     length = args.length
@@ -105,7 +109,23 @@ def assistant_prompt(body, lang, block_size=16):
     return body + " " * (-len((body + suffix).encode()) % block_size) + suffix
 
 
+def generate_reading_line(session, count, temperature=0.0, *, parallel_chunks=False):
+    """Read a single answer from a disposable, block-aligned reading session."""
+    block = session.model.config.chunk**2
+    output = bytearray()
+    for offset in range(0, count, block):
+        batch = bytes(session.generate(min(block, count - offset), temperature,
+                                       parallel_chunks=parallel_chunks))
+        head, newline, _ = batch.partition(b"\n")
+        output.extend(head)
+        if newline:
+            break
+    return bytes(output)
+
+
 def generate(args):
+    from photon import Session
+
     model, use_ids = load(args.checkpoint)
     count = args.tokens
     if count is None:
@@ -132,21 +152,26 @@ def generate(args):
         prompt = token_ids(text, use_ids, model.config.vocab)
     session = Session(model, prompt, args.mode)
     del model
+    if args.reading_language:
+        output = generate_reading_line(session, count, args.temperature, parallel_chunks=args.parallel_chunks)
+        print(output.decode("utf8", errors="replace"))
+        return
     result = session.generate(count, args.temperature, parallel_chunks=args.parallel_chunks)
     if tokenizer:
         print(tokenizer.decode(result))
     elif use_ids:
         print(" ".join(map(str, result)))
     else:
-        output = bytes(result)
-        if args.reading_language:
-            output = output.partition(b"\n")[0]
-        print(output.decode("utf8", errors="replace"))
+        print(bytes(result).decode("utf8", errors="replace"))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    reader = commands.add_parser("read-number", help="Copy a stated measurement and cite its source")
+    reader.add_argument("document", type=Path, help="UTF-8 document")
+    reader.add_argument("--question", required=True)
+    reader.add_argument("--unit", choices=("percent", "seconds"), required=True)
     train_parser = commands.add_parser("train")
     train_parser.add_argument("corpus", type=Path)
     train_parser.add_argument("--ids", action="store_true", help="Use whitespace-separated integer token IDs")
@@ -174,5 +199,15 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.command == "train" and args.size != "tiny" and not args.ids:
         parser.error("Supply pre-tokenized data and --ids for a 32,000-token configuration")
+    if args.command == "read-number":
+        from numeric_evidence import read_number
+        try:
+            with args.document.open(encoding="utf8", newline="") as source:
+                result = read_number(source.read(), args.question, args.unit)
+        except (OSError, UnicodeError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(asdict(result) if result else None, ensure_ascii=False))
+        parser.exit()
+    import mlx.core as mx
     mx.random.seed(args.seed)
     (train if args.command == "train" else generate)(args)

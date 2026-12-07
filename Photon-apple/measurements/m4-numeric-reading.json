@@ -1,0 +1,699 @@
+{
+  "hardware": "Apple M4, 32 GiB",
+  "checkpoint_sha256": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+  "compared_per_layout": 177,
+  "dispatch_correct": 119,
+  "dispatch_total": 135,
+  "runs": [
+    {
+      "parallel": false,
+      "early": false,
+      "mean_ms": 25.125487491525423,
+      "numeric_mean_ms": 28.7614667
+    },
+    {
+      "parallel": false,
+      "early": true,
+      "mean_ms": 15.482587824858758,
+      "numeric_mean_ms": 15.7427779
+    },
+    {
+      "parallel": false,
+      "early": true,
+      "mean_ms": 15.458177740112994,
+      "numeric_mean_ms": 16.495361166666665
+    },
+    {
+      "parallel": false,
+      "early": false,
+      "mean_ms": 24.9726054519774,
+      "numeric_mean_ms": 26.971501333333332
+    },
+    {
+      "parallel": true,
+      "early": false,
+      "mean_ms": 16.521708333333333,
+      "numeric_mean_ms": 16.0150361
+    },
+    {
+      "parallel": true,
+      "early": true,
+      "mean_ms": 13.10885445762712,
+      "numeric_mean_ms": 13.981812366666666
+    },
+    {
+      "parallel": true,
+      "early": true,
+      "mean_ms": 12.661792175141242,
+      "numeric_mean_ms": 12.859682
+    },
+    {
+      "parallel": true,
+      "early": false,
+      "mean_ms": 16.962412915254237,
+      "numeric_mean_ms": 18.512319466666668
+    }
+  ],
+  "fresh_process_cli": [
+    {
+      "case": "en-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 1365.737042
+    },
+    {
+      "case": "en-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 68.67275
+    },
+    {
+      "case": "en-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 68.721292
+    },
+    {
+      "case": "en-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 1319.319334
+    },
+    {
+      "case": "ja-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 1360.061167
+    },
+    {
+      "case": "ja-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 71.796291
+    },
+    {
+      "case": "ja-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 70.75325
+    },
+    {
+      "case": "ja-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 1335.711875
+    },
+    {
+      "case": "zh-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 1331.333625
+    },
+    {
+      "case": "zh-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 69.638708
+    },
+    {
+      "case": "zh-hold-percent-0",
+      "mode": "extract",
+      "elapsed_ms": 71.43175
+    },
+    {
+      "case": "zh-hold-percent-0",
+      "mode": "generate",
+      "elapsed_ms": 2030.153292
+    }
+  ],
+  "reports": [
+    {
+      "case": "en-report-0",
+      "expected": "7.51",
+      "retrieved": {
+        "value": "7.51",
+        "start": 191,
+        "end": 195,
+        "passage": "In the qualified 33-request trace, perfect retention for all 17 repeated prompts could save at most 4,173 of 55,559 uncached tokens (7.51%), assuming the final prompt token still runs and all other requests stay as measured."
+      },
+      "generated": "Lima is the final destination.",
+      "retrieval_median_ms": 0.235667
+    },
+    {
+      "case": "en-report-1",
+      "expected": "91.2",
+      "retrieved": {
+        "value": "91.2",
+        "start": 2197,
+        "end": 2201,
+        "passage": "Ten fresh long histories accounted for 80.20 of the 87.91 seconds of recorded prefill wall time (91.2%)."
+      },
+      "generated": "Lima is the final destination.",
+      "retrieval_median_ms": 0.333292
+    },
+    {
+      "case": "en-report-2",
+      "expected": "20.49",
+      "retrieved": {
+        "value": "20.49",
+        "start": 4906,
+        "end": 4911,
+        "passage": "It recorded 11,786 uncached input tokens and 20.49 s of aggregate prefill host wall time. [Measurements](evaluation/fresh-long-prefill-20261114.json)."
+      },
+      "generated": "Lima theinatnal nal l deinatinatn.",
+      "retrieval_median_ms": 0.373333
+    },
+    {
+      "case": "ja-report-0",
+      "expected": "7.51",
+      "retrieved": {
+        "value": "7.51",
+        "start": 39,
+        "end": 43,
+        "passage": "実測33件では、同一入力の再利用を最大化しても削減できる未キャッシュトークンは7.51%でした。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.229667
+    },
+    {
+      "case": "ja-report-1",
+      "expected": "91.2",
+      "retrieved": {
+        "value": "91.2",
+        "start": 656,
+        "end": 660,
+        "passage": "24件の途中集計では、新規長履歴10件がprefill計測時間の91.2%を占めました。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.215625
+    },
+    {
+      "case": "ja-report-2",
+      "expected": "20.49",
+      "retrieved": {
+        "value": "20.49",
+        "start": 1647,
+        "end": 1652,
+        "passage": "既定の分割サイズ2,048でprefill計測時間は合計20.49秒でした。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.251084
+    },
+    {
+      "case": "zh-report-0",
+      "expected": "7.51",
+      "retrieved": {
+        "value": "7.51",
+        "start": 23,
+        "end": 27,
+        "passage": "在33次实测中，最大化相同输入的复用最多可减少7.51%的未缓存令牌。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.225791
+    },
+    {
+      "case": "zh-report-1",
+      "expected": "91.2",
+      "retrieved": {
+        "value": "91.2",
+        "start": 570,
+        "end": 574,
+        "passage": "已通过检查的24次请求中，10次新增长历史占预填充计时的91.2%。"
+      },
+      "generated": "最终目的地是刯尔尼。",
+      "retrieval_median_ms": 0.263458
+    },
+    {
+      "case": "zh-report-2",
+      "expected": "20.49",
+      "retrieved": {
+        "value": "20.49",
+        "start": 1828,
+        "end": 1833,
+        "passage": "默认分块大小为2,048时，预填充累计耗时20.49秒。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.28475
+    },
+    {
+      "case": "en-new-report-0",
+      "expected": "18.34",
+      "retrieved": {
+        "value": "18.34",
+        "start": 753,
+        "end": 758,
+        "passage": "The audit found a defect rate of 18.34%."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.141125
+    },
+    {
+      "case": "en-new-report-1",
+      "expected": "62.9",
+      "retrieved": {
+        "value": "62.9",
+        "start": 2914,
+        "end": 2918,
+        "passage": "The audit found a defect rate of 62.9%."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.239958
+    },
+    {
+      "case": "en-new-report-2",
+      "expected": "47.53",
+      "retrieved": {
+        "value": "47.53",
+        "start": 42,
+        "end": 47,
+        "passage": "The audit found a defect rate of 47.53%."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.347625
+    },
+    {
+      "case": "ja-new-report-0",
+      "expected": "18.34",
+      "retrieved": {
+        "value": "18.34",
+        "start": 288,
+        "end": 293,
+        "passage": "監査の結果、不良品の割合は18.34%だった。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.103083
+    },
+    {
+      "case": "ja-new-report-1",
+      "expected": "62.9",
+      "retrieved": {
+        "value": "62.9",
+        "start": 1072,
+        "end": 1076,
+        "passage": "監査の結果、不良品の割合は62.9%だった。"
+      },
+      "generated": "最終目的地はリスロです。",
+      "retrieval_median_ms": 0.163916
+    },
+    {
+      "case": "ja-new-report-2",
+      "expected": "47.53",
+      "retrieved": {
+        "value": "47.53",
+        "start": 22,
+        "end": 27,
+        "passage": "監査の結果、不良品の割合は47.53%だった。"
+      },
+      "generated": "最終目的地はオスロです。",
+      "retrieval_median_ms": 0.233875
+    },
+    {
+      "case": "zh-new-report-0",
+      "expected": "18.34",
+      "retrieved": {
+        "value": "18.34",
+        "start": 284,
+        "end": 289,
+        "passage": "审计发现，次品占总件数的18.34%。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.103167
+    },
+    {
+      "case": "zh-new-report-1",
+      "expected": "62.9",
+      "retrieved": {
+        "value": "62.9",
+        "start": 1104,
+        "end": 1108,
+        "passage": "审计发现，次品占总件数的62.9%。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.173042
+    },
+    {
+      "case": "zh-new-report-2",
+      "expected": "47.53",
+      "retrieved": {
+        "value": "47.53",
+        "start": 21,
+        "end": 26,
+        "passage": "审计发现，次品占总件数的47.53%。"
+      },
+      "generated": "最终目的地是刯尔尼。",
+      "retrieval_median_ms": 0.24425
+    },
+    {
+      "case": "en-blind-report-1",
+      "expected": "17.27",
+      "retrieved": null,
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.163167
+    },
+    {
+      "case": "en-blind-report-3",
+      "expected": "52.64",
+      "retrieved": null,
+      "generated": "Lima is the final destination.",
+      "retrieval_median_ms": 0.392458
+    },
+    {
+      "case": "ja-blind-report-1",
+      "expected": "57.91",
+      "retrieved": {
+        "value": "57.91",
+        "start": 353,
+        "end": 358,
+        "passage": "棚卸しで判明した不足率は57.91パーセントだった。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.11525
+    },
+    {
+      "case": "ja-blind-report-3",
+      "expected": "39.90",
+      "retrieved": {
+        "value": "39.90",
+        "start": 679,
+        "end": 684,
+        "passage": "棚卸しで判明した不足率は39.90パーセントだった。"
+      },
+      "generated": "最終目的地はベルンす〙。",
+      "retrieval_median_ms": 0.28325
+    },
+    {
+      "case": "zh-blind-report-1",
+      "expected": "82.90",
+      "retrieved": {
+        "value": "82.90",
+        "start": 353,
+        "end": 358,
+        "passage": "盘点结果显示短缺比例为百分之82.90。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.128416
+    },
+    {
+      "case": "zh-blind-report-3",
+      "expected": "19.83",
+      "retrieved": {
+        "value": "19.83",
+        "start": 682,
+        "end": 687,
+        "passage": "盘点结果显示短缺比例为百分之19.83。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.317166
+    },
+    {
+      "case": "en-confirm-report-0",
+      "expected": "40.79",
+      "retrieved": {
+        "value": "40.79",
+        "start": 2171,
+        "end": 2176,
+        "passage": "Recorded efficiency was 40.79 percent."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.226292
+    },
+    {
+      "case": "en-confirm-report-1",
+      "expected": "76.54",
+      "retrieved": {
+        "value": "76.54",
+        "start": 368,
+        "end": 373,
+        "passage": "Recorded efficiency was 76.54 percent."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.317917
+    },
+    {
+      "case": "ja-confirm-report-0",
+      "expected": "37.67",
+      "retrieved": {
+        "value": "37.67",
+        "start": 595,
+        "end": 600,
+        "passage": "記録された効率は37.67パーセントである。"
+      },
+      "generated": "最終目的地はリマンす〙。",
+      "retrieval_median_ms": 0.187875
+    },
+    {
+      "case": "ja-confirm-report-1",
+      "expected": "65.77",
+      "retrieved": {
+        "value": "65.77",
+        "start": 1592,
+        "end": 1597,
+        "passage": "記録された効率は65.77パーセントである。"
+      },
+      "generated": "最終目的地はベルンです。",
+      "retrieval_median_ms": 0.259167
+    },
+    {
+      "case": "zh-confirm-report-0",
+      "expected": "12.71",
+      "retrieved": {
+        "value": "12.71",
+        "start": 608,
+        "end": 613,
+        "passage": "本次所记录的效率为百分之12.71。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.1685
+    },
+    {
+      "case": "zh-confirm-report-1",
+      "expected": "61.43",
+      "retrieved": {
+        "value": "61.43",
+        "start": 1353,
+        "end": 1358,
+        "passage": "本次所记录的效率为百分之61.43。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.230792
+    },
+    {
+      "case": "en-hold-percent-0",
+      "expected": "3.08",
+      "retrieved": {
+        "value": "3.08",
+        "start": 25,
+        "end": 29,
+        "passage": "Evaporation loss reached 3.08%."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.031916
+    },
+    {
+      "case": "en-hold-seconds-0",
+      "expected": "1,742.5",
+      "retrieved": {
+        "value": "1,742.5",
+        "start": 123,
+        "end": 130,
+        "passage": "The curtain opened after 1,742.5 seconds."
+      },
+      "generated": "Bern is the final destination.",
+      "retrieval_median_ms": 0.036
+    },
+    {
+      "case": "en-hold-percent-1",
+      "expected": "28.04",
+      "retrieved": {
+        "value": "28.04",
+        "start": 131,
+        "end": 136,
+        "passage": "Evaporation loss reached 28.04%."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.032083
+    },
+    {
+      "case": "en-hold-seconds-1",
+      "expected": "6.075",
+      "retrieved": {
+        "value": "6.075",
+        "start": 25,
+        "end": 30,
+        "passage": "The curtain opened after 6.075 seconds."
+      },
+      "generated": "Oslo is the final destination.",
+      "retrieval_median_ms": 0.03575
+    },
+    {
+      "case": "en-conflict-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.027833
+    },
+    {
+      "case": "en-absent-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.012833
+    },
+    {
+      "case": "en-conflict-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.028125
+    },
+    {
+      "case": "en-absent-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.014167
+    },
+    {
+      "case": "ja-hold-percent-0",
+      "expected": "3.08",
+      "retrieved": {
+        "value": "3.08",
+        "start": 8,
+        "end": 12,
+        "passage": "蒸発による損失は3.08％。"
+      },
+      "generated": "最終目的地はリマです。",
+      "retrieval_median_ms": 0.038
+    },
+    {
+      "case": "ja-hold-seconds-0",
+      "expected": "1,742.5",
+      "retrieved": {
+        "value": "1,742.5",
+        "start": 55,
+        "end": 62,
+        "passage": "暗幕の展開には1,742.5秒を要した。"
+      },
+      "generated": "最終目的地はリマです。",
+      "retrieval_median_ms": 0.033459
+    },
+    {
+      "case": "ja-hold-percent-1",
+      "expected": "28.04",
+      "retrieved": {
+        "value": "28.04",
+        "start": 60,
+        "end": 65,
+        "passage": "蒸発による損失は28.04％。"
+      },
+      "generated": "最終目的地はリマンす。",
+      "retrieval_median_ms": 0.037167
+    },
+    {
+      "case": "ja-hold-seconds-1",
+      "expected": "6.075",
+      "retrieved": {
+        "value": "6.075",
+        "start": 7,
+        "end": 12,
+        "passage": "暗幕の展開には6.075秒を要した。"
+      },
+      "generated": "最終目的地はリマンす。",
+      "retrieval_median_ms": 0.034333
+    },
+    {
+      "case": "ja-conflict-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.03125
+    },
+    {
+      "case": "ja-absent-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.01575
+    },
+    {
+      "case": "ja-conflict-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.027458
+    },
+    {
+      "case": "ja-absent-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.01575
+    },
+    {
+      "case": "zh-hold-percent-0",
+      "expected": "3.08",
+      "retrieved": {
+        "value": "3.08",
+        "start": 8,
+        "end": 12,
+        "passage": "蒸发损耗为百分之3.08。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.02725
+    },
+    {
+      "case": "zh-hold-seconds-0",
+      "expected": "1,742.5",
+      "retrieved": {
+        "value": "1,742.5",
+        "start": 44,
+        "end": 51,
+        "passage": "幕布在1,742.5秒后展开。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.029833
+    },
+    {
+      "case": "zh-hold-percent-1",
+      "expected": "28.04",
+      "retrieved": {
+        "value": "28.04",
+        "start": 49,
+        "end": 54,
+        "passage": "蒸发损耗为百分之28.04。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.026792
+    },
+    {
+      "case": "zh-hold-seconds-1",
+      "expected": "6.075",
+      "retrieved": {
+        "value": "6.075",
+        "start": 3,
+        "end": 8,
+        "passage": "幕布在6.075秒后展开。"
+      },
+      "generated": "最终目的地是利马。",
+      "retrieval_median_ms": 0.028667
+    },
+    {
+      "case": "zh-conflict-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.021959
+    },
+    {
+      "case": "zh-absent-percent",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.010083
+    },
+    {
+      "case": "zh-conflict-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.023667
+    },
+    {
+      "case": "zh-absent-seconds",
+      "expected": null,
+      "retrieved": null,
+      "generated": null,
+      "retrieval_median_ms": 0.011375
+    }
+  ]
+}

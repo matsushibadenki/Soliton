@@ -156,3 +156,24 @@ cd Photon-apple
 ```
 
 M4でこの例は「最終目的地はベルンです。」と応答しました。141問の比較では、旧重み・生入力の53問正解に対して、新重み・明示テンプレートは104問正解でした。配送117問では104問に正解し、数値を読み取る24問は未達です。テンプレート専用の追加24問でも15問に正解しました。生入力と同じ予算で生成した64または96トークンを採点しています。[ROADMAP](../docs/ROADMAP.md#photon-apple-reading-accuracy-and-decode-speed) · [速度の交差比較](measurements/m4-reading-update.json) · [テンプレートの比較](measurements/m4-reading-template.json)
+
+## 報告書から割合・秒数を読み取る
+
+UTF-8の資料に明記された割合や秒数は、Python標準ライブラリだけで抽出できます。質問と単位を指定すると、原文の数値・前後の文・文字位置をJSONで返します。例えば `report.txt` に「乾燥工程は17.40秒を要した。」と書かれていれば、次のコマンドの `value` は小数末尾を含む `"17.40"` です。
+
+```sh
+cd Photon-apple
+python3 run.py read-number report.txt --question '乾燥工程は何秒ですか。' --unit seconds
+```
+
+単位は `seconds` または `percent` です。同じ単位が付いた候補文を質問との語句の重なりで順位付けします。手がかりがない場合や、得点の近い候補が異なる値を示す場合は `null` を返します。位置は元のUTF-8文書を文字列にしたときのUnicodeコードポイント単位で、`[start, end)` が数値に対応します。言い換えが大きい質問、表の別のセルに単位がある資料、計算を要する質問は対象外です。数値抽出は明示指定したときだけ使えます。
+
+**English** — Use `read-number` for percentages and durations explicitly stated in a UTF-8 document. The JSON result includes the exact value, character offsets and source passage. Insufficient or conflicting evidence returns `null`.
+
+**简体中文** — 用 `read-number` 可从 UTF-8 文档中提取明确写出的百分数或秒数。结果包含原文数值、字符位置和出处。缺少相符的词语或候选数值相互冲突时返回 `null`。
+
+一行回答の生成では、`--reading-language` 指定時に最初の改行を含むブロックで計算を終了します。M4での再計測は `Photon-apple` 内で次のコマンドを実行してください。[測定結果](measurements/m4-numeric-reading.json)
+
+```sh
+.venv/bin/python compare_numeric_reading.py /tmp/photon-numeric-reading.json
+```
