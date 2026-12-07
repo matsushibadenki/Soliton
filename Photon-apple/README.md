@@ -2,9 +2,9 @@
 
 Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で独立実装しました。単体で学習、保存、HierGen・RecGen による生成ができます。Soliton の実行プロファイルへの登録と、会話モデルとしての品質評価は今後の作業です。[PHOTON 論文 v2](https://arxiv.org/html/2512.20687v2)
 
-**English** — A standalone MLX implementation of two-level PHOTON. Train a checkpoint locally and use the same weights for hierarchical or recursive generation. The timing data below uses randomly initialized weights.
+**English** — A standalone MLX implementation of two-level PHOTON. Train a checkpoint locally and use the same weights for hierarchical or recursive generation. The measurements cover seeded model sizes and a separately trained byte-level checkpoint.
 
-**简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。以下测速使用随机初始化的权重，语言质量仍待评估。
+**简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。下文分别记录了随机初始化模型的测速和小型检查点训练后的质量比较。
 
 ## 実行方法
 
@@ -75,4 +75,26 @@ FP16・バッチ 1・入力 256・後続 64 トークン。表は同じ固定 ID
 | 128 / 2,048 | hier | 74.53 | 200.69 | 不一致 |
 | 128 / 2,048 | rec | 89.00 | 222.16 | 不一致 |
 
-並列化により全条件で速度が上がりましたが、FP16 の長い生成では逐次版と出力列が異なる条件がありました。小型 FP32 の回帰テストは一致しています。差が回答品質に与える影響は未評価のため、CLI は逐次生成を既定とし、並列生成は `generate --parallel-chunks` で明示的に選べるようにしています。
+並列化により全条件で速度が上がりましたが、FP16 の長い生成では逐次版と出力列が異なる条件がありました。小型 FP32 の回帰テストは一致しています。CLI は逐次生成を既定とし、並列生成は `generate --parallel-chunks` で明示的に選べるようにしています。
+
+### FP16 の分岐を再現する
+
+`diagnose_parallel.py` は600Mの先行計測と全出力のハッシュを照合し、最初の分岐で履歴を固定します。逐次側と並列側の文脈それぞれを、1チャンクと4チャンクの両方で再生します。FP32対照では、同じFP16重みと文脈をFP32へ昇格して分岐点の局所計算だけを再実行します。[分岐点ごとの測定値](measurements/m4-parallel-divergence.json)
+
+```sh
+.venv/bin/python diagnose_parallel.py --output /tmp/photon-divergence.json
+```
+
+### 学習済み小型モデルの比較を再現する
+
+以下はリポジトリをクローンしたApple SiliconのMacで、`Photon-apple` を作業ディレクトリとして実行します。学習コーパスは固定コミットのREADMEと英語・日本語・简体中文の設備状態文から再構成します。評価対象は学習から除いたREADMEの12段落と、新しい設備番号を用いた三言語各12件です。設備番号は未知ですが、状態と正解文の組み合わせは学習済みです。
+
+```sh
+.venv/bin/python compare_trained.py corpus /tmp/photon-corpus.txt
+.venv/bin/python run.py train /tmp/photon-corpus.txt --seed 23 --steps 8000 \
+  --batch 8 --length 96 --checkpoint /tmp/photon-8000.safetensors
+.venv/bin/python compare_trained.py compare /tmp/photon-8000.safetensors \
+  /tmp/photon-8000-results.json --training-steps 8000
+```
+
+各チェックポイントをFP16に変換し、各生成方式を「逐次、並列、並列、逐次」の順で、毎回新しいプロセスで測ります。ウォームアップ後、各例でキャッシュを作り直し、正解と同じバイト数をgreedy生成します。速度は48例の生成トークン総数をデコード時間の合計で割った値の2回の中央値です。完全一致と位置ごとのバイト正答に加え、正解履歴を両方の経路に与えて1バイト当たりの負の対数確率（bits/byte、小さいほど良好）も測ります。メモリはMLXピークとmacOSのプロセス最大RSSを別々に記録します。RSSにはPython起動、モデル読み込みとウォームアップも含みます。学習・採点は速度測定の対象外です。[1,500ステップ](measurements/m4-trained-1500.json) · [8,000ステップ](measurements/m4-trained-8000.json) · [採用判断](../docs/ROADMAP.md#photon-apple-fp16-parallel-generation)

@@ -90,6 +90,18 @@ class Photon(nn.Module):
             states.append(hidden)
         return mx.concatenate(states, axis=1).reshape(previous.shape[0], -1, c.width)
 
+    def sample_chunks(self, conditions, select):
+        """Decode independent chunks from their causal prefixes, one column per step."""
+        cache = self.local.cache(local=True)
+        hidden = self.local(self.prefix_vectors(self.token_converter, conditions), cache)[:, -1]
+        columns = []
+        for position in range(self.config.chunk):
+            tokens = select(self.head(hidden))
+            columns.append(tokens)
+            if position + 1 < self.config.chunk:
+                hidden = self.local(self.token_embedding(tokens[:, None]), cache)[:, -1]
+        return mx.stack(columns, axis=1)
+
     def forward(self, ids):
         c = self.config
         b, length = ids.shape
@@ -205,17 +217,13 @@ class Session:
                 result.append(token)
                 continue
             conditions = mx.concatenate([self.previous_lower, self.rebuilt[:, :-1]], axis=1)
-            cache = m.local.cache(local=True)
-            hidden = m.local(m.prefix_vectors(m.token_converter, conditions), cache)[:, -1]
-            columns = []
-            for position in range(c.chunk):
-                tokens = sample(m.head(hidden))
-                columns.append(tokens)
-                if position + 1 < c.chunk:
-                    hidden = m.local(m.token_embedding(tokens[:, None]), cache)[:, -1]
-            block = mx.stack(columns, axis=1).reshape(1, -1)
+            block = m.sample_chunks(conditions, sample).reshape(1, -1)
             result.extend(block[0].tolist())
-            summary = self.rebuilt if self.recursive else m.encode_lower(block, self.lower_cache)
-            self.previous_lower = self.rebuilt[:, -1:]
-            self._begin(m.encode_upper(summary, self.upper_cache))
+            self._consume_block(block)
         return result
+
+    def _consume_block(self, block):
+        m = self.model
+        summary = self.rebuilt if self.recursive else m.encode_lower(block, self.lower_cache)
+        self.previous_lower = self.rebuilt[:, -1:]
+        self._begin(m.encode_upper(summary, self.upper_cache))

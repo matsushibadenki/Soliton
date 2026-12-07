@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import math
 from pathlib import Path
 
 import mlx.core as mx
@@ -7,6 +8,7 @@ import mlx.nn as nn
 from mlx.utils import tree_flatten
 from photon import Config, Photon, Session
 from run import load, save
+from compare_trained import conditional_bits
 
 
 class EngineTests(unittest.TestCase):
@@ -66,6 +68,18 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(mx.isfinite(loss).item())
         for name, derivative in tree_flatten(gradients):
             self.assertTrue(mx.all(mx.isfinite(derivative)).item(), name)
+
+    def test_gold_byte_scoring_across_partial_and_complete_chunks(self):
+        ids = bytes(self.ids)
+        prefix, target = ids[:7], ids[7:45]
+        logits = self.model(mx.array([self.ids]))[0, 7:45]
+        expected = nn.losses.cross_entropy(logits, mx.array(list(target))).sum().item() / math.log(2)
+        for mode in ("hier", "rec"):
+            serial = conditional_bits(self.model, mode, prefix, target, False)
+            parallel = conditional_bits(self.model, mode, prefix, target, True)
+            self.assertAlmostEqual(serial, parallel, delta=1e-4)
+            if mode == "hier":
+                self.assertAlmostEqual(serial, expected, delta=1e-4)
 
     def test_checkpoint_and_causality(self):
         ids = mx.array([self.ids])

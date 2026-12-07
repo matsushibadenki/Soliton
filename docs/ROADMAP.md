@@ -579,6 +579,31 @@ Within individual backends, this performance order supersedes older performance 
 
 简体中文：通过30分钟重新认证后，3次在首段正文前取消的请求均未进入工作进程的解码阶段，后续对话保持隔离。认证共享 API 的三语言测试中，分支复用了99.64%的输入令牌，响应完成时间中位数由8.10秒降至0.381秒。
 
+### Photon-apple FP16 parallel generation
+
+- 🟢 [Done] Replayed all eight original 600M greedy output hashes on M4 / 32 GiB, including the matching 2,048-input RecGen control. For each first divergence, replayed the identical preceding tokens with the serial and parallel contexts, one or four local chunks per batch, and FP16 or promoted FP32 local computation. Positions below count generated tokens starting at one. [Replay data](../Photon-apple/measurements/m4-parallel-divergence.json)
+
+  | Input / output | Mode | First divergence | What changed the greedy choice |
+  | --- | --- | ---: | --- |
+  | 128 / 2,048 | HierGen and RecGen | 7 | Contexts were identical. At batch one the top logit led by 0.001953125 and token 10533 won. At batch four two logits tied and token 9086 won. Holding FP16 weights and inputs fixed and computing locally in FP32 gave 10533 at both batch sizes. |
+  | 2,048 / 128 | HierGen | 80 | Identical tokens in the first block already produced a 0.00390625 lower-encoder state difference with the same cache length of 516 positions. At the divergent block the context difference was 0.0078125. The serial state at batch one tied and selected 7656. Changing only the batch shape or only the context selected 19825. Both FP32 local layouts selected 19825 for either context. |
+  | 2,048 / 128 | RecGen | — | All 128 generated IDs matched. |
+
+- 🟢 [Done] Trained a 235,648-parameter byte model from seed 23. Evaluated two training lengths using the same 48 held-out prompts, 2,328 target bytes, FP16 greedy decoding and fresh caches. The set contains 36 equipment-status completions across English, Japanese and Simplified Chinese using unseen IDs, and 12 held-out English README passages. Each mode ran serial, parallel, parallel, serial in fresh processes. At 1,500 steps both modes matched across layouts on 47/48 outputs. The same Chinese case changed and cost the parallel layout one correct byte in each mode. Neither layout produced a complete reference answer. [1,500-step results](../Photon-apple/measurements/m4-trained-1500.json)
+
+  | 8,000-step checkpoint | Identical outputs | Exact references, serial / parallel | Gold bits/byte, serial / parallel | Decode tok/s, serial / parallel | Peak MLX MiB, serial / parallel |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | HierGen | 48/48 | 12/48 · 12/48 | 1.343610 / 1.343637 | 1,318 / 2,958 | 0.789 / 0.791 |
+  | RecGen | 48/48 | 0/48 · 0/48 | 4.077308 / 4.077267 | 1,376 / 2,821 | 0.564 / 0.586 |
+
+  All 12 exact HierGen answers were Japanese status completions. Peak process RSS across the two runs was 92.2–92.6 MiB (serial) and 93.5–94.3 MiB (parallel) for HierGen, and 92.2–93.3 MiB and 93.5–93.9 MiB for RecGen. RSS includes Python startup, model load and warm-up. MLX peaks cover each request including prefill. [8,000-step results](../Photon-apple/measurements/m4-trained-8000.json) · [Reproduction](../Photon-apple/README.md)
+- 🟢 [Done] Keep serial generation as the default and adopt parallel chunks as an explicit research option. Parallel decode was 2.24× faster for HierGen and 2.05× for RecGen at 8,000 steps. Exact references remained limited and the 600M replays demonstrate a reproducible change in greedy output.
+- 🟠 [Next] Revisit default selection on a checkpoint with demonstrated language quality. Include long, independent prompts and score answer correctness as well as speed and output agreement.
+
+日本語では、並列生成を研究用オプションとして採用し、逐次生成を既定にします。8,000ステップ学習後の48件は両経路で出力が一致しました。正解文を完全に再現できたのはHierGenの日本語12件でした。
+
+简体中文：并行生成保留为显式研究选项，默认使用逐次生成。训练8,000步后，两种执行方式在48个样例上的输出均一致。只有HierGen完整生成了12个日语参考答案。
+
 ### PHOTON Rebuilt reference review · 2026-12-07
 
 - 🟢 [Done] Reviewed the independent α1.0 implementation at `850e0f6`. The converter binds its hierarchy sidecar to the exact base GGUF hash and the Inkling worker offers an offline full-context reference. Its retrieval uses identifiers from the original prompt to locate relevant archived records. Adopted the matched-history evaluation and distractor cases in Soliton's existing long-history runner. `--shared-prefix --shared-prefix-revisions` checks an old and a revised value for the same record alongside a neighboring record ID, in English, Japanese and Simplified Chinese. It compares the revised answer in cold and shared-KV histories, and records every answer before applying the quality gate. [Reviewed source](https://github.com/kiyo2010/Fujitsu-Kozuchi-PHOTON-Rebuilt-Ver/tree/850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560) · [Soliton runner](../scripts/verify-kv-pressure.mjs)

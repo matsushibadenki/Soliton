@@ -8,6 +8,12 @@ import mlx.core as mx
 from mlx.utils import tree_flatten
 from photon import Config, Photon, Session, paper_config
 
+
+def sync(session):
+    caches = (session.lower_cache or []) + session.upper_cache + session.local_cache
+    mx.eval(session.logits, session.rebuilt, session.encoded, [c.state for c in caches])
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--size", choices=["tiny", "600m", "900m", "1.2b"], default="tiny")
@@ -24,10 +30,6 @@ if __name__ == "__main__":
     mx.eval(model.parameters())
     count = sum(x.size for _, x in tree_flatten(model.parameters()))
     trace = [i % model.config.vocab for i in range(args.prompt + args.steps)]
-
-    def sync(session):
-        caches = (session.lower_cache or []) + session.upper_cache + session.local_cache
-        mx.eval(session.logits, session.rebuilt, session.encoded, [c.state for c in caches])
 
     def decode(session, continuation):
         if args.workload == "parallel":
