@@ -750,6 +750,7 @@ function App() {
   const draftText = [prompt.trim(), ...promptFiles.map(file =>
       `--- ${JSON.stringify(file.name)} ---\n${file.content}`
     )].filter(Boolean).join("\n\n");
+  const composerPlaceholder = snapshot?.settings.engine === "photon" ? t.dispatchPrompt : t.placeholder;
   const budgetConversation = snapshot?.document.conversations?.activeId;
   const canAttachMedia = snapshot?.settings.engine === "lfm3Omni" || snapshot?.inklingVision;
   const hasBudgetDraft = Boolean(draftText || mediaDraft);
@@ -928,7 +929,7 @@ function App() {
     vllmApple: "vLLM-Apple",
     mlxPrefix: "MLX SSD",
     lfm3Omni: "LFM3-Omni",
-    photon: "Photon-apple",
+    photon: `Photon-apple · ${t.dispatchReading}`,
   })[selected.engine];
   const configuredModel = (selected: Settings) => ({
     strata: !selected.mock && selected.config === snapshot?.settings.config
@@ -1210,7 +1211,7 @@ function App() {
               <option value="strata">Strata</option>
               <option value="vllmApple">vLLM-Apple</option>
               <option value="mlxPrefix">MLX SSD</option>
-              <option value="photon">Photon-apple</option>
+              <option value="photon">Photon-apple · {t.dispatchReading}</option>
               <option value="lfm3Omni">LFM3-Omni</option>
             </select>
           </label>
@@ -1851,8 +1852,8 @@ function App() {
             }]} />
           </div>
           <textarea
-            aria-label={t.placeholder}
-            placeholder={t.placeholder}
+            aria-label={composerPlaceholder}
+            placeholder={composerPlaceholder}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
             onKeyDown={(e) => {

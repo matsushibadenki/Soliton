@@ -58,10 +58,15 @@ try {
   for (const [model, task, expected] of [
     ["Gemma 3 1B IT", "text", "Strata"],
     ["Gemma 2 2B", "text", "MLX SSD"],
-    ["photon-long-reading-fp16", "text", "Photon-apple"],
+    ["photon-long-reading-fp16", "dispatch", "Photon-apple"],
     ["LFM3-Omni-2B", "voice", "LFM3-Omni"],
   ]) {
     await pref.locator("select").first().selectOption(model);
+    if (task === "dispatch") {
+      assert.equal(await pref.locator("select").last().inputValue(), "dispatch");
+      await pref.locator("select").last().selectOption("text");
+      assert.equal(await pref.locator(".engine-guide-row").count(), 0);
+    }
     await pref.locator("select").last().selectOption(task);
     assert((await pref.innerText()).includes(expected));
   }

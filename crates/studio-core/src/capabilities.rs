@@ -152,7 +152,7 @@ pub(crate) fn inventory(
             omni
         ),
         {
-            let mut row = profile(crate::photon::MODEL, "text", "Photon-apple", "photon", None, None,
+            let mut row = profile(crate::photon::MODEL, "dispatch", "Photon-apple", "photon", None, None,
                 crate::photon::interpreter(s).is_some() && crate::photon::resources().join("studio_worker.py").is_file());
             row["experimental"] = json!(true);
             row["selected"] = json!(s.engine == Engine::Photon);

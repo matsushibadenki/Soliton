@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { Language } from "./i18n";
+import { words, type Language } from "./i18n";
 
 export type Profile = {
   model: string;
-  task: "text" | "media" | "voice";
+  task: "text" | "media" | "voice" | "dispatch";
   engine: string;
   setup: "strata" | "shards" | "mlx" | "ssd" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
   experimental?: boolean;
@@ -19,7 +19,7 @@ export type Profile = {
 
 const labels = {
   en: {
-    photon: "Experimental reading checkpoint. Select a Python environment with MLX 0.32.4 and MLX-LM 0.32.2.",
+    photon: "Experimental model trained to identify the final destination in a dispatch record. Select a Python environment with MLX 0.32.4 and MLX-LM 0.32.2.",
     experimental: "Experimental",
     running: "Running",
     unsupported: "Requires Apple Silicon with 32 GiB or more",
@@ -50,7 +50,7 @@ const labels = {
       "Configure the GGUF, projector, media and Realtime qualifications. Allow microphone access for recording.",
   },
   ja: {
-    photon: "実験用の読解モデルです。MLX 0.32.4とMLX-LM 0.32.2を導入したPythonを指定してください。",
+    photon: "配送記録から最終目的地を読み取る実験用モデルです。MLX 0.32.4とMLX-LM 0.32.2を導入したPythonを指定してください。",
     experimental: "実験機能",
     running: "実行中",
     unsupported: "32 GiB以上のApple Siliconが必要",
@@ -80,7 +80,7 @@ const labels = {
       "GGUF、プロジェクター、メディアとRealtimeの資格情報を設定してください。録音にはマイク権限が必要です。",
   },
   zh: {
-    photon: "实验性阅读模型。请选择已安装 MLX 0.32.4 和 MLX-LM 0.32.2 的 Python 环境。",
+    photon: "用于从配送记录中识别最终目的地的实验模型。请选择已安装 MLX 0.32.4 和 MLX-LM 0.32.2 的 Python 环境。",
     experimental: "实验功能",
     running: "运行中",
     unsupported: "需要至少 32 GiB 内存的 Apple Silicon",
@@ -120,7 +120,8 @@ export function EngineGuide({
 }) {
   const t = labels[language];
   const [choice, setChoice] = useState("");
-  const [task, setTask] = useState<Profile["task"]>("text");
+  const [generalTask, setGeneralTask] = useState<Profile["task"]>("text");
+  const [readingTask, setReadingTask] = useState<Profile["task"]>("dispatch");
   const models = [...new Set(profiles.map((p) => p.model))];
   const activeModel = profiles.find((p) => p.running)?.model
     ?? profiles.find((p) => p.selected)?.model;
@@ -128,6 +129,8 @@ export function EngineGuide({
     model === undefined
       ? (models.includes(choice) ? choice : activeModel ?? models[0])
       : model;
+  const readingModel = profiles.some(p => p.model === selected && p.task === "dispatch");
+  const [task, setTask] = readingModel ? [readingTask, setReadingTask] : [generalTask, setGeneralTask];
   const matches = profiles.filter(
     (p) => p.model === selected && p.task === task,
   );
@@ -155,6 +158,7 @@ export function EngineGuide({
             onChange={(e) => setTask(e.target.value as Profile["task"])}
           >
             <option value="text">{t.text}</option>
+            <option value="dispatch">{words[language].dispatchReading}</option>
             <option value="media">{t.mediaTask}</option>
             <option value="voice">{t.voice}</option>
           </select>
