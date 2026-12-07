@@ -45,8 +45,34 @@ FILLER = re.compile(
 )
 
 
+# A bounded metric vocabulary. Keep concepts separate when their units coincide
+# (for example queue delay, processing time and transit duration).
+METRICS = {
+    "shortage": r"\b(?:shortfalls?|shortages?|missing|deficits?)\b|不足|欠損|短缺|缺失|缺口",
+    "wait": r"\b(?:queue latency|wait(?:ing)? time|queueing time|queue delay)\b|待ち時間|待機時間|待ち秒数|等候时间|等待时[长间]|排队时间",
+    "defect": r"\b(?:defect(?:ive)?s?|rejected (?:parts|items)|reject rate)\b|不良品?|不合格|次品|瑕疵",
+}
+CONCEPT = re.compile("|".join(f"(?P<{name}>{expr})" for name, expr in METRICS.items()))
+OLD = re.compile(
+    r"\b(?:original(?:ly)?|previous(?:ly)?|superseded|obsolete)\b|訂正前|修正前|旧値|旧版|更正前|修订前|原值|初始",
+    re.I,
+)
+UPDATE = re.compile(
+    r"\b(?:correct(?:ed|ion)|revis(?:ed|ion)|amended)\b|訂正|修正|更正|修订", re.I
+)
+UNCONFIRMED = re.compile(
+    r"\b(?:proposed|unconfirmed|pending|unverified)\b|訂正案|修正案|未確認|更正建议|待核实|拟更正",
+    re.I,
+)
+BETWEEN = re.compile(r"^[\s,，]*(?:to|から|(?:更正|修正|修订|调整)?为)\s*$", re.I)
+HEADER_UNIT = re.compile(
+    r"(?:^|[\s(\[])(%|percent(?:age)?|パーセント|百分比|seconds?|s|秒)[)\]]?$", re.I
+)
+
+
 def terms(text):
     text = unicodedata.normalize("NFKC", text).lower()
+    concepts = {m.lastgroup for m in CONCEPT.finditer(text)}
     text = FILLER.sub(" ", UNIT_WORDS.sub(" ", text))
     result = set()
     for word in WORDS.findall(text):
@@ -56,42 +82,190 @@ def terms(text):
                 result.add(word[:5] if len(word) >= 5 else word)
         elif len(word) > 1:
             result.update(word[i : i + 2] for i in range(len(word) - 1))
-    return result
+    return result | {f"metric:{concept}" for concept in concepts}
+
+
+def prose_candidates(document, pattern, historical, offset):
+    for line in PASSAGE.finditer(document):
+        start = line.start()
+        for chunk in SENTENCE_END.split(line.group()):
+            start = document.index(chunk, start, line.end())
+            matches = list(pattern.finditer(chunk))
+            if matches and not UNCONFIRMED.search(chunk):
+                if (
+                    len(matches) == 2
+                    and UPDATE.search(chunk)
+                    and BETWEEN.fullmatch(chunk[matches[0].end() : matches[1].start()])
+                ):
+                    matches = [matches[0 if historical else 1]]
+                elif bool(OLD.search(chunk)) != historical:
+                    matches = []
+                for match in matches:
+                    a, b = match.span(match.lastgroup)
+                    yield (
+                        chunk,
+                        Evidence(
+                            chunk[a:b],
+                            offset + start + a,
+                            offset + start + b,
+                            chunk.strip(),
+                        ),
+                    )
+            start += len(chunk)
+
+
+def cells(line, separator):
+    parts = []
+    start = 0
+    for raw in line.split(separator):
+        parts.append((raw.strip(), start + len(raw) - len(raw.lstrip())))
+        start += len(raw) + len(separator)
+    if separator == "|":
+        if parts and not parts[0][0]:
+            parts.pop(0)
+        if parts and not parts[-1][0]:
+            parts.pop()
+    return parts
+
+
+def header_unit(label):
+    normalized = unicodedata.normalize("NFKC", label).strip()
+    match = HEADER_UNIT.search(normalized)
+    if match:
+        return (
+            "seconds"
+            if match[1].lower() in {"s", "second", "seconds", "秒"}
+            else "percent"
+        )
+    return None
+
+
+def label_terms(label):
+    tokens = terms(label)
+    # Row keys can be short names such as A or 北.
+    if not tokens and label.strip():
+        tokens.add(unicodedata.normalize("NFKC", label).strip().casefold())
+    return tokens
+
+
+def table_candidates(lines, separator, question, unit):
+    if len(lines) == 1:
+        offset, line = lines[0]
+        yield from prose_candidates(
+            line, UNITS[unit], bool(OLD.search(question)), offset
+        )
+        return
+    header = cells(lines[0][1], separator)
+    units = [header_unit(label) for label, _ in header]
+    columns = [i for i, u in enumerate(units) if u == unit]
+    if not columns:
+        return
+    query = terms(question)
+    normalized = unicodedata.normalize("NFKC", question).casefold()
+    data = []
+    for offset, line in lines[1:]:
+        row = cells(line, separator)
+        if len(row) != len(header) or all(
+            re.fullmatch(r":?-{3,}:?", value) for value, _ in row
+        ):
+            continue
+        labels = [
+            v
+            for (v, _), u in zip(row, units)
+            if not u and v and not re.fullmatch(NUMBER, v)
+        ]
+        row_terms = set().union(*(label_terms(v) for v in labels))
+        shared = row_terms & query
+        for v in labels:
+            key = unicodedata.normalize("NFKC", v).casefold()
+            if len(key) == 1 and (
+                key in normalized
+                if not key.isascii()
+                else re.search(r"\b" + re.escape(key) + r"\b", normalized)
+            ):
+                shared.add(key)
+        if shared:
+            data.append((len(shared), offset, line, row, labels))
+    if not data:
+        return
+    highest = max(row[0] for row in data)
+    scores = {i: len(terms(header[i][0]) & query) for i in columns}
+    best = max(scores.values())
+    selected = [i for i in columns if scores[i] == best]
+    if len(selected) != 1:
+        return
+    i = selected[0]
+    for score, offset, line, row, labels in data:
+        if score != highest:
+            continue
+        value, start = row[i]
+        if re.fullmatch(NUMBER, value):
+            yield (
+                " ".join([*labels, header[i][0]]),
+                Evidence(
+                    value,
+                    offset + start,
+                    offset + start + len(value),
+                    lines[0][1] + "\n" + line,
+                ),
+            )
+
+
+def candidates(document, question, unit):
+    historical = bool(OLD.search(question))
+    pattern = UNITS[unit]
+    if "|" not in document and "\t" not in document:
+        yield from prose_candidates(document, pattern, historical, 0)
+        return
+    table = []
+    separator = None
+    offset = 0
+    for line in document.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        delim = "\t" if "\t" in body else "|" if "|" in body else None
+        if table and delim != separator:
+            yield from table_candidates(table, separator, question, unit)
+            table = []
+        if delim:
+            table.append((offset, body))
+        else:
+            yield from prose_candidates(body, pattern, historical, offset)
+        separator = delim
+        offset += len(line)
+    if table:
+        yield from table_candidates(table, separator, question, unit)
 
 
 def read_number(document, question, unit):
-    """Return a verbatim numeric span, or None when lexical evidence is insufficient."""
-    pattern = UNITS[unit]
+    """Return a verbatim numeric span, or None when evidence is insufficient."""
     query = terms(question)
     if not query:
         return None
     passages = []
     frequency = Counter()
-    for line in PASSAGE.finditer(document):
-        start = line.start()
-        for chunk in SENTENCE_END.split(line.group()):
-            # split() discards separator whitespace, so locate the original span.
-            start = document.index(chunk, start, line.end())
-            matches = list(pattern.finditer(chunk))
-            if matches:
-                shared = query & terms(chunk)
-                passages.append((start, chunk, matches, shared))
-                frequency.update(shared)
-            start += len(chunk)
+    retrieved = list(candidates(document, question, unit))
 
-    scored = []
-    for start, chunk, matches, shared in passages:
-        if not shared:
+    # Suppress an unmarked superseded reading only if the metric and all its
+    # qualifiers agree after removing the explicit correction and measurement.
+    def subject(context):
+        cleaned = UPDATE.sub(" ", UNITS[unit].sub(" ", context))
+        return frozenset(terms(cleaned))
+
+    revised = {subject(context) for context, _ in retrieved if UPDATE.search(context)}
+    for context, evidence in retrieved:
+        if revised and not UPDATE.search(context) and subject(context) in revised:
             continue
-        score = sum(
-            1 + math.log((1 + len(passages)) / (1 + frequency[t]))
-            for t in sorted(shared)
-        )
-        for match in matches:
-            a, b = match.span(match.lastgroup)
-            scored.append(
-                (score, Evidence(chunk[a:b], start + a, start + b, chunk.strip()))
+        shared = query & terms(context)
+        passages.append((shared, evidence))
+        frequency.update(shared)
+    scored = []
+    for shared, evidence in passages:
+        if shared:
+            score = sum(
+                1 + math.log((1 + len(passages)) / (1 + frequency[t]))
+                for t in sorted(shared)
             )
+            scored.append((score, evidence))
     if not scored:
         return None
     scored.sort(key=lambda row: row[0], reverse=True)

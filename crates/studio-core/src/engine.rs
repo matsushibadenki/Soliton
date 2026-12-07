@@ -11,10 +11,12 @@ pub enum Engine {
     VllmApple,
     Lfm3Omni,
     MlxPrefix,
+    Photon,
 }
 impl Engine {
     pub fn label(self) -> &'static str {
         match self {
+            Self::Photon => "Photon-apple",
             Self::Strata => "Strata",
             Self::VllmApple => "vLLM-Apple",
             Self::Lfm3Omni => "LFM3-Omni",
@@ -22,6 +24,18 @@ impl Engine {
         }
     }
 }
+#[derive(Debug)]
+pub(crate) enum SwitchError {
+    Configuration(String),
+    Qualification(String),
+}
+
+impl From<String> for SwitchError {
+    fn from(message: String) -> Self {
+        Self::Configuration(message)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct VllmSettings {
@@ -111,8 +125,24 @@ impl VllmSettings {
 
     pub fn validate_paths(&self) -> Result<(), String> {
         let root = Path::new(self.launch_root());
-        if !self.valid() || !root.join("vllm_apple/cli.py").is_file() {
-            return Err("Select a vLLM-Apple source directory containing vllm_apple/cli.py".into());
+        if self.ssd_persistence
+            && (self.ssd_root.trim().is_empty() || self.ssd_evidence.trim().is_empty())
+        {
+            return Err("Set the SSD controller folder and SSD qualification JSON in engine settings".into());
+        }
+        if !self.valid() {
+            return Err(if self.ssd_persistence {
+                "Check the MLX LM profile: 4096 context, 1536 MiB KV, 512 MiB allocator cache and qualification evidence"
+            } else {
+                "Check the backend, context and cache budgets in vLLM-Apple settings"
+            }.into());
+        }
+        if !root.join("vllm_apple/cli.py").is_file() {
+            return Err(if self.ssd_persistence {
+                "The SSD controller folder must contain vllm_apple/cli.py"
+            } else {
+                "Select a vLLM-Apple source directory containing vllm_apple/cli.py"
+            }.into());
         }
         if self.ssd_persistence
             && (!root.is_absolute()

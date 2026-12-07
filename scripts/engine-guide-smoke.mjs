@@ -58,6 +58,7 @@ try {
   for (const [model, task, expected] of [
     ["Gemma 3 1B IT", "text", "Strata"],
     ["Gemma 2 2B", "text", "MLX SSD"],
+    ["photon-long-reading-fp16", "text", "Photon-apple"],
     ["LFM3-Omni-2B", "voice", "LFM3-Omni"],
   ]) {
     await pref.locator("select").first().selectOption(model);
@@ -101,7 +102,7 @@ try {
   const manual = page.getByRole("combobox", {
     name: /^(Inference engine|推論エンジン|推理引擎)$/,
   });
-  for (const engine of ["vllmApple", before.selectedEngine]) {
+  for (const engine of ["mlxPrefix", "photon", "vllmApple", before.selectedEngine]) {
     const switched = page.waitForResponse(
       (r) =>
         r.url().endsWith("/studio/action") &&
@@ -109,6 +110,13 @@ try {
     );
     await manual.selectOption(engine);
     assert((await switched).ok());
+    if (engine === "mlxPrefix") {
+      const migration = page.getByRole("button", { name: /4,096.*MLX SSD/ });
+      await migration.waitFor();
+      assert(await migration.isDisabled(), "An unconfigured 4,096-token profile needs setup");
+      assert(await page.getByRole("textbox", { name: /SSD controller folder|SSDコントローラーのフォルダ|SSD 控制器文件夹/ }).isVisible());
+      assert(await page.getByRole("textbox", { name: /SSD qualification JSON|SSD資格情報JSON|SSD 验证 JSON/ }).isVisible());
+    }
     const snapshot = await state();
     assert.equal(snapshot.selectedEngine, engine);
     assert.deepEqual(snapshot.conversations, before.conversations);

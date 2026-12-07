@@ -21,6 +21,7 @@ pub mod omni_realtime;
 pub mod omni_runtime;
 mod omni_ssd;
 mod owned_process;
+mod photon;
 pub mod prefix_engine;
 mod prefix_staging;
 pub mod prefix_store;
@@ -116,6 +117,8 @@ pub struct Settings {
     pub mlx_ssd_previous_preference: Option<bool>,
     #[serde(default)]
     pub omni: omni_runtime::Settings,
+    #[serde(default)]
+    pub photon_python: String,
     pub strata_root: String,
     pub python: String,
     pub config: String,
@@ -142,6 +145,7 @@ impl Default for Settings {
             vllm: engine::VllmSettings::default(),
             mlx_ssd_previous_preference: None,
             omni: omni_runtime::Settings::default(),
+            photon_python: String::new(),
             strata_root: String::new(),
             python: "python3".into(),
             config: String::new(),
@@ -613,24 +617,26 @@ impl Studio {
         Ok(())
     }
     pub async fn switch_engine(&self, target: engine::Engine) -> Result<(), String> {
-        self.select_engine(target, false).await
+        self.select_engine(target, false).await.map_err(|err| match err {
+            engine::SwitchError::Configuration(message) | engine::SwitchError::Qualification(message) => message,
+        })
     }
 
     async fn select_engine(
         &self,
         target: engine::Engine,
         migrate_mlx_ssd: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), engine::SwitchError> {
         let _lifecycle = self.lifecycle.lock().await;
         if self.preparation.lock().await.busy()
             || self.document.read().await.generating
             || self.active_requests.load(Ordering::SeqCst) != 0
         {
-            return Err("Wait for active requests and model preparation to finish".into());
+            return Err(engine::SwitchError::Configuration("Wait for active requests and model preparation to finish".into()));
         }
         let current = self.settings.read().await.clone();
         if migrate_mlx_ssd && current.engine != engine::Engine::MlxPrefix {
-            return Err("Select the 512-token MLX SSD engine before switching profiles".into());
+            return Err(engine::SwitchError::Configuration("Select the 512-token MLX SSD engine before switching profiles".into()));
         }
         if current.engine == target {
             return Ok(());
@@ -642,10 +648,7 @@ impl Studio {
             candidate.ssd_persistence = true;
             let inspection = vllm_inspect::inspect_profile(&candidate).await?;
             if inspection.status != "verified" {
-                return Err(format!(
-                    "4,096-token MLX SSD qualification failed ({})",
-                    inspection.reason
-                ));
+                return Err(engine::SwitchError::Qualification(inspection.reason));
             }
             previous_preference = Some(persistence);
             persistence = true;
@@ -666,7 +669,7 @@ impl Studio {
             settings.engine = current.engine;
             settings.vllm.ssd_persistence = current.vllm.ssd_persistence;
             settings.mlx_ssd_previous_preference = current.mlx_ssd_previous_preference;
-            return Err(error);
+            return Err(error.into());
         }
         push_log(
             &self.logs,
@@ -907,17 +910,19 @@ impl Studio {
             .await;
             return Ok(());
         }
-        if s.engine == engine::Engine::VllmApple {
+        if matches!(s.engine, engine::Engine::VllmApple | engine::Engine::Photon) {
             let reserve = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
-            let backend_reserve =
-                std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+            let backend_reserve = (s.engine == engine::Engine::VllmApple)
+                .then(|| std::net::TcpListener::bind("127.0.0.1:0")).transpose().map_err(|e| e.to_string())?;
             let port = reserve.local_addr().map_err(|e| e.to_string())?.port();
-            let backend_port = backend_reserve
-                .local_addr()
-                .map_err(|e| e.to_string())?
-                .port();
+            let backend_port = backend_reserve.as_ref().map(|listener| listener.local_addr())
+                .transpose().map_err(|e| e.to_string())?.map(|addr| addr.port());
             let key = uuid::Uuid::new_v4().to_string();
-            let mut cmd = s.vllm.command(port, backend_port, &key)?;
+            let mut cmd = if let Some(backend_port) = backend_port {
+                s.vllm.command(port, backend_port, &key)?
+            } else {
+                photon::command(&s, port, &key, &s.language)?
+            };
             cmd.kill_on_drop(true)
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped());
@@ -928,7 +933,7 @@ impl Studio {
             let spawn_started = std::time::Instant::now();
             let mut child = cmd
                 .spawn()
-                .map_err(|e| format!("Cannot launch vLLM-Apple: {e}"))?;
+                .map_err(|e| format!("Cannot launch {}: {e}", s.engine.label()))?;
             let spawn_completed = std::time::Instant::now();
             if let Some(out) = child.stdout.take() {
                 pump(out, self.logs.clone());
@@ -943,15 +948,17 @@ impl Studio {
             p.child = Some(child);
             p.port = port;
             p.key = key;
-            p.memory = Some(json!({"engine":"vllmApple"}));
-            p.vllm_memory_binding = Some(s.vllm.clone());
-            p.qualified_ack_constraint = qualified_ack_constraint(&s.vllm);
-            p.vllm_backend_port = Some(backend_port);
+            p.memory = Some(json!({"engine":s.engine}));
+            if let Some(backend_port) = backend_port {
+                p.vllm_memory_binding = Some(s.vllm.clone());
+                p.qualified_ack_constraint = qualified_ack_constraint(&s.vllm);
+                p.vllm_backend_port = Some(backend_port);
+            }
             push_log(
                 &self.logs,
                 format!(
-                    "[soliton] Starting vLLM-Apple / {} on private port {port}",
-                    s.vllm.backend
+                    "[soliton] Starting {} on private port {port}",
+                    s.engine.label()
                 ),
             )
             .await;
@@ -1577,7 +1584,7 @@ impl Studio {
         let profiles = capabilities::inventory(
             &settings, &config, self.memory_bytes, native_running, status == "ready",
         );
-        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":settings,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
+        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":settings,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::Photon {"Photon-apple"}else if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
     }
 }
 fn pump<T: tokio::io::AsyncRead + Unpin + Send + 'static>(

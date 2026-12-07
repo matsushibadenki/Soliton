@@ -61,3 +61,11 @@ Gemma2计算代码与LRU本体和已选PyPI0.32.0字节相同。审核了生成�
 🟢 [Done] 原30分钟测试实际运行1800.063秒，11871项全部成功、零失败，RSS峰值增长327680 bytes；结束时identity一致且正常停止。共享API36项、三语言4096/4097边界、五段长历史的淘汰／再加热、旧证据拒绝与恢复、取消／停止／切换／重启、聊天SSE及保存均通过；完整回答、输入／输出／缓存计数和结束原因与0.1.4一致。保留普通配置、旧wrapper／证据及模型，168项Rust测试等通过，形成0.1.5源码里程碑。
 
 ⭕️ [Pending] 新配置原生GUI、其他Mac／模型、签名和公证仍需分别验证。
+
+## Switching from the 512-token SSD profile
+
+**日本語** — 「環境設定 → エンジン設定 → MLX SSD」で、SSD用コントローラーのフォルダと、その構成で発行した資格情報JSONを指定します。フォルダには `vllm_apple/cli.py` と `vllm_apple/mlx_ssd_settings.py` の両方が必要です。通常のvLLM-Apple設定には、Gemma 2、MLX-LM 0.32.2、コンテキスト4,096、KV 1,536 MiB、アロケーター512 MiBを設定します。「4,096トークン版MLX SSDに切り替え」を押し、続けて「起動」を押します。資格情報の有効期間は7日間です。期限切れの場合は同じSSD用コントローラーとモデルで30分の資格確認を再実行し、新しいJSONを選択してください。
+
+**English** — In Preferences → Engine settings → MLX SSD, select the staged SSD controller folder containing both `vllm_apple/cli.py` and `vllm_apple/mlx_ssd_settings.py`, then select the qualification JSON issued for that controller. Configure the ordinary vLLM-Apple profile for Gemma 2, MLX-LM 0.32.2, a 4,096-token context, 1,536 MiB retained KV and a 512 MiB allocator cache. Choose **Switch to 4,096-token MLX SSD**, then **Start**. Evidence expires after seven days. To renew it, run the 30-minute qualification in the same SSD controller with the same model and select the new JSON.
+
+**简体中文** — 在「偏好设置 → 引擎设置 → MLX SSD」中选择 SSD 控制器目录，以及为该配置生成的验证 JSON。目录须同时包含 `vllm_apple/cli.py` 和 `vllm_apple/mlx_ssd_settings.py`。在常规 vLLM-Apple 设置中选择 Gemma 2、MLX-LM 0.32.2、4,096 令牌上下文、1,536 MiB KV 和 512 MiB 分配器缓存。点击「切换到 4,096 令牌 MLX SSD」，然后点击「启动」。验证文件的有效期为七天。到期后，使用相同的 SSD 控制器和模型重新运行 30 分钟验证，并选择新的 JSON。

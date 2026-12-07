@@ -83,6 +83,15 @@ async fn qualified_ssd_switch_restores_previous_preference_and_keeps_history() {
         content: "Existing chat".into(),
         ..Default::default()
     });
+    s.settings.write().await.vllm.ssd_root.clear();
+    let missing = s.select_engine(Engine::VllmApple, true).await.unwrap_err();
+    assert!(matches!(missing, engine::SwitchError::Configuration(msg) if msg.contains("SSD controller folder")));
+    assert_eq!(s.settings.read().await.engine, Engine::MlxPrefix);
+    s.settings.write().await.vllm = ordinary.clone();
+    write_inspection(r#"{"detail":"architecture evidence expired"}"#);
+    let stale = s.select_engine(Engine::VllmApple, true).await.unwrap_err();
+    assert!(matches!(stale, engine::SwitchError::Qualification(code) if code == "evidence_expired"));
+    assert_eq!(s.settings.read().await.engine, Engine::MlxPrefix);
     write_inspection(r#"{"detail":"architecture evidence identity mismatch"}"#);
     assert!(s.select_engine(Engine::VllmApple, true).await.is_err());
     assert_eq!(s.settings.read().await.engine, Engine::MlxPrefix);

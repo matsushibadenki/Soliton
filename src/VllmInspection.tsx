@@ -9,15 +9,10 @@ export type VllmInspection = {
   context: number;
   checkedAt: number;
 };
-export function VllmInspectionView({
-  value,
-  language,
-}: {
-  value: VllmInspection;
-  language: Language;
-}) {
+export function inspectionReasons(language: Language): Record<string, string> {
   const t = words[language];
-  const reasons: Record<string, string> = {
+  return {
+    unverified: t.vllmUnverified,
     evidence_identity_mismatch: t.vllmIdentityMismatch,
     evidence_expired: t.vllmExpired,
     evidence_limit_exceeded: t.vllmLimit,
@@ -32,6 +27,16 @@ export function VllmInspectionView({
       zh: "此引擎尚不支持该模型架构。请选择受支持的模型，或为引擎添加相应支持。",
     }[language],
   };
+}
+export function VllmInspectionView({
+  value,
+  language,
+}: {
+  value: VllmInspection;
+  language: Language;
+}) {
+  const t = words[language];
+  const reasons = inspectionReasons(language);
   const status =
     value.status === "verified"
       ? t.vllmVerified

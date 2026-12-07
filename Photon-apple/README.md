@@ -1,6 +1,6 @@
 # Photon-apple
 
-Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で独立実装しました。単体で学習、保存、HierGen・RecGen による生成ができます。Soliton の実行プロファイルへの登録と、会話モデルとしての品質評価は今後の作業です。[PHOTON 論文 v2](https://arxiv.org/html/2512.20687v2)
+Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で独立実装しました。単体で学習、保存、HierGen・RecGen による生成ができます。Solitonのエンジン設定で「Photon-apple」を選び、MLX環境のPythonの絶対パスを指定して起動できます。実験用の配送記録読解チェックポイントをアプリに同梱します。[PHOTON 論文 v2](https://arxiv.org/html/2512.20687v2)
 
 **English** — A standalone MLX implementation of two-level PHOTON. Train a checkpoint locally and use the same weights for hierarchical or recursive generation. The measurements cover seeded model sizes and a separately trained byte-level checkpoint.
 
@@ -32,6 +32,14 @@ python3 -c 'print("Apple Silicon runs PHOTON. " * 80)' > /tmp/photon-training.tx
 ```
 
 `--tokenizer` には学習 ID の作成に使用したローカルトークナイザーを指定します。省略時は整数 ID を入力・出力できます。上の学習コマンドは利用例で、600M 以上の全量学習に必要なメモリは今回の M4 では測定していません。
+
+## Solitonで使う
+
+上の手順でMLX環境を用意してから、「環境設定 → 推論エンジン」でPhoton-appleを選び、作成した `.venv/bin/python` の絶対パスを入力して「起動」を押します。通常MLXの設定にある `mlx_lm.server` と同じ環境のPythonを使う場合は空欄で起動できます。読解モデルは本文と質問をまとめて受け取り、設定言語で一行回答を生成します。入力と出力予約を合わせて最大8,192バイトトークン、回答は最大96バイトトークンです。数値の根拠抽出には下記の `read-number` を使えます。
+
+**English** — In Preferences → Inference engine, choose Photon-apple, enter the absolute path to the Python interpreter installed with the requirements above and click Start. The app includes the experimental FP16 dispatch-reading checkpoint and uses greedy one-line decoding.
+
+**简体中文** — 在偏好设置的推理引擎中选择 Photon-apple，输入上述 MLX 环境的 Python 绝对路径，然后启动。应用内置实验性 FP16 配送记录阅读检查点，以贪心解码生成单行回答。
 
 ## 計算経路
 
@@ -166,11 +174,11 @@ cd Photon-apple
 python3 run.py read-number report.txt --question '乾燥工程は何秒ですか。' --unit seconds
 ```
 
-単位は `seconds` または `percent` です。同じ単位が付いた候補文を質問との語句の重なりで順位付けします。手がかりがない場合や、得点の近い候補が異なる値を示す場合は `null` を返します。位置は元のUTF-8文書を文字列にしたときのUnicodeコードポイント単位で、`[start, end)` が数値に対応します。言い換えが大きい質問、表の別のセルに単位がある資料、計算を要する質問は対象外です。数値抽出は明示指定したときだけ使えます。
+単位は `seconds` または `percent` です。同じ単位が付いた候補文を質問との語句の重なりで順位付けします。手がかりがない場合や、得点の近い候補が異なる値を示す場合は `null` を返します。位置は元のUTF-8文書を文字列にしたときのUnicodeコードポイント単位で、`[start, end)` が数値に対応します。不足・待ち時間・不良率の言い換え、Markdown表やタブ区切り表の列見出しの単位、訂正前後を明記した値に対応します。表では質問に行名を入れ、同じ単位の列が複数ある場合は列名も指定してください。一般的な意味推論や計算を要する質問には限界があります。数値抽出は明示指定したときだけ使えます。
 
-**English** — Use `read-number` for percentages and durations explicitly stated in a UTF-8 document. The JSON result includes the exact value, character offsets and source passage. Insufficient or conflicting evidence returns `null`.
+**English** — Use `read-number` for percentages and durations explicitly stated in a UTF-8 document. The JSON result includes the exact value, character offsets and source passage. Questions can refer to supported metric synonyms, units in Markdown or TSV headers, and explicitly corrected measurements. Ask for the original value to retrieve a labeled earlier reading.
 
-**简体中文** — 用 `read-number` 可从 UTF-8 文档中提取明确写出的百分数或秒数。结果包含原文数值、字符位置和出处。缺少相符的词语或候选数值相互冲突时返回 `null`。
+**简体中文** — 用 `read-number` 可从 UTF-8 文档中提取明确写出的百分数或秒数。结果包含原文数值、字符位置和出处。支持部分指标的同义表达、Markdown 或制表符表格中表头的单位以及明示的修正值。询问更正前的值时可提取已标明的旧值。
 
 一行回答の生成では、`--reading-language` 指定時に最初の改行を含むブロックで計算を終了します。M4での再計測は `Photon-apple` 内で次のコマンドを実行してください。[測定結果](measurements/m4-numeric-reading.json)
 

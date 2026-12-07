@@ -219,6 +219,12 @@ pub fn inspect(settings: &Settings, memory: Option<u64>, inspection: &Value) -> 
             }
             PathBuf::from(&settings.vllm.model)
         }
+        Engine::Photon => {
+            let checkpoint = crate::photon::resources().join("checkpoints/long-reading-fp16.safetensors");
+            p.weights_bytes = std::fs::metadata(&checkpoint).ok().map(|m| m.len());
+            p.context = Some(8192);
+            checkpoint
+        }
         Engine::MlxPrefix => {
             p.backend = "MLX SSD".into();
             p.context = Some(512);

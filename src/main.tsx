@@ -49,7 +49,7 @@ import { action, connect, desktop, desktopStateEventsEnabled, request, streamCha
 import { readStateEvents } from "./state-events";
 import { pollWhileVisible } from "./visible-poll";
 import "./style.css";
-import { VllmInspectionView, type VllmInspection } from "./VllmInspection";
+import { inspectionReasons, VllmInspectionView, type VllmInspection } from "./VllmInspection";
 import { SetupDialog, type ConfigInfo, type Inspection, type Preparation } from "./SetupDialog";
 import { defaultLayout, type Layout } from "./ResizeHandle";
 import type { WorkspaceTab } from "./WorkspaceTabs";
@@ -83,7 +83,8 @@ import { Roundtable } from "./Roundtable";
 import { roundtableWords } from "./roundtable-i18n";
 const workspaceModes = ["inference", "knowledge", "roundtable"] as const;
 type Settings = {
-  engine: "strata" | "vllmApple" | "mlxPrefix" | "lfm3Omni";
+  engine: "strata" | "vllmApple" | "mlxPrefix" | "lfm3Omni" | "photon";
+  photonPython: string;
   mlxSsdPreviousPreference?: boolean;
   omni: { runtimeDir: string; model: string; projector: string; mediaRoot: string; evidence: string; realtimeEvidence: string; context: number };
   prefixCache: PrefixSettings;
@@ -119,6 +120,7 @@ const enginePresetKeys = {
   vllmApple: ["vllm"],
   mlxPrefix: ["prefixCache"],
   lfm3Omni: ["omni"],
+  photon: ["photonPython"],
 } as const;
 type EnginePreset = {
   engine: Settings["engine"];
@@ -207,6 +209,7 @@ type Snapshot = {
   strataModel?: string | null;
 };
 const defaults: Settings = {
+  photonPython: "",
   omni: { runtimeDir: "", model: "", projector: "", mediaRoot: "", evidence: "", realtimeEvidence: "", context: 4096 },
 
   prefixCache: defaultPrefixSettings,
@@ -267,6 +270,7 @@ function App() {
   const [error, setError] = useState<string | Error>("");
   const errorCode = error instanceof StudioResponseError ? error.code : undefined;
   const errorGuidance = {
+    ...inspectionReasons(language),
     context_length_exceeded: words[language].contextBudgetExceeded,
     tokenization_unavailable: words[language].tokenizationUnavailable,
     conversation_changed: words[language].conversationChanged,
@@ -896,6 +900,7 @@ function App() {
     vllmApple: "vLLM-Apple",
     mlxPrefix: "MLX SSD",
     lfm3Omni: "LFM3-Omni",
+    photon: "Photon-apple",
   })[selected.engine];
   const configuredModel = (selected: Settings) => ({
     strata: !selected.mock && selected.config === snapshot?.settings.config
@@ -904,6 +909,7 @@ function App() {
     vllmApple: selected.vllm.model,
     mlxPrefix: selected.prefixCache.model,
     lfm3Omni: selected.omni.model,
+    photon: "photon-long-reading-fp16",
   })[selected.engine]?.trim().split(/[\\/]/).filter(Boolean).at(-1);
   const engineName = runningSettings && engineLabel(runningSettings);
   const reportedModel = snapshot?.health?.model?.trim();
@@ -1016,6 +1022,49 @@ function App() {
     );
   }
   function engine() {
+    const mlx = settings.vllm;
+    const ssdReady = mlx.backend === "mlx_lm" && mlx.context === 4096 &&
+      mlx.kvCacheMiB === 1536 && mlx.allocatorCacheMiB === 512 && !!mlx.evidence.trim() &&
+      [mlx.root, mlx.python, mlx.executable, mlx.model, mlx.ssdRoot, mlx.ssdEvidence]
+        .every(path => path?.startsWith("/"));
+    function mlxPath(
+      key: "root" | "model" | "executable" | "python" | "evidence" | "ssdRoot" | "ssdEvidence",
+      label: string,
+      kind: "root" | "models" | "python" | "evidence",
+    ) {
+      const editingActiveSsd = settings.engine === "vllmApple" && mlx.ssdPersistence &&
+        (key === "ssdRoot" || key === "ssdEvidence");
+      const disabled = status !== "offline" || pending || editingActiveSsd;
+      function setPath(path: string) {
+        update("vllm", {
+          ...draftRef.current.vllm,
+          [key]: path,
+          ...(key === "evidence" && !path.trim()
+            ? { kvCacheMiB: 0, allocatorCacheMiB: 0, ssdPersistence: false }
+            : {}),
+        });
+      }
+      return <label key={key}>
+        {label}
+        {key === "evidence" && <span title={t.vllmEvidenceHelp} tabIndex={0}><Info size={13} /></span>}
+        <div className="path-input">
+          <input aria-label={label} value={mlx[key] ?? ""} disabled={disabled}
+            onChange={event => setPath(event.target.value)}
+            onBlur={() => void persist().catch((e: Error) => setError(e.message))} />
+          {desktop && button(<FolderOpen />, t.browse + " · " + label, () => void run(async () => {
+            const path = await invoke<string | null>("select_path", { kind });
+            if (path) {
+              setPath(path);
+              await persist();
+            }
+          }), disabled)}
+        </div>
+      </label>;
+    }
+    const ssdPaths = [
+      mlxPath("ssdRoot", t.mlxSsdRoot, "root"),
+      mlxPath("ssdEvidence", t.mlxSsdEvidence, "evidence"),
+    ];
     const labels = engineWords[language];
     const presets = enginePresets.filter((item) => item.engine === settings.engine);
     const currentPreset = presets.find((item) =>
@@ -1133,9 +1182,20 @@ function App() {
               <option value="strata">Strata</option>
               <option value="vllmApple">vLLM-Apple</option>
               <option value="mlxPrefix">MLX SSD</option>
+              <option value="photon">Photon-apple</option>
               <option value="lfm3Omni">LFM3-Omni</option>
             </select>
           </label>
+          {settings.engine === "photon" && (
+            <label>
+              {t.python} · MLX
+              <input value={settings.photonPython} disabled={status !== "offline" || pending}
+                placeholder={settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
+                  ? settings.vllm.executable.replace(/mlx_lm\.server$/, "python") : "/path/to/.venv/bin/python"}
+                onChange={event => update("photonPython", event.target.value)}
+                onBlur={() => persist().catch((e: Error) => setError(e.message))} />
+            </label>
+          )}
           {settings.engine === "strata" && (
             <label>
               {t.startModel}
@@ -1162,12 +1222,16 @@ function App() {
               </select>
             </label>
           )}
+          {settings.engine === "mlxPrefix" && <>
+            {ssdPaths}
+            {!ssdReady && <small>{t.mlxSsdSwitchHelp}</small>}
+          </>}
           {(settings.engine === "mlxPrefix" ||
             (settings.engine === "vllmApple" && settings.mlxSsdPreviousPreference != null)) && (
             <button
               type="button"
               title={settings.engine === "mlxPrefix" ? t.mlxSsdSwitchHelp : undefined}
-              disabled={!online || pending || preparing || busy || !!snapshot?.document.generating}
+              disabled={!online || pending || preparing || busy || !!snapshot?.document.generating || (settings.engine === "mlxPrefix" && !ssdReady)}
               onClick={() => settings.engine === "mlxPrefix"
                 ? selectEngine("vllmApple", true)
                 : selectEngine("mlxPrefix")}
@@ -1203,7 +1267,7 @@ function App() {
                   {labels.save}
                 </button>
               </div>
-              {settings.engine === "mlxPrefix" ? (
+              {settings.engine === "photon" ? <code>photon-long-reading-fp16</code> : settings.engine === "mlxPrefix" ? (
                 <PrefixEngineSettings value={settings.prefixCache || defaultPrefixSettings} language={language}
                   locked={status !== "offline" || pending} running={status === "ready"}
                   onChange={(value) => update("prefixCache", value)} onSave={persist} />
@@ -1361,65 +1425,11 @@ function App() {
                       language={language}
                     />
                   )}
-                  {(
-                    [
-                      ["root", t.vllmRoot, "root"],
-                      ["python", t.python, "python"],
-                      ["model", t.vllmModel, "models"],
-                      ["executable", t.vllmExecutable, "python"],
-                      ["evidence", t.vllmEvidence, "evidence"],
-                    ] as const
-                  ).map(([key, label, kind]) => (
-                    <label key={key}>
-                      {label}
-                      {key === "evidence" && (
-                        <span title={t.vllmEvidenceHelp} tabIndex={0}>
-                          <Info size={13} />
-                        </span>
-                      )}
-                      <div className="path-input">
-                        <input
-                          aria-label={label}
-                          value={settings.vllm[key]}
-                          disabled={status !== "offline" || pending}
-                          onChange={(e) =>
-                            update("vllm", {
-                              ...draftRef.current.vllm,
-                              [key]: e.target.value,
-                              ...(key === "evidence" && !e.target.value.trim()
-                                ? { kvCacheMiB: 0, allocatorCacheMiB: 0, ssdPersistence: false }
-                                : {}),
-                            })
-                          }
-                          onBlur={() => {
-                            void persist().catch((e: Error) => setError(e.message));
-                          }}
-                        />
-                        {desktop
-                          ? button(
-                              <FolderOpen />,
-                              t.browse + " · " + label,
-                              () => {
-                                void run(async () => {
-                                  const path = await invoke<string | null>(
-                                    "select_path",
-                                    { kind },
-                                  );
-                                  if (path) {
-                                    update("vllm", {
-                                      ...draftRef.current.vllm,
-                                      [key]: path,
-                                    });
-                                    await persist();
-                                  }
-                                });
-                              },
-                              status !== "offline" || pending,
-                            )
-                          : null}
-                      </div>
-                    </label>
-                  ))}
+                  {mlxPath("root", t.vllmRoot, "root")}
+                  {mlxPath("python", t.python, "python")}
+                  {mlxPath("model", t.vllmModel, "models")}
+                  {mlxPath("executable", t.vllmExecutable, "python")}
+                  {mlxPath("evidence", t.vllmEvidence, "evidence")}
                   <label>
                     {t.contextLength}
                     <input
@@ -1539,21 +1549,7 @@ function App() {
                         {t.mlxSsdPersistence}
                         <span title={t.mlxSsdPersistenceHelp} tabIndex={0}><Info size={13} /></span>
                       </label>
-                      {([
-                        ["ssdRoot", t.mlxSsdRoot],
-                        ["ssdEvidence", t.mlxSsdEvidence],
-                      ] as const).map(([key, label]) => (
-                        <label key={key}>
-                          {label}
-                          <input
-                            aria-label={label}
-                            value={settings.vllm[key] ?? ""}
-                            disabled={status !== "offline" || pending || Boolean(settings.vllm.ssdPersistence)}
-                            onChange={(e) => update("vllm", { ...draftRef.current.vllm, [key]: e.target.value })}
-                            onBlur={() => void persist().catch((e: Error) => setError(e.message))}
-                          />
-                        </label>
-                      ))}
+                      {ssdPaths}
                     </>
                   )}
                 </>

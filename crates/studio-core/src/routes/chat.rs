@@ -220,6 +220,9 @@ pub(crate) async fn chat(
         });
         body["stream_options"] = json!({"include_usage":true});
     }
+    if settings.engine == engine::Engine::Photon {
+        body["model"] = json!(crate::photon::MODEL);
+    }
     let is_prefix = settings.engine == engine::Engine::MlxPrefix;
     if is_prefix {
         body["model"] = json!("default_model");

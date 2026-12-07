@@ -39,13 +39,16 @@ pub(crate) async fn action(
                 s.select_engine(engine::Engine::VllmApple, true).await
             } else {
                 match serde_json::from_value(v["engine"].clone()) {
-                    Ok(engine) => s.switch_engine(engine).await,
-                    Err(_) => Err("Invalid engine".into()),
+                    Ok(engine) => s.select_engine(engine, false).await,
+                    Err(_) => Err(engine::SwitchError::Configuration("Invalid engine".into())),
                 }
             };
             return match result {
                 Ok(()) => Json(json!({"ok":true})).into_response(),
-                Err(e) => error(StatusCode::BAD_REQUEST, e),
+                Err(engine::SwitchError::Qualification(reason)) => coded_error(
+                    StatusCode::BAD_REQUEST, &reason, format!("4,096-token MLX SSD qualification failed ({reason})"),
+                ),
+                Err(engine::SwitchError::Configuration(message)) => error(StatusCode::BAD_REQUEST, message),
             };
         }
         "inspectPrefix" => {
@@ -218,6 +221,7 @@ pub(crate) async fn action(
                         || settings.config != current.config
                         || settings.mock != current.mock);
                 if strata_runtime_changed
+                    || settings.photon_python != current.photon_python
                     || settings.vllm != current.vllm
                     || settings.omni != current.omni
                     || settings.prefix_cache != current.prefix_cache
