@@ -7,6 +7,21 @@ spec=importlib.util.spec_from_file_location('check_distribution',Path(__file__).
 c=importlib.util.module_from_spec(spec);spec.loader.exec_module(c)
 
 class DistributionChecks(unittest.TestCase):
+    def test_frontend_license_documents_are_required_in_the_packaged_resources(self):
+        with tempfile.TemporaryDirectory() as d:
+            resources = Path(d)
+            self.assertEqual(len(c.frontend_license_errors(resources)), 3)
+            notices = resources / 'third-party'
+            notices.mkdir()
+            (notices / 'frontend-licenses.md').write_text('## katex - 0.19.1\n')
+            (notices / 'katex-font-license.txt').write_text('Design Science, Inc.\nKhan Academy\nSIL OPEN FONT LICENSE\n')
+            (notices / 'remark-math-license.txt').write_text('Junyoung Choi\nPermission is hereby granted\n')
+            self.assertEqual(c.frontend_license_errors(resources),
+                             ['incomplete frontend license document: frontend-licenses.md'])
+            (notices / 'frontend-licenses.md').write_text('\n'.join(
+                f'## {name} - 1.0' for name in ('katex', 'lucide-react', 'pdfjs-dist', 'react')))
+            self.assertEqual(c.frontend_license_errors(resources), [])
+
     def test_distribution_rejects_stale_missing_or_malformed_strata_revision(self):
         current = 'c62d5e3a15b40ea51c96aae9e8d36928965f53ab'
         old = '46c152a1310f77cd2f0ce2c7cd213962df14fe83'

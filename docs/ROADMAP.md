@@ -599,6 +599,18 @@ Within individual backends, this performance order supersedes older performance 
 
 简体中文：已使用标准 llama.cpp 库完成构建。在真实 Inkling 的 12 层 Metal 卸载测试中，验证了隐状态读取、重新输入和恢复文本解码。公开的 step-112 基础 GGUF 需要 16.42 GiB，因磁盘空间不足，暂挂与完整历史推理的实测比较。
 
+### Independent PHOTON-related diagnostics and license notices · 2026-12-07
+
+- 🟢 [Done] Replaced the temporary modified PHOTON worker used for testing with a Soliton-authored Metal probe. It uses llama.cpp's public API to read a hidden vector from text prefill, compare opposite vectors in fresh contexts, and resume with the same native text token at position one. Real Inkling AD-IQ3_S passed with 12/49 layers on Metal and a microbatch of eight against b12600 and b12602. Both runs returned finite continuation logits with a maximum absolute change of 14.5467 when the latent changed. The temporary upstream checkout and its compiled probes were removed. [Original probe](../scripts/check-inkling-metal-interface.cpp) · [Results](evaluation/inkling-hiergen-metal-20261207.json)
+- 🟢 [Done] The long-history fixture now supplies the test record to Soliton's context builder directly. All 34 serialized control, shared-prefix and revision fixtures match the previous inputs and expected answers. The PHOTON paper and implementation remain cited as research references. The current app carries no PHOTON worker, model container or trained sidecar.
+- 🟢 [Done] The Vite build generates the web dependency notices. The macOS bundle includes them under `Contents/Resources/third-party` alongside the KaTeX font copyright and OFL text and remark-math 6.0.0's MIT text. The remark-math npm archive carries the identifier, and the text comes from the matching upstream tag. Distribution preflight checks all three documents. Removed the About dialog's unsourced Soliton MIT label. [Font notice](../public/katex-font-license.txt) · [Remark-math license source](https://github.com/remarkjs/remark-math/blob/6.0.0/license) · [Bundle validation](../scripts/check-distribution.py)
+- 🟢 [Done] In the separate vLLM-Apple P1 experiment, rewrote SPM request state setup to clone a pristine state initialized by the pinned upstream constructor. Only the immutable vocabulary is shared. The SPM and compatibility suites passed with one opt-in test skipped. [vLLM-Apple change](https://github.com/matsushibadenki/vLLM-apple/commit/65b2aa26ad7f879637278a62e0acfa9f50c700c8)
+- ⭕️ [Pending] Full trained Inkling HierGen and the matched quality/performance comparison still require the exact base GGUF. The Rust package inventory identified dependencies whose crate archives lack a standalone license file, and the separate vLLM-Apple checkout has no project-level license document. This review covers the PHOTON-related code and web bundle notices. A complete dependency notice audit and project-wide license selection remain open.
+
+日本語：PHOTONの一時改変コードを、標準llama.cppの公開APIを使うSoliton独自のMetal検証に置き換えました。Inkling実モデルで隠れ状態の再入力が次のトークン計算に反映されることを確認しました。DMG用のアプリにはWebView依存とKaTeXフォントの通知文書を追加しました。
+
+简体中文：将临时修改的 PHOTON 代码替换为仅使用公开 llama.cpp API 的 Soliton 独立 Metal 验证程序。真实 Inkling 确认重新输入的隐状态会影响后续令牌计算。DMG 应用包附带 WebView 依赖和 KaTeX 字体声明。
+
 ## Current priorities — 2026-11-08
 
 - 🟢 [Done] Prioritized evaluation reliability: rubric v1 exact/explicit-alternative matching, language-tagged indirect probes, raw-answer retention checks and legacy-report safeguards. Real twelve-probe suite rejected an adapter whose English three-question subset passed while multilingual/indirect/locality checks failed. Rust 144 tests, three-language 320px UI and native export/floating/docking passed. [Evidence](evaluation/knowledge-rubric-v1-20261104.json).

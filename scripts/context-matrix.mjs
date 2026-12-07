@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { makePrompt } from "./benchmark-inference.mjs";
 
-export function contextMessages(rows, language, history, position) {
+export function contextMessages(rows, language, history, position, record) {
   assert(Number.isInteger(rows) && rows >= 0 && rows <= 512);
   assert(["en", "ja", "zh"].includes(language));
   assert(["start", "middle", "end"].includes(position));
@@ -12,7 +12,7 @@ export function contextMessages(rows, language, history, position) {
   lines.splice(
     position === "start" ? 0 : position === "end" ? rows : Math.floor(rows / 2),
     0,
-    needle,
+    record ?? needle,
   );
   if (!history)
     return [{ role: "user", content: lines.join("\n") + "\n" + question }];

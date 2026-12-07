@@ -1,6 +1,9 @@
 import { defineConfig } from "vite";
 export default defineConfig({
-  build: { target: ["chrome107", "edge107", "firefox104", "safari16"] },
+  build: {
+    target: ["chrome107", "edge107", "firefox104", "safari16"],
+    license: { fileName: "frontend-licenses.md" },
+  },
   server: {
     watch: { ignored: ["**/target/**", "**/Strata/**", "**/vLLM-apple/**"] },
     proxy: {

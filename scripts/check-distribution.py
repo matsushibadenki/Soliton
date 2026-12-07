@@ -90,6 +90,24 @@ def sha(path):
         return hashlib.file_digest(handle, 'sha256').hexdigest()
 
 
+def frontend_license_errors(resources):
+    required = {
+        'frontend-licenses.md': ('## katex -', '## lucide-react -', '## pdfjs-dist -', '## react -'),
+        'katex-font-license.txt': ('Design Science, Inc.', 'Khan Academy', 'SIL OPEN FONT LICENSE'),
+        'remark-math-license.txt': ('Junyoung Choi', 'Permission is hereby granted'),
+    }
+    errors = []
+    for name, markers in required.items():
+        path = resources / 'third-party' / name
+        if not path.is_file():
+            errors.append('missing frontend license document: ' + name)
+            continue
+        text = path.read_text(encoding='utf-8')
+        if not all(marker in text for marker in markers):
+            errors.append('incomplete frontend license document: ' + name)
+    return errors
+
+
 def check(app, smoke=False):
     report = {'schemaVersion':1, 'scope':'local distribution preflight; not another-Mac verification',
               'otherMacGui':'pending', 'signingAndNotarization':'notary status is outside this runtime check', 'errors':[], 'nativeFiles':[]}
@@ -116,6 +134,7 @@ def check(app, smoke=False):
         report['appVersion'] = plist.get('CFBundleShortVersionString')
         if plist.get('LSMinimumSystemVersion') != minimum:
             report['errors'].append('Info.plist minimum macOS does not match build configuration')
+        report['errors'] += frontend_license_errors(app/'Contents/Resources')
         roots = [('app',app)]
         report['archives'] = {}
         for kind in ['strata','python']:

@@ -2,12 +2,17 @@
 import assert from "node:assert/strict";
 import { contextMessages } from "./context-matrix.mjs";
 
+const languages = ["en", "ja", "zh"];
+
+function labelHistory(messages, index) {
+  messages[0].content = `Batch ${String(index).padStart(3, "0")}.\n` + messages[0].content;
+}
+
 export function cacheHistory(index, rows = 232) {
   assert(Number.isInteger(index) && index >= 0 && index < 16);
-  const language = ["en", "ja", "zh"][index % 3];
+  const language = languages[index % languages.length];
   const messages = contextMessages(rows, language, true, "middle");
-  messages[0].content =
-    `Batch ${String(index).padStart(3, "0")}.\n` + messages[0].content;
+  labelHistory(messages, index);
   return { language, messages };
 }
 
@@ -49,16 +54,14 @@ const revisionRecords = {
 export function revisedPrefixHistory(index, phase) {
   assert(Number.isInteger(index) && index >= 0 && index < 3);
   assert(["cold", "seed", "branch"].includes(phase));
-  const fixture = cacheHistory(phase === "cold" ? index + 3 : index, 224);
-  const { language, messages } = fixture;
+  const language = languages[index];
   const records = revisionRecords[language];
-  const archive = messages.find(message => message.content.includes("STRATA-7391"));
-  archive.content = archive.content.split("\n")
-    .map(line => line.includes("STRATA-7391") ? records.archive : line).join("\n");
+  const messages = contextMessages(224, language, true, "middle", records.archive);
+  labelHistory(messages, phase === "cold" ? index + languages.length : index);
   const expected = phase === "seed" ? "STRATA-7391" : "STRATA-8246";
   messages.at(-3).content += `\n${records.update.replace("{code}", expected)}`;
   messages.at(-1).content = records.question;
-  return { ...fixture, expected };
+  return { language, messages, expected };
 }
 
 export async function verifyCacheMemory({

@@ -157,5 +157,36 @@
   "sameWeightsFullHistoryComparison": {
     "status": "pending",
     "reason": "The pinned base GGUF is larger than the available disk space. Accuracy, latency and peak physical memory require running both arms with that exact base file."
+  },
+  "independentProbe": {
+    "source": "scripts/check-inkling-metal-interface.cpp",
+    "sourceSha256": "25d1f2ced377f63e7d34f26ab1159d22f45632a1131762a2d454dae86973bdf3",
+    "scope": "Local AD-IQ3_S, ordinary llama.cpp C API only. Token prefill produces a hidden vector. Two fresh contexts receive opposite latents at position zero and the same native continuation token at position one. All output logits are finite and differ when only the latent changes.",
+    "historyFixtureParity": {
+      "caseCount": 34,
+      "serializedMessagesAndExpectedAnswersMatch": true
+    },
+    "results": {
+      "b12600": {
+        "inputTokens": 6,
+        "hiddenWidth": 2304,
+        "requestedMetalLayers": 12,
+        "batch": 8,
+        "vocabulary": 200058,
+        "maxContinuationLogitChange": 14.5467,
+        "metalLayersObserved": 12,
+        "modelLayers": 49
+      },
+      "b12602": {
+        "inputTokens": 6,
+        "hiddenWidth": 2304,
+        "requestedMetalLayers": 12,
+        "batch": 8,
+        "vocabulary": 200058,
+        "maxContinuationLogitChange": 14.5467,
+        "metalLayersObserved": 12,
+        "modelLayers": 49
+      }
+    }
   }
 }

@@ -2418,7 +2418,6 @@ function App() {
                 {snapshot?.architecture || "—"} / {snapshot?.backend || "—"}
               </dd>
             </dl>
-            <small>Soliton · MIT License</small>
           </div>
         </Modal>
       )}
