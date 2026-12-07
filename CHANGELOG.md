@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.18 — 2026-12-07
+
+- Introduces a new Soliton icon. A single cyan wave on a dark tile appears in macOS Finder and Dock and in the browser tab.
+
+日本語：macOSのFinder・Dockとブラウザのタブに、紺地に水色の波を描いた新しいSolitonアイコンを採用しました。
+
+简体中文：macOS 的 Finder、程序坞和浏览器标签页现已使用深蓝底、青色单波形的 Soliton 新图标。
+
 ## 0.1.17 — 2026-12-07
 
 - Launch directly from the saved model selection in Inference Engine settings. Prepared Strata configurations, including Qwen3.8 and Inkling, remain selectable when Preferences is reopened.
