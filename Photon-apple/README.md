@@ -26,6 +26,16 @@ python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-8b-v3 .solit
 
 M4・32 GiB での標準試験は、出力予算を 96 から 256 に増やしても保冷方法が 0/3、番号の参照が 1/3（英語）でした。final を明示した 96 トークンの試験では両方 0/3 でした。この版は研究用とし、エンジン設定には配送読解モデルを掲載しています。[三言語の実測結果](measurements/m4-photon-jp-chat.json)
 
+### 会話調整のない 250M 版との比較
+
+同じ SCALA 環境で、20 億トークンを事前学習した 252M パラメータ版も検証できます。モデル付属の llm-jp 語彙の EOS は `</s>`（ID 2）です。会話テンプレートの指定がないため、各言語の「質問」「回答」で履歴を連結します。8B 版と同じ質問・採点基準を使用します。[モデルカード](https://huggingface.co/ChiTako/unofficial-photon-repro-ja-250m-v4-2b/tree/f522988ff2f4db51a7bb04ab3c593f1d4c4f7bac) · [全12ターンの実測結果](measurements/m4-photon-jp-250m-chat.json)
+
+```sh
+hf download ChiTako/unofficial-photon-repro-ja-250m-v4-2b model.safetensors model_config.json tokenizer.json tokenizer_config.json --revision f522988ff2f4db51a7bb04ab3c593f1d4c4f7bac --local-dir .soliton-runtime/photon-jp-250m-v4-2b
+python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-250m-v4-2b .soliton-runtime/photon-jp-scala --model 250m-v4-2b --max-new-tokens 96
+python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-250m-v4-2b .soliton-runtime/photon-jp-scala --model 250m-v4-2b --max-new-tokens 256
+```
+
 ## 実行方法
 
 Apple Silicon の Mac で、リポジトリ直下から実行します。次の例は短い文字列を使った動作確認です。
