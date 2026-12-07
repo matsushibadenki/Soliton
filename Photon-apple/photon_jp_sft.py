@@ -23,6 +23,9 @@ from qualify_photon_jp import (
 HERE = Path(__file__).resolve().parent
 TRAIN = HERE / "sft_training.json"
 HOLDOUT = HERE / "sft_holdout.json"
+ADDITIONAL = HERE / "sft_additional.json"
+DEVELOPMENT = HERE / "sft_development.json"
+FINAL = HERE / "sft_final_v2.json"
 RANK = 16
 
 
@@ -49,7 +52,36 @@ def file_hash(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def train(model, transcript, adapter_path):
+def supervised_examples(path, transcript, *, evaluation_order=False):
+    examples = []
+    for lang, dialogs in json.loads(path.read_text()).items():
+        for fields in dialogs:
+            if evaluation_order:
+                q1, q2, a1, a2 = fields
+            else:
+                q1, a1, q2, a2 = fields
+            history = []
+            for question, answer in ((q1, a1), (q2, a2)):
+                history.append(dict(role="user", content=question))
+                prefix = transcript.prompt(history, lang)
+                target = transcript.tokenizer.encode(answer, add_special_tokens=False) + list(transcript.stops)
+                examples.append((prefix, target))
+                history.append(dict(role="assistant", content=answer))
+    return examples
+
+
+@torch.no_grad()
+def validation_loss(model, examples):
+    # Each turn has equal weight, so short recall answers count as much as advice.
+    losses = []
+    for prefix, target in examples:
+        tokens = torch.tensor([prefix + target])
+        labels = torch.tensor([[-100] * len(prefix) + target])
+        losses.append(model(tokens, labels=labels, return_logits=False).loss_token.item())
+    return sum(losses) / len(losses)
+
+
+def train(model, transcript, adapter_path, expanded=False):
     # The base and routing statistics stay fixed; eval() leaves autograd on.
     model.float().eval().requires_grad_(False)
     updates = {}
@@ -59,16 +91,14 @@ def train(model, transcript, adapter_path):
         updates[name] = update
     parameters = [p for update in updates.values() for p in update.parameters()]
     optimizer = torch.optim.AdamW(parameters, lr=0.001, weight_decay=0.01)
-    examples = []
-    for lang, dialogs in json.loads(TRAIN.read_text()).items():
-        for q1, a1, q2, a2 in dialogs:
-            history = []
-            for question, answer in ((q1, a1), (q2, a2)):
-                history.append(dict(role="user", content=question))
-                prefix = transcript.prompt(history, lang)
-                target = transcript.tokenizer.encode(answer, add_special_tokens=False) + list(transcript.stops)
-                examples.append((prefix, target))
-                history.append(dict(role="assistant", content=answer))
+    examples = supervised_examples(TRAIN, transcript)
+    validation = []
+    if expanded:
+        examples.extend(supervised_examples(ADDITIONAL, transcript))
+        validation = supervised_examples(DEVELOPMENT, transcript, evaluation_order=True)
+    dev_log = []
+    best_epoch, selected_weights = 0, None
+    best_loss = math.inf
     pad_id = transcript.tokenizer.get_vocab()["<PAD|LLM-jp>"]
     rng = random.Random(42)
     train_log = []
@@ -100,14 +130,31 @@ def train(model, transcript, adapter_path):
             token_count += n
         train_log.append(total_loss / token_count)
         print(f"epoch {epoch + 1}: {train_log[-1]:.4f}", file=sys.stderr, flush=True)
-    tensors = {f"{name}.{key}": param.detach().contiguous()
-               for name, update in updates.items() for key, param in update.named_parameters()}
-    save_file(tensors, str(adapter_path), metadata={"base_revision": BASE_REVISION, "rank": str(RANK),
-              "training_sha256": file_hash(TRAIN), "source_revision": SCALA_REVISION})
+        if validation:
+            dev_log.append(validation_loss(model, validation))
+            if not math.isfinite(dev_log[-1]):
+                raise ValueError("Non-finite validation loss")
+            if dev_log[-1] >= best_loss:
+                continue
+            best_loss = dev_log[-1]
+        elif epoch != 3:
+            continue
+        best_epoch = epoch + 1
+        selected_weights = {
+            f"{name}.{key}": param.detach().clone().contiguous()
+            for name, update in updates.items() for key, param in update.named_parameters()
+        }
+    metadata = {"base_revision": BASE_REVISION, "rank": str(RANK), "training_sha256": file_hash(TRAIN),
+                "source_revision": SCALA_REVISION}
+    if expanded:
+        metadata.update(selected_epoch=str(best_epoch), additional_sha256=file_hash(ADDITIONAL),
+                        development_sha256=file_hash(DEVELOPMENT))
+    save_file(selected_weights, str(adapter_path), metadata=metadata)
     return dict(examples=len(examples), trainable_parameters=sum(p.numel() for p in parameters),
                 epochs=4, batch_size=3, lr=0.001, seed=42, training_dtype="float32",
-                supervised_tokens_per_epoch=token_count,
-                mean_answer_loss=train_log, training_sha256=file_hash(TRAIN))
+                supervised_tokens_per_epoch=token_count, mean_answer_loss=train_log,
+                dev_mean_turn_loss=dev_log, selected_epoch=best_epoch, inputs=metadata,
+                training_sha256=metadata["training_sha256"])
 
 
 def apply_adapter(model, path):
@@ -127,10 +174,10 @@ def apply_adapter(model, path):
             layer.weight = nn.Parameter(merged.to(layer.weight.dtype), requires_grad=False)
 
 
-def evaluate(model, transcript):
+def evaluate(model, transcript, dataset=HOLDOUT):
     generate = model_generator(model, transcript.stops)
     turns = []
-    for lang, tasks in json.loads(HOLDOUT.read_text()).items():
+    for lang, tasks in json.loads(dataset.read_text()).items():
         for case, (first, follow, rubric, expected) in enumerate(tasks, 1):
             history = []
             for question, criterion in ((first, rubric), (follow, expected)):
@@ -148,7 +195,7 @@ def evaluate(model, transcript):
                                   answer=answer, tokens=len(ids), stop=stop,
                                   elapsed_s=round(time.monotonic() - start, 3)))
                 history.append(dict(role="assistant", content=answer))
-    return dict(holdout_sha256=file_hash(HOLDOUT), output_budget=96, greedy=True, turns=turns)
+    return dict(holdout_sha256=file_hash(dataset), output_budget=96, greedy=True, turns=turns)
 
 
 def main():
@@ -157,7 +204,11 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("scala", type=Path)
     parser.add_argument("--adapter", type=Path)
+    parser.add_argument("--expanded", action="store_true", help="Train with extra dialogues and select epoch on development loss")
+    parser.add_argument("--final-v2", action="store_true", help="Evaluate the fresh qualification dialogues")
     args = parser.parse_args()
+    if (args.expanded and args.mode != "train") or (args.final_v2 and args.mode != "evaluate"):
+        parser.error("--expanded is for training and --final-v2 is for evaluation")
     if args.mode == "train" and (not args.adapter or args.adapter.exists()):
         parser.error("Training requires a new adapter output path")
     torch.manual_seed(42)
@@ -167,11 +218,11 @@ def main():
     transcript = PlainTranscript(args.checkpoint)
     start = time.monotonic()
     if args.mode == "train":
-        result = train(model, transcript, args.adapter)
+        result = train(model, transcript, args.adapter, args.expanded)
     else:
         if args.adapter:
             apply_adapter(model, args.adapter)
-        result = evaluate(model, transcript)
+        result = evaluate(model, transcript, FINAL if args.final_v2 else HOLDOUT)
     result.update(base=BASE_REVISION, source=SCALA_REVISION, torch=str(torch.__version__),
                   device="cpu", elapsed_s=round(time.monotonic() - start, 3),
                   adapter_sha256=file_hash(args.adapter) if args.adapter else None)
