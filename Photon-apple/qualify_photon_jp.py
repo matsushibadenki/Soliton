@@ -1,0 +1,185 @@
+"""Offline PHOTON-JP 8B v3 conversation probe. See README.md for pinned inputs."""
+import argparse
+import hashlib
+import json
+import platform
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import torch
+from accelerate import init_empty_weights
+from safetensors.torch import load_file
+from transformers import PreTrainedTokenizerFast
+
+MODEL_REVISION = "5689638e9e3297219d9939e82fffba7e87d48d8f"
+SCALA_REVISION = "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271"
+SHA256 = {
+    "model.safetensors": "2ed2605302630009f33c4d6dc89d19e62e6f6fb56617414aa15b944832e6da75",
+    "model_config.json": "156264f696b9f89a81f110128cab6acb0bb0115fc1466c4c5e163fa438e83485",
+    "tokenizer.json": "15d5f21ae725fc96a5766271720bef30e132bfba89c11820a1e8612e5f643426",
+    "chat_template.jinja": "5d5e57261aef30a188c6fe8ac74e02de777f7e16a846485780d758f21f3e4093",
+    "generation_config.json": "1c761bca6c7f6b62bc76369b4fa740c6fc18560aa69cb55ae60fce87143128ae",
+}
+# Each first turn asks an everyday question and supplies an unrelated personal
+# detail. The second question omits the value. Each language starts a new chat.
+CASES = {
+    "en": ("My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+           "What number did I say was on my picnic basket?"),
+    "ja": ("私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+           "先ほど私が言ったお弁当箱の番号はいくつですか？"),
+    "zh": ("我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+           "我刚才说我的野餐包编号是多少？"),
+}
+
+
+def verify_inputs(directory, source):
+    for name, expected in SHA256.items():
+        digest = hashlib.sha256()
+        with (directory / name).open("rb") as file:
+            for block in iter(lambda: file.read(8 << 20), b""):
+                digest.update(block)
+        if digest.hexdigest() != expected:
+            raise ValueError(f"Unexpected SHA-256 for {name}")
+    actual = subprocess.check_output(["git", "-C", source, "rev-parse", "HEAD"], text=True)
+    if actual.strip() != SCALA_REVISION:
+        raise ValueError("This probe requires the pinned SCALA revision in README.md")
+    if subprocess.check_output(["git", "-C", source, "status", "--porcelain", "--", "scala"]):
+        raise ValueError("Expected an unmodified SCALA inference package")
+
+
+class Harmony:
+    def __init__(self, directory):
+        self.tokenizer = PreTrainedTokenizerFast(tokenizer_file=str(directory / "tokenizer.json"))
+        self.tokenizer.chat_template = (directory / "chat_template.jinja").read_text()
+        gen = json.loads((directory / "generation_config.json").read_text())
+        self.controls = {self.tokenizer.convert_tokens_to_ids(f"<|{role}|>"): role
+                         for role in ("start", "channel", "message", "end", "return", "call",
+                                      "constrain")}
+        self.stops = set(gen["eos_token_id"])
+        if self.stops != {i for i, role in self.controls.items() if role in ("call", "return")}:
+            raise ValueError("Tokenizer and generation configuration disagree on stop IDs")
+
+    def prompt(self, history, final_prefix=False):
+        rendered = self.tokenizer.apply_chat_template(
+            history, tokenize=False, add_generation_prompt=True, conversation_start_date="2026-12-08",
+        )
+        if final_prefix:
+            rendered += "<|channel|>final<|message|>"
+        return self.tokenizer.encode(rendered, add_special_tokens=False)
+
+    def decode(self, ids):
+        return self.tokenizer.decode(ids, clean_up_tokenization_spaces=False).strip()
+
+    def final_text(self, ids, final_prefix=False):
+        """Only expose assistant final-channel text, never analysis or tool calls."""
+        role, field = "assistant", None  # template ended with <|start|>assistant
+        channel, segment, finals = "", [], []
+        if final_prefix:
+            field, channel = "message", "final"
+        for token in [*ids, None]:
+            control = self.controls.get(token)
+            if control is None and token is not None:
+                segment.append(token)
+                continue
+            value = self.decode(segment)
+            if field == "start":
+                role = value
+            elif field == "channel":
+                channel = value
+            elif field == "message" and role == "assistant" and channel == "final" and value:
+                finals.append(value)
+            segment = []
+            if control == "call":
+                return ""
+            if control == "return" or token is None:
+                break
+            if control in ("end", "start"):
+                role, channel = "", ""
+            field = control
+        return "\n".join(finals)
+
+
+def load_generator(directory, source, stop_ids):
+    sys.path.insert(0, str(source.resolve()))
+    from scala.infer.generate import GenerationConfig, ScalaGenerator
+    from scala.model.config import ScalaConfig
+    from scala.model.hierarchy import ScalaForCausalLM
+
+    class ChatGenerator(ScalaGenerator):
+        def _emit_token(self, hidden, ctx):
+            emitted = len(ctx.tokens)
+            embedding = super()._emit_token(hidden, ctx)
+            # Teacher-forced prompt tokens must never terminate a new answer.
+            if len(ctx.tokens) > emitted:
+                for stop in stop_ids:
+                    ctx.done |= ctx.tokens[-1].eq(stop)
+            return embedding
+
+    config = ScalaConfig.load(directory / "model_config.json")
+    # Materialize RoPE tables on CPU but avoid a second allocation for the
+    # checkpoint parameters. SafeTensors keeps the BF16 weights file-backed.
+    with init_empty_weights(include_buffers=False):
+        model = ScalaForCausalLM(config)
+    model.load_state_dict(load_file(str(directory / "model.safetensors")), strict=True, assign=True)
+    generator = ChatGenerator(model.eval(), "cpu", torch.bfloat16, speculative=False)
+
+    @torch.inference_mode()
+    def generate(prompt, budget):
+        if len(prompt) + budget > config.max_seq_len:
+            raise ValueError("Prompt and output reservation exceed the checkpoint context")
+        settings = GenerationConfig(mode="hiergen", greedy=True, max_new_tokens=budget)
+        output = generator.generate(torch.tensor(prompt), settings)
+        return output[0, len(prompt):].tolist()
+
+    return generate
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("scala", type=Path)
+    parser.add_argument("--max-new-tokens", type=int, default=96)
+    parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--final-prefix", action="store_true",
+                        help="Prefill the assistant final channel as a separate diagnostic")
+    args = parser.parse_args()
+    if min(args.max_new_tokens, args.threads) < 1:
+        parser.error("Output budget and thread count must be positive")
+    torch.set_num_threads(args.threads)
+    verify_inputs(args.checkpoint, args.scala)
+    harmony = Harmony(args.checkpoint)
+    generate = load_generator(args.checkpoint, args.scala, harmony.stops)
+    rows = []
+    for language, questions in CASES.items():
+        history = []
+        for question in questions:
+            history.append({"role": "user", "content": question})
+            prompt = harmony.prompt(history, args.final_prefix)
+            start = time.monotonic()
+            generated = generate(prompt, args.max_new_tokens)
+            elapsed = time.monotonic() - start
+            stop = "length"
+            for i, token in enumerate(generated):
+                if token in harmony.stops:
+                    stop = harmony.controls[token]
+                    generated = generated[:i + 1]
+                    break
+            visible = harmony.final_text(generated, args.final_prefix)
+            history.append({"role": "assistant", "content": visible})
+            rows.append(dict(language=language, question=question, answer=visible, stop=stop,
+                             prompt_tokens=len(prompt), generated_tokens=len(generated),
+                             elapsed_s=round(elapsed, 3)))
+            print(f"{language} turn {len(history) // 2}: {len(generated)} tokens, {stop}, "
+                  f"{elapsed:.1f}s", file=sys.stderr, flush=True)
+    print(json.dumps(dict(model_revision=MODEL_REVISION, source_revision=SCALA_REVISION,
+                          machine=platform.machine(), torch=str(torch.__version__),
+                          device="cpu", dtype="bfloat16", protocol="hiergen", greedy=True,
+                          threads=args.threads, final_prefix=args.final_prefix,
+                          output_budget=args.max_new_tokens, turns=rows),
+                     ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()

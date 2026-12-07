@@ -6,6 +6,26 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 
 **简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。下文分别记录了随机初始化模型的测速和小型检查点训练后的质量比较。
 
+## PHOTON-JP 8B の会話検証
+
+PHOTON-JP 8B-A1B v3 は、配送読解とは別に配布されているチェックポイントです。検証コマンドは外部の SCALA を読み込み、M4 の CPU で BF16 の重みから HierGen で生成します。英語・日本語・简体中文で個別の会話を開き、初回に尋ねた日常の質問と、持ち物の番号を尋ねる後続ターンを記録します。[チェックポイント](https://huggingface.co/ChiTako/unofficial-photon-repro-ja-8b-a1b-v3/tree/5689638e9e3297219d9939e82fffba7e87d48d8f) · [SCALA 参照実装](https://github.com/Chiytako/SCALA/tree/fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271)
+
+リポジトリ直下から、Apple Silicon 用 Python 3.10 の独立環境で実行します。重みのダウンロードには約 16.1 GB を使用します。
+
+```sh
+python3.10 -m venv .soliton-runtime/photon-jp-python
+source .soliton-runtime/photon-jp-python/bin/activate
+python -m pip install torch==2.10.0 accelerate==1.12.0 safetensors==0.6.2 transformers==4.57.6 tokenizers==0.22.2 jinja2==3.1.6
+git clone https://github.com/Chiytako/SCALA.git .soliton-runtime/photon-jp-scala
+git -C .soliton-runtime/photon-jp-scala checkout --detach fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271
+hf download ChiTako/unofficial-photon-repro-ja-8b-a1b-v3 model.safetensors model_config.json tokenizer.json chat_template.jinja generation_config.json --revision 5689638e9e3297219d9939e82fffba7e87d48d8f --local-dir .soliton-runtime/photon-jp-8b-v3
+python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-8b-v3 .soliton-runtime/photon-jp-scala
+```
+
+実行時に重み、設定、語彙、テンプレートの SHA-256 を照合します。標準の試験には配布元の会話テンプレートを使います。`--final-prefix` を付けると、回答の開始位置に Harmony の final チャンネルを指定して同じ会話を比較できます。初回は質問の言語で実用的な保冷方法を答えたか、後続は最初に伝えた番号（英語 73、日本語 58、简体中文 64）を正しく答えたかを判定します。後続ターンにはユーザーに表示できた回答だけを渡します。
+
+M4・32 GiB での標準試験は、出力予算を 96 から 256 に増やしても保冷方法が 0/3、番号の参照が 1/3（英語）でした。final を明示した 96 トークンの試験では両方 0/3 でした。この版は研究用とし、エンジン設定には配送読解モデルを掲載しています。[三言語の実測結果](measurements/m4-photon-jp-chat.json)
+
 ## 実行方法
 
 Apple Silicon の Mac で、リポジトリ直下から実行します。次の例は短い文字列を使った動作確認です。
