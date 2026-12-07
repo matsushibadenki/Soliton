@@ -624,6 +624,33 @@ Within individual backends, this performance order supersedes older performance 
 
 简体中文：HierGen 在三种语言的短篇运输记录测试中各答对18/18题。长文测试中，逐次与并行生成的63组输出全部一致，两者均答对39题。并行解码速度为逐次的5.72倍，但技术报告题为0/9，继续保留显式并行选项。
 
+### Photon-apple reading accuracy and decode speed
+
+- 🟢 [Done] Published a second 235,648-parameter FP16 checkpoint for long dispatch records. First tuned the hierarchical encoder on three counterfactual destinations per language and averaged the resulting encoder with its parent. Then trained all layers with variable input alignment. Decoder training evaluates the answer suffix while the encoder reads the full record. A mixed dispatch/numeric candidate failed the short reading gate and was discarded. The published candidate passed the original short gate with 16/18 English, 18/18 Japanese and 17/18 Simplified Chinese. Its parent scored 54/54. RecGen remains unqualified. [Weights](../Photon-apple/checkpoints/long-reading-fp16.safetensors) · [Short gate](../Photon-apple/measurements/long-reading-quality.json)
+- 🟢 [Done] Added an explicit one-line reading template to the CLI. It accepts ordinary UTF-8 text or a prepared prompt, retains the document, and pads before the answer marker to a 16-byte boundary. This addresses a measured boundary sensitivity without training on evaluation documents. The output budget stayed fixed when comparing template quality. The earlier 63 cases used 64 tokens. The 36 development and 42 held-out cases used 96, with multiple nonzero input offsets. [Template trial](../Photon-apple/measurements/m4-reading-template.json)
+
+  | HierGen reading setup | Published 63 | Development 36 | Held-out 42 | Total | Extra template confirmation |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | Previous weights, raw | 39 | 9 | 5 | 53/141 | 0/24 |
+  | Previous weights, explicit template | 39 | 18 | 23 | 80/141 | 11/24 |
+  | New weights, raw | 47 | 9 | 7 | 63/141 | 0/24 |
+  | New weights, explicit template | 47 | 25 | 32 | 104/141 | 15/24 |
+
+  The 42-case split was held out for the final weights. The extra 24 cases were defined after observing the raw-input failures, before testing the formatter. With the new weights and template the full 141-case scores were 36/47 English, 36/47 Japanese and 32/47 Simplified Chinese. All 104 correct answers came from 117 dispatch tasks. Numeric extraction scored 0/24 and 0/6 on the extra set. The serial and parallel layouts returned identical first lines for all 141 formatted cases, and identical complete byte sequences on 135/141.
+- 🟢 [Done] Batched device-to-host token reads in the standard generator and skipped unused serial decoder setup between consecutive parallel blocks. Measured both engine revisions against both checkpoints in fresh processes on M4 / 32 GiB using old/new/new/old order for each layout. The table holds the new weights and 141 raw prompts fixed. Request time includes prefill and generation, with the model already resident. Memory is the maximum MLX allocation during a request. [Matched runs](../Photon-apple/measurements/m4-reading-update.json)
+
+  | Layout | Decode tok/s, before → after | Mean request time | Peak MLX MiB |
+  | --- | ---: | ---: | ---: |
+  | Serial | 987 → 3,661 | 89.17 → 27.85 ms | 22.168 → 22.168 |
+  | Parallel | 3,808 → 4,748 | 26.93 → 22.99 ms | 22.183 → 22.183 |
+
+  Changing only the runtime preserved all 141 complete outputs for each checkpoint and layout. Eight historical 600M FP16 output hashes also matched across HierGen, RecGen, both layouts and both context regimes. Adopt the device-read change for normal generation. Expose the new weights and reading template for long dispatch records. Keep serial generation as the default. [600M regression](../Photon-apple/measurements/m4-decode-regression.json) · [CLI and reproduction](../Photon-apple/README.md)
+- 🟠 [Next] Test numeric evidence selection and exact value reproduction on independent reports. Require accuracy on held-out values and retention of dispatch accuracy before adopting a multi-domain checkpoint.
+
+三言語の長文141問では、旧重みの生入力で53問、新重みと読解テンプレートで104問に正解しました。実行処理の変更単独では、全出力を保持したまま逐次デコードが3.71倍になりました。数値読解は0/24件でした。
+
+简体中文：在141道三语长文题中，旧权重搭配原始输入答对53题，新权重搭配阅读模板答对104题。仅更换运行代码就将逐次解码速度提高到3.71倍，并保持全部输出一致。数值提取题仍为0/24。
+
 ### PHOTON Rebuilt reference review · 2026-12-07
 
 - 🟢 [Done] Reviewed the independent α1.0 implementation at `850e0f6`. The converter binds its hierarchy sidecar to the exact base GGUF hash and the Inkling worker offers an offline full-context reference. Its retrieval uses identifiers from the original prompt to locate relevant archived records. Adopted the matched-history evaluation and distractor cases in Soliton's existing long-history runner. `--shared-prefix --shared-prefix-revisions` checks an old and a revised value for the same record alongside a neighboring record ID, in English, Japanese and Simplified Chinese. It compares the revised answer in cold and shared-KV histories, and records every answer before applying the quality gate. [Reviewed source](https://github.com/kiyo2010/Fujitsu-Kozuchi-PHOTON-Rebuilt-Ver/tree/850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560) · [Soliton runner](../scripts/verify-kv-pressure.mjs)

@@ -9,6 +9,7 @@ from mlx.utils import tree_flatten
 from photon import Config, Photon, Session
 from run import load, save
 from compare_trained import conditional_bits
+from train_long_context import answer_logits
 
 
 class EngineTests(unittest.TestCase):
@@ -61,6 +62,28 @@ class EngineTests(unittest.TestCase):
                     stream.consume(token)
                 self.assertEqual(grouped.generate(51, parallel_chunks=True), expected)
                 self.close(grouped.logits, stream.logits)
+
+    def test_deferred_readback_and_mixed_calls_keep_session_state(self):
+        for mode in ("hier", "rec"):
+            stream = Session(self.model, self.ids[:3], mode)
+            session = Session(self.model, self.ids[:3], mode)
+            for length, parallel in ((0, True), (71, True), (35, False), (5, True)):
+                expected = []
+                for _ in range(length):
+                    token = mx.argmax(stream.logits, axis=-1).item()
+                    expected.append(token)
+                    stream.consume(token)
+                self.assertEqual(session.generate(length, parallel_chunks=parallel), expected)
+                self.close(session.logits, stream.logits)
+            session.consume(53)
+            stream.consume(53)
+            self.close(session.logits, stream.logits)
+
+    def test_answer_only_training_matches_full_logits(self):
+        ids = mx.array([self.ids * 2, self.ids[::-1] * 2])
+        full = self.model(ids)
+        for start in (32, 48, 80):
+            self.close(answer_logits(self.model, ids, start), full[:, start:])
 
     def test_reconstruction_loss_has_finite_gradients(self):
         ids = mx.array([self.ids])

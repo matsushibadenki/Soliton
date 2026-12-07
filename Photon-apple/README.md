@@ -129,3 +129,30 @@ cd Photon-apple
 ```
 
 [品質確認の全回答](measurements/dispatch-quality.json) · [長文比較の全試行](measurements/m4-long-reading.json) · [ROADMAPの採用判断](../docs/ROADMAP.md#photon-apple-multilingual-long-reading)
+
+### 長文モデルと生成処理の更新
+
+エンコーダーを長い配送記録で学習し、元の重みと平均した後、チャンク境界の位置を変えてモデル全体を追加学習します。各更新には、三言語それぞれで、確定した都市だけが異なる三つの記録を使います。教師が与えた正解文に対する損失を計算する際、エンコーダーは全文を処理し、デコーダーは正解を予測する部分とその直前の文脈を処理します。
+
+生成時はGPUで選んだトークンIDをそのまま次の入力に渡し、ホストへの読み出しをまとめます。並列生成では、連続する完全なブロックの途中で逐次用のデコーダーを準備する処理も省きます。アプリケーションからは従来どおり `Session.generate` または `run.py generate` で利用できます。
+
+以下は `Photon-apple` 内で実行します。比較スクリプトはGit履歴から以前のエンジンを一時ディレクトリに取り出し、旧版・新版と二つのチェックポイントを同一環境で交差比較します。
+
+```sh
+.venv/bin/python compare_reading_update.py /tmp/photon-reading-comparison.json
+.venv/bin/python train_long_context.py checkpoints/dispatch-fp16.safetensors /tmp/photon-encoder.safetensors --steps 1600
+.venv/bin/python train_long_context.py /tmp/photon-encoder.safetensors /tmp/photon-long.safetensors --vary-alignment --steps 3600
+```
+
+**English** — The comparison separates checkpoint accuracy from runtime speed and records end-to-end request time, decode throughput and peak MLX memory.
+
+**简体中文** — 对照试验分别测量权重对正确率的影响和引擎对速度的影响，同时记录完整请求时间、解码吞吐量和峰值 MLX 内存。
+
+**配送先を一文で答えさせる場合**は、入力文と回答言語を次のように渡します。`--reading-language` は学習時の回答マーカーを付け、本文を保持したまま、その直前の空白でチャンク境界を揃えます。既にマーカーがある入力にも使えます。一文用の生成予算は既定で64バイトトークンで、表示は最初の改行までです。生のプロンプトを渡す既存の生成方法も引き続き使えます。
+
+```sh
+.venv/bin/python run.py generate '配送記録。仮の日程表にはリマと記されていた。署名済みの配送指示書にはベルンとある。最終目的地はどこですか。' \
+  --reading-language ja --checkpoint checkpoints/long-reading-fp16.safetensors
+```
+
+M4でこの例は「最終目的地はベルンです。」と応答しました。141問の比較では、旧重み・生入力の53問正解に対して、新重み・明示テンプレートは104問正解でした。配送117問では104問に正解し、数値を読み取る24問は未達です。テンプレート専用の追加24問でも15問に正解しました。生入力と同じ予算で生成した64または96トークンを採点しています。[ROADMAP](../docs/ROADMAP.md#photon-apple-reading-accuracy-and-decode-speed) · [速度の交差比較](measurements/m4-reading-update.json) · [テンプレートの比較](measurements/m4-reading-template.json)

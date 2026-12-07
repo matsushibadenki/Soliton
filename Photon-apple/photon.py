@@ -1,6 +1,8 @@
 """Two-level PHOTON language model for MLX. Logits at index i predict token i."""
 from copy import copy
 from dataclasses import dataclass
+from math import isfinite
+from operator import index
 
 import mlx.core as mx
 import mlx.nn as nn
@@ -165,11 +167,12 @@ class Session:
             self.model = copy(model)
             del self.model.lower, self.model.input_embedding, self.model.token_reconstruction
 
-    def _begin(self, top):
+    def _begin(self, top, *, prepare_local=True):
         self.rebuilt = self.model.reconstruct(top)
         self.encoded = []
         self.group = 0
-        self._begin_local()
+        if prepare_local:
+            self._begin_local()
 
     def _begin_local(self):
         m = self.model
@@ -182,13 +185,17 @@ class Session:
         m = self.model
         if not 0 <= token < m.config.vocab:
             raise ValueError("Token outside vocabulary")
+        self._consume_token(mx.array([token]))
+
+    def _consume_token(self, token):
+        m = self.model
         self.tokens.append(token)
         if len(self.tokens) < m.config.chunk:
-            x = m.token_embedding(mx.array([[token]]))
+            x = m.token_embedding(token.reshape(1, 1))
             self.logits = m.head(m.local(x, self.local_cache)[:, -1])
             return
         if not self.recursive:
-            self.encoded.append(m.encode_lower(mx.array([self.tokens]), self.lower_cache))
+            self.encoded.append(m.encode_lower(mx.stack(self.tokens, axis=1), self.lower_cache))
         self.previous_lower = self.rebuilt[:, self.group:self.group + 1]
         self.group += 1
         if self.group == m.config.chunk:
@@ -199,7 +206,8 @@ class Session:
 
     def generate(self, count, temperature=0.0, *, parallel_chunks=False):
         """Generate full meta-contexts in parallel across chunks, streaming the edges."""
-        if count < 0 or temperature < 0:
+        count = index(count)
+        if count < 0 or not isfinite(temperature) or temperature < 0:
             raise ValueError("Invalid output length or temperature")
 
         def sample(logits):
@@ -210,20 +218,32 @@ class Session:
         result = []
         m = self.model
         c = m.config
-        while len(result) < count:
-            if not parallel_chunks or self.group or self.tokens or count - len(result) < c.chunk**2:
-                token = sample(self.logits).item()
-                self.consume(token)
-                result.append(token)
-                continue
-            conditions = mx.concatenate([self.previous_lower, self.rebuilt[:, :-1]], axis=1)
-            block = m.sample_chunks(conditions, sample).reshape(1, -1)
-            result.extend(block[0].tolist())
-            self._consume_block(block)
+        # Keep generated IDs on the device between dependent steps. Bound the
+        # lazy graph even for a caller requesting a very long continuation.
+        pending = []
+        pending_count = 0
+        remaining = count
+        block_size = c.chunk**2
+        while remaining:
+            if parallel_chunks and not (self.group or self.tokens) and remaining >= block_size:
+                conditions = mx.concatenate([self.previous_lower, self.rebuilt[:, :-1]], axis=1)
+                ids = m.sample_chunks(conditions, sample).reshape(-1)
+                remaining -= block_size
+                self._consume_block(ids[None, :], prepare_local=remaining < block_size)
+            else:
+                ids = sample(self.logits)
+                self._consume_token(ids)
+                remaining -= 1
+            pending.append(ids)
+            pending_count += ids.size
+            if pending_count >= 32 or not remaining:
+                result.extend(mx.concatenate(pending).tolist())
+                pending.clear()
+                pending_count = 0
         return result
 
-    def _consume_block(self, block):
+    def _consume_block(self, block, *, prepare_local=True):
         m = self.model
         summary = self.rebuilt if self.recursive else m.encode_lower(block, self.lower_cache)
         self.previous_lower = self.rebuilt[:, -1:]
-        self._begin(m.encode_upper(summary, self.upper_cache))
+        self._begin(m.encode_upper(summary, self.upper_cache), prepare_local=prepare_local)

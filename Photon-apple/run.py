@@ -90,11 +90,36 @@ def train(args):
     save(model, args.checkpoint, args.ids)
 
 
+def assistant_prompt(body, lang, block_size=16):
+    """Render the dispatch checkpoint's reading template without modifying the document."""
+    if lang not in ("en", "ja", "zh") or block_size < 1:
+        raise ValueError("Invalid reading language or block size")
+    suffix = f"\n[assistant response, language={lang}]\n"
+    # Prepared prompts can be supplied again, including after prefixing a header.
+    # All original content before the marker (including whitespace) is retained.
+    for previous_lang in ("en", "ja", "zh"):
+        previous = f"\n[assistant response, language={previous_lang}]\n"
+        if body.endswith(previous):
+            body = body[:-len(previous)]
+            break
+    return body + " " * (-len((body + suffix).encode()) % block_size) + suffix
+
+
 def generate(args):
     model, use_ids = load(args.checkpoint)
-    if args.tokens < 0 or not math.isfinite(args.temperature) or args.temperature < 0:
+    count = args.tokens
+    if count is None:
+        count = 64 if args.reading_language else 32
+    if count < 0 or not math.isfinite(args.temperature) or args.temperature < 0:
         raise ValueError("Invalid output length or temperature")
     tokenizer = None
+    text = args.prompt
+    if args.reading_language:
+        if use_ids:
+            raise ValueError("The reading template requires a UTF-8 byte checkpoint")
+        if not text.endswith("\n"):
+            text += "\n"
+        text = assistant_prompt(text, args.reading_language, model.config.chunk**2)
     if args.tokenizer:
         if not use_ids:
             raise ValueError("A UTF-8 byte checkpoint uses its built-in encoding")
@@ -104,16 +129,19 @@ def generate(args):
         if len(tokenizer) != model.config.vocab or any(i < 0 or i >= model.config.vocab for i in prompt):
             raise ValueError("Tokenizer vocabulary size or IDs do not match the checkpoint")
     else:
-        prompt = token_ids(args.prompt, use_ids, model.config.vocab)
+        prompt = token_ids(text, use_ids, model.config.vocab)
     session = Session(model, prompt, args.mode)
     del model
-    result = session.generate(args.tokens, args.temperature, parallel_chunks=args.parallel_chunks)
+    result = session.generate(count, args.temperature, parallel_chunks=args.parallel_chunks)
     if tokenizer:
         print(tokenizer.decode(result))
     elif use_ids:
         print(" ".join(map(str, result)))
     else:
-        print(bytes(result).decode("utf8", errors="replace"))
+        output = bytes(result)
+        if args.reading_language:
+            output = output.partition(b"\n")[0]
+        print(output.decode("utf8", errors="replace"))
 
 
 if __name__ == "__main__":
@@ -135,8 +163,10 @@ if __name__ == "__main__":
     gen_parser.add_argument("prompt")
     gen_parser.add_argument("--tokenizer", type=Path, help="Local tokenizer used to prepare the training IDs")
     gen_parser.add_argument("--mode", choices=("hier", "rec"), default="hier")
-    gen_parser.add_argument("--tokens", type=int, default=32)
+    gen_parser.add_argument("--tokens", type=int, help="Output budget (32 normally, 64 with --reading-language)")
     gen_parser.add_argument("--parallel-chunks", action="store_true", help="Batch independent token chunks")
+    gen_parser.add_argument("--reading-language", choices=("en", "ja", "zh"),
+                            help="Use the byte reading checkpoint's one-line answer template")
     gen_parser.add_argument("--temperature", type=float, default=0)
     for command in (train_parser, gen_parser):
         command.add_argument("--checkpoint", type=Path, required=True)

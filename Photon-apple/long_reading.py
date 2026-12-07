@@ -20,7 +20,7 @@ from mlx.utils import tree_flatten
 from benchmark import sync
 from compare_trained import hardware_label
 from photon import Session
-from run import load, save
+from run import assistant_prompt, load, save
 
 ROOT = Path(__file__).resolve().parent
 BASE_TENSOR_SHA = "a21e42495a85e5185ab95453915b2a8f8d94914ae34df6afb5e1889b3266e377"
@@ -174,13 +174,6 @@ def reading(lang, split, group, city):
     notes.insert(position, fact)
     prompt = "\n".join([header, old, *notes, question, ""])
     return assistant_prompt(prompt, lang), t["answer"].format(t["cities"][city])
-
-
-def assistant_prompt(body, lang):
-    # A fixed chat role marker prevents unseen question endings from changing the local prefix.
-    # The alignment depends only on byte length and is applied to every prompt.
-    suffix = f"\n[assistant response, language={lang}]\n"
-    return body + " " * (-len((body + suffix).encode()) % 16) + suffix
 
 
 def train(base, path, steps, extend):

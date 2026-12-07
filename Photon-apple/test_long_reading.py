@@ -1,6 +1,8 @@
 import hashlib
 import unittest
 
+from compare_reading_update import confirmation_prompts, prompts
+from run import assistant_prompt
 from long_reading import LANGS, TEXT, answer_correct, cases, report_cases
 
 
@@ -27,6 +29,32 @@ class LongReadingTests(unittest.TestCase):
                     zip(*(prompt.splitlines() for prompt, _ in triplet), strict=True)
                 )
                 self.assertEqual(sum(len(set(row)) > 1 for row in lines), 1)
+
+    def test_new_reading_inputs_and_budgets(self):
+        suite = list(prompts())
+        self.assertEqual(len(suite), 141)
+        self.assertEqual(len({key for key, *_ in suite}), 141)
+        self.assertEqual(len({p for _, p, _, _ in suite}), 141)
+        for tag, offsets in (("-new-", {0, 3, 9}), ("-blind-", {0, 5, 7, 13})):
+            subset = [(p, n) for key, p, _, n in suite if tag in key]
+            self.assertEqual({len(p.encode()) % 16 for p, _ in subset}, offsets)
+            self.assertEqual({n for _, n in subset}, {96})
+
+    def test_reading_template_preserves_body_and_is_idempotent(self):
+        earlier = {p for _, p, _, _ in prompts()}
+        confirmations = list(confirmation_prompts())
+        self.assertEqual(len(confirmations), 24)
+        for key, prompt, _, _ in confirmations:
+            self.assertNotIn(prompt, earlier)
+            lang = key.split("-")[0]
+            suffix = f"\n[assistant response, language={lang}]\n"
+            body = prompt.removesuffix(suffix)
+            formatted = assistant_prompt(body, lang)
+            self.assertEqual(formatted, assistant_prompt(prompt, lang))
+            self.assertEqual(formatted, assistant_prompt(formatted, lang))
+            self.assertTrue(formatted.startswith(body))
+            self.assertEqual(len(formatted.encode()) % 16, 0)
+            self.assertLess(len(formatted.encode()) - len(prompt.encode()), 16)
 
     def test_transfer_and_scoring(self):
         reports = list(report_cases())
