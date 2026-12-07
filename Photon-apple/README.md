@@ -36,6 +36,23 @@ python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-250m-v4-2b .
 python Photon-apple/qualify_photon_jp.py .soliton-runtime/photon-jp-250m-v4-2b .soliton-runtime/photon-jp-scala --model 250m-v4-2b --max-new-tokens 256
 ```
 
+### 250M 版の会話向け追加学習
+
+公開済みの 250M 重みと上記の SCALA 環境を使います。今回作成した英語・日本語・简体中文の学習用対話は各 16 件です。各対話から初回応答と後続応答を取り出し、教師の回答と EOS にだけ損失を掛けます。BF16 の基底重みを FP32 に展開して凍結し、Attention の投影にランク 16 の LoRA を 4 エポック学習します。推論時には FP32 で差分を加算して BF16 に戻します。アダプターの出力には新しいパスを指定してください。
+
+```sh
+base=.soliton-runtime/photon-jp-250m-v4-2b
+scala=.soliton-runtime/photon-jp-scala
+adapter="$base/conversation-r16.safetensors"
+python Photon-apple/photon_jp_sft.py evaluate "$base" "$scala"
+python Photon-apple/photon_jp_sft.py train "$base" "$scala" --adapter "$adapter"
+python Photon-apple/photon_jp_sft.py evaluate "$base" "$scala" --adapter "$adapter"
+```
+
+評価問題は学習前に固定しています。各言語の 3 会話で、日常的な質問への実用的な回答と、番号・名前・曜日を次のターンで正しく参照できたかを個別に採点します。正答を含んでも矛盾した答えを並べた場合は不正解です。両条件とも同じ 96 トークン上限の greedy 生成で、後続ターンには各モデル自身の初回応答を渡します。製品の候補にするにはこの基本試験で全言語の両項目に正答することを求めます。[学習データ](sft_training.json) · [評価問題と判定基準](sft_holdout.json)
+
+M4・32 GiB で学習は 66.6 秒、学習プロセスのピーク RSS は 2.72 GiB でした。学習後は 18 ターン中 14 ターンで自発的に終了しましたが、日常の質問と履歴参照はともに正答 0/9 で、学習前から改善しませんでした。このアダプターは研究用です。[学習前後の回答と実測値](measurements/m4-photon-jp-250m-sft.json)
+
 ## 実行方法
 
 Apple Silicon の Mac で、リポジトリ直下から実行します。次の例は短い文字列を使った動作確認です。

@@ -135,21 +135,10 @@ class PlainTranscript:
         return self.tokenizer.decode(ids, clean_up_tokenization_spaces=False).strip()
 
 
-def load_generator(directory, source, stop_ids):
+def load_model(directory, source):
     sys.path.insert(0, str(source.resolve()))
-    from scala.infer.generate import GenerationConfig, ScalaGenerator
     from scala.model.config import ScalaConfig
     from scala.model.hierarchy import ScalaForCausalLM
-
-    class ChatGenerator(ScalaGenerator):
-        def _emit_token(self, hidden, ctx):
-            emitted = len(ctx.tokens)
-            embedding = super()._emit_token(hidden, ctx)
-            # Teacher-forced prompt tokens must never terminate a new answer.
-            if len(ctx.tokens) > emitted:
-                for stop in stop_ids:
-                    ctx.done |= ctx.tokens[-1].eq(stop)
-            return embedding
 
     config = ScalaConfig.load(directory / "model_config.json")
     # Materialize RoPE tables on CPU but avoid a second allocation for the
@@ -161,17 +150,37 @@ def load_generator(directory, source, stop_ids):
     if config.tie_word_embeddings and "lm_head.weight" not in weights:
         weights["lm_head.weight"] = weights["embed.weight"]
     model.load_state_dict(weights, strict=True, assign=True)
+    return model
+
+
+def model_generator(model, stop_ids):
+    from scala.infer.generate import GenerationConfig, ScalaGenerator
+
+    class ChatGenerator(ScalaGenerator):
+        def _emit_token(self, hidden, ctx):
+            emitted = len(ctx.tokens)
+            embedding = super()._emit_token(hidden, ctx)
+            # Teacher-forced prompt tokens must never terminate a new answer.
+            if len(ctx.tokens) > emitted:
+                for stop in stop_ids:
+                    ctx.done |= ctx.tokens[-1].eq(stop)
+            return embedding
+
     generator = ChatGenerator(model.eval(), "cpu", torch.bfloat16, speculative=False)
 
     @torch.inference_mode()
     def generate(prompt, budget):
-        if len(prompt) + budget > config.max_seq_len:
+        if len(prompt) + budget > model.cfg.max_seq_len:
             raise ValueError("Prompt and output reservation exceed the checkpoint context")
         settings = GenerationConfig(mode="hiergen", greedy=True, max_new_tokens=budget)
         output = generator.generate(torch.tensor(prompt), settings)
         return output[0, len(prompt):].tolist()
 
     return generate
+
+
+def load_generator(directory, source, stop_ids):
+    return model_generator(load_model(directory, source), stop_ids)
 
 
 def main():
