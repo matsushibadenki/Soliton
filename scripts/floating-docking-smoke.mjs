@@ -94,7 +94,7 @@ async function drop(
 ) {
   // Capture the source's real dragstart payload, then transport it across distinct WebViews.
   const payload = await source
-    .locator("#workspace-" + tab)
+    .locator(tab === "chat" ? "#mode-inference" : '[data-workspace-view="logs"]')
     .evaluate((element) => {
       const data = new DataTransfer();
       element.dispatchEvent(
@@ -189,10 +189,10 @@ try {
     settings: { ...baseline.settings, language: "en" },
   });
   const main = await open();
-  await main.locator(".workspace-bar").waitFor();
+  await main.locator(".workspace-rail").waitFor();
   await command({ command: "float", group: "workspace" });
   const whole = await open("workspace");
-  await whole.locator("#workspace-logs").waitFor();
+  await whole.locator('[data-workspace-view="logs"]').waitFor();
   await main.locator(".workspace-detached").waitFor();
   // Joined floating group -> main edge, including the main placeholder as destination.
   await drop(whole, main, "logs", "workspace", "right", { plain: true });
@@ -206,11 +206,11 @@ try {
   await command({ command: "float", group: "group-logs" });
   const chat = await open("group-chat"),
     logs = await open("group-logs");
-  await chat.locator("#workspace-chat").waitFor();
-  await logs.locator("#workspace-logs").waitFor();
+  await chat.locator("#mode-inference").waitFor();
+  await logs.locator('[data-workspace-view="logs"]').waitFor();
   // Floating -> floating merge preserves destination host alias despite group identity changing.
   await drop(chat, logs, "chat", "group-logs", "center");
-  await logs.locator('[data-group="workspace"] #workspace-chat').waitFor();
+  await logs.locator('[data-group="workspace"] .composer').waitFor();
   assert.deepEqual((await state()).document.workspaceHosts, {
     workspace: "group-logs",
   });
@@ -231,7 +231,7 @@ try {
   await main.locator('[data-group="group-chat"] .dock-group').waitFor();
   // Remaining floating group -> main center, no intermediate return action.
   await drop(logs, main, "logs", "group-chat", "center", { plain: true });
-  await main.locator('[data-group="workspace"] #workspace-logs').waitFor();
+  await main.locator('[data-group="workspace"] .log-lines').waitFor();
   assert.deepEqual((await state()).document.workspaceHosts, {});
   assert(retired.filter((id) => id === "group-logs").length >= 1);
   // Invalid plain-text drags never mutate layout.

@@ -100,7 +100,7 @@ Real inference requires the upstream Metal executable, prepared model pack, and 
 
 On Apple Silicon, Studio automatically caps context and prompt buffers by physical memory, reapplies them after model preparation and before startup, and preserves existing smaller limits. The 32 GiB profile uses 8K context and chunks of 64. See [Mac memory policy](docs/MAC_MEMORY.md). Preferences → Engine now shows automatic/active memory values and supports Manual context, prompt batch and macOS reserve settings. Use Apply & restart to save and restart in one action, including while running; plain Apply saves while stopped. Values survive re-preparation. The Engine tab also shows live system-wide memory, available memory and a before-change comparison; these include reclaimable cache and other apps, not only Strata. Memory history charts compare Mac-wide usage and the Strata process over 2, 5 or 10 minutes, with settings, start/stop and inference markers. Rust keeps recording while chatting; history resets on app exit.
 
-The logo opens About, Preferences and Quit. File/Edit/View/Help menus provide conversation export, text editing and workspace switching. Preferences has **General** (language), **Engine**, and **API** tabs. Use the top **Inference / Knowledge Lab** tabs to switch screens; within Inference, use the bottom **Chat / Logs** tabs. `⌘,` opens Preferences; `⌘N` starts a new conversation; `⌘1` / `⌘2` switch the workspace. File → Export conversation saves JSON through a native save dialog (browser builds download JSON).
+The logo opens About, Preferences and Quit. File/Edit/View/Help menus provide conversation export, text editing and workspace switching. Preferences has **General** (language), **Engine**, and **API** tabs. Use the left rail to open **Inference**, **Roundtable**, or **Knowledge Lab**. The **Logs** icon is just above **Preferences**. `⌘,` opens Preferences; `⌘N` starts a new conversation; `⌘1` / `⌘2` switch the workspace. File → Export conversation saves JSON through a native save dialog (browser builds download JSON).
 
 Configuration, conversation, and in-flight generated text belong to Rust. Configuration, conversation, workspace tab order and selection survive restart; the unsent composer is temporary interaction state. Path fields retain their native file/folder pickers.
 
@@ -210,11 +210,13 @@ Conversations are saved automatically. Use the history icon to search and resume
 
 Preferences → General lets you change conversation/composer text size (12–32 px) and switch between Light and Dark. These preferences are saved across restarts.
 
+Photon chat counts UTF-8 bytes, including its prompt template and up to 96 bytes reserved for the reply, against an 8,192-byte context. The composer previews the budget and shows how many older messages this reply will omit. Soliton keeps the full saved conversation and always includes system instructions and the current message with its attached text. If those alone exceed the limit, shorten the draft or attachment before sending.
+
 Expand reasoning/tool-call sections and the metrics row below a response to inspect model output and per-request latency, reported usage and engine timings. Preferences → API lists the latest 100 finished requests (including cancellations and failures). Missing values stay unavailable; see [inference metrics](docs/INFERENCE.md).
 
-Workspace tabs support drag reordering, arrow buttons and Alt+Left/Right. Float the Chat/Logs group with the outward-arrow icon; dock it with the return icon or close the floating window. Both windows share Rust state. See [workspace controls](docs/WORKSPACE.md).
+Drag the Inference or Logs icon onto a panel edge to split the workspace, or onto the center to merge. The View menu also offers split, merge and floating-window controls. Both windows share Rust state. See [workspace controls](docs/WORKSPACE.md).
 
-The dock-layout icon splits Chat and Logs left/right or above/below, or merges them back into one tab group. Drag tabs onto edge/center targets for the same actions, resize the boundary, and float either group independently. Split geometry survives restart; narrow windows stack the groups. Floating tabs can dock directly into the main workspace or another floating window. Drop onto an edge to split or the center to merge; the destination stays open and empty source windows close automatically.
+Use the View menu to split Chat and Logs left/right or above/below, resize the boundary, or float either group independently. Split geometry survives restart. Narrow windows stack the groups. Floating tabs can dock directly into the main workspace or another floating window. Drop onto an edge to split or the center to merge; the destination stays open and empty source windows close automatically.
 
 ## Inference measurements
 

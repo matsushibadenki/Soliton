@@ -159,14 +159,11 @@ try {
   await preferences(page, "api");
   assert(await page.locator(".preferences-dialog .api").isVisible());
   await closePreferences(page);
-  await page.getByRole("tab", { name: "Logs", exact: true }).click();
+  await page.getByRole("button", { name: "Logs", exact: true }).click();
   await page.locator(".log-lines").waitFor({ state: "visible" });
   assert(await page.locator(".log-lines").isVisible());
   assert(!(await page.locator(".composer").isVisible()));
-  await page
-    .getByRole("tab", { name: "Chat", exact: true })
-    .press("ArrowRight");
-  await page.getByRole("tab", { name: "Logs", exact: true }).press("ArrowLeft");
+  await page.locator("#mode-inference").press("Enter");
   await page.locator(".composer").waitFor({ state: "visible" });
   assert(await page.locator(".composer").isVisible());
   for (const [label, title] of [

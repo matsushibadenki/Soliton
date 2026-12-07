@@ -3,6 +3,7 @@ import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { preferences, closePreferences, language } from "./ui-helpers.mjs";
+const { version } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const browser = await chromium.launch({
   headless: true,
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
@@ -36,7 +37,7 @@ try {
   assert(
     await page
       .getByRole("dialog")
-      .getByText("0.1.0", { exact: true })
+      .getByText(version, { exact: true })
       .isVisible(),
   );
   await page.keyboard.press("Escape");
@@ -83,12 +84,13 @@ try {
   await menu("View");
   await page.getByRole("menuitemradio", { name: "Logs", exact: true }).click();
   await page.locator(".log-lines").waitFor({ state: "visible" });
-  await page.getByRole("tab", { name: "Logs", exact: true }).press("ArrowLeft");
+  await page.locator("#mode-inference").press("Enter");
   await composer.waitFor({ state: "visible" });
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 960 });
     const bounds = await page.locator(".workspace .panel.chat").boundingBox();
-    assert(bounds && Math.abs(bounds.x) <= 1 && Math.abs(bounds.x + bounds.width - width) <= 1);
+    const rail = await page.locator(".workspace-rail").boundingBox();
+    assert(bounds && rail && Math.abs(bounds.x - rail.x - rail.width) <= 1 && Math.abs(bounds.x + bounds.width - width) <= 1);
   }
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.screenshot({ path: "/tmp/strata-menu-main.png" });
@@ -128,7 +130,7 @@ try {
     const sidebar = page.getByRole("complementary", { name: "Conversations" });
     const toggle = page.locator("button[aria-controls=conversation-sidebar]");
     assert.equal(await toggle.count(), 1);
-    assert.equal(await toggle.evaluate((element) => element.nextElementSibling?.getAttribute("aria-label")), "Preferences…");
+    assert(await page.locator(".workspace-rail").getByRole("button", { name: "Preferences…", exact: true }).isVisible());
     assert.equal(await sidebar.getByRole("button", { name: "Hide conversation history" }).count(), 0);
     const sidebarBounds = await sidebar.boundingBox();
     const contentBounds = await content.boundingBox();
@@ -292,7 +294,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: logo/about, preferences tabs/shortcuts, edit selection/undo, menu keyboard dismissal, workspace tabs, conversation export, 3 locales and 4 widths.",
+    "PASS: logo/about, preferences tabs/shortcuts, edit selection/undo, menu keyboard dismissal, workspace navigation, conversation export, 3 locales and 4 widths.",
   );
 } finally {
   await browser.close();

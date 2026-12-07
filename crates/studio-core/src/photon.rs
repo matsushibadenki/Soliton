@@ -56,3 +56,152 @@ pub(crate) fn command(
         .env("SOLITON_PHOTON_KEY", key);
     Ok(cmd)
 }
+
+pub(crate) const CONTEXT: usize = 8192;
+const OUTPUT_LIMIT: u64 = 96;
+
+// Match run.py's assistant_prompt: one trailing newline, one language marker,
+// then padding to the 16-byte generation block. All three language IDs are two bytes.
+fn input_tokens(prefix_bytes: usize, last: &str) -> usize {
+    let last = last.trim_end_matches('\n');
+    let marker = "[assistant response, language=en]";
+    let preformatted = [
+        marker,
+        "[assistant response, language=ja]",
+        "[assistant response, language=zh]",
+    ]
+    .iter()
+    .any(|suffix| {
+        last.strip_suffix(*suffix)
+            .is_some_and(|before| before.ends_with('\n') || (before.is_empty() && prefix_bytes > 0))
+    });
+    let suffix_len = marker.len() + 2;
+    let bytes = prefix_bytes + last.len() + 1 + if preformatted { 0 } else { suffix_len };
+    bytes.next_multiple_of(16)
+}
+
+pub(crate) struct ChatWindow {
+    start: usize,
+    pub input: usize,
+    pub output: u64,
+    pub omitted: usize,
+}
+
+impl ChatWindow {
+    // Only the inference copy is windowed. Keep system instructions, the current
+    // user message (including files), and a suffix starting at a turn boundary.
+    pub fn new(messages: &[crate::Message], requested: u64) -> Self {
+        let (last, history) = messages
+            .split_last()
+            .expect("chat always appends the user's draft");
+        let output = requested.min(OUTPUT_LIMIT);
+        let mut prefix = history.iter().map(|m| m.content.len() + 1).sum();
+        let mut input = input_tokens(prefix, &last.content);
+        let mut start = 0;
+        let mut omitted = 0;
+        while start < history.len() && input + output as usize > CONTEXT {
+            loop {
+                let m = &history[start];
+                if m.role != "system" {
+                    prefix -= m.content.len() + 1;
+                    omitted += 1;
+                }
+                start += 1;
+                if start == history.len() || history[start].role == "user" {
+                    break;
+                }
+            }
+            input = input_tokens(prefix, &last.content);
+        }
+        Self {
+            start,
+            input,
+            output,
+            omitted,
+        }
+    }
+
+    pub fn fits(&self) -> bool {
+        self.input + self.output as usize <= CONTEXT
+    }
+
+    pub fn messages(&self, messages: &[crate::Message]) -> serde_json::Value {
+        serde_json::Value::Array(messages.iter().enumerate()
+            .filter(|(index, message)| *index >= self.start || message.role == "system")
+            .map(|(_, message)| serde_json::json!({"role":message.role, "content":message.content}))
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Message;
+
+    fn message(role: &str, content: &str) -> Message {
+        Message {
+            role: role.into(),
+            content: content.into(),
+            ..Message::default()
+        }
+    }
+
+    #[test]
+    fn photon_accepts_exact_limit_and_rejects_one_more_reserved_token() {
+        let marker_bytes = "\n[assistant response, language=en]\n".len();
+        let messages = [message(
+            "user",
+            &"x".repeat(CONTEXT - 16 - marker_bytes - 1),
+        )];
+        let exact = ChatWindow::new(&messages, 16);
+        assert_eq!(exact.input + 16, CONTEXT);
+        assert!(exact.fits());
+        assert!(!ChatWindow::new(&messages, 17).fits());
+    }
+
+    #[test]
+    fn photon_counts_utf8_and_preformatted_prompts() {
+        for language in ["en", "ja", "zh"] {
+            let marker = format!("[assistant response, language={language}]");
+            let document = "確認テスト、简体中文";
+            let rendered = format!("{document}\n{marker}\n");
+            assert_eq!(
+                input_tokens(0, &rendered),
+                rendered.len().next_multiple_of(16)
+            );
+            assert_eq!(
+                input_tokens(document.len() + 1, &marker),
+                rendered.len().next_multiple_of(16)
+            );
+            let expected = format!("{document}\n\n{marker}\n")
+                .len()
+                .next_multiple_of(16);
+            assert_eq!(input_tokens(0, &format!("{document}\n\n")), expected);
+        }
+    }
+
+    #[test]
+    fn photon_preserves_instructions_and_recent_complete_turns() {
+        let dialog = [
+            message("user", &"x".repeat(CONTEXT)),
+            message("system", "use metric units"),
+            message("assistant", "old answer"),
+            message("user", "new value is 42"),
+            message("assistant", "OK"),
+            message("user", "repeat the value"),
+        ];
+        let window = ChatWindow::new(&dialog, 1024);
+        assert!(window.fits());
+        assert_eq!((window.output, window.omitted), (96, 2));
+        let retained = window.messages(&dialog);
+        assert_eq!(retained.as_array().unwrap().len(), 4);
+        assert_eq!(retained[0]["content"], "use metric units");
+        assert_eq!(retained[1]["content"], "new value is 42");
+        assert_eq!(retained[3]["content"], "repeat the value");
+        let pinned = [
+            message("system", &"s".repeat(CONTEXT)),
+            message("user", "hello"),
+        ];
+        assert!(!ChatWindow::new(&pinned, 1).fits());
+    }
+}

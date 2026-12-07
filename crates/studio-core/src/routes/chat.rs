@@ -62,7 +62,8 @@ pub(crate) async fn chat_budget(
             && settings.vllm.backend == "mlx_lm" && !settings.vllm.launch_evidence().is_empty();
         let prefix = settings.engine == engine::Engine::MlxPrefix;
         let omni = settings.engine == engine::Engine::Lfm3Omni;
-        if !mlx && native.is_none() && !prefix && !omni && strata_text_context.is_none() {
+        let photon = settings.engine == engine::Engine::Photon;
+        if !mlx && native.is_none() && !prefix && !omni && !photon && strata_text_context.is_none() {
             return error(StatusCode::UNPROCESSABLE_ENTITY, "Exact text counting is unavailable for this engine");
         }
         let media = match input.get("media") {
@@ -92,6 +93,11 @@ pub(crate) async fn chat_budget(
             }
             doc.prompt_with(Message { role: "user".into(), content: content.into(), ..Message::default() })
         };
+        if photon {
+            let window = crate::photon::ChatWindow::new(&messages, output);
+            return Json(json!({"inputTokens":window.input, "outputTokens":window.output,
+                "context":crate::photon::CONTEXT, "fits":window.fits(), "omittedMessages":window.omitted})).into_response();
+        }
         if omni || inkling_vision {
             let asset = if let Some(media) = media {
                 let _assets = studio.omni_assets.lock().await;
@@ -220,7 +226,8 @@ pub(crate) async fn chat(
         });
         body["stream_options"] = json!({"include_usage":true});
     }
-    if settings.engine == engine::Engine::Photon {
+    let is_photon = settings.engine == engine::Engine::Photon;
+    if is_photon {
         body["model"] = json!(crate::photon::MODEL);
     }
     let is_prefix = settings.engine == engine::Engine::MlxPrefix;
@@ -293,7 +300,21 @@ pub(crate) async fn chat(
                     "Conversation contains Omni media; use Omni or a new conversation",
                 );
             }
-            body["messages"] = if inkling_vision {
+            body["messages"] = if is_photon {
+                let requested = body.get("max_tokens").map_or(Some(64), Value::as_u64);
+                let Some(requested) = requested.filter(|n| *n > 0) else {
+                    return error(StatusCode::BAD_REQUEST, "Positive output budget required");
+                };
+                let window = crate::photon::ChatWindow::new(&pending, requested);
+                if !window.fits() {
+                    tracker.reject();
+                    s.record_request(tracker.info.metrics.clone()).await;
+                    return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "photon_input_too_long",
+                        "The current message and system instructions exceed the Photon context. Shorten the text or attachment.");
+                }
+                body["max_tokens"] = json!(window.output);
+                window.messages(&pending)
+            } else if inkling_vision {
                 match native_gguf::messages(&pending, &omni_settings.media_root) {
                     Ok(rendered) => rendered,
                     Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),

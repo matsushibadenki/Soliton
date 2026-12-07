@@ -3,20 +3,17 @@ import {
   Columns2,
   Rows2,
   Combine,
-  LayoutPanelLeft,
   ExternalLink,
   PanelLeftClose,
 } from "lucide-react";
-import { createPortal } from "react-dom";
 import { invoke } from "@tauri-apps/api/core";
 import { words, type Language } from "./i18n";
 import type { Layout } from "./ResizeHandle";
 import {
-  WorkspaceTabs,
   type WorkspaceTab,
   hasWorkspaceDrag,
   readWorkspaceDrag,
-} from "./WorkspaceTabs";
+} from "./workspace-drag";
 export type DockPlacement = "left" | "right" | "top" | "bottom" | "center";
 export type WorkspaceGroup = {
   id: string;
@@ -26,139 +23,6 @@ export type WorkspaceGroup = {
 export const defaultGroups: WorkspaceGroup[] = [
   { id: "workspace", tabs: ["chat", "logs"], active: "chat" },
 ];
-function DockMenu({
-  language,
-  disabled,
-  split,
-  onDock,
-}: {
-  language: Language;
-  disabled: boolean;
-  split: boolean;
-  onDock: (placement: DockPlacement) => void;
-}) {
-  const t = words[language];
-  const trigger = useRef<HTMLButtonElement>(null),
-    menu = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{
-    left: number;
-    top: number;
-  } | null>(null);
-  useEffect(() => {
-    if (!position) return;
-    function close(e: PointerEvent) {
-      if (
-        !trigger.current?.contains(e.target as Node) &&
-        !menu.current?.contains(e.target as Node)
-      )
-        setPosition(null);
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setPosition(null);
-        trigger.current?.focus();
-      }
-    }
-    const resize = () => setPosition(null);
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", escape);
-    window.addEventListener("resize", resize);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", escape);
-      window.removeEventListener("resize", resize);
-    };
-  }, [position]);
-  return (
-    <div className="dock-menu">
-      <button
-        ref={trigger}
-        className="icon-button"
-        aria-label={t.dockLayout}
-        title={t.dockLayout}
-        aria-haspopup="menu"
-        aria-expanded={!!position}
-        onClick={() => {
-          const rect = trigger.current!.getBoundingClientRect();
-          setPosition(
-            position
-              ? null
-              : {
-                  left: Math.max(
-                    16,
-                    Math.min(innerWidth - 230, rect.right - 214),
-                  ),
-                  top: Math.max(16, rect.top - 220),
-                },
-          );
-        }}
-      >
-        <LayoutPanelLeft size={15} />
-      </button>
-      {position &&
-        createPortal(
-          <div
-            ref={menu}
-            className="dock-menu-items"
-            role="menu"
-            style={{
-              position: "fixed",
-              left: position.left,
-              top: position.top,
-            }}
-            onKeyDown={(e) => {
-              const buttons = Array.from(
-                menu.current!.querySelectorAll<HTMLButtonElement>(
-                  "button:not(:disabled)",
-                ),
-              );
-              const current = buttons.indexOf(
-                document.activeElement as HTMLButtonElement,
-              );
-              if (["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
-                e.preventDefault();
-                buttons[
-                  e.key === "Home"
-                    ? 0
-                    : e.key === "End"
-                      ? buttons.length - 1
-                      : (current +
-                          (e.key === "ArrowUp" ? -1 : 1) +
-                          buttons.length) %
-                        buttons.length
-                ]?.focus();
-              }
-            }}
-          >
-            {(["left", "right", "top", "bottom", "center"] as const).map(
-              (place) => (
-                <button
-                  role="menuitem"
-                  key={place}
-                  disabled={disabled || (place === "center" && !split)}
-                  onClick={() => {
-                    setPosition(null);
-                    onDock(place);
-                  }}
-                >
-                  {place === "center" ? (
-                    <Combine />
-                  ) : place === "left" || place === "right" ? (
-                    <Columns2 />
-                  ) : (
-                    <Rows2 />
-                  )}
-                  {t.dockPositions[place]}
-                </button>
-              ),
-            )}
-          </div>,
-          document.body,
-        )}
-    </div>
-  );
-}
-
 function SplitDivider({
   vertical,
   ratio,
@@ -252,7 +116,6 @@ export function WorkspaceDock({
   disabled,
   structureDisabled,
   onSelect,
-  onMove,
   onFloat,
   onDockWindow,
   onDockTab,
@@ -270,7 +133,6 @@ export function WorkspaceDock({
   disabled: boolean;
   structureDisabled: boolean;
   onSelect: (tab: WorkspaceTab) => void;
-  onMove: (tab: WorkspaceTab, before: WorkspaceTab) => void;
   onFloat: (group: string) => void;
   onDockWindow: (group: string) => void;
   onDockTab: (
@@ -446,9 +308,9 @@ export function WorkspaceDock({
             >
               <div
                 className="workspace-content"
-                role="tabpanel"
+                role="region"
                 id={"workspace-content-" + group.id}
-                aria-labelledby={"workspace-" + group.active}
+                aria-label={t[group.active]}
               >
                 {group.tabs.map((tab) => (
                   <div
@@ -460,32 +322,6 @@ export function WorkspaceDock({
                   </div>
                 ))}
               </div>
-              <WorkspaceTabs
-                order={group.tabs}
-                active={group.active}
-                language={language}
-                disabled={disabled}
-                floating={!!windowGroup}
-                native={native}
-                contentId={"workspace-content-" + group.id}
-                onSelect={onSelect}
-                onMove={(tab, before) =>
-                  group.tabs.includes(tab)
-                    ? onMove(tab, before)
-                    : !structureDisabled && onDockTab(tab, before, "center")
-                }
-                onFloat={() =>
-                  windowGroup ? onDockWindow(group.id) : onFloat(group.id)
-                }
-                extra={
-                  <DockMenu
-                    language={language}
-                    disabled={structureDisabled}
-                    split={!!layout.workspaceSplit}
-                    onDock={(place) => dock(group, place)}
-                  />
-                }
-              />
             </section>
           )}
           {

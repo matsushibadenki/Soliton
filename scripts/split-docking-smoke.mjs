@@ -52,7 +52,7 @@ async function open(query = "") {
     } else await route.fulfill({ response });
   });
   await p.goto(origin + query);
-  await p.locator(".workspace-bar").first().waitFor();
+  await p.locator(".dock-group").first().waitFor();
   assert.equal(await p.title(), "Soliton");
   assert.equal(await p.locator("vite-error-overlay").count(), 0);
   return p;
@@ -70,14 +70,16 @@ async function split(p, axis) {
   assert.equal(await p.locator(".dock-group").count(), 2);
 }
 async function menu(p, group, label) {
-  await p
-    .locator(`[data-group="${group}"]`)
-    .getByRole("button", { name: "Dock layout", exact: true })
-    .click();
+  if (group !== "workspace") {
+    await p.locator(group === "group-logs" ? '[data-workspace-view="logs"]' : "#mode-inference").click();
+    await p.waitForFunction(id => document.querySelector('[data-workspace-view="logs"]')
+      ?.getAttribute("aria-pressed") === String(id === "group-logs"), group);
+  }
+  await p.getByRole("menuitem", { name: "View", exact: true }).click();
   await p.getByRole("menuitem", { name: label, exact: true }).click();
 }
 async function drag(p, source, targetGroup, position) {
-  const a = await p.locator(`#workspace-${source}`).boundingBox();
+  const a = await p.locator(source === "chat" ? "#mode-inference" : '[data-workspace-view="logs"]').boundingBox();
   const group = p.locator(`[data-group="${targetGroup}"]`),
     b = await group.boundingBox();
   await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
@@ -192,7 +194,7 @@ try {
         ),
       );
       assert.equal(await p.locator(".dock-group").count(), 2);
-      for (const bar of await p.locator(".workspace-bar").all()) {
+      for (const bar of await p.locator(".workspace-rail").all()) {
         const box = await bar.boundingBox();
         assert(box.x >= 0 && box.x + box.width <= width);
       }
@@ -204,8 +206,8 @@ try {
         composer.y + composer.height <= content.y + content.height + 1,
         "Composer must fit above tab controls",
       );
-      // Portal menu must fit even in a narrow split slot.
-      await p.locator(".dock-menu button").first().click();
+      // The View menu must fit in a narrow window.
+      await p.getByRole("menuitem", { name: /^(View|表示|视图)$/ }).click();
       const box = await p.locator('[role="menu"]').boundingBox();
       assert(
         box.x >= 0 &&

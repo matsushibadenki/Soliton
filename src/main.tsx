@@ -54,7 +54,7 @@ import "./style.css";
 import { inspectionReasons, VllmInspectionView, type VllmInspection } from "./VllmInspection";
 import { SetupDialog, type ConfigInfo, type Inspection, type Preparation } from "./SetupDialog";
 import { defaultLayout, type Layout } from "./ResizeHandle";
-import type { WorkspaceTab } from "./WorkspaceTabs";
+import { startWorkspaceDrag, type WorkspaceTab } from "./workspace-drag";
 import {
   WorkspaceDock,
   defaultGroups,
@@ -162,11 +162,11 @@ const promptFileWords = {
   ja: { menu: "添付", add: "ファイルを選択", remove: "ファイルを削除", invalid: "UTF-8のテキストファイルまたはテキスト選択可能なPDFを8件まで選べます。本文は合計64 KiBまで、PDFは1件16 MiB・200ページまでです。", folder: "フォルダを選択", include: "選んだファイルを添付", close: "フォルダ一覧を閉じる", empty: "対応するテキストファイルがありません。", tooMany: "対応ファイルが500件以下のフォルダを選択してください。" },
   zh: { menu: "附件", add: "选择文件", remove: "移除文件", invalid: "请选择最多八个 UTF-8 文本文件或可选中文本的 PDF。正文总量不得超过 64 KiB，每个 PDF 不超过 16 MiB 和 200 页。", folder: "选择文件夹", include: "添加所选文件", close: "关闭文件夹列表", empty: "此文件夹没有受支持的文本文件。", tooMany: "请选择包含不超过 500 个受支持文本文件的文件夹。" },
 };
-type ChatBudget = { inputTokens: number | null; outputTokens: number; context: number; fits: boolean };
+type ChatBudget = { inputTokens: number | null; outputTokens: number; context: number; fits: boolean; omittedMessages?: number };
 const chatBudgetWords = {
-  en: { check: "Check token budget", pending: "Counting tokens…", input: "Input", output: "Reserved output", context: "Context", over: "Over limit" },
-  ja: { check: "トークン数を確認", pending: "トークンを計数中…", input: "入力", output: "出力予約", context: "上限", over: "上限超過" },
-  zh: { check: "检查令牌预算", pending: "正在计算令牌…", input: "输入", output: "预留输出", context: "上下文上限", over: "超出上限" },
+  en: { omitted: "Older messages outside this reply’s context", shorten: "Shorten the message or attached text, or use an engine with a longer context.", check: "Check token budget", pending: "Counting tokens…", input: "Input", output: "Reserved output", context: "Context", over: "Over limit" },
+  ja: { omitted: "今回の推論から外れる過去のメッセージ数", shorten: "本文や添付テキストを短くするか、より長い入力に対応したエンジンを選んでください。", check: "トークン数を確認", pending: "トークンを計数中…", input: "入力", output: "出力予約", context: "上限", over: "上限超過" },
+  zh: { omitted: "本次推理未包含的较早消息数", shorten: "请缩短消息或附件文本，或选择支持更长上下文的引擎。", check: "检查令牌预算", pending: "正在计算令牌…", input: "输入", output: "预留输出", context: "上下文上限", over: "超出上限" },
 };
 const mediaKinds: Partial<Record<string, MediaKind>> = {
   png: "image", jpg: "image", jpeg: "image", wav: "audio", mp4: "video",
@@ -273,6 +273,7 @@ function App() {
   const errorCode = error instanceof StudioResponseError ? error.code : undefined;
   const errorGuidance = {
     ...inspectionReasons(language),
+    photon_input_too_long: chatBudgetWords[language].shorten,
     context_length_exceeded: words[language].contextBudgetExceeded,
     tokenization_unavailable: words[language].tokenizationUnavailable,
     conversation_changed: words[language].conversationChanged,
@@ -332,6 +333,7 @@ function App() {
         selectedGroup
       ).id
     : selectedGroup.id;
+  const dockSource = groups.find(group => group.id === currentGroup)?.active ?? workspaceTab;
   const detached = snapshot?.document.detached || [];
   const groupDetached = detached.includes(currentGroup);
   const chatVisibleHere = workspaceMode === "inference"
@@ -365,9 +367,6 @@ function App() {
     return mode === "inference"
       ? setWorkspaceTab("chat")
       : run(() => action("workspaceMode", { mode }));
-  }
-  function moveWorkspaceTab(tab: WorkspaceTab, before: WorkspaceTab) {
-    void run(() => action("moveWorkspaceTab", { tab, before }));
   }
   async function dockWorkspace(group = currentGroup) {
     await run(() => invoke("dock_panel", { panel: group }));
@@ -758,7 +757,7 @@ function App() {
     !messages.some(message => message.attachments?.length) &&
     (Boolean(snapshot.strataTextContext) || snapshot.backend === "Inkling Metal (experimental)" ||
       snapshot.engineCapabilities?.some(profile => profile.setup === "rwkv7" && profile.running) ||
-      snapshot.settings.engine === "mlxPrefix" ||
+      snapshot.settings.engine === "photon" || snapshot.settings.engine === "mlxPrefix" ||
       (snapshot.settings.engine === "vllmApple" && snapshot.settings.vllm.backend === "mlx_lm" &&
         Boolean(snapshot.settings.vllm.ssdPersistence
           ? snapshot.settings.vllm.ssdEvidence : snapshot.settings.vllm.evidence)));
@@ -769,6 +768,27 @@ function App() {
   ]);
   const shownBudget = canCheckBudget && budgetPreview && budgetPreview.key === budgetKey() ? budgetPreview.budget : null;
   const budgetWords = chatBudgetWords[language];
+
+  const photonPreview = canCheckBudget && hasBudgetDraft && snapshot.settings.engine === "photon" &&
+    Boolean(budgetConversation) && !busy && !snapshot.document.generating;
+  const previewPhoton = useEffectEvent(async (signal: AbortSignal) => {
+    const key = budgetKey();
+    try {
+      const response = await request("/studio/chat/budget", {
+        conversationId: budgetConversation, content: draftText, max_tokens: settings.maxTokens,
+      }, signal);
+      const budget: ChatBudget = await response.json();
+      if (!signal.aborted) setBudgetPreview({ key, budget });
+    } catch {
+      // The manual check can retry a disconnected preview. Send always checks in Rust.
+    }
+  });
+  useEffect(() => {
+    if (!photonPreview) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => void previewPhoton(controller.signal), 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [photonPreview, draftText, budgetConversation, settings.maxTokens, snapshot?.engineSession, snapshot?.document.messagesRevision]);
 
   async function checkDraftBudget() {
     if (!canCheckBudget || !budgetConversation || !hasBudgetDraft || busyRef.current || checkingBudget) return;
@@ -797,6 +817,7 @@ function App() {
       busyRef.current ||
       readingPromptFiles ||
       conversationChanging.current ||
+      (photonPreview && shownBudget?.fits === false) ||
       busy ||
       snapshot?.document.generating ||
       snapshot?.status !== "ready"
@@ -1714,18 +1735,6 @@ function App() {
           }}
         />
         <div className="chat-main">
-        <header className="panel-header">
-          <h2>
-            <MessageSquare />
-            {t.chat}
-          </h2>
-          {!conversationsOpen && button(
-            <Plus />,
-            t.newChat,
-            newChat,
-            busy || snapshot?.document.generating || pending || !online,
-          )}
-        </header>
         <div
           className="conversation"
           ref={scroll}
@@ -1801,7 +1810,8 @@ function App() {
               onClick={() => void checkDraftBudget()}>{checkingBudget ? budgetWords.pending : budgetWords.check}</button>
             {shownBudget && <output>
               {shownBudget.inputTokens !== null && <>{budgetWords.input} {shownBudget.inputTokens.toLocaleString()} · </>}{budgetWords.output} {shownBudget.outputTokens.toLocaleString()} · {budgetWords.context} {shownBudget.context.toLocaleString()}
-              {!shownBudget.fits && <strong> · {budgetWords.over}</strong>}
+              {shownBudget.fits && !!shownBudget.omittedMessages && <span> · {budgetWords.omitted} {shownBudget.omittedMessages}</span>}
+              {!shownBudget.fits && <strong> · {budgetWords.over}{photonPreview && " · " + budgetWords.shorten}</strong>}
             </output>}
           </div>
         )}
@@ -1875,6 +1885,7 @@ function App() {
               title={t.send}
               disabled={
                 status !== "ready" ||
+                (photonPreview && shownBudget?.fits === false) ||
                 readingPromptFiles ||
                 snapshot?.document.generating ||
                 (mediaDraft && !canAttachMedia) ||
@@ -2136,6 +2147,13 @@ function App() {
               : float(currentGroup),
           separator: true,
         },
+        ...(["left", "right", "top", "bottom", "center"] as const).map((place, index) => ({
+          label: t.dockPositions[place],
+          disabled: structureDisabled || workspaceMode !== "inference" ||
+            (!!panelView && !workspaceWindow) || (place === "center" && !layout.workspaceSplit),
+          action: () => dockWorkspaceTab(dockSource, dockSource === "chat" ? "logs" : "chat", place),
+          separator: index === 0,
+        })),
         {
           label: t.resetWorkspace,
           disabled:
@@ -2181,6 +2199,9 @@ function App() {
         <header className="app-header">
           <AppMenus menus={menus} onBeforeOpen={captureEditor} />
           <div className="header-actions">
+            {chatVisibleHere && !conversationsOpen && button(
+              <Plus />, t.newChat, newChat, busy || snapshot?.document.generating || pending || !online,
+            )}
             {chatVisibleHere && (
               <button
                 type="button"
@@ -2231,6 +2252,8 @@ function App() {
                     key={mode}
                     id={`mode-${mode}`}
                     role="tab"
+                    draggable={mode === "inference" && !structureDisabled && workspaceMode === "inference"}
+                    onDragStart={mode === "inference" ? e => startWorkspaceDrag(e.dataTransfer, "chat") : undefined}
                     title={mode === "roundtable" ? roundtableWords[language].tab : knowledgeWords[language][mode]}
                     aria-label={mode === "roundtable" ? roundtableWords[language].tab : knowledgeWords[language][mode]}
                     aria-selected={workspaceMode === mode}
@@ -2283,7 +2306,8 @@ function App() {
                 </button>
               )}
               <div className="workspace-rail-actions">
-                <button type="button" className="icon-button" title={t.logs} aria-label={t.logs}
+                <button type="button" data-workspace-view="logs" draggable={!structureDisabled && workspaceMode === "inference"}
+                  onDragStart={e => startWorkspaceDrag(e.dataTransfer, "logs")} className="icon-button" title={t.logs} aria-label={t.logs}
                   aria-pressed={workspaceMode === "inference" && workspaceTab === "logs"}
                   disabled={!online || pending} onClick={() => setWorkspaceTab("logs")}><ScrollText /></button>
                 {button(<SettingsIcon />, t.preferences, () => openPreferences())}
@@ -2308,7 +2332,6 @@ function App() {
                 disabled={!online || pending}
                 structureDisabled={structureDisabled}
                 onSelect={setWorkspaceTab}
-                onMove={moveWorkspaceTab}
                 onFloat={(group) => float(group)}
                 onDockWindow={(group) => dockWorkspace(group)}
                 onDockTab={dockWorkspaceTab}

@@ -54,21 +54,10 @@ async function page(url = origin) {
     } else await route.fulfill({ response });
   });
   await p.goto(url);
-  await p
-    .getByRole("tablist", { name: /Workspace|ワークスペース|工作区/ })
-    .waitFor();
+  await p.locator(".workspace-rail").waitFor();
   assert.equal(await p.title(), "Soliton");
   assert.equal(await p.locator("vite-error-overlay").count(), 0);
   return p;
-}
-async function order(p, expected) {
-  await p.waitForFunction(
-    (expected) =>
-      Array.from(document.querySelectorAll('.workspace-tabs [role="tab"]'))
-        .map((e) => e.id.replace("workspace-", ""))
-        .join(",") === expected.join(","),
-    expected,
-  );
 }
 try {
   await action("resetWorkspace");
@@ -77,21 +66,15 @@ try {
   });
   const p = await page(),
     other = await page();
-  await p.getByRole("tab", { name: "Logs", exact: true }).click();
-  await other.locator('#workspace-logs[aria-selected="true"]').waitFor();
-  await p.getByRole("button", { name: "Move tab left", exact: true }).click();
-  await order(p, ["logs", "chat"]);
-  await order(other, ["logs", "chat"]);
-  await p.reload();
-  await order(p, ["logs", "chat"]);
-  await p.locator("#workspace-logs").dragTo(p.locator("#workspace-chat"));
-  await order(p, ["chat", "logs"]);
-  await order(other, ["chat", "logs"]);
-  await p.locator("#workspace-logs").press("Alt+ArrowLeft");
-  await order(p, ["logs", "chat"]);
-  await p.locator("#workspace-logs").press("ArrowRight");
-  await p.locator('#workspace-chat[aria-selected="true"]').waitFor();
-  await other.locator('#workspace-chat[aria-selected="true"]').waitFor();
+  assert.equal(await p.locator(".workspace-bar, .workspace-tabs, .chat-main > header").count(), 0);
+  await p.locator(".composer textarea").fill("unsent draft");
+  await p.getByRole("button", { name: "Logs", exact: true }).click();
+  await other.locator(".log-lines").waitFor();
+  await other.reload();
+  await other.locator(".log-lines").waitFor();
+  await other.locator("#mode-inference").press("Enter");
+  await p.locator(".composer").waitFor();
+  assert.equal(await p.locator(".composer textarea").inputValue(), "unsent draft");
   assert(await p.locator(".composer").isVisible());
   // Existing content is identical across views; movement never sends message mutations.
   assert.deepEqual(
@@ -119,15 +102,15 @@ try {
     await p.reload();
     for (const width of [1440, 390, 320]) {
       await p.setViewportSize({ width, height: 800 });
-      await p.locator(".workspace-bar").waitFor();
+      await p.locator(".workspace-rail").waitFor();
       assert(
         await p.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       );
-      const box = await p.locator(".workspace-bar").boundingBox();
+      const box = await p.locator(".workspace-rail").boundingBox();
       assert(box.x >= 0 && box.x + box.width <= width);
-      assert(await p.locator(".workspace-tools button").last().isDisabled());
+      assert.equal(await p.locator(".chat-main > header, .workspace-tabs").count(), 0);
     }
   }
   await action("settings", {
@@ -138,8 +121,8 @@ try {
   await p.screenshot({ path: "/tmp/strata-workspace-tabs.png" });
   // Native-only branch rendered with a browser query: same authoritative layout/content.
   const floating = await page(origin + "?panel=workspace");
-  await floating.locator(".workspace-bar").waitFor();
-  assert(await floating.locator(".composer").isVisible());
+  await floating.locator(".workspace-rail").waitFor();
+  await floating.locator(".composer").waitFor();
   assert.equal(
     await floating
       .locator(".workspace .panel-header .tools button[title*='パネルを戻す']")
@@ -148,7 +131,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: two-view selection/order sharing; button, drag and Alt+arrow reorder; keyboard navigation; reload; invalid request; message preservation; EN/JA/ZH light/dark at 1440/390/320; floating-group content; no overlay/console errors. Native window lifecycle requires native QA.",
+    "PASS: two-view rail selection; draft retention; keyboard navigation; reload; invalid request; message preservation; EN/JA/ZH light/dark at 1440/390/320; floating-group content; no overlay/console errors. Native window lifecycle requires native QA.",
   );
 } finally {
   await action("settings", { settings: baseline.settings });

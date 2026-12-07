@@ -4,10 +4,10 @@ Chat and Logs can share one tab group or occupy two independent groups. Engine a
 
 ## Controls
 
-- Drag a tab onto an edge target (left/right/top/bottom) to dock it as a separate group. Drop onto the center target or the other group's tab to merge. The layout icon next to the tab controls offers the same five placements without dragging; each placement acts on that group's selected tab.
-- Drag tabs within a joined group, use the arrow buttons, or press Alt+Left/Right to reorder. Arrow keys and Home/End select tabs in the current group. Cmd/Ctrl+1 and +2 select Chat and Logs by identity and focus the native window that contains the selected tab.
+- Select Inference or Logs from the left rail. Cmd/Ctrl+1 and +2 open Chat and Logs and focus the window containing the selected view.
+- Drag either icon onto an edge target to split the workspace or onto the center to merge. The View menu provides the same placements for the selected view.
 - Drag the split boundary to resize. Arrow keys move it by 5 percentage points; Home/End select the 25%/75% limits. The layout and ratio persist. Narrow windows display side-by-side groups vertically while retaining the saved orientation for a larger window.
-- Float either group with its outward-arrow button. Float the second group separately if desired. The dock button, main-window placeholder or normal window close returns a group to its original slot. Repeated Float requests focus the existing window. Floating tabs can dock directly into another floating window or the main workspace, including its placeholders. Drop onto an edge to split or the center/tab to merge. The destination window stays open; empty source windows close automatically. Resetting the whole layout still requires returning floating groups.
+- Select a group and use the Float command in the View menu. Float the second group separately if desired. The View menu’s Dock command, main-window placeholder or normal window close returns a group to its original slot. Repeated Float requests focus the existing window. Floating tabs can dock directly into another floating window or the main workspace, including its placeholders. Drop onto an edge to split or the center to merge. The destination window stays open; empty source windows close automatically. Resetting the whole layout still requires returning floating groups.
 - View → Reset workspace layout rejoins Chat and Logs, restores their default order, selects Chat and resets the boundary to 50%.
 
 The group projection currently has a maximum of two groups because there are two workspace tabs. It is not an arbitrary recursive pane tree, and native operating-system drag-out docking is not implemented.
@@ -21,7 +21,7 @@ Tauri serializes float/dock operations and checks group membership while holding
 ## Verification
 
 - `cargo test -p studio-core`: all placements, merge, ratio bounds, invalid targets/axes, exact-once tab membership, legacy defaults, saved split restoration, transient-window reset and action-level guards with message preservation.
-- `npm run test:workspace`: regression coverage for tab order/selection, two-view sync, keyboard navigation, reload and three-language responsive layouts.
+- `npm run test:workspace`: regression coverage for rail selection, draft retention, two-view sync, keyboard navigation, reload and three-language responsive layouts.
 - `npm run test:docking`: actual HTML edge/center drag, horizontal/vertical layouts, merge, pointer/keyboard resizing, two-view geometry, reload, single-group floating projection, unsent-draft/message preservation and EN/JA/ZH light/dark at 1440/390/320 px. Checks menu bounds and composer fit. Browser plugin not available; Playwright uses installed Chrome. These scripts require an isolated server on 8081 plus Vite on 5180 and reject the native application's 8080 port. Override `STUDIO_TEST_API` / `PLAYWRIGHT_CHROMIUM_EXECUTABLE` if necessary.
 
 Native Apple Silicon release verification: split horizontally; float Chat, use Cmd+2 to focus Logs in the main window, float Logs independently (both detach flags confirmed), close Logs to return it to its slot, use Cmd+1 to focus Chat, dock Chat, switch to a vertical split and resize to 55%. Quit/relaunch restored both groups and that ratio with all six original messages, settings and active conversation unchanged. Native merge and View reset also passed; verification layout changes were restored afterward.
