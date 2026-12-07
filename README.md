@@ -257,3 +257,14 @@ To switch from the existing 512-token profile, configure the 4,096-token control
 MLX SSD now requires a fresh volume-bound v2 certificate; v1 certificates cannot be upgraded automatically. See [binding and requalification](docs/SSD_PREFIX_CACHE.md#volume-bound-qualification-v2--2026-11-08).
 
 The MLX SSD preferences also show store usage and offer stopped-engine trimming to 75% of quota, protecting unknown files.
+
+## Licenses
+
+| Project | License status |
+| --- | --- |
+| Strata | MIT. [License at the bundled v0.2.28 revision](https://github.com/Niko1221/Strata/blob/v0.2.28/LICENSE) |
+| kapitsa | Apache-2.0. [License](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/LICENSE) · [Third-party notices](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/THIRD_PARTY_NOTICES) |
+| vLLM-Apple | The [controller repository](https://github.com/matsushibadenki/vLLM-apple) has no project-level license file. Upstream [vLLM](https://github.com/vllm-project/vllm/blob/main/LICENSE) and [vLLM-Metal](https://github.com/vllm-project/vllm-metal/blob/main/LICENSE) publish Apache-2.0 terms for their own code. |
+| Soliton | This repository has no project-level license file. Bundled components retain their own license terms. |
+
+The macOS app carries web dependency and font notices under `Soliton.app/Contents/Resources/third-party`. Each model follows the license published by its provider.

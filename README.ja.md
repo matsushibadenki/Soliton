@@ -180,3 +180,14 @@ Apple Silicon配布版では、ローカルモデル画面で取得済みの`goo
 MLX SSDにはボリューム識別に対応したv2証跡が必要です。v1証跡は自動移行せず、30分の再資格確認を行います。[照合方式と再資格確認](docs/SSD_PREFIX_CACHE.md#volume-bound-qualification-v2--2026-11-08)を参照してください。
 
 MLX SSDの環境設定では保存領域の使用量を確認し、停止中に容量枠の75%まで整理できます。不明なファイルは保護します。
+
+## ライセンス
+
+| プロジェクト | ライセンスの表記 |
+| --- | --- |
+| Strata | MIT。[同梱するv0.2.28のライセンス](https://github.com/Niko1221/Strata/blob/v0.2.28/LICENSE) |
+| kapitsa | Apache-2.0。[ライセンス](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/LICENSE) · [第三者通知](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/THIRD_PARTY_NOTICES) |
+| vLLM-Apple | [コントローラーのリポジトリ](https://github.com/matsushibadenki/vLLM-apple)にはプロジェクト全体のライセンスファイルがありません。上流の[vLLM](https://github.com/vllm-project/vllm/blob/main/LICENSE)と[vLLM-Metal](https://github.com/vllm-project/vllm-metal/blob/main/LICENSE)には、それぞれのコードにApache-2.0が適用されます。 |
+| Soliton | このリポジトリにはプロジェクト全体のライセンスファイルがありません。同梱コンポーネントにはそれぞれの利用条件が適用されます。 |
+
+Web依存ライブラリとフォントの通知文書は、`Soliton.app/Contents/Resources/third-party` に同梱しています。モデルには各配布元が定めたライセンスが適用されます。

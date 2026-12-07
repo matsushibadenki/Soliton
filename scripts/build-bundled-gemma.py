@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import shutil
 import subprocess
 import tarfile
 import urllib.request
@@ -24,11 +25,16 @@ def build(root):
         with tarfile.open(archive) as handle:
             handle.extractall(cache, filter='data')
     dest = cache / 'gemma3-pinned-build'
+    # Soliton provides the UI. Remove any assets left by earlier server builds.
+    ui_assets = dest / 'tools/ui/dist'
+    if ui_assets.exists():
+        shutil.rmtree(ui_assets)
     subprocess.run(['cmake','-S',str(source),'-B',str(dest),'-DCMAKE_BUILD_TYPE=Release',
         '-DLLAMA_BUILD_COMMIT='+COMMIT,'-DLLAMA_BUILD_NUMBER=0','-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0','-DBUILD_SHARED_LIBS=OFF','-DGGML_NATIVE=OFF',
         '-DGGML_METAL=ON','-DGGML_METAL_EMBED_LIBRARY=ON','-DGGML_BLAS=OFF',
         '-DGGML_OPENMP=OFF','-DLLAMA_OPENSSL=OFF','-DLLAMA_CURL=OFF','-DLLAMA_BUILD_TESTS=OFF',
-        '-DLLAMA_BUILD_EXAMPLES=OFF','-DLLAMA_BUILD_SERVER=ON'], check=True)
+        '-DLLAMA_BUILD_EXAMPLES=OFF','-DLLAMA_BUILD_SERVER=ON',
+        '-DLLAMA_BUILD_UI=OFF','-DLLAMA_USE_PREBUILT_UI=OFF'], check=True)
     subprocess.run(['cmake','--build',str(dest),'--target','llama-server','-j','4'],check=True)
     engine=dest/'bin/llama-server'
     deps=subprocess.check_output(['otool','-L',str(engine)],text=True)

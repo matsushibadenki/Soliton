@@ -176,3 +176,14 @@ Apple Silicon发行版中，在本地模型界面选择已下载的`google/gemma
 MLX SSD现需使用绑定卷标识的v2资格记录；v1记录不会自动升级，须重新完成30分钟资格验证。参阅[绑定方式与重新验证](docs/SSD_PREFIX_CACHE.md#volume-bound-qualification-v2--2026-11-08)。
 
 MLX SSD偏好设置还可查看存储用量，并在停止引擎后整理至容量上限的75%；未知文件受到保护。
+
+## 许可证
+
+| 项目 | 许可证信息 |
+| --- | --- |
+| Strata | MIT。[内置 v0.2.28 的许可证](https://github.com/Niko1221/Strata/blob/v0.2.28/LICENSE) |
+| kapitsa | Apache-2.0。[许可证](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/LICENSE) · [第三方声明](https://github.com/nace-ai/kapitsa/blob/7a233cfb53e3c9ee49fa450c57df3164fa50004a/THIRD_PARTY_NOTICES) |
+| vLLM-Apple | [控制器仓库](https://github.com/matsushibadenki/vLLM-apple)尚无项目级许可证文件。上游 [vLLM](https://github.com/vllm-project/vllm/blob/main/LICENSE) 和 [vLLM-Metal](https://github.com/vllm-project/vllm-metal/blob/main/LICENSE) 各自的代码适用 Apache-2.0。 |
+| Soliton | 此仓库尚无项目级许可证文件。内置组件遵循各自的许可证。 |
+
+macOS 应用在 `Soliton.app/Contents/Resources/third-party` 中附带前端依赖和字体声明。模型遵循各自发布方的许可证。
