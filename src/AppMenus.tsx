@@ -18,15 +18,19 @@ export type AppMenu = {
   label: string;
   icon?: ReactNode;
   brand?: boolean;
+  iconOnly?: boolean;
+  disabled?: boolean;
   items: MenuEntry[];
 };
 
 export function AppMenus({
   menus,
   onBeforeOpen,
+  label = "Soliton",
 }: {
   menus: AppMenu[];
-  onBeforeOpen: () => void;
+  onBeforeOpen?: () => void;
+  label?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const root = useRef<HTMLElement>(null);
@@ -71,11 +75,11 @@ export function AppMenus({
     return () => window.removeEventListener("resize", position);
   }, [open]);
   function show(index: number) {
-    onBeforeOpen();
+    onBeforeOpen?.();
     setOpen(index);
   }
   return (
-    <nav className="application-menus" aria-label="Soliton" ref={root}>
+    <nav className="application-menus" aria-label={label} ref={root}>
       <div role="menubar" className="menu-triggers">
         {menus.map((menu, index) => (
           <div className="menu-anchor" key={menu.label}>
@@ -83,6 +87,9 @@ export function AppMenus({
               ref={(e) => {
                 triggers.current[index] = e;
               }}
+              type="button"
+              disabled={menu.disabled}
+              title={menu.iconOnly ? menu.label : undefined}
               role="menuitem"
               aria-haspopup="menu"
               aria-expanded={open === index}
@@ -112,7 +119,7 @@ export function AppMenus({
               }}
             >
               {menu.icon}
-              <span>{menu.label}</span>
+              {!menu.iconOnly && <span>{menu.label}</span>}
             </button>
             {open === index && (
               <div
@@ -164,6 +171,7 @@ export function AppMenus({
                       <div role="separator" className="menu-divider" />
                     )}
                     <button
+                      type="button"
                       role={
                         item.selected !== undefined
                           ? "menuitemradio"
@@ -171,7 +179,7 @@ export function AppMenus({
                       }
                       aria-label={item.label}
                       aria-checked={item.selected}
-                      disabled={item.disabled}
+                      disabled={menu.disabled || item.disabled}
                       onClick={() => {
                         setOpen(null);
                         triggers.current[index]?.focus();

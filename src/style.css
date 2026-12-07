@@ -2214,8 +2214,8 @@ button:focus-visible {
 }
 @media (max-width: 380px) {
   .workspace-bar .workspace-tabs button {
-    padding: 11px 8px;
-    gap: 5px;
+    padding: 11px 4px;
+    gap: 3px;
   }
   .workspace-tools {
     padding: 0 3px;
@@ -2230,7 +2230,7 @@ button:focus-visible {
   display: flex;
 }
 .workspace-with-modes {
-  flex-direction: column;
+  flex-direction: row;
 }
 .workspace-mode-content {
   display: flex;
@@ -2242,31 +2242,51 @@ button:focus-visible {
 .knowledge-page[hidden] {
   display: none;
 }
-.workspace-mode-tabs {
+.workspace-rail {
+  flex: 0 0 auto;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--line);
+  padding: 6px 4px;
+  border-right: 1px solid var(--line);
   background: var(--tabs);
+  overflow-y: auto;
+}
+.workspace-mode-tabs,
+.workspace-rail-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.workspace-rail-actions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+.workspace-rail button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   flex-shrink: 0;
-}
-.workspace-mode-tabs > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
+  padding: 0;
+  color: var(--muted);
   background: transparent;
-  border-color: transparent;
-  white-space: nowrap;
+  border: 1px solid transparent;
+  border-radius: 7px;
 }
-.workspace-mode-tabs > button[aria-selected="true"] {
-  background: var(--selected);
+.workspace-rail button:hover {
+  background: var(--hover);
   color: var(--strong);
+}
+.workspace-rail button[aria-selected="true"],
+.workspace-rail button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--selected);
   border-color: var(--border);
 }
-.workspace-mode-tabs .knowledge-float {
-  margin-left: auto;
+.workspace-rail button svg {
+  width: 18px;
+  height: 18px;
 }
 .knowledge-lab {
   display: flex;
@@ -3407,4 +3427,48 @@ body > .dock-menu-items {
 
 .chat-budget output {
   font-size: 12px;
+}
+
+.attachment-menu .menu-trigger {
+  width: 36px;
+  height: 30px;
+  gap: 1px;
+  padding: 4px;
+  justify-content: center;
+}
+.attachment-menu .menu-trigger svg {
+  width: 15px;
+}
+.attachment-menu .menu-trigger svg:last-child {
+  width: 11px;
+}
+.attachment-menu .application-menu {
+  top: auto;
+  bottom: calc(100% + 5px);
+  min-width: max-content;
+}
+.attachment-menu .application-menu button {
+  width: 100%;
+  height: auto;
+  padding: 7px 12px;
+  text-align: left;
+}
+.attachment-menu .menu-check {
+  display: none;
+}
+.composer .send-circle,
+.roundtable-compose .send-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+.composer .send-circle svg,
+.roundtable-compose .send-circle svg {
+  width: 15px;
+  height: 15px;
 }

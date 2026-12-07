@@ -408,12 +408,13 @@ export function Roundtable({
               />
               {tooLong && <span role="alert">{t.messageLimit}</span>}
               <button
-                className="primary"
+                className="primary send-circle"
+                aria-label={t.add}
+                title={t.add}
                 type="submit"
                 disabled={busy || tooLong || !draft.content.trim()}
               >
                 <Send size={15} />
-                {t.add}
               </button>
             </form>
           </div>

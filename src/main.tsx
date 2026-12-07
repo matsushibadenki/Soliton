@@ -9,6 +9,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import {
   Activity,
+  ScrollText,
+  ChevronDown,
   Sun,
   Moon,
   PanelLeftOpen,
@@ -81,7 +83,7 @@ import { KnowledgeLab } from "./KnowledgeLab";
 import { knowledgeWords } from "./knowledge-i18n";
 import { Roundtable } from "./Roundtable";
 import { roundtableWords } from "./roundtable-i18n";
-const workspaceModes = ["inference", "knowledge", "roundtable"] as const;
+const workspaceModes = ["inference", "roundtable", "knowledge"] as const;
 type Settings = {
   engine: "strata" | "vllmApple" | "mlxPrefix" | "lfm3Omni" | "photon";
   photonPython: string;
@@ -156,9 +158,9 @@ const promptPdfLimit = 16 * 1024 * 1024;
 const promptFileType = /\.(txt|md|markdown|csv|json|pdf)$/i;
 const isPromptPdf = (file: File) => /\.pdf$/i.test(file.name);
 const promptFileWords = {
-  en: { add: "Attach files", remove: "Remove file", invalid: "Choose up to eight UTF-8 text files or selectable-text PDFs. Extracted text must total at most 64 KiB. Each PDF must fit within 16 MiB and 200 pages.", folder: "Choose folder", include: "Attach selected", close: "Close folder", empty: "No supported text files in this folder.", tooMany: "Choose a folder with at most 500 supported text files." },
-  ja: { add: "ファイルを添付", remove: "ファイルを削除", invalid: "UTF-8のテキストファイルまたはテキスト選択可能なPDFを8件まで選べます。本文は合計64 KiBまで、PDFは1件16 MiB・200ページまでです。", folder: "フォルダを選択", include: "選んだファイルを添付", close: "フォルダ一覧を閉じる", empty: "対応するテキストファイルがありません。", tooMany: "対応ファイルが500件以下のフォルダを選択してください。" },
-  zh: { add: "添加文件", remove: "移除文件", invalid: "请选择最多八个 UTF-8 文本文件或可选中文本的 PDF。正文总量不得超过 64 KiB，每个 PDF 不超过 16 MiB 和 200 页。", folder: "选择文件夹", include: "添加所选文件", close: "关闭文件夹列表", empty: "此文件夹没有受支持的文本文件。", tooMany: "请选择包含不超过 500 个受支持文本文件的文件夹。" },
+  en: { menu: "Attachments", add: "Choose files", remove: "Remove file", invalid: "Choose up to eight UTF-8 text files or selectable-text PDFs. Extracted text must total at most 64 KiB. Each PDF must fit within 16 MiB and 200 pages.", folder: "Choose folder", include: "Attach selected", close: "Close folder", empty: "No supported text files in this folder.", tooMany: "Choose a folder with at most 500 supported text files." },
+  ja: { menu: "添付", add: "ファイルを選択", remove: "ファイルを削除", invalid: "UTF-8のテキストファイルまたはテキスト選択可能なPDFを8件まで選べます。本文は合計64 KiBまで、PDFは1件16 MiB・200ページまでです。", folder: "フォルダを選択", include: "選んだファイルを添付", close: "フォルダ一覧を閉じる", empty: "対応するテキストファイルがありません。", tooMany: "対応ファイルが500件以下のフォルダを選択してください。" },
+  zh: { menu: "附件", add: "选择文件", remove: "移除文件", invalid: "请选择最多八个 UTF-8 文本文件或可选中文本的 PDF。正文总量不得超过 64 KiB，每个 PDF 不超过 16 MiB 和 200 页。", folder: "选择文件夹", include: "添加所选文件", close: "关闭文件夹列表", empty: "此文件夹没有受支持的文本文件。", tooMany: "请选择包含不超过 500 个受支持文本文件的文件夹。" },
 };
 type ChatBudget = { inputTokens: number | null; outputTokens: number; context: number; fits: boolean };
 const chatBudgetWords = {
@@ -344,7 +346,7 @@ function App() {
     (!desktop &&
       detached.some((id) => id === "workspace" || id.startsWith("group-")));
   function setWorkspaceTab(tab: WorkspaceTab) {
-    void run(async () => {
+    return run(async () => {
       if (workspaceMode !== "inference")
         await action("workspaceMode", { mode: "inference" });
       await action("workspaceTab", { tab });
@@ -358,6 +360,11 @@ function App() {
           await invoke("focus_workspace_tab", { tab });
       }
     }, true);
+  }
+  function selectWorkspaceMode(mode: typeof workspaceModes[number]) {
+    return mode === "inference"
+      ? setWorkspaceTab("chat")
+      : run(() => action("workspaceMode", { mode }));
   }
   function moveWorkspaceTab(tab: WorkspaceTab, before: WorkspaceTab) {
     void run(() => action("moveWorkspaceTab", { tab, before }));
@@ -1812,27 +1819,27 @@ function App() {
               event.currentTarget.value = "";
               void selectPromptFiles(files);
             }} />
-          <button type="button" disabled={busy || readingPromptFiles || snapshot?.document.generating}
-            aria-label={promptFileWords[language].add} title={promptFileWords[language].add}
-            onClick={() => promptFilePicker.current?.click()}>
-            <FileText size={16} />
-          </button>
           <input ref={promptFolderPicker} type="file" hidden {...{ webkitdirectory: "" }}
             onChange={event => {
               selectPromptFolder(event.currentTarget.files);
               event.currentTarget.value = "";
             }} />
-          <button type="button" disabled={busy || readingPromptFiles || snapshot?.document.generating}
-            aria-label={promptFileWords[language].folder} title={promptFileWords[language].folder}
-            onClick={() => promptFolderPicker.current?.click()}>
-            <FolderOpen size={16} />
-          </button>
-          {desktop && status === "ready" && canAttachMedia && (
-            <button type="button" disabled={busy || snapshot?.document.generating}
-              aria-label={snapshot?.inklingVision ? imageInputWords[language].attach : mediaWords[language].attach}
-              title={snapshot?.inklingVision ? imageInputWords[language].attach : mediaWords[language].attach}
-              onClick={() => void selectMedia()}><Paperclip size={16} /></button>
-          )}
+          <div className="attachment-menu">
+            <AppMenus label={promptFileWords[language].menu} menus={[{
+              label: promptFileWords[language].menu,
+              icon: <><Paperclip /><ChevronDown size={11} /></>,
+              iconOnly: true,
+              disabled: busy || readingPromptFiles || snapshot?.document.generating,
+              items: [
+                { label: promptFileWords[language].add, action: () => promptFilePicker.current?.click() },
+                { label: promptFileWords[language].folder, action: () => promptFolderPicker.current?.click() },
+                ...(desktop && status === "ready" && canAttachMedia ? [{
+                  label: snapshot?.inklingVision ? imageInputWords[language].attach : mediaWords[language].attach,
+                  action: () => void selectMedia(),
+                }] : []),
+              ],
+            }]} />
+          </div>
           <textarea
             aria-label={t.placeholder}
             placeholder={t.placeholder}
@@ -1853,7 +1860,7 @@ function App() {
           {busy || snapshot?.document.generating ? (
             <button
               type="button"
-              className="primary"
+              className="primary send-circle"
               aria-label={t.cancel}
               title={t.cancel}
               onClick={cancelGeneration}
@@ -1862,7 +1869,7 @@ function App() {
             </button>
           ) : (
             <button
-              className="primary"
+              className="primary send-circle"
               aria-label={t.send}
               aria-keyshortcuts="Shift+Enter"
               title={t.send}
@@ -2188,7 +2195,7 @@ function App() {
                 {conversationsOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
               </button>
             )}
-            {button(<SettingsIcon />, t.preferences, () => openPreferences())}
+            {panelView && !workspaceWindow && button(<SettingsIcon />, t.preferences, () => openPreferences())}
           </div>
         </header>
         {!online ? (
@@ -2212,48 +2219,50 @@ function App() {
           </main>
         ) : (
           <main className="workspace-host workspace-with-modes">
-            <div
-              className="workspace-mode-tabs"
-              role="tablist"
-              aria-label="Soliton"
-            >
-              {workspaceModes.map((mode, index) => (
-                <button
-                  key={mode}
-                  id={`mode-${mode}`}
-                  role="tab"
-                  aria-selected={workspaceMode === mode}
-                  aria-controls={`mode-content-${mode}`}
-                  tabIndex={workspaceMode === mode ? 0 : -1}
-                  disabled={!online || pending}
-                  onClick={() =>
-                    void run(() => action("workspaceMode", { mode }))
-                  }
-                  onKeyDown={(e) => {
-                    if (
-                      !["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)
-                    )
-                      return;
-                    e.preventDefault();
-                    const next =
-                      e.key === "Home"
-                        ? workspaceModes[0]
-                        : e.key === "End"
-                          ? workspaceModes.at(-1)!
-                          : workspaceModes[(index + (e.key === "ArrowLeft" ? -1 : 1) + workspaceModes.length) % workspaceModes.length];
-                    void run(() => action("workspaceMode", { mode: next })).then(
-                      () => document.getElementById(`mode-${next}`)?.focus(),
-                    );
-                  }}
-                >
-                  {mode === "inference" ? (
-                    <MessageSquare size={15} />
-                  ) : mode === "knowledge" ? (
-                    <Layers size={15} />
-                  ) : <MessagesSquare size={15} />}
-                  {mode === "roundtable" ? roundtableWords[language].tab : knowledgeWords[language][mode]}
-                </button>
-              ))}
+            <aside className="workspace-rail">
+              <div
+                className="workspace-mode-tabs"
+                aria-orientation="vertical"
+                role="tablist"
+                aria-label="Soliton"
+              >
+                {workspaceModes.map((mode, index) => (
+                  <button
+                    key={mode}
+                    id={`mode-${mode}`}
+                    role="tab"
+                    title={mode === "roundtable" ? roundtableWords[language].tab : knowledgeWords[language][mode]}
+                    aria-label={mode === "roundtable" ? roundtableWords[language].tab : knowledgeWords[language][mode]}
+                    aria-selected={workspaceMode === mode}
+                    aria-controls={`mode-content-${mode}`}
+                    tabIndex={workspaceMode === mode ? 0 : -1}
+                    disabled={!online || pending}
+                    onClick={() => void selectWorkspaceMode(mode)}
+                    onKeyDown={(e) => {
+                      if (
+                        !["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)
+                      )
+                        return;
+                      e.preventDefault();
+                      const next =
+                        e.key === "Home"
+                          ? workspaceModes[0]
+                          : e.key === "End"
+                            ? workspaceModes.at(-1)!
+                            : workspaceModes[(index + (e.key === "ArrowUp" ? -1 : 1) + workspaceModes.length) % workspaceModes.length];
+                      void selectWorkspaceMode(next).then(
+                        () => document.getElementById(`mode-${next}`)?.focus(),
+                      );
+                    }}
+                  >
+                    {mode === "inference" ? (
+                      <MessageSquare size={15} />
+                    ) : mode === "knowledge" ? (
+                      <Layers size={15} />
+                    ) : <MessagesSquare size={15} />}
+                  </button>
+                ))}
+              </div>
               {workspaceMode === "knowledge" && desktop && (
                 <button
                   className="icon-button knowledge-float"
@@ -2273,7 +2282,13 @@ function App() {
                   )}
                 </button>
               )}
-            </div>
+              <div className="workspace-rail-actions">
+                <button type="button" className="icon-button" title={t.logs} aria-label={t.logs}
+                  aria-pressed={workspaceMode === "inference" && workspaceTab === "logs"}
+                  disabled={!online || pending} onClick={() => setWorkspaceTab("logs")}><ScrollText /></button>
+                {button(<SettingsIcon />, t.preferences, () => openPreferences())}
+              </div>
+            </aside>
             <div
               id="mode-content-inference"
               role="tabpanel"

@@ -47,9 +47,13 @@ try {
   await pdfPage.setContent("<p>PDF reference code 9735.</p>");
   const pdf = await pdfPage.pdf();
   await pdfPage.close();
-  await page
-    .locator('.composer input[type="file"]:not([webkitdirectory])')
-    .setInputFiles([
+  async function attachmentPicker(label) {
+    await page.getByRole("menuitem", { name: "Attachments", exact: true }).click();
+    const picker = page.waitForEvent("filechooser");
+    await page.getByRole("menuitem", { name: label, exact: true }).click();
+    return picker;
+  }
+  await (await attachmentPicker("Choose files")).setFiles([
       {
         name: "keep.md",
         mimeType: "text/markdown",
@@ -65,7 +69,7 @@ try {
   await page.getByRole("button", { name: "Remove file · remove.txt" }).click();
   await writeFile(join(folder, "chosen.txt"), "Folder reference 8316");
   await writeFile(join(folder, "excluded.txt"), "Never include this text");
-  await page.locator(".composer input[webkitdirectory]").setInputFiles(folder);
+  await (await attachmentPicker("Choose folder")).setFiles(folder);
   const listing = page.getByRole("region", { name: "Choose folder" });
   const chosen = listing.getByRole("checkbox", { name: /chosen\.txt$/ });
   assert.equal(await chosen.isChecked(), false);
