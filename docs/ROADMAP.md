@@ -598,11 +598,31 @@ Within individual backends, this performance order supersedes older performance 
 
   All 12 exact HierGen answers were Japanese status completions. Peak process RSS across the two runs was 92.2–92.6 MiB (serial) and 93.5–94.3 MiB (parallel) for HierGen, and 92.2–93.3 MiB and 93.5–93.9 MiB for RecGen. RSS includes Python startup, model load and warm-up. MLX peaks cover each request including prefill. [8,000-step results](../Photon-apple/measurements/m4-trained-8000.json) · [Reproduction](../Photon-apple/README.md)
 - 🟢 [Done] Keep serial generation as the default and adopt parallel chunks as an explicit research option. Parallel decode was 2.24× faster for HierGen and 2.05× for RecGen at 8,000 steps. Exact references remained limited and the 600M replays demonstrate a reproducible change in greedy output.
-- 🟠 [Next] Revisit default selection on a checkpoint with demonstrated language quality. Include long, independent prompts and score answer correctness as well as speed and output agreement.
+- 🟢 [Done] Revisited default selection with a trilingual dispatch checkpoint and unused long records. [Long-reading results](#photon-apple-multilingual-long-reading)
 
 日本語では、並列生成を研究用オプションとして採用し、逐次生成を既定にします。8,000ステップ学習後の48件は両経路で出力が一致しました。正解文を完全に再現できたのはHierGenの日本語12件でした。
 
 简体中文：并行生成保留为显式研究选项，默认使用逐次生成。训练8,000步后，两种执行方式在48个样例上的输出均一致。只有HierGen完整生成了12个日语参考答案。
+
+### Photon-apple multilingual long reading
+
+- 🟢 [Done] Published the evaluated 235,648-parameter FP16 checkpoint and its quality gate. Training used equipment-status pretraining followed by supervised dispatch records. Short-record training alone failed to generalize to unfamiliar wording. An additional 4,000 steps on longer, more varied records followed the 5,000-step balanced short-record stage. On a fresh serial gate (208–576 byte tokens, three balanced destinations), HierGen produced the complete correct sentence on 18/18 English, 18/18 Japanese and 18/18 Simplified Chinese records. RecGen scored 0/18 in each language. The qualification applies to HierGen dispatch reading. [Checkpoint](../Photon-apple/checkpoints/dispatch-fp16.safetensors) · [Gate responses and SHA-256](../Photon-apple/measurements/dispatch-quality.json)
+- 🟢 [Done] On M4 / 32 GiB, compared FP16 serial and chunk-parallel greedy generation on 63 unused prompts, 2,256–5,232 UTF-8 byte tokens in, 64 tokens out. Each language had 18 dispatch records varying only the destination within a triplet, plus three independent numeric questions on an archived technical report. Evidence appeared near the beginning, middle or end. Each arm used a separate warmed process and fresh session caches. All prompts ended on the checkpoint's 16-byte template boundary. Speed excludes prefill and is the median of two runs in serial/parallel/parallel/serial order. Peak MLX allocation includes prefill. [All outputs and timings](../Photon-apple/measurements/m4-long-reading.json) · [Reproduction](../Photon-apple/README.md)
+
+  | HierGen | Correct, serial / parallel | Identical 64-token outputs | Decode tok/s, serial / parallel | Peak MLX MiB, serial / parallel |
+  | --- | ---: | ---: | ---: | ---: |
+  | English | 15/21 · 15/21 | 21/21 | 1,264 / 7,796 | 20.202 / 20.200 |
+  | Japanese | 14/21 · 14/21 | 21/21 | 1,087 / 6,587 | 16.123 / 16.091 |
+  | Simplified Chinese | 10/21 · 10/21 | 21/21 | 1,073 / 5,469 | 16.514 / 16.325 |
+  | All | 39/63 · 39/63 | 63/63 | 1,132 / 6,479 | 20.202 / 20.200 |
+
+  Both layouts answered 39/54 dispatch questions and 0/9 technical questions correctly. Only 8/18 dispatch triplets had all three counterfactual destinations correct. Peak process RSS was 95.66 MiB serial and 96.47–96.52 MiB parallel. As a diagnostic, RecGen matched on all 63 outputs but answered 0/63 correctly in both layouts (1,133 / 7,446 decode tok/s, 19.827 / 19.825 MiB peak MLX).
+- 🟢 [Done] Keep parallel generation opt-in. Users of this checkpoint on aligned dispatch prompts can select it for 5.72× the measured HierGen decode throughput. This sample showed no loss attributable to the parallel layout. The narrow quality gate, the technical-transfer failures and the earlier three reproducible 600M divergences leave general default adoption unsupported.
+- 🟠 [Next] Evaluate an independently language-qualified checkpoint on multi-domain reading, varied prompt alignments and longer generated answers. Check agreement and correctness separately before changing the default.
+
+短い配送記録では、三言語とも18/18件に正解しました。長文では逐次・並列が全63件で一致し、両方とも39件正解でした。HierGenの並列デコードは5.72倍でしたが、技術報告の読解は0/9件だったため、既定は逐次生成を維持します。
+
+简体中文：HierGen 在三种语言的短篇运输记录测试中各答对18/18题。长文测试中，逐次与并行生成的63组输出全部一致，两者均答对39题。并行解码速度为逐次的5.72倍，但技术报告题为0/9，继续保留显式并行选项。
 
 ### PHOTON Rebuilt reference review · 2026-12-07
 

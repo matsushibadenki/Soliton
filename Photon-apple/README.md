@@ -98,3 +98,34 @@ FP16・バッチ 1・入力 256・後続 64 トークン。表は同じ固定 ID
 ```
 
 各チェックポイントをFP16に変換し、各生成方式を「逐次、並列、並列、逐次」の順で、毎回新しいプロセスで測ります。ウォームアップ後、各例でキャッシュを作り直し、正解と同じバイト数をgreedy生成します。速度は48例の生成トークン総数をデコード時間の合計で割った値の2回の中央値です。完全一致と位置ごとのバイト正答に加え、正解履歴を両方の経路に与えて1バイト当たりの負の対数確率（bits/byte、小さいほど良好）も測ります。メモリはMLXピークとmacOSのプロセス最大RSSを別々に記録します。RSSにはPython起動、モデル読み込みとウォームアップも含みます。学習・採点は速度測定の対象外です。[1,500ステップ](measurements/m4-trained-1500.json) · [8,000ステップ](measurements/m4-trained-8000.json) · [採用判断](../docs/ROADMAP.md#photon-apple-fp16-parallel-generation)
+
+### 三言語の長文読解とFP16並列生成
+
+`checkpoints/dispatch-fp16.safetensors` は、短い配送記録から確定した都市を一文で答える用途に追加学習した、235,648パラメータのUTF-8バイトモデルです。既存の8,000ステップのチェックポイントを基に、仮の配送先を含む英語・日本語・简体中文の記録を使用しました。ひとつの記録から、確定した都市だけを入れ替えた3例を作って学習します。最初の5,000ステップは短文、その後の4,000ステップは長さと質問表現を増やした記録を使用し、両段階で都市名部分の損失に6倍の重みを付けました。計測に使ったFP16の重みを同梱しています。
+
+```sh
+cd Photon-apple
+.venv/bin/python long_reading.py gate checkpoints/dispatch-fp16.safetensors /tmp/photon-quality.json
+.venv/bin/python long_reading.py compare checkpoints/dispatch-fp16.safetensors \
+  /tmp/photon-quality.json /tmp/photon-long.json
+```
+
+品質確認には、出荷前記録の仮の都市、承認された都市、照合用の伝票、未知の質問文を含む54件を使います。各言語18件のうち15件以上で、改行まで含めて正解文を逐次生成できた方式を記録します。重みのSHA-256と品質確認問題を照合してから、独立した長文63件を比較します。
+
+- 配送記録54件では、各言語で根拠の位置を冒頭・中間・末尾に変え、資料を約2,000または4,000バイトに延ばします。各組で行き先以外の記録と入力バイト数は一致します。
+- 技術報告9件は、学習に使わなかった過去のROADMAPの三言語の記述を読み、プリフィル所要時間などを数値で答える課題です。[固定した資料](https://github.com/matsushibadenki/Soliton/blob/0f56151/docs/ROADMAP.md)
+- 各問題は同じモデルでセッションを作り直し、FP16・バッチ1・貪欲法で64トークン生成します。応答開始マーカーを共通にし、入力長は16バイト境界に揃えます。正答率は最初の行が示す都市または数値で採点します。出力一致率は64トークンすべてをバイト単位で照合し、最初の行だけの一致も別に記録します。
+- 各方式は新規プロセスで「逐次、並列、並列、逐次」の順に実行します。速度は同期済みのデコード区間から求める2回の中央値、MLXピークは入力処理と生成を含む最大値です。プロセス全体の最大RSSも各試行に保存します。
+
+**English** — The included checkpoint specializes in dispatch records. Its serial language-quality test, long-context comparison and technical-report transfer tasks have separate scores.
+
+**简体中文** — 随附的检查点针对运输记录阅读进行了训练。逐次生成的语言质量、长文阅读效果以及技术报告上的跨领域结果分别统计。
+
+追加学習を再現する場合は、上の「学習済み小型モデルの比較を再現する」で作成した `/tmp/photon-8000.safetensors` から次の順で実行します。
+
+```sh
+.venv/bin/python long_reading.py train /tmp/photon-8000.safetensors /tmp/dispatch-stage1.safetensors --steps 5000
+.venv/bin/python long_reading.py train /tmp/dispatch-stage1.safetensors /tmp/dispatch-fp16.safetensors --extend --steps 4000
+```
+
+[品質確認の全回答](measurements/dispatch-quality.json) · [長文比較の全試行](measurements/m4-long-reading.json) · [ROADMAPの採用判断](../docs/ROADMAP.md#photon-apple-multilingual-long-reading)
