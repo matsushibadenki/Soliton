@@ -1,0 +1,161 @@
+{
+  "date": "2026-12-07",
+  "host": {
+    "device": "Apple M4",
+    "memoryBytes": 34359738368,
+    "freeDiskBytesAtReport": 11100160000
+  },
+  "reference": {
+    "gitRevision": "850e0f6fa87e26bfdd2ccc183aa4f3a0b2385560",
+    "compile": "Reference runtime/src/probe.cpp compiled and linked with stock arm64 b12600 and b12602 headers/dylibs. Mach-O link dependencies contain no CUDA library.",
+    "platformChanges": "Local copies select the MTL device instead of CUDA. The native macOS loader needs no Linux mmap preload and the CUDA-only allocation log counter cannot measure Metal."
+  },
+  "bundle": {
+    "revision": "2ec9eafd5b874f24dae53cf8dd03f610219ac406",
+    "containerBytes": 17643048960,
+    "publishedContainerSha256": "c22cad7d2218b2842ac0fda60468b59d281d0527fe50f9e3ffcd63bec9eef2f3",
+    "base": {
+      "name": "base.gguf",
+      "offset": 0,
+      "size": 17629760704,
+      "sha256": "7899c36e69527e24400ddc9c615ca11ea83158e9790b58eeb891d5bfa7a6350c",
+      "verifiedFullPayload": false,
+      "architecture": "inkling2_loop",
+      "tensorCount": 744
+    },
+    "sidecar": {
+      "name": "hierarchy.gguf",
+      "offset": 17629761536,
+      "size": 13283328,
+      "sha256": "0cb860cc83781acb16a184d7918c193dd3d8375479043ab338f00785b6bfcd9f",
+      "verifiedFullPayload": true,
+      "trainingSteps": 112,
+      "boundBaseSha256": "7899c36e69527e24400ddc9c615ca11ea83158e9790b58eeb891d5bfa7a6350c",
+      "conditioningProbe": {
+        "allFinite": true,
+        "conditionPrefixRows": 16,
+        "width": 2304
+      }
+    }
+  },
+  "syntheticPortableHierGen": {
+    "scope": "Synthetic one-layer Llama in the upstream portable smoke test. CPU/Metal comparison is a functional check, without language quality or performance interpretation.",
+    "gpuOffloadLayers": 2,
+    "totalLayers": 2,
+    "results": {
+      "cpu": {
+        "mode": "hiergen",
+        "prompt_tokens": 58,
+        "prefill_chunks": 7,
+        "tokens": [
+          120,
+          206,
+          80,
+          193
+        ]
+      },
+      "metal": {
+        "mode": "hiergen",
+        "prompt_tokens": 58,
+        "prefill_chunks": 7,
+        "tokens": [
+          120,
+          206,
+          80,
+          193
+        ]
+      }
+    }
+  },
+  "realInklingPrimitives": {
+    "scope": "Existing AD-IQ3_S cannot be used with the trained step-112 sidecar. Token-ID prefill, equivalent normalized embeddings, finite hidden readback, latent replay and native token continuation were exercised on the local model only.",
+    "localModelExpectedSha256": "23a8e6792481b6f1d0ebad51399e9ee2a2c2be8525b09ed1ae6737811159f892",
+    "partialMetal": [
+      {
+        "embeddingArgmax": 68014,
+        "hiddenWidth": 2304,
+        "identity": {
+          "architecture": "inkling2_loop",
+          "bytes": 13340510176,
+          "embedding_offset": 504545248,
+          "embedding_rows": 201024,
+          "embedding_type": "q8_0",
+          "tensor_count": 704,
+          "width": 2304
+        },
+        "inputTokens": 7,
+        "latentThenTokenArgmax": 68014,
+        "latentThenTokenFinite": true,
+        "logitsMaxAbsError": 5.7220458984375e-06,
+        "logitsRelativeL2": 8.962353329384674e-08,
+        "tokenArgmax": 68014,
+        "vocabulary": 200058,
+        "release": "b12600",
+        "offloadedLayers": 12,
+        "totalLayers": 49,
+        "contextRequested": 128,
+        "batch": 8,
+        "microbatch": 8,
+        "metalComputeBufferMiB": 12.38,
+        "libllamaSha256": "9d4f112da91f6c630f7ad3cec59370c5e1f0f601d71f57857fd88547524b26ce",
+        "libggmlBaseSha256": "84c5a952bc6b5a3db0a763cc612c0e706ce145a6cf1651cc60c7e2fcd3a88761",
+        "libggmlMetalSha256": "072d36cd371406654118e1d4454f6b70b72695d87e334448ff6bc90efbeca13f"
+      },
+      {
+        "embeddingArgmax": 68014,
+        "hiddenWidth": 2304,
+        "identity": {
+          "architecture": "inkling2_loop",
+          "bytes": 13340510176,
+          "embedding_offset": 504545248,
+          "embedding_rows": 201024,
+          "embedding_type": "q8_0",
+          "tensor_count": 704,
+          "width": 2304
+        },
+        "inputTokens": 7,
+        "latentThenTokenArgmax": 68014,
+        "latentThenTokenFinite": true,
+        "logitsMaxAbsError": 5.7220458984375e-06,
+        "logitsRelativeL2": 8.962353329384674e-08,
+        "tokenArgmax": 68014,
+        "vocabulary": 200058,
+        "release": "b12602",
+        "offloadedLayers": 12,
+        "totalLayers": 49,
+        "contextRequested": 128,
+        "batch": 8,
+        "microbatch": 8,
+        "metalComputeBufferMiB": 12.38,
+        "libllamaSha256": "9d4f112da91f6c630f7ad3cec59370c5e1f0f601d71f57857fd88547524b26ce",
+        "libggmlBaseSha256": "6e4db6349fd5e63ada797174d682378bffcccc7dbe25e0cb1613858910e42a9f",
+        "libggmlMetalSha256": "072d36cd371406654118e1d4454f6b70b72695d87e334448ff6bc90efbeca13f"
+      }
+    ],
+    "guardedStops": [
+      {
+        "release": "b12600",
+        "offload": "full",
+        "batch": 128,
+        "observedPressureLevel": 2
+      },
+      {
+        "release": "b12600",
+        "offload": "12 of 49",
+        "batch": 128,
+        "metalComputeBufferMiB": 5558.78,
+        "observedPressureLevel": 2
+      },
+      {
+        "release": "b12600",
+        "offload": "full",
+        "batch": 8,
+        "observedPressureLevel": 2
+      }
+    ]
+  },
+  "sameWeightsFullHistoryComparison": {
+    "status": "pending",
+    "reason": "The pinned base GGUF is larger than the available disk space. Accuracy, latency and peak physical memory require running both arms with that exact base file."
+  }
+}
