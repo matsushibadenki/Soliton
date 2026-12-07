@@ -1,16 +1,29 @@
 //! Reviewed execution profiles for discovery. Launch-time qualification remains authoritative.
 use super::{native_gguf, preparation::ConfigInfo, Settings};
+use crate::engine::Engine;
 use serde_json::{json, Value};
 use std::{fs, io::Read, path::Path};
 
 const INKLING_MODEL: &str = "Inkling 2 Mini AD-IQ3_S";
 const RWKV_MODEL: &str = "RWKV7-G1m 1.5B Q6_K";
+const QWEN_MODEL: &str = "Qwen3.8-Flash-Next";
+
+fn strata_model(config: &ConfigInfo) -> Option<&'static str> {
+    match config.backend.as_str() {
+        native_gguf::INKLING_BACKEND => Some(INKLING_MODEL),
+        native_gguf::RWKV_BACKEND => Some(RWKV_MODEL),
+        "strata-gemma3-metal" => Some("Gemma 3 1B IT"),
+        _ if config.model.to_ascii_lowercase().starts_with("qwen3.8-flash-next") => Some(QWEN_MODEL),
+        _ => None,
+    }
+}
 
 pub(crate) fn inventory(
     s: &Settings,
     config: &ConfigInfo,
     memory_bytes: Option<u64>,
     native_running: Option<(native_gguf::Profile, Option<&str>)>,
+    ready: bool,
 ) -> Value {
     let strata = crate::strata_terminal_root(Path::new(&s.strata_root))
         .join("serve/server.py")
@@ -74,7 +87,7 @@ pub(crate) fn inventory(
         row["supported"] = json!(native_supported);
         row
     };
-    json!([
+    let mut profiles = [
         profile(
             "Gemma 3 1B IT",
             "text",
@@ -151,7 +164,7 @@ pub(crate) fn inventory(
             native_gguf::RWKV_BACKEND
         ),
         profile(
-            "Qwen3.8-Flash-Next",
+            QWEN_MODEL,
             "text",
             "Strata",
             "shards",
@@ -159,7 +172,21 @@ pub(crate) fn inventory(
             None,
             strata
         )
-    ])
+    ];
+    if s.engine == Engine::Strata && !s.mock {
+        if let Some(model) = strata_model(config) {
+            if let Some(row) = profiles.iter_mut().find(|row| {
+                row["model"] == model
+                    && matches!(row["setup"].as_str(), Some("strata" | "shards" | "inkling" | "rwkv7"))
+            }) {
+                row["selected"] = json!(true);
+                if matches!(row["setup"].as_str(), Some("strata" | "shards")) {
+                    row["running"] = json!(ready);
+                }
+            }
+        }
+    }
+    json!(profiles)
 }
 
 pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static str> {
@@ -174,9 +201,12 @@ pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static 
     }
     if inspection["model"]
         .as_str()
-        .is_some_and(|id| super::preparation::MODELS.iter().any(|m| m.id == id))
+        .is_some_and(|id| {
+            id.to_ascii_lowercase().starts_with("qwen3.8-flash-next")
+                || super::preparation::MODELS.iter().any(|m| m.id == id)
+        })
     {
-        return Some("Qwen3.8-Flash-Next");
+        return Some(QWEN_MODEL);
     }
     let name = path.file_name()?.to_str()?;
     if name == "rwkv7-g1m-1.5b-Q6_K.gguf" {
@@ -186,7 +216,7 @@ pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static 
         return Some("LFM3-Omni-2B");
     }
     if name.starts_with("Qwen3.8-Flash-Next-") && inspection["kind"] == "configured" {
-        return Some("Qwen3.8-Flash-Next");
+        return Some(QWEN_MODEL);
     }
     if path.extension()?.to_str()? != "safetensors" {
         return None;
@@ -224,7 +254,7 @@ mod tests {
     fn inkling_is_discoverable_before_configuration_and_matches_library() {
         let settings = Settings::default();
         let config = super::super::preparation::inspect_config(Path::new(""), Path::new(""));
-        let profiles = inventory(&settings, &config, None, None);
+        let profiles = inventory(&settings, &config, None, None, false);
         let profile = profiles
             .as_array()
             .unwrap()

@@ -8,6 +8,7 @@ export type Profile = {
   setup: "strata" | "shards" | "mlx" | "ssd" | "media" | "voice" | "inkling" | "rwkv7";
   experimental?: boolean;
   running?: boolean;
+  selected?: boolean;
   supported?: boolean;
   context: number | null;
   output: number | null;
@@ -27,7 +28,7 @@ const labels = {
     evidenceFound: "Qualification file present · checked on use",
     evidenceMissing: "Qualification file needed",
     title: "Execution profiles",
-    model: "Model",
+    model: "Browse model support",
     task: "Task",
     text: "Text chat",
     voice: "Realtime voice",
@@ -57,7 +58,7 @@ const labels = {
     evidenceFound: "資格ファイルあり · 利用時に照合",
     evidenceMissing: "資格ファイルが必要",
     title: "実行プロファイル",
-    model: "モデル",
+    model: "対応を調べるモデル",
     task: "用途",
     text: "テキストチャット",
     voice: "リアルタイム音声",
@@ -86,7 +87,7 @@ const labels = {
     evidenceFound: "已找到验证文件 · 使用时核验",
     evidenceMissing: "需要验证文件",
     title: "执行配置",
-    model: "模型",
+    model: "查询模型支持",
     task: "用途",
     text: "文本对话",
     voice: "实时语音",
@@ -118,10 +119,11 @@ export function EngineGuide({
   const [choice, setChoice] = useState("");
   const [task, setTask] = useState<Profile["task"]>("text");
   const models = [...new Set(profiles.map((p) => p.model))];
-  const runningModel = profiles.find((p) => p.running)?.model;
+  const activeModel = profiles.find((p) => p.running)?.model
+    ?? profiles.find((p) => p.selected)?.model;
   const selected =
     model === undefined
-      ? (models.includes(choice) ? choice : runningModel ?? models[0])
+      ? (models.includes(choice) ? choice : activeModel ?? models[0])
       : model;
   const matches = profiles.filter(
     (p) => p.model === selected && p.task === task,

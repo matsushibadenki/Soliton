@@ -102,6 +102,7 @@ fn default_theme() -> String {
 fn valid_appearance(size: u8, theme: &str) -> bool {
     (12..=32).contains(&size) && matches!(theme, "light" | "dark")
 }
+const STRATA_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -118,6 +119,8 @@ pub struct Settings {
     pub strata_root: String,
     pub python: String,
     pub config: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recent_strata_configs: Vec<String>,
     pub mock: bool,
     pub temperature: f64,
     pub max_tokens: u32,
@@ -142,6 +145,7 @@ impl Default for Settings {
             strata_root: String::new(),
             python: "python3".into(),
             config: String::new(),
+            recent_strata_configs: Vec::new(),
             mock: false,
             temperature: 0.7,
             max_tokens: 512,
@@ -150,6 +154,15 @@ impl Default for Settings {
             theme: default_theme(),
             model_directories: Vec::new(),
             metal_memory: metal_policy::MemorySettings::default(),
+        }
+    }
+}
+impl Settings {
+    fn remember_strata_config(&mut self, config: &str) {
+        if !config.is_empty() {
+            self.recent_strata_configs.retain(|path| path != config);
+            self.recent_strata_configs.insert(0, config.into());
+            self.recent_strata_configs.truncate(8);
         }
     }
 }
@@ -759,12 +772,24 @@ impl Studio {
         ))
     }
     pub async fn start(&self) -> Result<(), String> {
+        self.start_selected(None).await
+    }
+    async fn start_selected(&self, strata: Option<(&str, bool)>) -> Result<(), String> {
         if self.knowledge_job.lock().await.is_some() {
             return Err(
                 "Finish or cancel the knowledge experiment before starting inference".into(),
             );
         }
         let _lifecycle = self.lifecycle.lock().await;
+        if let Some((config, mock)) = strata {
+            let settings = self.settings.read().await;
+            if settings.engine != engine::Engine::Strata
+                || settings.config != config
+                || settings.mock != mock
+            {
+                return Err(STRATA_SELECTION_CHANGED.into());
+            }
+        }
         self.start_inner().await
     }
     async fn start_inner(&self) -> Result<(), String> {
@@ -1406,10 +1431,11 @@ impl Studio {
         messages_revision: Option<uuid::Uuid>,
         memory_cursor: Option<&str>,
     ) -> Value {
-        let (running, upstream, key, engine_session) = {
+        let (settings, running, upstream, key, engine_session, active_memory) = {
             let mut p = self.process.lock().await;
             let running = p.is_running();
             (
+                self.settings.read().await.clone(),
                 running,
                 p.port,
                 p.key.clone(),
@@ -1418,6 +1444,7 @@ impl Studio {
                 } else {
                     None
                 },
+                if running { p.memory.clone() } else { None },
             )
         };
         if !running {
@@ -1444,7 +1471,6 @@ impl Studio {
             Some(h) => h.json::<Value>().await.ok(),
             None => None,
         };
-        let settings = self.settings.read().await.clone();
         self.observe_startup_health(&settings, upstream, &key, health.as_ref(), false)
             .await;
         let startup = if running {
@@ -1466,7 +1492,7 @@ impl Studio {
         } else {
             None
         };
-        let memory_tuning = json!({"automatic":metal_policy::automatic(self.memory_bytes),"next":metal_policy::preview(&PathBuf::from(&settings.config),self.memory_bytes,&settings.metal_memory),"active":if running { self.process.lock().await.memory.clone() } else { None }});
+        let memory_tuning = json!({"automatic":metal_policy::automatic(self.memory_bytes),"next":metal_policy::preview(&PathBuf::from(&settings.config),self.memory_bytes,&settings.metal_memory),"active":active_memory});
         let status = if !running {
             "offline"
         } else if health.as_ref().is_some_and(|h| {
@@ -1548,9 +1574,10 @@ impl Studio {
         } else {
             None
         };
-        let profiles =
-            capabilities::inventory(&settings, &config, self.memory_bytes, native_running);
-        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":*self.settings.read().await,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
+        let profiles = capabilities::inventory(
+            &settings, &config, self.memory_bytes, native_running, status == "ready",
+        );
+        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":settings,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
     }
 }
 fn pump<T: tokio::io::AsyncRead + Unpin + Send + 'static>(

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { preferences } from "./ui-helpers.mjs";
+import { closePreferences, preferences } from "./ui-helpers.mjs";
 
 const dir = await mkdtemp(join(tmpdir(), "soliton-guide-"));
 const port = process.env.STUDIO_TEST_PORT || "19358";
@@ -153,9 +153,62 @@ try {
   assert.equal(after.selectedEngine, before.selectedEngine);
   assert.deepEqual(after.conversations, before.conversations);
   assert.equal(after.settings.engine, before.settings.engine);
+  await library.getByRole("button", { name: /^(Close|閉じる|关闭)$/ }).click();
+
+  // Configurations in app data and the currently selected external file are both
+  // available to the launch selector, including after reloading Preferences.
+  const managed = join(dir, "strata-profiles");
+  await mkdir(managed);
+  await writeFile(join(dir, "vocab.json"), "{}");
+  const exe = process.execPath;
+  const native = join(dir, "llama-server");
+  await writeFile(native, "");
+  const qwen = join(managed, "strata-q2_0.json");
+  const inkling = join(dir, "inkling.json");
+  await writeFile(qwen, JSON.stringify({
+    exe, args: [], backend: "metal", tokenizer: dir, model_name: "qwen3.8-flash-next-q2_0",
+  }));
+  await writeFile(inkling, JSON.stringify({
+    exe: native, args: [], backend: "strata-inkling-metal", model: join(dir, fixture),
+    model_name: "Inkling 2 Mini AD-IQ3_S",
+  }));
+  const act = (action, data) => page.evaluate(async ({ action, data }) => {
+    const { token } = await (await fetch("/studio/session", { method: "POST" })).json();
+    const response = await fetch("/studio/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-studio-token": token },
+      body: JSON.stringify({ action, ...data }),
+    });
+    return { status: response.status, body: await response.json() };
+  }, { action, data });
+  assert.equal((await act("settings", {
+    settings: { ...after.settings, config: inkling, mock: false },
+  })).status, 200);
+  await page.reload();
+  await preferences(page, "engine");
+  const launchModel = page.getByRole("combobox", { name: /Model to start|起動するモデル|启动模型/ });
+  await launchModel.locator(`option[value="${qwen}"]`).waitFor({ state: "attached" });
+  assert.equal(await launchModel.inputValue(), inkling);
+  await pref.locator("select").first().selectOption("Qwen3.8-Flash-Next");
+  assert.equal(await launchModel.inputValue(), inkling);
+  const selected = page.waitForResponse((response) =>
+    response.request().postDataJSON()?.action === "selectStrataConfig",
+  );
+  await launchModel.selectOption(qwen);
+  assert((await selected).ok());
+  await closePreferences(page);
+  await preferences(page, "engine");
+  await launchModel.locator(`option[value="${inkling}"]`).waitFor({ state: "attached" });
+  assert.equal(await launchModel.inputValue(), qwen);
+  assert.equal(await pref.locator("select").first().inputValue(), "Qwen3.8-Flash-Next");
+  const stale = await act("start", { strataConfig: inkling, mock: false });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.error.code, "model_selection_changed");
+  assert.equal((await state()).settings.config, qwen);
+  assert.equal(JSON.parse(await readFile(join(dir, "studio.json"), "utf8")).settings.config, qwen);
   assert.deepEqual(errors, []);
   console.log(
-    "Strata, MLX and Omni profiles match in Preferences and Local Models",
+    "Profiles match across views. Launch selection persists and rejects a stale start.",
   );
 } finally {
   await browser?.close();

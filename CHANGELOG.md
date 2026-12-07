@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.17 — 2026-12-07
+
+- Launch directly from the saved model selection in Inference Engine settings. Prepared Strata configurations, including Qwen3.8 and Inkling, remain selectable when Preferences is reopened.
+- The status bar shows the model from the launch configuration. A start request from a window with an older selection asks the user to review the model and try again.
+
+日本語：推論エンジン設定の「起動するモデル」を保存し、設定パネルを開き直しても、実際に起動したモデルとステータスバーの表示が一致するようにしました。
+
+简体中文：推理引擎设置会保存所选的启动模型。重新打开偏好设置后，所选模型、实际运行的模型与状态栏显示保持一致。
+
 ## 0.1.16 — 2026-12-07
 
 - Bundles Strata 0.2.28 and updates compatible web and Rust dependencies. The desktop About dialog reads the same version as the package build. [Dependency versions and scope](docs/DEPENDENCY_UPDATE_20261207.md)

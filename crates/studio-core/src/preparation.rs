@@ -119,6 +119,11 @@ pub struct ConfigInfo {
     pub valid: bool,
     pub error: Option<String>,
 }
+impl ConfigInfo {
+    pub(crate) fn usable(&self) -> bool {
+        self.valid && self.engine_exists && self.tokenizer_exists
+    }
+}
 fn resolve(base: &Path, value: &str) -> PathBuf {
     let p = PathBuf::from(value);
     if p.is_absolute() {
@@ -263,6 +268,52 @@ fn config_for(root: &Path, model: &str) -> PathBuf {
     ))
 }
 impl Studio {
+    pub(crate) async fn strata_configs(&self, settings: &Settings) -> Vec<ConfigInfo> {
+        let root = Path::new(&settings.strata_root);
+        let mut found = configs(root);
+        let storage = self.storage.lock().await.clone();
+        if let Some(data) = storage.as_deref().and_then(Path::parent) {
+            for directory in ["strata-profiles", "strata-q2-recovery"] {
+                for entry in std::fs::read_dir(data.join(directory))
+                    .into_iter()
+                    .flatten()
+                    .flatten()
+                {
+                    let path = entry.path();
+                    if path.extension().is_some_and(|ext| ext == "json") {
+                        found.push(inspect_config(&path, root));
+                    }
+                }
+            }
+        }
+        for path in std::iter::once(&settings.config).chain(settings.recent_strata_configs.iter().take(8)) {
+            if !path.is_empty() && !found.iter().any(|info| &info.path == path) {
+                found.push(inspect_config(Path::new(path), root));
+            }
+        }
+        found.sort_by(|a, b| a.model.cmp(&b.model).then_with(|| a.path.cmp(&b.path)));
+        found
+    }
+
+    pub(crate) async fn select_strata_config(&self, path: &str) -> Result<(), String> {
+        let _lifecycle = self.lifecycle.lock().await;
+        if self.preparation.lock().await.busy() || self.process.lock().await.is_running() {
+            return Err("Stop the engine or wait for preparation before switching models".into());
+        }
+        let selected = self.settings.read().await.clone();
+        if selected.engine != crate::engine::Engine::Strata {
+            return Err("Select Strata before using a Strata model".into());
+        }
+        if !self.strata_configs(&selected).await.iter().any(|info| info.path == path && info.usable()) {
+            return Err("The selected model configuration is no longer available".into());
+        }
+        let mut settings = self.settings.write().await;
+        settings.remember_strata_config(&selected.config);
+        settings.config = path.into();
+        settings.mock = false;
+        Ok(())
+    }
+
     pub async fn inspect(&self) -> Value {
         let s = self.settings.read().await.clone();
         let root = PathBuf::from(&s.strata_root);
@@ -276,7 +327,7 @@ impl Studio {
         let download_free = free_bytes(&root);
         let local_free = free_bytes(&capacity_path(&root, true));
         let disk_plans:Vec<_> = MODELS.iter().map(|m|json!({"id":m.id,"download":disk_plan(m,&root,false,download_free),"local":disk_plan(m,&root,true,local_free)})).collect();
-        json!({"diskPlans":disk_plans,"rootExists":crate::strata_terminal_root(&root).join("serve/server.py").is_file(),"setupAvailable":crate::strata_setup_path(&root).is_file(),"supportedHost":cfg!(all(target_os="macos",target_arch="aarch64")),"metalProfile":crate::metal_policy::profile(self.memory_bytes),"python":python,"configs":configs(&root),"selected":if s.config.is_empty(){None}else{Some(inspect_config(&resolve(&root,&s.config),&root))},"models":MODELS.iter().filter(|m| m.id != "GEMMA3-1B").collect::<Vec<_>>(),"freeBytes":download_free,"recommended":if self.memory_bytes.unwrap_or(0)>=96*1024*1024*1024{"IQ3_S"}else{"Q2_0"}})
+        json!({"diskPlans":disk_plans,"rootExists":crate::strata_terminal_root(&root).join("serve/server.py").is_file(),"setupAvailable":crate::strata_setup_path(&root).is_file(),"supportedHost":cfg!(all(target_os="macos",target_arch="aarch64")),"metalProfile":crate::metal_policy::profile(self.memory_bytes),"python":python,"configs":self.strata_configs(&s).await,"selected":if s.config.is_empty(){None}else{Some(inspect_config(&resolve(&root,&s.config),&root))},"models":MODELS.iter().filter(|m| m.id != "GEMMA3-1B").collect::<Vec<_>>(),"freeBytes":download_free,"recommended":if self.memory_bytes.unwrap_or(0)>=96*1024*1024*1024{"IQ3_S"}else{"Q2_0"}})
     }
     pub async fn prepare(self: &Arc<Self>, model: &str, confirmed: bool) -> Result<(), String> {
         self.prepare_with_capacity(model, confirmed, free_bytes)
@@ -467,9 +518,10 @@ os.execv(str(py), [str(py), '-u', str(setup), '--yes', '--setup', '--no-start', 
                         if let Err(e) = tuning {
                             job.status = "failed".into();
                             job.error = Some(e);
-                        } else if info.valid && info.engine_exists && info.tokenizer_exists {
+                        } else if info.usable() {
                             let mut s = self.settings.write().await;
-                            s.config = info.path;
+                            let previous = std::mem::replace(&mut s.config, info.path);
+                            s.remember_strata_config(&previous);
                             s.python = root.join(".venv/bin/python").to_string_lossy().into();
                             s.mock = false;
                             job.status = "completed".into();

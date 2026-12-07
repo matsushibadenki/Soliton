@@ -38,6 +38,8 @@ const english = {
     vllmEvidenceHelp:
       "Optional identity-bound evidence from a complete 30-minute qualification. The daemon verifies expiry, model, backend, runtime, Mac and context limits; no compatibility checks are skipped.",
     engineSelector: "Inference engine",
+    startModel: "Model to start",
+    modelSelectionChanged: "The model selection changed in another window. Check the selected model and start again.",
     engineSwitchHelp:
       "Switching stops the current engine. Start the selected engine manually. Conversations and metrics are shared.",
     vllmRoot: "vLLM-Apple directory",
@@ -413,6 +415,8 @@ export const words = {
     vllmEvidenceHelp:
       "30分の検証で発行した証跡を任意指定します。daemonが期限・モデル・バックエンド・実装・Mac・コンテキスト上限を照合します。互換性検査は無効化しません。",
     engineSelector: "推論エンジン",
+    startModel: "起動するモデル",
+    modelSelectionChanged: "別のウインドウでモデルの選択が変わりました。選択を確認してから起動してください。",
     engineSwitchHelp:
       "切り替えると現在のエンジンを停止します。選択後に起動してください。会話・履歴・計測は共通です。",
     vllmRoot: "vLLM-Appleディレクトリ",
@@ -783,6 +787,8 @@ export const words = {
     vllmEvidenceHelp:
       "可选：完整30分钟验证生成的证据。daemon核对有效期、模型、后端、运行时、Mac和上下文上限，不跳过兼容性检查。",
     engineSelector: "推理引擎",
+    startModel: "启动模型",
+    modelSelectionChanged: "模型选择已在另一个窗口中更改。请确认所选模型后重新启动。",
     engineSwitchHelp:
       "切换会停止当前引擎。选择后请手动启动。会话、历史和指标共用。",
     vllmRoot: "vLLM-Apple目录",

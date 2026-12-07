@@ -135,18 +135,15 @@ async fn validated(settings: &Settings, path: &str) -> Result<LocalInput, String
     }
     Ok(input)
 }
-fn ready_config(settings: &Settings, path: &str) -> Option<preparation::ConfigInfo> {
+fn ready_config(
+    settings: &Settings,
+    path: &str,
+    configs: Vec<preparation::ConfigInfo>,
+) -> Option<preparation::ConfigInfo> {
     let selected = Path::new(path).canonicalize().ok()?;
     let root = PathBuf::from(&settings.strata_root);
-    let mut configs = preparation::configs(&root);
-    if !settings.config.is_empty() {
-        configs.push(preparation::inspect_config(
-            Path::new(&settings.config),
-            &root,
-        ));
-    }
     for info in configs {
-        if !info.valid || !info.engine_exists || !info.tokenizer_exists {
+        if !info.usable() {
             continue;
         }
         let Ok(data) = std::fs::read(&info.path) else {
@@ -205,8 +202,8 @@ fn ready_config(settings: &Settings, path: &str) -> Option<preparation::ConfigIn
 impl Studio {
     pub async fn inspect_local(&self, path: &str) -> Result<Value, String> {
         let s = self.settings.read().await.clone();
-        if let Some(config) = ready_config(&s, path) {
-            return Ok(json!({"kind":"configured","config":config.path,"backend":config.backend,"path":path}));
+        if let Some(config) = ready_config(&s, path, self.strata_configs(&s).await) {
+            return Ok(json!({"kind":"configured","config":config.path,"model":config.model,"backend":config.backend,"path":path}));
         }
         let input = match validated(&s, path).await {
             Ok(input) => input,
@@ -241,7 +238,7 @@ impl Studio {
             return Err("Confirm reuse before preparing a local model".into());
         }
         let s = self.settings.read().await.clone();
-        if let Some(config) = ready_config(&s, path) {
+        if let Some(config) = ready_config(&s, path, self.strata_configs(&s).await) {
             let _guard = self.lifecycle.lock().await;
             if self.preparation.lock().await.busy() || self.process.lock().await.child.is_some() {
                 return Err("Stop the engine before switching models".into());
@@ -257,7 +254,8 @@ impl Studio {
             if python.is_file() {
                 current.python = python.to_string_lossy().into_owned();
             }
-            current.config = config.path;
+            let previous = std::mem::replace(&mut current.config, config.path);
+            current.remember_strata_config(&previous);
             current.mock = false;
             return Ok(());
         }

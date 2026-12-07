@@ -50,7 +50,7 @@ import { readStateEvents } from "./state-events";
 import { pollWhileVisible } from "./visible-poll";
 import "./style.css";
 import { VllmInspectionView, type VllmInspection } from "./VllmInspection";
-import { SetupDialog, type Inspection, type Preparation } from "./SetupDialog";
+import { SetupDialog, type ConfigInfo, type Inspection, type Preparation } from "./SetupDialog";
 import { defaultLayout, type Layout } from "./ResizeHandle";
 import type { WorkspaceTab } from "./WorkspaceTabs";
 import {
@@ -249,6 +249,7 @@ function App() {
   const [setupLocalView, setSetupLocalView] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [installedConfigs, setInstalledConfigs] = useState<ConfigInfo[]>([]);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [enginePresets, setEnginePresets] = useState(readEnginePresets);
   const [presetName, setPresetName] = useState("");
@@ -270,6 +271,7 @@ function App() {
     tokenization_unavailable: words[language].tokenizationUnavailable,
     conversation_changed: words[language].conversationChanged,
     generation_in_progress: words[language].generationInProgress,
+    model_selection_changed: words[language].modelSelectionChanged,
   };
   const readableError = errorCode && Object.hasOwn(errorGuidance, errorCode)
     ? errorGuidance[errorCode as keyof typeof errorGuidance]
@@ -577,6 +579,13 @@ function App() {
     await action("settings", { settings: draft });
     if (draftRef.current === draft) dirty.current = false;
   }
+  async function selectStrataModel(config: string) {
+    await persist();
+    await action("selectStrataConfig", { config });
+    const next = { ...draftRef.current, config, mock: false };
+    draftRef.current = next;
+    setSettings(next);
+  }
   function selectEngine(engine: Settings["engine"], use4096Ssd = false) {
     void run(async () => {
       if (dirty.current) await persist();
@@ -595,7 +604,7 @@ function App() {
       const s = await request("/studio/state").then((r) => r.json());
       setSnapshot(s);
     } catch (e) {
-      setError(String((e as Error).message));
+      setError(e instanceof Error ? e : String(e));
     } finally {
       if (!quiet) setPending(false);
     }
@@ -862,6 +871,25 @@ function App() {
     }
   }
   const status = online ? snapshot?.status || "offline" : "offline";
+  const showModelPicker = online && settings.engine === "strata" &&
+    (panelView === "engine" || ((preferencesOpen || preferencesWindow) && preferenceTab === "engine"));
+  const savedConfig = snapshot?.settings.config;
+  const savedStrataRoot = snapshot?.settings.strataRoot;
+  const preparationStatus = snapshot?.preparation.status;
+  useEffect(() => {
+    if (!showModelPicker) return;
+    const lifetime = new AbortController();
+    setInstalledConfigs([]);
+    void withBackgroundReadDeadline(lifetime.signal, (signal) =>
+      request("/studio/action", { action: "strataConfigs" }, signal).then((r) => r.json()),
+    ).then((configs: ConfigInfo[]) => {
+      if (!lifetime.signal.aborted) setInstalledConfigs(configs);
+    }).catch((error: Error) => {
+      if (!lifetime.signal.aborted) setError(error);
+    });
+    return () => lifetime.abort();
+  }, [showModelPicker, savedConfig, savedStrataRoot, preparationStatus]);
+
   const runningSettings = status === "offline" ? undefined : snapshot?.settings;
   const engineLabel = (selected: Settings) => ({
     strata: selected.mock ? t.mock : "Strata",
@@ -871,6 +899,7 @@ function App() {
   })[selected.engine];
   const configuredModel = (selected: Settings) => ({
     strata: !selected.mock && selected.config === snapshot?.settings.config
+      && snapshot.settings.strataRoot === selected.strataRoot
       ? snapshot.strataModel : undefined,
     vllmApple: selected.vllm.model,
     mlxPrefix: selected.prefixCache.model,
@@ -878,10 +907,10 @@ function App() {
   })[selected.engine]?.trim().split(/[\\/]/).filter(Boolean).at(-1);
   const engineName = runningSettings && engineLabel(runningSettings);
   const reportedModel = snapshot?.health?.model?.trim();
-  const modelName = status === "ready" && runningSettings &&
+  const modelName = runningSettings &&
     !(runningSettings.engine === "strata" && runningSettings.mock)
-    ? (reportedModel !== "default_model" && reportedModel) ||
-      configuredModel(runningSettings)
+    ? (runningSettings.engine === "strata" && configuredModel(runningSettings)) ||
+      (reportedModel !== "default_model" && reportedModel) || configuredModel(runningSettings)
     : undefined;
   const runtimeLabel = [snapshot?.architecture, engineName, modelName]
     .filter(Boolean)
@@ -994,6 +1023,7 @@ function App() {
       JSON.stringify(presetSettings(settings.engine, settings)),
     );
     const presetLocked = !online || pending || preparing || status !== "offline";
+    const selectedConfig = settings.mock ? "" : settings.config;
     const name = presetName.trim();
     const nameTaken = presets.some((item) => item.name === name);
     function savePreset() {
@@ -1032,8 +1062,9 @@ function App() {
                 }
                 onClick={() =>
                   run(async () => {
+                    const { engine, config, mock } = draftRef.current;
                     await persist();
-                    await action("start");
+                    await action("start", engine === "strata" ? { strataConfig: config, mock } : {});
                   })
                 }
               >
@@ -1105,6 +1136,32 @@ function App() {
               <option value="lfm3Omni">LFM3-Omni</option>
             </select>
           </label>
+          {settings.engine === "strata" && (
+            <label>
+              {t.startModel}
+              <select
+                value={selectedConfig}
+                title={selectedConfig}
+                disabled={presetLocked || !installedConfigs.length}
+                onChange={(event) => {
+                  const config = event.target.value;
+                  void run(() => selectStrataModel(config));
+                }}
+              >
+                <option value="" disabled>{settings.mock ? t.mock : t.selectConfig}</option>
+                {selectedConfig && !installedConfigs.some((config) => config.path === selectedConfig) && (
+                  <option value={selectedConfig}>
+                    {configuredModel(settings) || selectedConfig.split(/[\\/]/).at(-1)}
+                  </option>
+                )}
+                {installedConfigs.map((config) => (
+                  <option key={config.path} value={config.path}>
+                    {config.model || config.path.split(/[\\/]/).at(-1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {(settings.engine === "mlxPrefix" ||
             (settings.engine === "vllmApple" && settings.mlxSsdPreviousPreference != null)) && (
             <button
@@ -1130,7 +1187,7 @@ function App() {
               {presets.map((preset) => <option key={preset.name}>{preset.name}</option>)}
             </select>
           </label>
-          {snapshot?.engineCapabilities && <EngineGuide profiles={snapshot.engineCapabilities} language={language} />}
+          {snapshot?.engineCapabilities && <EngineGuide key={savedConfig} profiles={snapshot.engineCapabilities} language={language} />}
           <details className="engine-details" key={settings.engine}>
             <summary>{labels.details}</summary>
             <div className="engine-details-content">

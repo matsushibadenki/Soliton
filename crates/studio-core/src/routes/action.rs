@@ -1,6 +1,7 @@
 use crate::{
-    authorized, capabilities, catalog, conversations, engine, error, layout, maintain_prefix,
-    maintain_prefix_operation, valid_appearance, Message, Settings, Studio,
+    authorized, capabilities, catalog, coded_error, conversations, engine, error, layout,
+    maintain_prefix, maintain_prefix_operation, valid_appearance, Message, Settings, Studio,
+    STRATA_SELECTION_CHANGED,
 };
 use axum::{
     extract::State,
@@ -61,7 +62,25 @@ pub(crate) async fn action(
         "cleanupPrefixStaging" => return maintain_prefix_operation(&s, false, true).await,
         "inspectVllm" => s.inspect_vllm().await,
         "refreshBackendBudget" => s.refresh_backend_budget().await,
-        "start" => s.start().await,
+        "strataConfigs" => {
+            let settings = s.settings.read().await.clone();
+            let mut configs = s.strata_configs(&settings).await;
+            configs.retain(crate::preparation::ConfigInfo::usable);
+            return Json(configs).into_response();
+        }
+        "selectStrataConfig" => s.select_strata_config(v["config"].as_str().unwrap_or("")).await,
+        "start" => match v.get("strataConfig") {
+            Some(config) => match (config.as_str(), v["mock"].as_bool()) {
+                (Some(config), Some(mock)) => match s.start_selected(Some((config, mock))).await {
+                    Err(error) if error == STRATA_SELECTION_CHANGED => {
+                        return coded_error(StatusCode::CONFLICT, "model_selection_changed", error);
+                    }
+                    result => result,
+                },
+                _ => Err("Invalid model selection".into()),
+            },
+            None => s.start().await,
+        },
         "applyMemoryRestart" => match serde_json::from_value(v["memory"].clone()) {
             Ok(memory) => s.apply_memory_restart(memory).await,
             Err(_) => Err("Invalid Metal memory settings".into()),
@@ -185,6 +204,10 @@ pub(crate) async fn action(
                     );
                 }
                 let current = s.settings.read().await.clone();
+                settings.recent_strata_configs = current.recent_strata_configs;
+                if settings.config != current.config {
+                    settings.remember_strata_config(&current.config);
+                }
                 settings.mlx_ssd_previous_preference = current.mlx_ssd_previous_preference;
                 if settings.engine != current.engine {
                     return error(StatusCode::CONFLICT, "Use switchEngine to change engines");
