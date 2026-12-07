@@ -67,7 +67,7 @@ sys.path.insert(0, str(source))
 spec = importlib.util.spec_from_file_location('bundled_metal_setup', setup)
 metal = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(metal)
-llama = None  # Strata 0.2.24 uses its own quant layer; no external ggml override.
+llama = None  # Use Strata's own quant layer; no external ggml override.
 # Reconfigure even when upstream's source-only stamp matches: it does not bind
 # the deployment target. Ninja still reuses objects whose flags have not changed.
 metal.engine_current = lambda: False

@@ -1,6 +1,6 @@
 # Soliton
 
-Strata 0.2.24 and Tauri 2.13.0 are the current build pins. Local inference and distribution checks passed. [Versions and validation limits](docs/DEPENDENCY_UPDATE_20261203.md).
+Strata 0.2.28 and Tauri 2.13.0 are the current build pins. Local inference and distribution checks passed. [Versions and validation limits](docs/DEPENDENCY_UPDATE_20261207.md).
 
 The earlier Strata 0.2.20 release passed automatic migration, fresh Q2_0 preparation, Apple notarization and Gatekeeper. [Previous release verification](docs/evaluation/strata-split-migration-020-20261123.json).
 

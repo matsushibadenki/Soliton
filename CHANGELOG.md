@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.16 — 2026-12-07
+
+- Bundles Strata 0.2.28 and updates compatible web and Rust dependencies. The desktop About dialog reads the same version as the package build. [Dependency versions and scope](docs/DEPENDENCY_UPDATE_20261207.md)
+- Adds opt-in singleton `OK` retries for the reviewed Inkling b12600 text profile. All 18 English, Japanese and Simplified Chinese cases matched the required format after one retry, and 16 of 18 follow-up answers were correct. [Packaged measurements](docs/evaluation/inkling-ok-retry-20261206.json)
+- Adds Soliton's own Metal probe for Inkling hidden-state input and includes third-party web dependency and font notices in the macOS app. [Probe results](docs/evaluation/inkling-hiergen-metal-20261207.json)
+
+日本語：Strata 0.2.28、Inklingの確認応答改善、Apple Silicon向け配布物のライセンス通知を収録しました。
+
+简体中文：包含 Strata 0.2.28、Inkling 确认回复改进和 Apple Silicon 安装包中的第三方许可证声明。
+
 ## 0.1.11 — 2026-11-17
 
 - Qualified the patched LFM3-Omni-2B official GGUF runtime on Apple Silicon. Media input and text output passed 1,800.092 s with 9,311 successes. The authenticated Realtime route passed 1,802.804 s with 196 turns. Both completed with zero failures and clean shutdown. [Media qualification](docs/evaluation/lfm3-omni-patched-media-20261117.json) · [Realtime qualification](docs/evaluation/lfm3-omni-managed-realtime-qualification-20261117.json)

@@ -1,6 +1,6 @@
 # Soliton
 
-当前构建使用Strata 0.2.24和Tauri 2.13.0，已通过本地真实推理和分发检查。[版本与验证范围](docs/DEPENDENCY_UPDATE_20261203.md)。
+当前构建使用Strata 0.2.28和Tauri 2.13.0，已通过本地真实推理和分发检查。[版本与验证范围](docs/DEPENDENCY_UPDATE_20261207.md)。
 
 此前的0.2.20版本已通过自动迁移、全新Q2_0准备、Apple公证和Gatekeeper验证。[此前验证结果](docs/evaluation/strata-split-migration-020-20261123.json)。
 

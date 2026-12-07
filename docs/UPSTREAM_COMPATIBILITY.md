@@ -1,3 +1,12 @@
+# Dependency update · 2026-12-07
+
+- 🟢 [Done] Strata 0.2.28 (`e654c31512de7dce66cd767c210ffb28d8e26fb9`), rebuilt Metal source metadata 0.1.75.0; Lucide 1.88.0, Prettier 3.10.2 and 11 compatible Cargo updates. Tauri remains 2.13.0.
+- 🟢 [Done] Preserved existing implementation and user documentation. 196 core tests, 11 desktop tests, 47 compatibility cases, multilingual engine/UI/docking and authenticated existing-Q2_0 inference passed.
+- 🟢 [Done] Local app build, extracted-bundle generation, strict signature integrity, 68-file preflight and relocated Python passed. Ad-hoc signing only.
+- ⭕️ [Pending] Full preparation on the new revision remains capacity-gated; real vLLM, new model families, other-host/native GUI and public notarization not repeated. [Versions, evidence and limits](DEPENDENCY_UPDATE_20261207.md).
+- 日本語：既存実装・文書・モデルを保持し、更新後の互換性と認証付き実推論を確認しました。
+- 简体中文：保留现有实现、文档及模型，验证更新后的兼容性和认证真实推理。
+
 # Model re-preparation follow-up · 2026-12-03
 
 - 🟢 [Done] Cache cleanup increased free disk from 31.5 GB to 47.7 GB. Existing implementation, models, conversation and settings preserved.

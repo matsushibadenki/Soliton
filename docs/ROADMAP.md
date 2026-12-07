@@ -1190,3 +1190,12 @@ Use a separate, on-demand Tauri workspace with Rust-owned scene documents and re
 - ⭕️ [Pending] Real vLLM, other-host/native GUI verification and public notarization remain outside this run.
 - 日本語：容量不足の保留を解消。既存データを保持し、完全再準備と新生成物の実推論が通過しました。
 - 简体中文：解决此前磁盘不足待办，保留已有数据，完整重新准备及新生成物真实推理通过。
+
+## Dependency maintenance · 2026-12-07
+
+- 🟢 [Done] Strata 0.2.28 source/Metal integration, Lucide 1.88.0, Prettier 3.10.2 and compatible Rust updates; implementation and user document edits preserved. Locked checks, Rust/UI/engine/docking contracts and existing-model authenticated inference passed. [Report](DEPENDENCY_UPDATE_20261207.md).
+- ⭕️ [Pending] Full preparation for the new revision is disk-gated. New-family model qualification, real vLLM, other-host/native GUI and public notarization remain unverified.
+- 日本語：既存機能とデータを保持し、更新と実推論を確認。完全再準備は容量ガードで保留です。
+- 简体中文：保留已有功能和数据，验证更新及真实推理。完整准备因磁盘保护待定。
+
+- 🟢 [Done] 2026-12-07 local desktop build, bundled generation and 68-file signature/relocation distribution preflight passed; public notarization remains Pending.

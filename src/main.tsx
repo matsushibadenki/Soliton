@@ -1,3 +1,4 @@
+import { version as appVersion } from "../package.json";
 import { ChatTranscript, type Message, type Attachment, type MediaKind } from "./ChatTranscript";
 import { EngineGuide, type Profile } from "./EngineGuide";
 import { ModelPlan, type ModelPlanState } from "./ModelPlan";
@@ -2412,7 +2413,7 @@ function App() {
             <p>{t.aboutDescription}</p>
             <dl>
               <dt>{t.version}</dt>
-              <dd>0.1.0</dd>
+              <dd>{appVersion}</dd>
               <dt>{t.platform}</dt>
               <dd>
                 {snapshot?.architecture || "—"} / {snapshot?.backend || "—"}
