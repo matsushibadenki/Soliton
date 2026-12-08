@@ -97,37 +97,52 @@ export async function streamChat(
   if (!r.body) throw new Error("Empty response");
   onAccepted();
   const reader = r.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const lineEnd = /\r\n?|\n/g;
+  let partialLine = "";
+  let skipLf = false;
+  const dataLines: string[] = [];
   let done = false;
-  function parse(event: string) {
-    for (const line of event.split("\n")) {
-      if (!line.startsWith("data:")) continue;
-      const data = line.slice(5).trim();
-      if (data === "[DONE]") {
-        done = true;
-        continue;
-      }
-      if (!data) continue;
-      const v = JSON.parse(data);
-      if (v.error) throw new StudioResponseError(v.error, "Studio stream failed");
-      const delta = v.choices?.[0]?.delta?.content;
+  function dispatchFrame() {
+    if (!dataLines.length) return;
+    const data = (dataLines.length === 1 ? dataLines[0] : dataLines.join("\n")).trim();
+    dataLines.length = 0;
+    if (data === "[DONE]") {
+      done = true;
+    } else if (data) {
+      const frame = JSON.parse(data);
+      if (frame.error) throw new StudioResponseError(frame.error, "Studio stream failed");
+      const delta = frame.choices?.[0]?.delta?.content;
       if (delta) onDelta(delta);
+    }
+  }
+  function parseLine(line: string) {
+    if (!line) dispatchFrame();
+    else if (line === "data") dataLines.push("");
+    else if (line.startsWith("data:")) {
+      dataLines.push(line.slice(line[5] === " " ? 6 : 5));
     }
   }
   try {
     while (!done) {
       const chunk = await reader.read();
-      buffer = (
-        buffer + decoder.decode(chunk.value, { stream: !chunk.done })
-      ).replace(/\r\n/g, "\n");
-      let end;
-      while ((end = buffer.indexOf("\n\n")) !== -1) {
-        parse(buffer.slice(0, end));
-        buffer = buffer.slice(end + 2);
+      const text = decoder.decode(chunk.value, { stream: !chunk.done });
+      if (text) {
+        let start = skipLf && text[0] === "\n" ? 1 : 0;
+        lineEnd.lastIndex = start;
+        let end;
+        while (!done && (end = lineEnd.exec(text))) {
+          parseLine(partialLine + text.slice(start, end.index));
+          partialLine = "";
+          start = lineEnd.lastIndex;
+        }
+        partialLine += text.slice(start);
+        // Treat a CR at the end of one read and an LF at the start of the next as one line ending.
+        skipLf = text.endsWith("\r");
       }
       if (chunk.done) {
-        if (buffer.trim()) parse(buffer);
+        if (!done && partialLine) parseLine(partialLine);
+        if (!done) dispatchFrame();
         break;
       }
     }

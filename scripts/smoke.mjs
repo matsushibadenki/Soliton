@@ -177,6 +177,22 @@ try {
     }
   };
   page.on("request", trackSettings);
+  await page.route("**/studio/chat", async (route) => {
+    const response = await route.fetch();
+    const raw = await response.text();
+    assert(response.ok(), raw);
+    const events = raw
+      .split("\n")
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => {
+        const data = line.slice(5).trim();
+        // Deliver the same frames with mixed line endings and split JSON data fields.
+        return data.startsWith("{")
+          ? `data: {\rdata: ${data.slice(1)}\r\n\n`
+          : `data: ${data}\r\r`;
+      });
+    await route.fulfill({ contentType: "text/event-stream", body: events.join("") });
+  });
   await prompt.fill("Follow-up");
   const sent = page.waitForRequest(request => new URL(request.url()).pathname === "/studio/chat");
   await prompt.press("Meta+Enter");
@@ -184,6 +200,8 @@ try {
   assert.equal(payload.conversationId, shared.document.conversations.activeId);
   assert.deepEqual(payload.messages, [{ role: "user", content: "Follow-up" }]);
   await page.waitForFunction(() => document.querySelectorAll('.message.assistant [data-request-status="completed"]').length === 2);
+  assert.equal(await page.getByRole("alert").count(), 0);
+  await page.unroute("**/studio/chat");
   page.off("request", trackSettings);
   assert.equal(settingsWrites.length, 0);
   assert.equal(await page.locator(".message.user").count(), 2);
