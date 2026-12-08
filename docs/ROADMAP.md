@@ -4,6 +4,16 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] DMG packaging validates the staged engine bundle and emits a versioned runtime report beside the checksum. The local 0.1.12 package passed 66 native-file checks, relocated Python imports, image checksum verification and mounted app signature verification.
 
+## Shared inference and Photon numeric readback · 2026-12-08
+
+- 🟢 [Done] The Rust gateway and chat client reconstruct complete SSE events across mixed LF, CRLF and CR line endings, multiline data fields and split UTF-8. Chat forwards raw bytes, updates the transcript on complete frames and appends new answer text. The gateway bounds oversized input and recovers at the next event boundary. On Apple Silicon, a release-mode parser microbenchmark with 256 coalesced synthetic events took a median of 980 µs before and 131 µs after, across seven order-alternated samples. This measures host parsing time.
+- 🟢 [Done] Photon abstains when the only numeric candidates are endpoints of a supported range or uncertainty expression. Exact values and confirmed corrections retain their original text. The 54 existing numeric fixtures produced identical evidence spans and abstentions. The authenticated loopback test passed six exact-value and abstention checks each on Photon MLX and CPU. Strata / Gemma 3 1B IT and vLLM-Apple / Gemma 2 2B IT each returned a supplied code in English, Japanese and Simplified Chinese, with stored text matching the streamed response case by case. The Rust suite passed 210 tests, Photon passed 96 tests, and the Chrome smoke passed at six viewport widths.
+- ⭕️ [Pending] Real inference for LFM3-Omni needs renewed qualification. The standalone MLX SSD configuration requires qualification for the isolated cache binding. GPU throughput and general model accuracy remain to be compared on matched workloads.
+
+日本語。共通の SSE 処理と生成中の履歴更新を改善。Photon は対応する範囲・誤差表記の端点から確定値を返さない。Strata、vLLM-Apple、Photon の実環境で、英語・日本語・簡体中文の応答と保存履歴の一致を確認。LFM3-Omni と独立型 MLX SSD の実推論は保留。
+
+简体中文。改进共享 SSE 解析和生成时的会话记录更新。Photon 遇到受支持的范围或误差表达时，不会把端点当作确定值。已在 Strata、vLLM-Apple 和 Photon 的实际运行环境中验证英文、日文和简体中文的流式回复与保存记录一致。LFM3-Omni 和独立 MLX SSD 的实际推理验证暂缓。
+
 ## Desktop maintenance
 
 - 🟢 [Done] Moved Inference, Roundtable and Knowledge Lab into a left icon rail with Logs and Preferences at the bottom. The compact attachment menu opens the file or directory chooser, and the circular send control measures 32 × 32 CSS pixels. Tested mode switching, keyboard navigation, logs, preferences, both pickers and plain Return in Japanese at 1,440 px, English at 740 px and Simplified Chinese at 390 px.
