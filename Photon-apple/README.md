@@ -95,7 +95,7 @@ M4 实测中，设备指令改写答对了 61/72，后续编号回忆答对了 8
 
 ### Equipment instructions in shift memos
 
-The research CLI option `--equipment-memo` selects from the three procedures in the equipment exercise. It reads a report and a labeled correction or work order for the requested device. Place each device record, correction, work order and final question on its own line. An unrecognized clause or conflicting target signals calls for clarification. A question on the next turn can refer to the previous user report. The selector uses a trained readout of frozen PHOTON token embeddings. An explicit work order copies one of the three documented procedures.
+The research CLI option `--equipment-memo` selects from the three procedures in the equipment exercise. It reads a report and a labeled correction or work order for the requested device. Place each device record, correction, work order and question on its own line. An unrecognized clause or conflicting target signals calls for clarification. A question on the next turn can refer to the previous user report. The selector uses a trained readout of frozen PHOTON token embeddings. An explicit work order copies one of the three documented procedures.
 
 日本語では設備番号を指定し、訂正は `訂正：`、手順を明示する場合は `作業指示：設備007: 点検が終わるまでお待ちください。` のように記述します。対象外の設備に対する指示は、その設備だけに適用されます。この研究モードで扱う手順は緑・黄・赤の演習で定めた3種類です。
 
@@ -107,6 +107,12 @@ python dialogue.py --equipment-memo '設備007の信号は緑色。
 訂正：設備007の信号は赤色。
 設備007にはどの手順を使いますか？'
 ```
+
+A work order can apply to a single calendar day. For example, after reporting the signal, enter `Work order: Unit 064 [2026-12-17]: Wait for the next inspection before starting.` and ask `Which procedure applies for unit 064 on 2026-12-17?` To rescind it, repeat the same device, date and procedure after `Cancel work order:`. With a dated order still open, a question without a date requires clarification. Device IDs keep their leading zeros.
+
+日付限定の指示は `作業指示：設備064 [2026-12-17]：点検が終わるまでお待ちください。` と記録し、`2026-12-17の設備064にはどの手順を使いますか？` と尋ねます。取消時は同じ設備・日付・手順を `作業指示取消：` の後に記載します。同じ日に異なる手順が有効な場合は確認を求めます。
+
+限定日期的示例为 `工单指令：设备064 [2026-12-17]：请等待检查完成后再启动设备。`。可提问 `2026-12-17，设备064应执行什么流程？`。撤销时在 `撤销工单：` 后填写相同的设备、日期和流程。无法匹配原工单时，系统会请用户确认。
 
 ### Distinguishing original and current numbers
 

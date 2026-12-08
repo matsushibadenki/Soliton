@@ -2,6 +2,7 @@
 
 import re
 import hashlib
+from datetime import date
 
 import mlx.core as mx
 import numpy as np
@@ -49,7 +50,19 @@ CLAUSE = re.compile(
 )
 
 
-ORDER = re.compile(r"^(?:Work order|作業指示|工单指令)\s*[:：]\s*", re.I)
+ORDER = re.compile(
+    r"^(?:(?P<cancel>Cancel work order|作業指示取消|撤销工单)|Work order|作業指示|工单指令)\s*[:：]\s*",
+    re.I,
+)
+ISO_DAY = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+ORDER_SUBJECT = re.compile(rf"(.+?)(?:\s+\[({ISO_DAY})\])?")
+QUERY_DAY = re.compile(rf"\s+on ({ISO_DAY})$|^({ISO_DAY})(?:の|，)", re.I)
+MEMO_NOTE = re.compile(
+    r"\b(?:supervisor|work orders?|procedures?|sign off|permit|restriction|exception)\b|班長|作業指示|手順|例外|制限|领班|工单|处置建议|例外|限制",
+    re.I,
+)
+SENTENCE = re.compile(r"([^。！？.!?;；]+)([。！？.!?;；]?)")
+
 ABSTAIN = {
     "en": "Confirm the equipment ID and applicable procedure.",
     "ja": "対象の設備番号と適用手順を確認してください。",
@@ -67,42 +80,76 @@ def units(text):
     return {next(s for s in m.groups() if s is not None) for m in UNIT.finditer(text)}
 
 
-def evidence(text, *, receipt=False):
-    """Select an observed record, allowing only a labeled correction to supersede it."""
-    if not receipt and not QUESTION.search(text):
+def valid_day(day):
+    if day is None:
+        return True
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return False
+    return True
+
+
+def question_scope(inquiry):
+    targets, dates = set(), set()
+    for row in inquiry.splitlines():
+        preceding = set()
+        for clause, _ in SENTENCE.findall(row):
+            if QUESTION.search(clause):
+                # A pronoun may refer back to an observation, never to a footer.
+                targets.update(units(clause) or preceding)
+                matches = QUERY_DAY.findall(clause.strip())
+                dates.update(
+                    (left or right for left, right in matches) if matches else [None]
+                )
+            preceding.update(units(clause))
+    return targets, dates
+
+
+def evidence(text, *, receipt=False, inquiry=None):
+    """Resolve one device and one applicable procedure from the supplied memo."""
+    if inquiry is None:
+        inquiry = text
+    if not receipt and not QUESTION.search(inquiry):
         return None
     lang = (
         "ja"
-        if re.search("[ぁ-んァ-ン]", text)
-        else ("zh" if re.search("[一-龥]", text) else "en")
+        if re.search("[ぁ-んァ-ン]", inquiry)
+        else ("zh" if re.search("[一-龥]", inquiry) else "en")
     )
-    lines = text.splitlines()
-    inquiry = lines[-1]
-    explicit = units(inquiry)
-    if not any(units(row) for row in lines):
+    if not units(text):
         return None
-    orders = {}
-    reports = []
-    for row in lines:
-        prefix = ORDER.match(row.strip())
+    orders = set()
+    unresolved = set()
+    lines = []
+    for row in text.splitlines():
+        row = row.strip()
+        prefix = ORDER.match(row)
         if not prefix:
-            reports.append(row)
+            lines.append(row)
             continue
-        fields = re.split(r"[:：]", row.strip()[prefix.end() :], maxsplit=1)
-        if len(fields) != 2 or not UNIT.fullmatch(fields[0].strip()):
+        fields = re.split(r"[:：]", row[prefix.end() :], maxsplit=1)
+        subject = ORDER_SUBJECT.fullmatch(fields[0].strip())
+        if len(fields) != 2 or not subject or not UNIT.fullmatch(subject[1]):
             return lang, None
-        key, action = next(iter(units(fields[0]))), fields[1].strip()
-        if action not in ACTIONS[lang] or (key in orders and orders[key] != action):
-            return lang, None
-        orders[key] = action
-    lines = reports
+        key, day, action = next(iter(units(subject[1]))), subject[2], fields[1].strip()
+        order = (key, day, action)
+        if not valid_day(day) or action not in ACTIONS[lang]:
+            unresolved.add(key)
+        elif prefix["cancel"]:
+            if order not in orders:
+                unresolved.add(key)
+            orders.discard(order)
+        else:
+            orders.add(order)
     for row in lines:
-        for clause, mark in re.findall(
-            r"([^。！？.!?;；]+)([。！？.!?;；]?)", CORRECTION.sub("", row)
-        ):
-            if mark in ("?", "？") and not QUESTION.search(clause):
+        for clause, mark in SENTENCE.findall(CORRECTION.sub("", row)):
+            clause = clause.strip()
+            if QUESTION.search(clause):
+                clause = QUERY_DAY.sub("", clause)
+            elif mark in ("?", "？"):
                 return lang, None
-            if clause.strip() and not CLAUSE.fullmatch(clause.strip()):
+            if clause and not CLAUSE.fullmatch(clause):
                 return lang, None
     records = {}
     corrections = {}
@@ -134,20 +181,40 @@ def evidence(text, *, receipt=False):
         )
         dest[key] = (color, clause)
     if receipt:
+        standing = {key for key, day, _ in orders if day is None}
         coherent = (
             records
             and not conflicting
-            and orders.keys() <= records.keys()
+            and not unresolved
+            and all(key in records for key, _, _ in orders)
+            and len(orders) == len({(key, day) for key, day, _ in orders})
+            and all(
+                (key, None, action) in orders
+                for key, day, action in orders
+                if day and key in standing
+            )
             and not UNCERTAIN.search(text)
         )
         return lang, "OK" if coherent else None
+    explicit, dates = question_scope(inquiry)
     targets = explicit or touched
     if len(targets) != 1 or UNCERTAIN.search(text):
         return lang, None
     key = next(iter(targets))
-    if key in conflicting or key not in records:
+    if key in conflicting or key in unresolved or key not in records or len(dates) != 1:
         return lang, None
-    return lang, orders.get(key, corrections.get(key, records[key]))
+    day = dates.pop()
+    applicable = set()
+    for device, scheduled, action in orders:
+        if device != key:
+            continue
+        if scheduled and not day:
+            return lang, None
+        if scheduled is None or scheduled == day:
+            applicable.add(action)
+    if not valid_day(day) or len(applicable) > 1:
+        return lang, None
+    return lang, next(iter(applicable), corrections.get(key, records[key]))
 
 
 def feature(model, tokenizer, text):
@@ -192,20 +259,33 @@ class EquipmentReader:
         asking = QUESTION.search(turn) is not None
         effective = turn
         context = turn if units(turn) else None
+        amendment = (
+            previous
+            and not asking
+            and MEMO_NOTE.search(turn)
+            and not (units(turn) and COLOR.search(turn))
+        )
         if previous and lines:
             changes = [
                 line for line in lines if CORRECTION.match(line) or ORDER.match(line)
             ]
-            if changes and all(
-                line in changes or QUESTION.search(line) for line in lines
+            if amendment or (
+                changes
+                and all(line in changes or QUESTION.search(line) for line in lines)
             ):
                 effective = context = previous + "\n" + turn
-            elif asking and len(lines) == 1 and not COLOR.search(turn):
+            elif asking and not COLOR.search(turn):
                 effective = previous + "\n" + turn
-                context = previous
+                only_questions = all(
+                    QUESTION.search(clause)
+                    and CLAUSE.fullmatch(QUERY_DAY.sub("", clause.strip()))
+                    for row in lines
+                    for clause, _ in SENTENCE.findall(row)
+                )
+                context = previous if only_questions else effective
         if asking:
-            return self.answer(effective, cap), context
-        if units(turn) and (COLOR.search(turn) or ORDER.match(turn)):
+            return self.answer(effective, cap, inquiry=turn), context
+        if amendment or (units(turn) and (COLOR.search(turn) or ORDER.match(turn))):
             result = evidence(effective, receipt=True)
             if result:
                 lang, acknowledgment = result
@@ -220,8 +300,8 @@ class EquipmentReader:
             else ""
         )
 
-    def answer(self, question, cap):
-        evidence_pair = evidence(question)
+    def answer(self, question, cap, *, inquiry=None):
+        evidence_pair = evidence(question, inquiry=inquiry)
         if evidence_pair is None:
             return None
         lang, observation = evidence_pair

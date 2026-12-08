@@ -45,3 +45,72 @@ class EquipmentMemoTests(TestCase):
                 reader.answer("What action is required at unit 901?", cap),
                 expected,
             )
+
+    def test_question_controls_the_target_across_records_and_turns(self):
+        memo = "Unit 064 displays green.\nStation 64 displays red.\n"
+        first = "What action is required at unit 064?"
+        other = "What action is required at station 64?"
+        self.assertEqual(
+            evidence(memo + first + "\nStation 64 displays red.")[1][0], "green"
+        )
+        self.assertEqual(
+            evidence(memo + first + "\n" + other, inquiry=other)[1][0], "red"
+        )
+        self.assertIsNone(evidence(memo + first + "\n" + other)[1])
+        self.assertIsNone(
+            evidence(memo + "How should it be handled? Station 64 displays red.")[1]
+        )
+
+    def test_orders_must_match_device_date_and_procedure(self):
+        memo = "Unit 064 displays green.\nStation 64 displays red.\n"
+        order = "Work order: Unit 064 [2026-12-17]: Wait for the next inspection before starting.\n"
+        cancel = "Cancel work order: " + order.split(": ", 1)[1]
+        ask = "Which procedure applies for unit 064 on 2026-12-17?"
+
+        def result(additions, question=ask):
+            return evidence(memo + order + additions + question)[1]
+
+        self.assertEqual(result(cancel)[0], "green")
+        self.assertEqual(
+            result(cancel.replace("064", "64")), order.split(": ")[-1].strip()
+        )
+        self.assertEqual(result("", ask.replace("12-17", "12-18"))[0], "green")
+        self.assertIsNone(result("", ask.replace(" on 2026-12-17", "")))
+        self.assertIsNone(result("", ask.replace("12-17", "02-30")))
+        self.assertIsNone(result(cancel.replace("12-17", "12-16")))
+        self.assertIsNone(
+            result(
+                cancel.replace(
+                    "Wait for the next inspection before starting.",
+                    "Stop the equipment and report the fault.",
+                )
+            )
+        )
+        self.assertIsNone(
+            result(
+                order.replace(" [2026-12-17]", "").replace(
+                    "Wait for the next inspection before starting.",
+                    "Stop the equipment and report the fault.",
+                )
+            )
+        )
+        self.assertEqual(result(cancel + order), order.split(": ")[-1].strip())
+
+    def test_unknown_amendment_and_question_remain_in_context(self):
+        from unittest.mock import Mock
+
+        reader = EquipmentReader.__new__(EquipmentReader)
+        reader.tokenizer = Mock()
+        reader.tokenizer.encode.return_value = [1]
+        memo = "Unit 064 displays green."
+        ask = "Which procedure applies for unit 064?"
+        for note in (
+            "A supervisor must sign off on green.",
+            "A supervisor must sign off.\n" + ask,
+        ):
+            with self.subTest(note=note):
+                reply, context = reader.read_turn(note, memo, 40)
+                self.assertEqual(reply, ABSTAIN["en"])
+                self.assertIn(note, context)
+                self.assertEqual(reader.read_turn(ask, context, 40)[0], ABSTAIN["en"])
+        self.assertEqual(reader.read_turn("Tell me a joke.", memo, 40), (None, None))
