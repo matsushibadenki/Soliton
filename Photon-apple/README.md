@@ -107,6 +107,22 @@ Both curricula start from the same parent. To reproduce the short-question train
 
 在三种语言的新场景中，问现编号却返回旧编号的比例从 63.9% 降至 16.7%。之前的包裹追踪问题仍为 0/24，设备指令也从 61/72 降至 49/72。保留单独的实验权重。
 
+### Using a corrected number to perform a task
+
+**日本語** — 公開済みの訂正番号用HierGenが生成した24件の荷物追跡履歴を保存し、最後の質問だけを変更しました。「現在の番号は？」に相当する直接質問では23/24、荷物の元の質問では0/24でした。元の24問には「どの番号を入力するか」と「振り直されたあとの番号を読み上げて」の両方が含まれます。
+
+**English** — This experiment trains the same PHOTON architecture on choosing a reference for an action. Both branches share the same history: one asks how to find the archived entry and the other asks how to use the active entry. The qualification set crosses two new settings (telescope observations and beehive inspections), three question pairs per language and reversed number assignments. Each checkpoint generates its own acknowledgements. The parcel diagnostic separately freezes the parent’s transcript for both checkpoints.
+
+**简体中文** — 对于“现在办理时该填什么号码”和“复原旧记录该填什么号码”，分别统计整行完全匹配率。旧号误答率的分母是全部询问现编号的问题。另行复测原有设备指令与 42 项文章续写，逐项比较正误变化。
+
+From `Photon-apple`, use `python tune_indirect.py --output-dir /tmp/photon-indirect` to train the ordinary candidate. Add `--vary-alignment` and use a separate directory for the candidate that varies the answer's starting position during training. Use `python dialogue.py --checkpoint checkpoints/paper-subword/indirect.safetensors` followed by one argument per user turn to run the published research weights. [Diagnostic answers, qualification and regression results](measurements/m4-indirect-recall.json)
+
+公開した重みで荷物追跡の正解は0/24から16/24になりました。未使用の場面で現在の番号を答える正解は38/144から109/144に増え、過去の番号を答える正解は86/144から68/144に減りました。
+
+The published run used `--vary-alignment` and step 10,000. To repeat evaluation without training, run `python tune_indirect.py --vary-alignment --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --output-dir /tmp/photon-indirect-eval`. The training experiment and a fresh-process repeat gave different latency rankings.
+
+在新场景中，询问现编号时误报旧编号从 58/144 降至 17/144。设备指令从 49/72 提升至 61/72；原有 42 项续写从 3 项完整匹配增至 5 项，保留了先前答对的 3 项。
+
 ### Correspondence with the paper
 
 | 照合項目 | 論文 v2 と Soliton の対応 |

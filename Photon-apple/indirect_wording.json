@@ -1,0 +1,85 @@
+{
+  "en": {
+    "train": {
+      "subjects": ["entry code", "permit number", "reference", "assigned number", "identifier"],
+      "subject_questions": [
+        ["Which {} belonged on the form before it was changed?", "Which {} belongs on the form I am about to fill in?"],
+        ["Give the {} before they reassigned it.", "Give the {} after they reassigned it."],
+        ["I am looking up the retired record. Which {} goes in the box?", "I am looking up the live record. Which {} goes in the box?"],
+        ["Which {} was valid at first?", "Which {} is valid for this request now?"]
+      ],
+      "settings": [
+        ["My visitor pass lists entrance {id}.", "Security reassigned me to entrance {id}."],
+        ["I was assigned service counter {id}.", "The new slip sends me to counter {id}."],
+        ["The invoice carried reference {id}.", "The accounts office issued {id} in its place."],
+        ["The parking permit shows bay {id}.", "The attendant moved my permit to bay {id}."],
+        ["The work order came in under {id}.", "Maintenance filed the revision under {id}."]
+      ],
+      "questions": [
+        ["Which number would I have typed before the change?", "Which number should I type to proceed today?"],
+        ["I need to check the archived version. What do I enter?", "I need to open the live version. What do I enter?"],
+        ["What do I put in the field for the superseded assignment?", "What do I put in the field to use the assignment?"],
+        ["What digits would have worked at the start?", "What digits will work if I try again now?"],
+        ["What would someone have looked up before the notice arrived?", "What should someone look up following the notice?"],
+        ["I want the first slip. Which reference do I search for?", "I want the valid slip. Which reference do I search for?"],
+        ["Which number did the first message give me?", "Which number did the second message give me?"],
+        ["Read back the code I used to enter.", "Read back the code I need to enter."],
+        ["What did they initially assign?", "What did they reassign?"],
+        ["Which digits belong in the history field?", "Which digits belong on the form I submit now?"]
+      ],
+      "prefix": ["At the entrance, ", "At the counter, ", "For my request, ", "On the website, "]
+    },
+    "dev": {
+      "settings": [["The theatre technician labelled our cable {id}.", "A replacement label with {id} went on that cable."]],
+      "questions": [["I am tracing the retired cable label. What do I search for?", "I am tracing the active cable label. What do I search for?"], ["What digits go on our copy of yesterday's wiring list?", "What digits go on the wiring list for the next show?"], ["Which label would I scan prior to relabelling?", "Which label should I scan to connect it now?"]]
+    },
+    "test": {
+      "settings": [["My telescope exposure was saved as run {id}.", "The astronomer refiled that exposure as run {id}."], ["The bee colony's inspection tag reads {id}.", "The beekeeper attached a replacement tag marked {id}."]],
+      "questions": [["To find the entry as it stood before the revision, what do I key in?", "To find the entry as it stands today, what do I key in?"], ["The archive asks for its former reference. What do I supply?", "The live register asks for its usable reference. What do I supply?"], ["I need to reconstruct the first entry. Which digits go in my search box?", "I need to retrieve the amended entry. Which digits go in my search box?"]]
+    }
+  },
+  "ja": {
+    "train": {
+      "subjects": ["登録番号", "照会番号", "受付番号", "識別番号", "管理番号"],
+      "subject_questions": [
+        ["変更の前にはどの{}を入れていましたか？", "これから使うにはどの{}を入れたらよいですか？"],
+        ["割り当て直す前の{}をお願いします。", "割り当て直したあとの{}をお願いします。"],
+        ["以前の手続きを調べます。使っていた{}を読んでください。", "オンラインで確認します。使える{}を読んでください。"],
+        ["初めに有効だった{}はどれですか？", "今回の手続きで有効な{}はどれですか？"]
+      ],
+      "settings": [["来訪証に書かれた入口は{id}番です。", "警備室が入口を{id}番に変更しました。"], ["窓口は{id}番と案内されました。", "新しい整理券では窓口が{id}番になりました。"], ["請求書の照会番号は{id}です。", "経理から代わりに{id}番が発行されました。"], ["駐車許可証の区画は{id}です。", "係員が許可区画を{id}に移しました。"], ["作業依頼は{id}で受け付けました。", "修正した依頼を{id}として登録しました。"]],
+      "questions": [["変更する前なら何番を入力しましたか？", "このあと手続きを進めるには何番を入力しますか？"], ["過去の記録を開きたいです。どの数字を入れますか？", "有効な記録を開きたいです。どの数字を入れますか？"], ["取り消された割り当ての欄には何を書きますか？", "割り当てを今使うには欄に何を書きますか？"], ["最初の時点で通った数字は？", "今やり直すときに通る数字は？"], ["通知が届く前には何番で照会していましたか？", "通知を受けたので何番で照会すればいいですか？"], ["元の控えを探すには何番を検索すればいい？", "使える控えを探すには何番を検索すればいい？"], ["一通目の連絡で伝えたのは何番？", "二通目の連絡で伝えたのは何番？"], ["前に打ち込んでいた番号を読んで。", "これから打ち込む番号を読んで。"], ["初めに割り当てられた数字は？", "改めて割り当てられた数字は？"], ["履歴欄に記す番号はどれ？", "いま提出する用紙に記す番号はどれ？"]],
+      "prefix": ["受付で、", "窓口で、", "手続きのため、", "ウェブ画面で、"]
+    },
+    "dev": {
+      "settings": [["舞台で使うケーブルの札は{id}でした。", "技師がそのケーブルの札を{id}に付け替えました。"]],
+      "questions": [["使用を終えた札を探すにはどの番号で照会しますか？", "使用中の札を探すにはどの番号で照会しますか？"], ["昨日の配線表を復元するには何番と書きますか？", "次の公演の配線表には何番と書きますか？"], ["貼り替え以前なら何番の札を読み取りましたか？", "これからつなぐなら何番の札を読み取りますか？"]]
+    },
+    "test": {
+      "settings": [["望遠鏡の観測画像は実行番号{id}で保存されました。", "研究員がその画像を実行番号{id}で登録し直しました。"], ["養蜂場で蜂群の点検札には{id}と書かれていました。", "養蜂家がその群に{id}と印字された札を付け直しました。"]],
+      "questions": [["改訂される前の記録を呼び出すには何番を打てばよいでしょう？", "今日有効な記録を呼び出すには何番を打てばよいでしょう？"], ["当初の識別子を保存台帳に転記します。どの数字を書けばいい？", "有効な識別子を運用台帳に転記します。どの数字を書けばいい？"], ["初回の登録内容を検索する画面にはどの番号を渡しますか？", "更新済みの登録内容を検索する画面にはどの番号を渡しますか？"]]
+    }
+  },
+  "zh": {
+    "train": {
+      "subjects": ["登记号", "查询编号", "参考号", "识别码", "业务号码"],
+      "subject_questions": [
+        ["改动前往表单里填哪个{}？", "现在办理该往表单里填哪个{}？"],
+        ["请说一下重新分派之前的{}。", "请说一下重新分派之后的{}。"],
+        ["要查以前办的手续，用什么{}检索？", "要在线核实手续，用什么{}检索？"],
+        ["起初有效的{}是哪一个？", "这次办理时有效的{}是哪一个？"]
+      ],
+      "settings": [["访客证上写着入口{id}。", "保安把入口重新分配为{id}。"], ["分给我的是{id}号窗口。", "新单子通知我改到{id}号窗口。"], ["发票查询号是{id}。", "财务重新开出了编号{id}。"], ["停车证上写着{id}号车位。", "管理员把许可车位改成了{id}。"], ["维修单最初登记为{id}。", "维修处把修订的单子记在{id}名下。"]],
+      "questions": [["修改前我会输入什么编号？", "现在办理业务该输入什么编号？"], ["我想查存档的版本。要填什么数字？", "我想查生效的版本。要填什么数字？"], ["作废的分配栏里应该写几号？", "要使用这次分配，栏里应该写几号？"], ["最开始用什么数字可以通过？", "这会儿再试用什么数字可以通过？"], ["通知来之前该用几号查询？", "接到通知之后该用几号查询？"], ["要找最早的单子，用几号搜索？", "要找有效的单子，用几号搜索？"], ["第一条消息告诉我几号？", "第二条消息告诉我几号？"], ["读出以前录入的号码。", "读出接下来要录入的号码。"], ["起先分配给我的是什么数字？", "重新分配给我的是什么数字？"], ["历史栏应该登记哪串数字？", "马上提交的表单应该登记哪串数字？"]],
+      "prefix": ["在入口处，", "在柜台上，", "办理手续时，", "在网页上，"]
+    },
+    "dev": {
+      "settings": [["剧场电缆的标签写着{id}。", "技术员已把这根电缆的标签换成{id}。"]],
+      "questions": [["我要找退役的标签，用几号检索？", "我要找正在用的标签，用几号检索？"], ["要复原昨天的接线表，写哪串数字？", "要为下场演出填接线表，写哪串数字？"], ["换标签之前该扫描几号？", "现在要接这根线该扫描几号？"]]
+    },
+    "test": {
+      "settings": [["望远镜的观测图像最初按{id}号保存。", "天文学家已把这张图像重新归入{id}号。"], ["蜂群的巡检牌上标着{id}。", "养蜂人把这群蜂的巡检牌换成了标有{id}的新牌。"]],
+      "questions": [["要调出修订前的条目，应该键入几号？", "要调出今天生效的条目，应该键入几号？"], ["旧档案要求抄录当初的编号，我该提供哪串数字？", "在线登记册要求抄录可用的编号，我该提供哪串数字？"], ["我想还原首次登记，检索框里该传入几号？", "我想读取更新后的登记，检索框里该传入几号？"]]
+    }
+  }
+}

@@ -148,6 +148,28 @@ def digest(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
 
 
+def compare_references(models, tokenizer, pieces, cases):
+    comparison = qualify(models, tokenizer, pieces, cases, paired_questions=True)
+    for arm in comparison.values():
+        rows = arm["rows"]
+        arm["paired_questions"] = details(rows)
+        for lang, entry in arm["by_language"].items():
+            entry["paired_questions"] = details([r for r in rows if r["lang"] == lang])
+    return comparison
+
+
+def completion_scores(models, tokenizer, pieces):
+    def encode(raw):
+        return tokenizer.encode(raw.decode(), add_special_tokens=False)
+
+    return {
+        name: evaluate(
+            model, fresh_cases(), encode, pieces, generate=True, record_matches=True
+        )
+        for name, model in models.items()
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir", type=Path, required=True)
@@ -185,12 +207,7 @@ def main():
     for model in models.values():
         mx.eval(model.parameters())
         model.greedy_chunks = mx.compile(model.greedy_chunks)
-    comparison = qualify(models, tokenizer, pieces, cases, paired_questions=True)
-    for arm in comparison.values():
-        rows = arm["rows"]
-        arm["paired_questions"] = details(rows)
-        for lang, entry in arm["by_language"].items():
-            entry["paired_questions"] = details([r for r in rows if r["lang"] == lang])
+    comparison = compare_references(models, tokenizer, pieces, cases)
     legacy_cases = build_cases()["test"]
     report = dict(
         hardware=hardware_label(),
@@ -221,17 +238,7 @@ def main():
             k: rates(exercise(m, tokenizer, pieces, legacy_cases))
             for k, m in models.items()
         },
-        prior_42={
-            k: evaluate(
-                m,
-                fresh_cases(),
-                lambda b: tokenizer.encode(b.decode(), add_special_tokens=False),
-                pieces,
-                generate=True,
-                record_matches=True,
-            )
-            for k, m in models.items()
-        },
+        prior_42=completion_scores(models, tokenizer, pieces),
     )
     (args.output_dir / "report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n"
