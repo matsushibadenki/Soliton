@@ -585,6 +585,7 @@ Within individual backends, this performance order supersedes older performance 
 
 ### Model compatibility before download · 2026-12-08
 
+- 🟢 [Done] Engine settings show the launch model and send its identity with the start request. On M4, Strata loaded `qwen3.8-flash-next-q2_0` and returned a chat response. Photon rejected a Qwen start with HTTP 400 and stayed offline. Two starts of the bundled reading checkpoint reported `photon-long-reading-fp16`; a worker that exited before readiness returned its exit status. The UI smoke test covers reopening settings with Qwen selected and rejecting a stale cross-window start with HTTP 409.
 - 🟢 [Done] The desktop model library checks Hub repository and file URLs before downloading weights. Local selections use the same Rust assessment. Discovery consults the configured MLX LM or vLLM Metal loader for SafeTensors architectures, the Strata preparation layouts for dense weights and complete shard sets, and published identities for pinned GGUF profiles. Results are candidates. Startup still checks the local configuration and required qualification. Runnable user-defined Strata configurations also appear in the engine guide.
 - 🟢 [Done] On M4, checked the public metadata for SmolLM2-135M-Instruct against both installed loaders and matched the official LFM3-Omni Q4_K_M file to its pinned SHA-256 without fetching either model’s weights. Verified the candidate and unknown states in English, Japanese and Simplified Chinese, including replacing the URL during a pending check. [User guide](../README.md#engine-selection)
 

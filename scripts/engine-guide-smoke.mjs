@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdir, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile, truncate, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
@@ -20,10 +20,18 @@ const server = spawn(resolve("target/debug/studio-server"), {
 let browser;
 try {
   const fixture = "LFM3-Omni-2B-Q4_K_M.gguf";
-  const header = Buffer.alloc(24);
+  const key = Buffer.from("general.architecture");
+  const header = Buffer.alloc(24 + 8 + key.length + 4 + 8 + 4);
   header.write("GGUF");
   header.writeUInt32LE(3, 4);
+  header.writeBigUInt64LE(1n, 16);
+  header.writeBigUInt64LE(BigInt(key.length), 24);
+  key.copy(header, 32);
+  header.writeUInt32LE(8, 32 + key.length);
+  header.writeBigUInt64LE(4n, 36 + key.length);
+  header.write("lfm3", 44 + key.length);
   await writeFile(join(dir, fixture), header);
+  await truncate(join(dir, fixture), 1_099_630_080);
   // Small catalog fixtures exercise model identification without loading weights.
   for (const [folder, model_type, hidden_size] of [
     ["gemma-two", "gemma2", 2304],
@@ -55,8 +63,7 @@ try {
   await page.goto(origin);
   await preferences(page, "engine");
   const pref = page.locator(".preferences-dialog .engine-guide");
-  const modelOptions = pref.locator("select").first().locator("option");
-  assert(!(await modelOptions.allTextContents()).includes("photon-long-reading-fp16"));
+  assert.equal(await pref.locator("select").count(), 1, "Only the task is browsable independently");
   const state = () =>
     page.evaluate(async () => {
       const { token } = await (
@@ -95,7 +102,7 @@ try {
     if (engine === "photon" || engine === "mlxPrefix" || engine === "vllmApple") {
       // This fixture has no configured MLX, SSD or Photon interpreter.
       await page.waitForFunction(() => document.querySelector(".preferences-dialog .engine-guide select")?.disabled);
-      assert.deepEqual(await modelOptions.allTextContents(), []);
+      if (engine === "photon") assert.equal(await page.locator(".preferences-dialog output").filter({hasText:"photon-long-reading-fp16"}).count(), 1);
     }
     const snapshot = await state();
     assert.equal(snapshot.selectedEngine, engine);
@@ -166,6 +173,14 @@ try {
     });
     return { status: response.status, body: await response.json() };
   }, { action, data });
+  assert.equal((await act("switchEngine", {engine:"photon"})).status, 200);
+  const unsupported = await act("start", {engine:"photon", model:"Qwen3.8-Flash-Next"});
+  assert.equal(unsupported.status, 400);
+  assert.equal(unsupported.body.error.code, "photon_model_unsupported");
+  const changed = await act("start", {engine:"strata", model:qwen, mock:false});
+  assert.equal(changed.status, 409);
+  assert.equal(changed.body.error.code, "model_selection_changed");
+  assert.equal((await act("switchEngine", {engine:before.selectedEngine})).status, 200);
   assert.equal((await act("settings", {
     settings: { ...after.settings, config: gemmaConfig, mock: false },
   })).status, 200);
@@ -174,8 +189,7 @@ try {
   const launchModel = page.getByRole("combobox", { name: /Model to start|起動するモデル|启动模型/ });
   await launchModel.locator(`option[value="${qwen}"]`).waitFor({ state: "attached" });
   assert.equal(await launchModel.inputValue(), gemmaConfig);
-  await pref.locator("select").first().selectOption("Qwen3.8-Flash-Next");
-  assert.equal(await launchModel.inputValue(), gemmaConfig);
+  assert.equal(await pref.locator('option[value="Qwen3.8-Flash-Next"]').count(), 0);
   const selected = page.waitForResponse((response) =>
     response.request().postDataJSON()?.action === "selectStrataConfig",
   );
@@ -185,7 +199,7 @@ try {
   await preferences(page, "engine");
   await launchModel.locator(`option[value="${gemmaConfig}"]`).waitFor({ state: "attached" });
   assert.equal(await launchModel.inputValue(), qwen);
-  assert.equal(await pref.locator("select").first().inputValue(), "Qwen3.8-Flash-Next");
+  assert.match(await pref.locator(".engine-guide-row").first().innerText(), /Strata/);
   const stale = await act("start", { strataConfig: gemmaConfig, mock: false });
   assert.equal(stale.status, 409);
   assert.equal(stale.body.error.code, "model_selection_changed");

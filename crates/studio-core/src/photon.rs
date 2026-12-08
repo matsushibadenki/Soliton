@@ -70,6 +70,32 @@ pub(crate) async fn reader_available(settings: &crate::Settings) -> bool {
         Ok(Ok(status)) if status.success())
 }
 
+pub(crate) async fn wait_ready(client: &reqwest::Client, child: &mut tokio::process::Child, port: u16, key: &str) -> Result<(), String> {
+    use std::time::Duration;
+    let url = format!("http://127.0.0.1:{port}/health");
+    let wait = async {
+        loop {
+            if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                return Err(format!("Photon could not load {MODEL} ({status}). Check the engine log."));
+            }
+            if let Ok(response) = client.get(&url).bearer_auth(key).timeout(Duration::from_secs(1)).send().await {
+                if response.status().is_success() {
+                    let health = response.json::<serde_json::Value>().await.map_err(|_| "Invalid Photon health response")?;
+                    if health["inference_ready"] == true {
+                        if health["model"].as_str() == Some(MODEL) && health["status"] == "ok" {
+                            return Ok(());
+                        }
+                        return Err(format!("Photon did not confirm the requested model {MODEL}."));
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    };
+    tokio::time::timeout(Duration::from_secs(30), wait).await
+        .map_err(|_| format!("Timed out loading Photon model {MODEL}. Check the engine log."))?
+}
+
 pub(crate) const CONTEXT: usize = 8192;
 const OUTPUT_LIMIT: u64 = 96;
 

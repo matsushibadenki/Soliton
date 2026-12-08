@@ -39,6 +39,8 @@ const english = {
       "Optional identity-bound evidence from a complete 30-minute qualification. The daemon verifies expiry, model, backend, runtime, Mac and context limits; no compatibility checks are skipped.",
     engineSelector: "Inference engine",
     startModel: "Model to start",
+    photonModelUnsupported: "Photon can only start photon-long-reading-fp16. Select a compatible engine for the requested model.",
+    engineExited: "The engine exited. Check the engine log before starting again.",
     modelSelectionChanged: "The model selection changed in another window. Check the selected model and start again.",
     engineSwitchHelp:
       "Switching stops the current engine. Start the selected engine manually. Conversations and metrics are shared.",
@@ -419,6 +421,8 @@ export const words = {
       "30分の検証で発行した証跡を任意指定します。daemonが期限・モデル・バックエンド・実装・Mac・コンテキスト上限を照合します。互換性検査は無効化しません。",
     engineSelector: "推論エンジン",
     startModel: "起動するモデル",
+    photonModelUnsupported: "Photonで起動できるのは photon-long-reading-fp16 です。選んだモデルに対応するエンジンに切り替えてください。",
+    engineExited: "エンジンが終了しました。ログを確認してから再起動してください。",
     modelSelectionChanged: "別のウインドウでモデルの選択が変わりました。選択を確認してから起動してください。",
     engineSwitchHelp:
       "切り替えると現在のエンジンを停止します。選択後に起動してください。会話・履歴・計測は共通です。",
@@ -794,6 +798,8 @@ export const words = {
       "可选：完整30分钟验证生成的证据。daemon核对有效期、模型、后端、运行时、Mac和上下文上限，不跳过兼容性检查。",
     engineSelector: "推理引擎",
     startModel: "启动模型",
+    photonModelUnsupported: "Photon 只能启动 photon-long-reading-fp16。请切换到支持所选模型的引擎。",
+    engineExited: "引擎已退出。请查看日志后重新启动。",
     modelSelectionChanged: "模型选择已在另一个窗口中更改。请确认所选模型后重新启动。",
     engineSwitchHelp:
       "切换会停止当前引擎。选择后请手动启动。会话、历史和指标共用。",

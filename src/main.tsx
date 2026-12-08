@@ -178,6 +178,7 @@ const imageInputWords = {
   zh: { attach: "添加图片", invalid: "请选择 PNG 或 JPEG 图片。" },
 };
 type Snapshot = {
+  engineExit?: string | null;
   inklingVision?: boolean;
   strataTextContext?: number | null;
   engineSession?: string;
@@ -280,6 +281,7 @@ function App() {
     conversation_changed: words[language].conversationChanged,
     generation_in_progress: words[language].generationInProgress,
     model_selection_changed: words[language].modelSelectionChanged,
+    photon_model_unsupported: words[language].photonModelUnsupported,
   };
   const readableError = errorCode && Object.hasOwn(errorGuidance, errorCode)
     ? errorGuidance[errorCode as keyof typeof errorGuidance]
@@ -943,6 +945,7 @@ function App() {
     lfm3Omni: "LFM3-Omni",
     photon: `Photon-apple · ${t.dispatchReading}`,
   })[selected.engine];
+  const photonModel = snapshot?.engineCapabilities?.find(profile => profile.setup === "photon")?.model ?? "";
   const configuredModel = (selected: Settings) => ({
     strata: !selected.mock && selected.config === snapshot?.settings.config
       && snapshot.settings.strataRoot === selected.strataRoot
@@ -950,7 +953,7 @@ function App() {
     vllmApple: selected.vllm.model,
     mlxPrefix: selected.prefixCache.model,
     lfm3Omni: selected.omni.model,
-    photon: "photon-long-reading-fp16",
+    photon: photonModel,
   })[selected.engine]?.trim().split(/[\\/]/).filter(Boolean).at(-1);
   const engineName = runningSettings && engineLabel(runningSettings);
   const reportedModel = snapshot?.health?.model?.trim();
@@ -1114,6 +1117,16 @@ function App() {
     );
     const presetLocked = !online || pending || preparing || status !== "offline";
     const selectedConfig = !settings.mock && installedConfigs.some(c => c.path === settings.config) ? settings.config : "";
+    const launchModel = {
+      strata: settings.config,
+      photon: photonModel,
+      vllmApple: settings.vllm.model,
+      mlxPrefix: settings.prefixCache.model,
+      lfm3Omni: settings.omni.model,
+    }[settings.engine];
+    const selectedProfile = settings.engine === "strata"
+      ? selectableProfiles.find(p => p.selected)?.model
+      : selectableProfiles[0]?.model;
     const name = presetName.trim();
     const nameTaken = presets.some((item) => item.name === name);
     function savePreset() {
@@ -1149,13 +1162,14 @@ function App() {
                 className="primary"
                 disabled={
                   pending || !online || status !== "offline" || preparing ||
+                  (settings.engine === "photon" && !launchModel) ||
                   (settings.engine === "strata" && !settings.mock && !selectedConfig)
                 }
                 onClick={() =>
                   run(async () => {
-                    const { engine, config, mock } = draftRef.current;
+                    const selection = { engine: settings.engine, model: launchModel, mock: settings.mock };
                     await persist();
-                    await action("start", engine === "strata" ? { strataConfig: config, mock } : {});
+                    await action("start", selection);
                   })
                 }
               >
@@ -1204,6 +1218,10 @@ function App() {
           </>,
         )}
         <div className="panel-body engine-settings-body">
+          {snapshot?.engineExit && <p role="alert" className="notice error">
+            {t.engineExited} ({snapshot.engineExit})
+          </p>}
+
           <label>
             {t.engineSelector}
             <span title={t.engineSwitchHelp}>
@@ -1259,6 +1277,9 @@ function App() {
               </select>
             </label>
           )}
+          {settings.engine !== "strata" && <label>{t.startModel}
+            <output title={launchModel}>{launchModel || "—"}</output>
+          </label>}
           {settings.engine === "mlxPrefix" && <>
             {ssdPaths}
             {!ssdReady && <small>{t.mlxSsdSwitchHelp}</small>}
@@ -1288,7 +1309,7 @@ function App() {
               {presets.map((preset) => <option key={preset.name}>{preset.name}</option>)}
             </select>
           </label>
-          {snapshot?.engineCapabilities && <EngineGuide key={`guide-${settings.engine}`} profiles={selectableProfiles} loading={!choices} language={language} />}
+          {snapshot?.engineCapabilities && <EngineGuide key={`guide-${settings.engine}`} profiles={selectableProfiles} model={selectedProfile ?? null} loading={!choices} language={language} />}
           <details className="engine-details" key={settings.engine}>
             <summary>{labels.details}</summary>
             <div className="engine-details-content">
@@ -1304,7 +1325,7 @@ function App() {
                   {labels.save}
                 </button>
               </div>
-              {settings.engine === "photon" ? (selectableProfiles[0] && <code>{selectableProfiles[0].model}</code>) : settings.engine === "mlxPrefix" ? (
+              {settings.engine === "photon" ? null : settings.engine === "mlxPrefix" ? (
                 <PrefixEngineSettings value={settings.prefixCache || defaultPrefixSettings} language={language}
                   locked={status !== "offline" || pending} running={status === "ready"}
                   onChange={(value) => update("prefixCache", value)} onSave={persist} />

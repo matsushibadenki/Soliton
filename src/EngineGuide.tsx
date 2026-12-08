@@ -30,7 +30,6 @@ const labels = {
     evidenceFound: "Qualification file present · checked on use",
     evidenceMissing: "Qualification file needed",
     title: "Execution profiles",
-    model: "Browse model support",
     task: "Task",
     text: "Text chat",
     voice: "Realtime voice",
@@ -63,7 +62,6 @@ const labels = {
     evidenceFound: "資格ファイルあり · 利用時に照合",
     evidenceMissing: "資格ファイルが必要",
     title: "実行プロファイル",
-    model: "対応を調べるモデル",
     task: "用途",
     text: "テキストチャット",
     voice: "リアルタイム音声",
@@ -95,7 +93,6 @@ const labels = {
     evidenceFound: "已找到验证文件 · 使用时核验",
     evidenceMissing: "需要验证文件",
     title: "执行配置",
-    model: "查询模型支持",
     task: "用途",
     text: "文本对话",
     voice: "实时语音",
@@ -123,41 +120,21 @@ export function EngineGuide({
 }: {
   profiles: Profile[];
   language: Language;
-  model?: string | null;
+  model: string | null;
   loading?: boolean;
 }) {
   const t = labels[language];
-  const [choice, setChoice] = useState("");
   const [preferredTask, setTask] = useState<Profile["task"]>("text");
-  const models = [...new Set(profiles.map((p) => p.model))];
-  const activeModel = profiles.find((p) => p.running)?.model
-    ?? profiles.find((p) => p.selected)?.model;
-  const selected = model === undefined
-    ? (models.includes(choice) ? choice : activeModel ?? models[0]) : model;
-  const tasks = [...new Set(profiles.filter(p => p.model === selected).map(p => p.task))];
+  const tasks = [...new Set(profiles.filter(p => p.model === model).map(p => p.task))];
   const task = tasks.includes(preferredTask) ? preferredTask : tasks[0];
   const taskLabels = { text: t.text, media: t.mediaTask, voice: t.voice, dispatch: words[language].dispatchReading };
   const matches = profiles.filter(
-    (p) => p.model === selected && p.task === task,
+    (p) => p.model === model && p.task === task,
   );
   return (
     <section aria-label={t.title} className="engine-guide" aria-busy={loading}>
       <strong>{t.title}</strong>
       <div className="engine-guide-fields">
-        {model === undefined && (
-          <label>
-            {t.model}
-            <select
-              disabled={!models.length}
-              value={selected || ""}
-              onChange={(e) => setChoice(e.target.value)}
-            >
-              {models.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </select>
-          </label>
-        )}
         <label>
           {t.task}
           <select
@@ -187,7 +164,7 @@ export function EngineGuide({
           <small>{t[p.setup === "voice" ? "audio" : p.setup]}</small>
         </div>
       ))}
-      {!matches.length && <small>{loading ? words[language].checkingModel : model === undefined ? words[language].noEngineModels : t.none}</small>}
+      {!matches.length && <small>{loading ? words[language].checkingModel : t.none}</small>}
     </section>
   );
 }

@@ -1,7 +1,7 @@
 use crate::{
     authorized, capabilities, catalog, coded_error, conversations, engine, error, layout,
     maintain_prefix, maintain_prefix_operation, valid_appearance, Message, Settings, Studio,
-    STRATA_SELECTION_CHANGED,
+    LaunchSelection, MODEL_SELECTION_CHANGED, PHOTON_MODEL_UNSUPPORTED,
 };
 use axum::{
     extract::State,
@@ -72,18 +72,28 @@ pub(crate) async fn action(
             return Json(configs).into_response();
         }
         "selectStrataConfig" => s.select_strata_config(v["config"].as_str().unwrap_or("")).await,
-        "start" => match v.get("strataConfig") {
-            Some(config) => match (config.as_str(), v["mock"].as_bool()) {
-                (Some(config), Some(mock)) => match s.start_selected(Some((config, mock))).await {
-                    Err(error) if error == STRATA_SELECTION_CHANGED => {
-                        return coded_error(StatusCode::CONFLICT, "model_selection_changed", error);
-                    }
-                    result => result,
-                },
-                _ => Err("Invalid model selection".into()),
-            },
-            None => s.start().await,
-        },
+        "start" => {
+            let selection = if v.get("engine").is_some() || v.get("model").is_some() {
+                match serde_json::from_value::<LaunchSelection>(v.clone()) {
+                    Ok(selection) if v.get("strataConfig").is_none() => Some(selection),
+                    _ => return error(StatusCode::BAD_REQUEST, "Invalid engine/model selection"),
+                }
+            } else if let Some(config) = v.get("strataConfig") {
+                match (config.as_str(), v["mock"].as_bool()) {
+                    (Some(config), Some(mock)) => Some(LaunchSelection {
+                        engine: engine::Engine::Strata, model: config.into(), mock: Some(mock),
+                    }),
+                    _ => return error(StatusCode::BAD_REQUEST, "Invalid Strata selection"),
+                }
+            } else { None };
+            match s.start_selected(selection).await {
+                Err(message) if message == MODEL_SELECTION_CHANGED =>
+                    return coded_error(StatusCode::CONFLICT, "model_selection_changed", message),
+                Err(message) if message == PHOTON_MODEL_UNSUPPORTED =>
+                    return coded_error(StatusCode::BAD_REQUEST, "photon_model_unsupported", message),
+                result => result,
+            }
+        }
         "applyMemoryRestart" => match serde_json::from_value(v["memory"].clone()) {
             Ok(memory) => s.apply_memory_restart(memory).await,
             Err(_) => Err("Invalid Metal memory settings".into()),

@@ -104,7 +104,38 @@ fn default_theme() -> String {
 fn valid_appearance(size: u8, theme: &str) -> bool {
     (12..=32).contains(&size) && matches!(theme, "light" | "dark")
 }
-const STRATA_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
+const MODEL_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
+const PHOTON_MODEL_UNSUPPORTED: &str = "Photon supports only photon-long-reading-fp16. Choose an engine that supports the requested model.";
+#[derive(Deserialize)]
+struct LaunchSelection {
+    engine: engine::Engine,
+    model: String,
+    mock: Option<bool>,
+}
+
+impl LaunchSelection {
+    fn validate(&self, settings: &Settings) -> Result<(), String> {
+        if self.engine != settings.engine {
+            return Err(MODEL_SELECTION_CHANGED.into());
+        }
+        let configured = match self.engine {
+            engine::Engine::Strata => {
+                if self.mock != Some(settings.mock) { return Err(MODEL_SELECTION_CHANGED.into()); }
+                settings.config.as_str()
+            }
+            engine::Engine::VllmApple => &settings.vllm.model,
+            engine::Engine::MlxPrefix => &settings.prefix_cache.model,
+            engine::Engine::Lfm3Omni => &settings.omni.model,
+            engine::Engine::Photon => {
+                if self.model != photon::MODEL { return Err(PHOTON_MODEL_UNSUPPORTED.into()); }
+                photon::MODEL
+            }
+        };
+        if self.model != configured { return Err(MODEL_SELECTION_CHANGED.into()); }
+        Ok(())
+    }
+}
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -778,21 +809,15 @@ impl Studio {
     pub async fn start(&self) -> Result<(), String> {
         self.start_selected(None).await
     }
-    async fn start_selected(&self, strata: Option<(&str, bool)>) -> Result<(), String> {
+    async fn start_selected(&self, selection: Option<LaunchSelection>) -> Result<(), String> {
         if self.knowledge_job.lock().await.is_some() {
             return Err(
                 "Finish or cancel the knowledge experiment before starting inference".into(),
             );
         }
         let _lifecycle = self.lifecycle.lock().await;
-        if let Some((config, mock)) = strata {
-            let settings = self.settings.read().await;
-            if settings.engine != engine::Engine::Strata
-                || settings.config != config
-                || settings.mock != mock
-            {
-                return Err(STRATA_SELECTION_CHANGED.into());
-            }
+        if let Some(selection) = selection {
+            selection.validate(&*self.settings.read().await)?;
         }
         self.start_inner().await
     }
@@ -941,6 +966,16 @@ impl Studio {
             }
             if let Some(out) = child.stderr.take() {
                 pump(out, self.logs.clone());
+            }
+            if s.engine == engine::Engine::Photon {
+                // The lifecycle lock protects startup while other windows read status.
+                drop(p);
+                if let Err(error) = photon::wait_ready(&self.client, &mut child, port, &key).await {
+                    let _ = child.kill().await;
+                    push_log(&self.logs, error.clone()).await;
+                    return Err(error);
+                }
+                p = self.process.lock().await;
             }
             let mut startup = Startup::new();
             startup.record_launch(preparation_started, spawn_started, spawn_completed);
@@ -1439,12 +1474,18 @@ impl Studio {
         messages_revision: Option<uuid::Uuid>,
         memory_cursor: Option<&str>,
     ) -> Value {
-        let (settings, running, upstream, key, engine_session, active_memory) = {
+        let (settings, running, engine_exit, upstream, key, engine_session, active_memory) = {
             let mut p = self.process.lock().await;
-            let running = p.is_running();
+            let (running, exit) = match p.child.as_mut().map(|child| child.try_wait()) {
+                Some(Ok(None)) => (true, None),
+                Some(Ok(Some(status))) => (false, Some(status.to_string())),
+                Some(Err(error)) => (false, Some(error.to_string())),
+                None => (false, None),
+            };
             (
                 self.settings.read().await.clone(),
                 running,
+                exit,
                 p.port,
                 p.key.clone(),
                 if running {
@@ -1585,7 +1626,7 @@ impl Studio {
         let profiles = capabilities::inventory(
             &settings, &config, self.memory_bytes, native_running, status == "ready",
         );
-        json!({"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":settings,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::Photon {"Photon-apple"}else if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
+        json!({"engineExit":engine_exit,"engineCapabilities":profiles,"engineSession":engine_session,"modelPlan":model_plan,"omniCounterFailed":self.omni_counter_failed.load(Ordering::SeqCst),"startup":startup,"vllmInspection":vllm_inspection,"dockingDiagnostics":*self.docking_diagnostics.lock().await,"requests":requests,"memoryUsage":memory_usage,"inklingVision":memory_tuning["active"]["inklingVision"]==true,"strataTextContext":memory_tuning["active"]["strataTextContext"],"memoryTuning":memory_tuning,"preparation":self.preparation.lock().await.snapshot(),"status":status,"health":health,"settings":settings,"document":document,"logs":*self.logs.lock().await,"architecture":std::env::consts::ARCH,"memoryBytes":self.memory_bytes,"selectedEngine":settings.engine,"strataModel":strata_config.map(|config| &config.model),"backend":if settings.engine == engine::Engine::Photon {"Photon-apple"}else if settings.engine == engine::Engine::MlxPrefix {"MLX SSD"}else if settings.engine == engine::Engine::Lfm3Omni {"LFM3-Omni"}else if settings.engine == engine::Engine::VllmApple {"vLLM-Apple"} else if strata_config.is_some_and(|config| config.backend == native_gguf::INKLING_BACKEND) {"Inkling Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == native_gguf::RWKV_BACKEND) {"RWKV-7 Metal (experimental)"}else if strata_config.is_some_and(|config| config.backend == "strata-gemma3-metal") {"Gemma 3 Metal"} else if cfg!(all(target_os="macos",target_arch="aarch64")){"Metal"}else{"Strata"},"endpoint":format!("http://127.0.0.1:{}/v1",self.port),"root":self.root})
     }
 }
 fn pump<T: tokio::io::AsyncRead + Unpin + Send + 'static>(
