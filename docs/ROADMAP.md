@@ -697,11 +697,31 @@ Within individual backends, this performance order supersedes older performance 
 - 🟢 [Done] Within those 384 questions, generated exact matches for temporal negation rose from 0/96 to 95/96 and for contrast from 46/96 to 95/96. Negation of an unrelated action retained 95/96. Across determinate questions the new option answered 124/128 in English, 128/128 in Japanese and 128/128 in Simplified Chinese.
 - 🟢 [Done] On 96 additional questions without a unique target, ordinary HierGen guessed a number 96 times (median 3.622 ms). The scoped clarification policy asked for the time in the question's language 96 times (median 0.045 ms; deterministic, no generated IDs). Both arms subsequently received the same explicit old and current choices on their own transcripts. Ordinary HierGen recovered 98/192, with 36/96 stale answers on current choices; clarification recovered 190/192, with 0/96 stale. Follow-up medians were 3.652 and 3.368 ms respectively, excluding human response time. Adopt clarification for supported unresolved identifier requests in the research CLI.
 - 🟢 [Done] On the older 96 pragmatically implicit action questions, the new policy asked for a time on all 96. The previous option answered 57/96 correctly on the first turn. These results measure the cost of asking when the intended time is inferable from the task but the phrase resolver lacks a cue. [CLI usage and reproduction](../Photon-apple/README.md#reading-an-identifier-before-or-after-reassignment)
-- 🟠 [Next] Compare direct inference of current lookup versus original intake from the user's action with a clarification, using new action wording and genuinely ambiguous controls. Measure correct first-turn answers, avoidable clarification turns and final accuracy after the user's choice.
 
-日本語：未使用384問では時点の判定が192件から384件、番号の正答が236件から380件に増えました。時点が定まらない96問では全件で聞き返し、訂正前・現在を選ぶ後続ターンでは190/192件に正答しました。用途だけで時点が分かる質問でも追加の一往復が生じる点を次に検証します。
+日本語：否定と対比を含む未使用384問では時点の判定が192件から384件、番号の正答が236件から380件に増えました。時点が定まらない96問では全件で聞き返し、訂正前・現在を選ぶ後続ターンでは190/192件に正答しました。
 
 简体中文：在384个所指时间明确的新问题中，时间判断由192个正确增至384个，编号由236个增至380个。在96个无法确定时间的问题上均先询问；用户明确选择旧编号或现编号后答对190/192，询问现编号时误报旧编号为0/96。
+
+#### Inferring the time of an identifier from its intended use · 2026-12-08
+
+- 🟢 [Done] Adopted purpose inference within the single-record `--temporal-readback` CLI. Explicit time still takes precedence. When it is absent, a recognized request to retrieve a record selects the current user ID; recreating an intake document selects the original. The rule selects a time for HierGen and verifies its generated number. Generic search fields, mixed purposes and unrecognized action phrases still ask for a choice. [Implementation and reproduction](../Photon-apple/README.md#reading-an-identifier-before-or-after-reassignment)
+- 🟢 [Done] Compared with the previously published clarification policy on Apple M4, 32 GiB and MLX 0.32.4. Held-out English, Japanese and Simplified Chinese cases used 72 generated histories, three new settings, swapped ID assignments and 11 distinct questions per language. Each question ran twice per policy on identical history, with reversed execution order. A scripted customer supplied a time only when asked. The 360 ambiguous requests had no correct initial number; their final scores used balanced private choices. [Cases](../Photon-apple/purpose_holdout.json) · [Responses and timing](../Photon-apple/measurements/m4-purpose-readback.json)
+
+| 432 questions with a determinate purpose | Previous clarification | Purpose inference |
+| --- | ---: | ---: |
+| Correct number on the initial turn | 0/432 | 274/432 (63.4%) |
+| Unnecessary clarification turns | 432 | 144 |
+| Correct final number | 402/432 (93.1%) | 409/432 (94.7%) |
+| Median initial response | 0.101 ms | 4.874 ms |
+| Median processing time through the final response | 5.574 ms | 5.548 ms |
+
+- 🟢 [Done] Across all 792 requests, final accuracy was 735/792 → 742/792. On the 360 genuinely ambiguous requests both policies asked all 360 times, made zero numeric guesses, and generated 333/360 correct final IDs. Median total processing time for those requests was 5.570 → 5.554 ms. Timings sum the measured processing turns for each conversation before taking the median and exclude the user's reply time.
+- 🟢 [Done] The candidate removed 96 unnecessary clarifications per language. Initial correct IDs on determinate questions were 82/144 in English, 96/144 in Japanese and 96/144 in Chinese. It selected the right time on all 288 direct attempts; 14 English lookup answers failed number verification. Remaining avoidable clarifications included indirect screen-display and document-facsimile requests. Replaying the earlier 96 implicit-action cases gave 85 initial correct IDs (previously zero). All 480 initial and 192 follow-up replies and generated ID counts matched the preceding negation/contrast evaluation.
+- 🟠 [Next] Compare indirect screen-display and document-copy requests with nearby ambiguous wording on new histories. Isolate the 14 English lookups where the correct time produced an unverifiable ID before broadening direct answers.
+
+日本語：用途が定まる432問では、不要な聞き返しが432回から144回に減り、最終正答は402件から409件に増えました。曖昧な360問は全件で聞き返しました。研究用CLIに採用します。
+
+简体中文：在用途明确的432个问题中，不必要的追问从432次降至144次，最终答对的数量从402增至409。用途确实不明确的360个问题全部保留追问。已在单条记录查询的研究用CLI中采用。
 
 日本語：未使用288問の正答は280件を維持し、現在番号を尋ねて旧番号を返した件数は5件から0件になりました。再試行後も照合できなかった8件は保留しました。
 

@@ -247,6 +247,64 @@ LOOKUP = re.compile(
 )
 
 
+# An action must act on the relevant object: restoring a database is not
+# recreating an intake document, and merely mentioning a search field is
+# not a request to open the record. Never infer an ID from its digits.
+PURPOSE = {
+    "en": (
+        re.compile(
+            r"\b(?:reproduce|reconstruct|recreate|replicate|restore|make (?:an? )?(?:exact |faithful )?(?:copy|replica) of)\s+(?:(?:the|this|that|an?|our|exact|paper|signed)\s+)*(?:intake|admission|arrival|receiving|check-in)\s+(?:slip|ticket|form|receipt|sheet|card|entry)\b"
+        ),
+        re.compile(
+            r"\b(?:retrieve|open|pull up|look up|locate|find|search for)\s+(?:(?:the|this|that|its|our|matching|database|catalog|registry|case|electronic)\s+)*(?:record|entry|item|file)\b(?!\s+(?:cabinet|drawer|server|room)\b)"
+        ),
+    ),
+    "ja": (
+        re.compile(
+            r"(?:受付(?:時|票|伝票|用紙|控え)|受け付けた(?:とき|時)|入庫時|受領時)(?:の(?:伝票|用紙|受付票|票|控え))?(?:を|の)(?:そのまま|元どおりに|忠実に)?(?:再現|復元|復刻|再製|写[すし])"
+        ),
+        re.compile(
+            r"(?:記録|レコード|登録情報|登録内容|台帳の項目|該当項目|これ|この項目)(?:を|の)(?:端末で|画面に|一覧から|台帳で|システムで)?(?:検索|呼び出|開[くきい]|引き当て|探[すし])"
+        ),
+    ),
+    "zh": (
+        re.compile(
+            r"(?:复原|还原|重建|重现|照录|复刻)(?:当时|那张|这张|一张|一份)?(?:收到|收件|受理|入库|接收|登记|进件)(?:时)?(?:填写的|填的|签发的|签收的)?(?:那张|这张|一张|一份)?(?:单子?|登记表|表|卡|凭条|回执)"
+        ),
+        re.compile(
+            r"(?:调出|查找|查出|检索|打开|定位)(?:这条|该条|这份|对应的|对应|这一条|该|系统中的|库里的|一条|那条)*(?:记录|条目|档案)"
+        ),
+    ),
+}
+HISTORICAL_LOOKUP = re.compile(
+    r"\b(?:backup|snapshot|historical|history|archive|intake|admission|receipt)\b"
+    r"|バックアップ|履歴|アーカイブ|受付|控え|备份|历史|档案馆|收件|受理",
+    re.I,
+)
+CONDITIONAL = re.compile(
+    r"\b(?:if|whether|maybe|possibly|might|unsure)\b|かもしれ|としたら|仮に|せず|如果|也许|可能",
+    re.I,
+)
+
+
+def purpose_question(q):
+    text = unicodedata.normalize("NFKC", q).casefold()
+    if UNRESOLVED.search(text) or NEGATION.search(text) or CONDITIONAL.search(text):
+        return None
+    lang = language_of(q)
+    # Require the purpose and the ID request in the same sentence. An
+    # earlier statement of work is not the purpose of a later generic note.
+    text = re.split(r"[.!?。！？;；]", text.rstrip(" .!?。！？;；"))[-1]
+    if not LOOKUP.search(text):
+        return None
+    restore, lookup = PURPOSE[lang]
+    original = bool(restore.search(text))
+    current = bool(lookup.search(text))
+    if original == current or (current and HISTORICAL_LOOKUP.search(text)):
+        return None
+    return DIRECT[LANGUAGES.index(lang)][int(current)]
+
+
 def selection_role(reply):
     choice = unicodedata.normalize("NFKC", reply).casefold().strip(" 。.!！")
     for role, options in enumerate(
@@ -282,7 +340,7 @@ def install(
     ):
         raise ValueError("Unknown mismatch policy or unguarded readback")
     if scope_policy is not None and (
-        scope_policy not in ("ordinary", "clarify") or not on_mismatch
+        scope_policy not in ("ordinary", "clarify", "purpose") or not on_mismatch
     ):
         raise ValueError("Scoped routing requires a checked readback policy")
     spec = json.loads(path.read_text())
@@ -296,8 +354,10 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
+    clarify = scope_policy in ("clarify", "purpose")
+
     def resolve_question(q):
-        return classify(
+        canonical = classify(
             q,
             spec["tables"],
             spec["margin"],
@@ -305,6 +365,12 @@ def install(
             guarded=guarded,
             scoped=bool(scope_policy),
         )
+        if canonical is None and scope_policy == "purpose" and patterns:
+            # A conflict between explicit times must not be settled by an action.
+            text = unicodedata.normalize("NFKC", q).casefold()
+            if not any(rx.search(text) for rx in patterns[language_of(q)].values()):
+                return purpose_question(q)
+        return canonical
 
     def resolve(prompt):
         q = record_question(prompt, guarded=guarded)
@@ -324,7 +390,7 @@ def install(
         canonical = None
         if (
             q is None
-            and scope_policy == "clarify"
+            and clarify
             and len(lines) == 8
             and lines[-1] == "Assistant: "
             and lines[6].startswith("User: ")
@@ -348,7 +414,7 @@ def install(
             return None
         canonical = canonical or resolve_question(q)
         if canonical is None:
-            if scope_policy == "clarify" and LOOKUP.search(q):
+            if clarify and LOOKUP.search(q):
                 return CLARIFICATIONS[LANGUAGES.index(language_of(q))]
             return None
         lang, role = ROLES[canonical]

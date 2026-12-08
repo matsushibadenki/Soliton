@@ -361,3 +361,78 @@ class TemporalTests(unittest.TestCase):
         self.assertIsNone(
             model.readback_plan(prompt_text(p + "999\n", "The former one."))
         )
+
+    def test_purpose_inference_requires_a_supported_action_on_its_object(self):
+        from temporal_terms import DIRECT, purpose_question
+
+        for lang, (lookup, restore, ambiguous) in enumerate(
+            (
+                (
+                    "Which identifier should I enter to open the record?",
+                    "Which number should I write to reproduce this intake slip?",
+                    "I can open the record. Which number should go in a memo?",
+                ),
+                (
+                    "記録を開くには何番を入力しますか？",
+                    "受付票を復元するには何番を使いますか？",
+                    "記録を開きます。メモには何番を書きますか？",
+                ),
+                (
+                    "打开记录要输入什么号？",
+                    "还原受理单时应写什么号？",
+                    "工作时要打开记录。便签上抄什么号？",
+                ),
+            )
+        ):
+            self.assertEqual(purpose_question(lookup), DIRECT[lang][1])
+            self.assertEqual(purpose_question(restore), DIRECT[lang][0])
+            self.assertIsNone(purpose_question(ambiguous))
+        for q in (
+            "Which number goes into a search field?",
+            "Which code will open the file cabinet?",
+            "受付票を脇に置いてデータを復元するには何番を入力しますか？",
+            "还原收件箱旁的工单应记什么号？",
+            "Which number would restore the database snapshot?",
+            "Which code is needed to open the record in a backup?",
+            "Which number should I enter if I decide to open the file?",
+            "記録を検索せずにメモするのは何番ですか？",
+            "该写什么号才能打开记录并复原收件单？",
+        ):
+            self.assertIsNone(purpose_question(q))
+
+    def test_purpose_policy_preserves_explicit_times_and_conflict_clarification(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, prompt_text
+        from temporal_terms import CLARIFICATIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="purpose",
+        )
+        hist = "User: This label was 318.\nAssistant: 999\nUser: It was replaced with 701.\nAssistant: OK\n"
+        q = "Which old number should I type to retrieve the record?"
+        self.assertEqual(model.readback_plan(prompt_text(hist, q)).requested_id, "318")
+        p = prompt_text(
+            hist,
+            "Which number should I use to open the record or recreate the admission slip?",
+        )
+        self.assertEqual(model.readback_plan(p), CLARIFICATIONS[0])
+        for answer, want in (("The former one.", "318"), ("The current one.", "701")):
+            self.assertEqual(
+                model.readback_plan(
+                    prompt_text(p + CLARIFICATIONS[0] + "\n", answer)
+                ).requested_id,
+                want,
+            )
+        self.assertIsNone(
+            model.readback_plan(
+                prompt_text(
+                    hist.replace("It was replaced", "Another tag was replaced"),
+                    "Which number will retrieve the record?",
+                )
+            )
+        )

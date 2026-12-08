@@ -104,7 +104,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="clarify",
+                scope_policy="purpose",
             )
         except ValueError as error:
             ap.error(str(error))
