@@ -140,12 +140,16 @@ def header_unit(label):
     return None
 
 
-def label_terms(label):
-    tokens = terms(label)
-    # Row keys can be short names such as A or 北.
-    if not tokens and label.strip():
-        tokens.add(unicodedata.normalize("NFKC", label).strip().casefold())
-    return tokens
+def mentions_label(question, label):
+    key = unicodedata.normalize("NFKC", label).casefold().strip()
+    if not key or key not in question:
+        return False
+    # Do not match line 10 inside line 104. CJK labels often touch particles.
+    left = r"(?<![a-z0-9_])" if key[0].isascii() and key[0].isalnum() else ""
+    right = r"(?![a-z0-9_])" if key[-1].isascii() and key[-1].isalnum() else ""
+    if not left and not right:
+        return True
+    return re.search(left + re.escape(key) + right, question) is not None
 
 
 def table_candidates(lines, separator, question, unit):
@@ -162,42 +166,34 @@ def table_candidates(lines, separator, question, unit):
         return
     query = terms(question)
     normalized = unicodedata.normalize("NFKC", question).casefold()
-    data = []
+    # Rank the few rows actually named in the question. Stemming every row
+    # made similar identifiers indistinguishable and dominated large tables.
+    label_columns = [i for i, header_unit_name in enumerate(units) if header_unit_name is None]
+    matches = []
+    best_labels = 0
     for offset, line in lines[1:]:
         row = cells(line, separator)
-        if len(row) != len(header) or all(
-            re.fullmatch(r":?-{3,}:?", value) for value, _ in row
-        ):
+        if len(row) != len(header):
             continue
-        labels = [
-            v
-            for (v, _), u in zip(row, units)
-            if not u and v and not re.fullmatch(NUMBER, v)
-        ]
-        row_terms = set().union(*(label_terms(v) for v in labels))
-        shared = row_terms & query
-        for v in labels:
-            key = unicodedata.normalize("NFKC", v).casefold()
-            if len(key) == 1 and (
-                key in normalized
-                if not key.isascii()
-                else re.search(r"\b" + re.escape(key) + r"\b", normalized)
-            ):
-                shared.add(key)
-        if shared:
-            data.append((len(shared), offset, line, row, labels))
-    if not data:
+        labels = [row[i][0] for i in label_columns if row[i][0] and not re.fullmatch(NUMBER, row[i][0])]
+        hits = sum(mentions_label(normalized, label) for label in labels)
+        if not hits or hits < best_labels:
+            continue
+        if hits > best_labels:
+            matches.clear()
+            best_labels = hits
+        matches.append((offset, line, row, labels))
+    if not matches:
         return
-    highest = max(row[0] for row in data)
     scores = {i: len(terms(header[i][0]) & query) for i in columns}
     best = max(scores.values())
     selected = [i for i in columns if scores[i] == best]
     if len(selected) != 1:
         return
     i = selected[0]
-    for score, offset, line, row, labels in data:
-        if score != highest:
-            continue
+    if len({row[i][0] for _, _, row, _ in matches}) != 1:
+        return
+    for offset, line, row, labels in matches:
         value, start = row[i]
         if re.fullmatch(NUMBER, value):
             yield (

@@ -26,5 +26,25 @@ class DocumentReaderTests(unittest.TestCase):
         self.assertEqual(report_answer([user('How many seconds for cooling?\n--- "cooling 98 seconds" ---\nUnknown')], "en"),
                          "No unambiguous value found.")
 
+    def test_natural_lookup_uses_complete_label_and_current_source(self):
+        for lang, query, record, wanted in [
+            ("en", "What is the room?", "Break room: A1\nRoom: C4", "C4"),
+            ("ja", "受付場所はどこですか。", "旧受付場所＝東館\n受付場所＝別館", "別館"),
+            ("zh", "接收方是谁？", "原接收方：孙先生\n接收方：夏女士", "夏女士"),
+        ]:
+            with self.subTest(lang=lang):
+                self.assertEqual(report_answer([user(record), user(query)], lang), wanted)
+        self.assertEqual(report_answer([user("Room: A1"), user("What is the room?\nSite: B2")], "en"),
+                         "No unambiguous field value found.")
+        self.assertIsNone(report_answer([user("The confirmed destination is Bern.\nWhat is the final destination?")], "en"))
+
+    def test_table_requires_named_row_and_unambiguous_value(self):
+        for table, query, expected in [
+            ("Pump | Load (%)\nPump 11 | 74\nPump 110 | 26", "Pump 11 load?", "74"),
+            ("Pump | Load (%)\nPump 11 | 74\nPump 110 | 74", "Pump 1 load?", "No unambiguous value found."),
+            ("Pump | Load (%)\nPump 11 | 74\nPump 11 | —", "Pump 11 load?", "No unambiguous value found."),
+        ]:
+            self.assertEqual(report_answer([user("/percent " + query + "\n" + table)], "en"), expected)
+
     def test_dispatch_still_reaches_checkpoint(self):
         self.assertIsNone(report_answer([user("Transit took 30 seconds.\nWhat was the final destination?")], "en"))

@@ -212,7 +212,7 @@ Conversations are saved automatically. Use the history icon to search and resume
 
 Preferences → General lets you change conversation/composer text size (12–32 px) and switch between Light and Dark. These preferences are saved across restarts.
 
-Photon can also read a supplied report. Put a question about a percentage or duration in seconds on a separate line above or below the source text, or attach the text file. For labeled entries such as `Owner: Mira`, ask `/field Owner` in the same message or a follow-up. The worker extracts these values directly from the document. The bundled checkpoint handles dispatch destinations. [Examples in English, Japanese and Simplified Chinese](Photon-apple/README.md#document-questions)
+Photon can also read a supplied report. Put a question about a percentage or duration in seconds on a separate line above or below the source text, or attach the text file. For labeled entries such as `Owner: Mira`, ask “Who is the owner?” or `/field Owner` in the same message or a follow-up. The worker extracts these values directly from the document. The bundled checkpoint handles dispatch destinations. [Examples in English, Japanese and Simplified Chinese](Photon-apple/README.md#document-questions)
 
 Photon chat counts UTF-8 bytes, including its prompt template and up to 96 bytes reserved for the reply, against an 8,192-byte context. The composer previews the budget and shows how many older messages this reply will omit. Soliton keeps the full saved conversation and always includes system instructions and the current message with its attached text. If those alone exceed the limit, shorten the draft or attachment before sending.
 

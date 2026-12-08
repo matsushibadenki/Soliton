@@ -23,6 +23,17 @@ NO_READING = {
 }
 
 
+# Capture only the requested label. Whether it exists is decided from the
+# document; an ordinary destination question can still reach the checkpoint.
+FIELD_QUESTION = re.compile(
+    r"(?:who|what|where) (?:is|was) (?:the )?(?P<en>[^?？\n]+?)"
+    r"|(?P<ja>[^?？。\n]+?)は(?:誰(?:ですか)?|どこ(?:ですか)?|何(?:ですか)?|どなた(?:ですか)?)?"
+    r"|(?P<zh>[^?？。\n]+?)是(?:谁|什么|哪里|哪位)",
+    re.I,
+)
+FIELD_SEPARATOR = re.compile(r"[:=：＝]")
+
+
 def question_unit(line):
     command = re.fullmatch(r"/(percent|seconds|field)\s+(.+)", line)
     if command:
@@ -35,6 +46,9 @@ def question_unit(line):
         units.append("percent")
     if len(units) == 1:
         return line, units[0]
+    natural = FIELD_QUESTION.fullmatch(line.rstrip("?？。").strip())
+    if natural:
+        return natural[natural.lastgroup], "natural-field"
     return None
 
 
@@ -42,12 +56,27 @@ def field_value(source, key):
     def normalize(text):
         return unicodedata.normalize("NFKC", text).casefold().strip()
 
-    values = set()
+    target = normalize(key)
+    value = None
+    has_fields = False
+    has_prose = False
     for line in source.splitlines():
-        match = re.fullmatch(r"([^:=：＝]+?)\s*[:=：＝]\s*(.+)", line.strip())
-        if match and normalize(match[1]) == normalize(key):
-            values.add(match[2].strip())
-    return values.pop() if len(values) == 1 else None
+        if not line.strip():
+            continue
+        separator = FIELD_SEPARATOR.search(line)
+        if separator is None or not line[:separator.start()].strip():
+            has_prose = True
+            continue
+        has_fields = True
+        if normalize(line[:separator.start()]) != target:
+            continue
+        candidate = line[separator.end():].strip()
+        if not candidate or (value is not None and candidate != value):
+            return ""  # Matched, but the document does not supply a unique value.
+        value = candidate
+    if value is None and has_fields and not has_prose:
+        return ""  # A structured record with no such field.
+    return value
 
 
 def question_and_source(text):
@@ -75,9 +104,13 @@ def report_answer(messages, language):
                 if source:
                     break
     # The composer prefixes each attached file with a quoted filename.
-    source = "\n".join(line for line in source.splitlines() if not re.fullmatch(r'--- ".*" ---', line))
+    if '--- "' in source:
+        source = "\n".join(line for line in source.splitlines() if not re.fullmatch(r'--- ".*" ---', line))
     question, unit = query
-    if unit == "field":
-        return field_value(source, question) or NO_FIELD[language]
+    if unit in ("field", "natural-field"):
+        value = field_value(source, question)
+        if value is None and unit == "natural-field":
+            return None
+        return value or NO_FIELD[language]
     evidence = read_number(source, question, unit)
     return evidence.value if evidence else NO_READING[language]

@@ -150,6 +150,9 @@ class Reader(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     model, _ = load(Path(__file__).parent / "checkpoints/long-reading-fp16.safetensors")
     mx.eval(model.parameters())
+    # Frozen checkpoint: this transform takes a tensor and creates only local caches.
+    # Each chat still owns its attention caches and generates tokens sequentially.
+    model.reconstruct = mx.compile(model.reconstruct)
     with HTTPServer(("127.0.0.1", int(sys.argv[1])), Reader) as server:
         server.model = model
         server.language = sys.argv[2]

@@ -14,7 +14,7 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 | 日本語 | 北工場の不良率は1.75％。 | 北工場の不良率は何パーセントですか？ | 1.75 |
 | 简体中文 | 负责人：苏梅 | /field 负责人 | 苏梅 |
 
-質問に単位を書かない場合は、`/percent 北工場の不良率` や `/seconds 冷却時間` と指定できます。項目の検索は `担当者：西村` や `Room=B2` のように1行に1項目を書き、`/field 担当者` や `/field Room` で尋ねます。質問だけの後続ターンでは、コンテキストに残っている直近のユーザー資料を参照します。資料から値を一意に特定できない場合は、その旨を返します。
+質問に単位を書かない場合は、`/percent 北工場の不良率` や `/seconds 冷却時間` と指定できます。項目の検索は `担当者：西村` や `Room=B2` のように1行に1項目を書き、`/field 担当者` や `/field Room` で尋ねます。「担当者は誰ですか？」「Who is the owner?」「负责人是谁？」のように資料と同じ項目名で尋ねることもできます。質問だけの後続ターンでは、コンテキストに残っている直近のユーザー資料を参照します。資料から値を一意に特定できない場合は、その旨を返します。
 
 The chat worker uses deterministic extraction for report questions and the bundled MLX checkpoint for dispatch destinations. Its existing byte budget applies to both. 中文报告也可使用 `/percent`、`/seconds` 和 `/field` 查询明确记载的值。
 

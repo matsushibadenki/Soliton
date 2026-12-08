@@ -1,0 +1,1049 @@
+{
+  "baseline": "402240eca58179564d526062354adcb9250e209a",
+  "hardware": "Apple M4",
+  "checkpoint_sha256": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+  "candidate_sha256": {
+    "studio_worker.py": "a222cf551eb810dd18a90323e338b6691fce096acea49e334ba7f3f9cf2cac89",
+    "photon.py": "79e4c67e3e7ab6c30edbf153f76c67e1a12bccaabd2b311242c3faaf9c6f1be7",
+    "run.py": "75c7945e977ef3d5162cf775eeae82db16491426ea7b7032bee08a10d26ce9f5",
+    "document_reading.py": "db63b8e52becc6ba9062d5061020f93ff7fd51c987a4cc05d108c3f86db0cf13",
+    "numeric_evidence.py": "a9f82b0955f3c7d482f6f068915194a27394f69278254bb468d88ca33e867827"
+  },
+  "rows": [
+    {
+      "language": "en",
+      "case": "natural",
+      "expected": "Reed",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destination."
+        ],
+        "ms": [
+          11.335,
+          11.904,
+          12.614,
+          11.531,
+          11.109,
+          11.396
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Reed"
+        ],
+        "ms": [
+          0.613,
+          0.573,
+          0.575,
+          0.494,
+          0.624,
+          0.598
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "natural-long",
+      "expected": "Reed",
+      "baseline": {
+        "answers": [
+          "Bern is the final destination."
+        ],
+        "ms": [
+          12.912,
+          13.286,
+          13.75,
+          13.68,
+          13.116,
+          13.563
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Reed"
+        ],
+        "ms": [
+          0.67,
+          0.973,
+          0.632,
+          0.438,
+          0.904,
+          0.528
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "follow-up",
+      "expected": "Lin",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destination."
+        ],
+        "ms": [
+          11.749,
+          12.01,
+          11.297,
+          14.026,
+          13.99,
+          13.935
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Lin"
+        ],
+        "ms": [
+          0.551,
+          0.643,
+          0.468,
+          0.313,
+          0.636,
+          0.756
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "conflict",
+      "expected": "No unambiguous field value found.",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destination."
+        ],
+        "ms": [
+          11.025,
+          12.326,
+          11.499,
+          15.22,
+          11.924,
+          16.454
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "No unambiguous field value found."
+        ],
+        "ms": [
+          0.486,
+          0.539,
+          0.36,
+          0.384,
+          0.37,
+          0.477
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "explicit-long",
+      "expected": "Reed",
+      "baseline": {
+        "answers": [
+          "Reed"
+        ],
+        "ms": [
+          0.963,
+          0.999,
+          0.963,
+          0.96,
+          0.93,
+          2.163
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Reed"
+        ],
+        "ms": [
+          0.58,
+          0.571,
+          0.523,
+          0.417,
+          0.433,
+          0.507
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "numeric-table",
+      "expected": "52.0",
+      "baseline": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          1.303,
+          1.42,
+          1.383,
+          1.388,
+          1.534,
+          1.477
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          0.798,
+          0.678,
+          0.701,
+          0.491,
+          0.613,
+          0.667
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "missing-row",
+      "expected": "No unambiguous value found.",
+      "baseline": {
+        "answers": [
+          "10.8"
+        ],
+        "ms": [
+          0.607,
+          0.561,
+          0.47,
+          0.48,
+          0.614,
+          0.63
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "No unambiguous value found."
+        ],
+        "ms": [
+          0.414,
+          0.407,
+          0.451,
+          0.298,
+          0.362,
+          0.439
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "place",
+      "expected": "Annex M",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destination."
+        ],
+        "ms": [
+          11.322,
+          11.656,
+          11.521,
+          14.064,
+          13.931,
+          13.418
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Annex M"
+        ],
+        "ms": [
+          0.388,
+          0.337,
+          0.361,
+          0.303,
+          0.307,
+          0.335
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "absent-field",
+      "expected": "No unambiguous field value found.",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destination."
+        ],
+        "ms": [
+          11.846,
+          11.864,
+          11.61,
+          12.504,
+          15.141,
+          14.714
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "No unambiguous field value found."
+        ],
+        "ms": [
+          0.381,
+          0.406,
+          0.367,
+          0.247,
+          0.312,
+          0.329
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "dispatch",
+      "expected": "Bern is the final destination.",
+      "baseline": {
+        "answers": [
+          "Bern is the final destination."
+        ],
+        "ms": [
+          12.305,
+          11.844,
+          11.595,
+          10.575,
+          11.676,
+          12.761
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Bern is the final destination."
+        ],
+        "ms": [
+          11.011,
+          13.43,
+          13.208,
+          8.346,
+          10.868,
+          11.769
+        ]
+      }
+    },
+    {
+      "language": "en",
+      "case": "dispatch-long",
+      "expected": "Bern is the final destination.",
+      "baseline": {
+        "answers": [
+          "Lima is the final destination isBernima inalinalinatima inalinatinatima inatinatinatima inalinat"
+        ],
+        "ms": [
+          32.152,
+          39.114,
+          34.263,
+          39.07,
+          39.026,
+          37.773
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Lima is the final destination isBernima inalinalinatima inalinatinatima inatinatinatima inalinat"
+        ],
+        "ms": [
+          39.993,
+          37.408,
+          41.783,
+          26.801,
+          33.706,
+          27.217
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "natural",
+      "expected": "水谷",
+      "baseline": {
+        "answers": [
+          "最終目的地はリマです。"
+        ],
+        "ms": [
+          17.356,
+          18.841,
+          16.94,
+          18.003,
+          18.094,
+          24.361
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "水谷"
+        ],
+        "ms": [
+          0.846,
+          0.78,
+          1.439,
+          0.508,
+          0.468,
+          0.492
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "natural-long",
+      "expected": "水谷",
+      "baseline": {
+        "answers": [
+          "最終目的地はオスロです。"
+        ],
+        "ms": [
+          20.647,
+          20.421,
+          20.51,
+          20.926,
+          21.323,
+          22.201
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "水谷"
+        ],
+        "ms": [
+          0.787,
+          0.938,
+          0.888,
+          0.442,
+          0.487,
+          0.483
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "follow-up",
+      "expected": "安達",
+      "baseline": {
+        "answers": [
+          "最終目的地はリマです。"
+        ],
+        "ms": [
+          17.476,
+          18.256,
+          22.951,
+          17.442,
+          16.928,
+          16.459
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "安達"
+        ],
+        "ms": [
+          0.55,
+          0.732,
+          0.658,
+          0.286,
+          0.351,
+          0.292
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "conflict",
+      "expected": "項目の値を特定できません。",
+      "baseline": {
+        "answers": [
+          "最終目的地はリマです。"
+        ],
+        "ms": [
+          16.401,
+          20.288,
+          27.102,
+          17.386,
+          16.294,
+          17.018
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "項目の値を特定できません。"
+        ],
+        "ms": [
+          0.531,
+          0.538,
+          0.793,
+          0.296,
+          0.297,
+          0.277
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "explicit-long",
+      "expected": "水谷",
+      "baseline": {
+        "answers": [
+          "水谷"
+        ],
+        "ms": [
+          1.041,
+          1.01,
+          1.924,
+          1.137,
+          1.075,
+          1.008
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "水谷"
+        ],
+        "ms": [
+          0.982,
+          1.252,
+          0.65,
+          0.5,
+          0.396,
+          0.42
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "numeric-table",
+      "expected": "52.0",
+      "baseline": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          1.617,
+          1.472,
+          1.847,
+          1.499,
+          1.799,
+          1.393
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          0.87,
+          0.806,
+          0.952,
+          0.549,
+          0.552,
+          0.658
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "missing-row",
+      "expected": "該当する数値を特定できません。",
+      "baseline": {
+        "answers": [
+          "10.8"
+        ],
+        "ms": [
+          0.676,
+          0.645,
+          0.882,
+          0.556,
+          0.668,
+          0.55
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "該当する数値を特定できません。"
+        ],
+        "ms": [
+          0.568,
+          0.698,
+          0.849,
+          0.323,
+          0.352,
+          0.438
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "place",
+      "expected": "南別館",
+      "baseline": {
+        "answers": [
+          "最終目的地はリスです。"
+        ],
+        "ms": [
+          16.171,
+          18.983,
+          29.557,
+          18.253,
+          18.9,
+          20.134
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "南別館"
+        ],
+        "ms": [
+          1.104,
+          0.522,
+          1.08,
+          0.264,
+          0.281,
+          0.382
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "absent-field",
+      "expected": "項目の値を特定できません。",
+      "baseline": {
+        "answers": [
+          "最終目的地はオスロです。"
+        ],
+        "ms": [
+          19.319,
+          15.974,
+          21.757,
+          16.974,
+          16.857,
+          18.905
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "項目の値を特定できません。"
+        ],
+        "ms": [
+          0.623,
+          0.496,
+          0.526,
+          0.252,
+          0.258,
+          0.308
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "dispatch",
+      "expected": "最終目的地はベルンです。",
+      "baseline": {
+        "answers": [
+          "最終目的地はベルンです。"
+        ],
+        "ms": [
+          21.402,
+          18.913,
+          47.864,
+          21.06,
+          20.11,
+          19.498
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "最終目的地はベルンです。"
+        ],
+        "ms": [
+          20.852,
+          21.149,
+          21.29,
+          10.915,
+          10.846,
+          11.197
+        ]
+      }
+    },
+    {
+      "language": "ja",
+      "case": "dispatch-long",
+      "expected": "最終目的地はベルンです。",
+      "baseline": {
+        "answers": [
+          "最終目的地はベルンです。"
+        ],
+        "ms": [
+          21.948,
+          17.751,
+          54.912,
+          16.679,
+          21.925,
+          22.481
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "最終目的地はベルンです。"
+        ],
+        "ms": [
+          22.646,
+          20.549,
+          21.98,
+          14.056,
+          16.126,
+          16.141
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "natural",
+      "expected": "罗敏",
+      "baseline": {
+        "answers": [
+          "最终目的地是利马。"
+        ],
+        "ms": [
+          11.036,
+          13.305,
+          15.132,
+          12.089,
+          15.917,
+          10.412
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "罗敏"
+        ],
+        "ms": [
+          0.602,
+          1.248,
+          0.83,
+          0.759,
+          0.652,
+          0.727
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "natural-long",
+      "expected": "罗敏",
+      "baseline": {
+        "answers": [
+          "Oslo is the final destinn."
+        ],
+        "ms": [
+          17.243,
+          17.674,
+          16.666,
+          15.611,
+          16.179,
+          14.566
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "罗敏"
+        ],
+        "ms": [
+          0.628,
+          0.725,
+          0.732,
+          0.732,
+          1.063,
+          0.914
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "follow-up",
+      "expected": "林澄",
+      "baseline": {
+        "answers": [
+          "最终目的地是利马。"
+        ],
+        "ms": [
+          15.876,
+          15.75,
+          14.759,
+          10.906,
+          12.519,
+          15.225
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "林澄"
+        ],
+        "ms": [
+          0.754,
+          1.075,
+          0.499,
+          0.698,
+          0.491,
+          0.703
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "conflict",
+      "expected": "无法确定该字段的值。",
+      "baseline": {
+        "answers": [
+          "最终目的地是利马。"
+        ],
+        "ms": [
+          16.556,
+          15.059,
+          12.847,
+          13.615,
+          12.674,
+          15.64
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "无法确定该字段的值。"
+        ],
+        "ms": [
+          0.598,
+          0.478,
+          0.593,
+          0.844,
+          0.632,
+          0.662
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "explicit-long",
+      "expected": "罗敏",
+      "baseline": {
+        "answers": [
+          "罗敏"
+        ],
+        "ms": [
+          1.129,
+          0.953,
+          1.109,
+          0.865,
+          1.13,
+          0.851
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "罗敏"
+        ],
+        "ms": [
+          0.829,
+          0.662,
+          0.891,
+          0.859,
+          0.84,
+          0.969
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "numeric-table",
+      "expected": "52.0",
+      "baseline": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          1.721,
+          1.367,
+          1.774,
+          1.208,
+          2.21,
+          2.137
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "52.0"
+        ],
+        "ms": [
+          0.678,
+          1.067,
+          0.851,
+          1.027,
+          0.946,
+          1.039
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "missing-row",
+      "expected": "无法确定对应的数值。",
+      "baseline": {
+        "answers": [
+          "10.8"
+        ],
+        "ms": [
+          0.702,
+          0.507,
+          1.373,
+          0.622,
+          0.69,
+          0.768
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "无法确定对应的数值。"
+        ],
+        "ms": [
+          0.623,
+          1.274,
+          0.899,
+          0.604,
+          0.518,
+          0.844
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "place",
+      "expected": "南厅",
+      "baseline": {
+        "answers": [
+          "最终目的地是利马。"
+        ],
+        "ms": [
+          23.797,
+          13.477,
+          15.45,
+          13.834,
+          11.391,
+          13.629
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "南厅"
+        ],
+        "ms": [
+          1.257,
+          0.562,
+          0.574,
+          0.49,
+          0.46,
+          0.463
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "absent-field",
+      "expected": "无法确定该字段的值。",
+      "baseline": {
+        "answers": [
+          "最终目的地是利马。"
+        ],
+        "ms": [
+          11.898,
+          11.532,
+          13.078,
+          15.515,
+          13.924,
+          14.303
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "无法确定该字段的值。"
+        ],
+        "ms": [
+          1.33,
+          0.432,
+          0.464,
+          0.787,
+          0.496,
+          1.152
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "dispatch",
+      "expected": "最终目的地是伯尔尼。",
+      "baseline": {
+        "answers": [
+          "最终目的地是伯尔尼。"
+        ],
+        "ms": [
+          13.348,
+          11.918,
+          11.542,
+          14.749,
+          12.267,
+          16.45
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "最终目的地是伯尔尼。"
+        ],
+        "ms": [
+          15.515,
+          11.814,
+          13.067,
+          12.343,
+          12.353,
+          14.532
+        ]
+      }
+    },
+    {
+      "language": "zh",
+      "case": "dispatch-long",
+      "expected": "最终目的地是伯尔尼。",
+      "baseline": {
+        "answers": [
+          "Lima is the final dedestn."
+        ],
+        "ms": [
+          19.237,
+          12.749,
+          14.267,
+          12.766,
+          18.037,
+          16.669
+        ]
+      },
+      "candidate": {
+        "answers": [
+          "Lima is the final dedestn."
+        ],
+        "ms": [
+          15.657,
+          17.149,
+          13.764,
+          14.879,
+          14.516,
+          18.694
+        ]
+      }
+    }
+  ],
+  "decoder": {
+    "cases": 165,
+    "mismatches": [],
+    "correct": {
+      "eager": 119,
+      "compiled": 119
+    },
+    "median_ms": {
+      "eager": 16.179,
+      "compiled": 15.73
+    }
+  }
+}
