@@ -610,7 +610,17 @@ Within individual backends, this performance order supersedes older performance 
 | 简体中文 | 0 → 22/24 | 0 → 30/40 | 20.01 → 3.17 ms |
 
 - 🟢 [Done] Measured warm standalone latency in parent/tuned/tuned/parent order, including tokenization, history prefill and generation through the first newline or 40 output IDs. Across all 288 turns the median was 19.67 → 3.21 ms. Median generated IDs fell from 40 to 4. With identical histories and exactly 16 generated IDs, median latency was 7.41 → 7.25 ms. Most of the response-time gain comes from finishing short answers sooner.
-- 🟠 [Next] Train on paired original-versus-current questions over the same corrected record, then test on fresh scenarios, wording and identifiers. Track obsolete-number errors and the prior 42 continuations alongside recall. Evaluate free-form dialogue separately before considering a product default.
+- 🟢 [Done] Fine-tuned the published dialogue HierGen with 9,600 correction histories (19,200 question branches) in English, Japanese and Simplified Chinese. Each update on paired examples sees both questions about the same history. The two training curricula shared their histories, tokenizer and update budget. On 36 development histories, the best short-question checkpoint answered both questions on 20; adding varied references to the record reached 21 at 10,000 steps and selected the research checkpoint. [Training and reproduction](../Photon-apple/README.md#distinguishing-original-and-current-numbers)
+- 🟢 [Done] Tested sound-desk channel assignments and museum catalogue changes on M4 / 32 GiB with 144 histories, 288 follow-up questions, unseen wording and 35 identifiers held out of both dialogue trainings and the original corpus. Each arm generated its own prior replies; both questions received the same transcript within each arm. Original-number accuracy rose from 119/144 to 138/144, current-number accuracy from 11/144 to 107/144, and both correct from 9/144 to 101/144. Returning the old number when asked for the current one fell from 92/144 (63.9%) to 24/144 (16.7%). [Answers, per-turn timings and checkpoint hashes](../Photon-apple/measurements/m4-paired-corrections.json)
+
+| Evaluation language | Both answers correct, out of 48 histories | Old number returned on current question, out of 48 | Median follow-up time on M4 |
+| --- | ---: | ---: | ---: |
+| English | 1 → 23 | 35 → 12 | 3.21 → 2.97 ms |
+| 日本語 | 7 → 43 | 22 → 0 | 3.00 → 3.11 ms |
+| 简体中文 | 1 → 35 | 35 → 12 | 2.93 → 3.00 ms |
+
+- 🟢 [Done] Warm follow-up latency across languages was 2.99 → 3.01 ms in alternating order. Identical prompts with exactly 16 generated IDs took 6.78 → 6.79 ms. On the earlier 42 raw completions, both checkpoints scored 3/42 with only one shared correct answer; two were gained and two lost. Target bits per byte rose from 1.277 to 1.311. On the earlier dialogue suite, updated parcel IDs remained 0/24 and equipment instructions fell from 61/72 to 49/72. Publish the new weights separately for research.
+- 🟠 [Next] Isolate the failures on indirect requests such as which number to enter now. Hold the numbers and transcript fixed and vary the question. Compare new training on another untouched scenario, tracking old-number errors, equipment instructions and which of the 42 raw completions are retained.
 - ⭕️ [Pending] Physical qualification on other Apple Silicon generations. Run the same checkpoint test and comparison on additional machines, including a base M1, and record chip, OS, MLX version and timing. M4 is the only chip with measured results so far.
 
 日本語：M4では改良版の両シードで予測損失が下がりました。512バイト入力の生成時間は約12 msでしたが、期待した続きの全文一致は両方0/36でした。製品の一般会話モデルへの採用は見送ります。

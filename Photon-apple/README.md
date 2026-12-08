@@ -85,6 +85,28 @@ M4・32 GiBでは、言い換えた設備指示が0/72から61/72、後続ター
 
 M4 实测中，设备指令改写答对了 61/72，后续编号回忆答对了 89/120。设备编号全部答对，更新后的包裹编号为 0/24。全部轮次的响应时间中位数从 19.67 毫秒降至 3.21 毫秒，主要原因是模型更早结束短答。
 
+### Distinguishing original and current numbers
+
+**日本語** — 同じ訂正履歴から二つの会話に分岐させ、一方では元の番号、もう一方では現在の番号を尋ねます。追加学習ではこの二問を同じミニバッチに入れます。開発用の履歴で両方に正解した割合が最も高い重みを保存します。
+
+**English** — Start from the published dialogue HierGen. In every eight training updates, five use paired questions, two replay the original text corpus, and one replays earlier dialogues. At evaluation, each arm generates its own acknowledgements. The two branches must see identical acknowledgements. An obsolete-number error means the complete answer to a *current* question equals that history's former number. Its denominator is all current questions, including correct answers.
+
+**简体中文** — 每段更正记录都分别询问原编号与现编号。测试场景为调音台通道和博物馆目录，每种语言都有 48 段历史。交换两个编号在历史中出现的先后顺序，使同一个编号作为旧值和新值出现的次数相同。
+
+Run from `Photon-apple` in the Metal environment:
+
+```sh
+python tune_corrections.py --output-dir /tmp/photon-correction-training
+python tune_corrections.py --evaluate-checkpoint checkpoints/paper-subword/corrections.safetensors --output-dir /tmp/photon-correction-eval
+python dialogue.py --checkpoint checkpoints/paper-subword/corrections.safetensors 'My parking bay is 356.' 'They moved me to bay 721.' 'What is my current number?'
+```
+
+Both curricula start from the same parent. To reproduce the short-question training control, pass `--short-questions-only` and choose a separate output directory. The selected curriculum also varies how the question refers to the record. On M4 / 32 GiB it answered both questions on 101/144 held-out histories, up from 9/144. Warm follow-up latency was 2.99 → 3.01 ms. [Measured correction results](measurements/m4-paired-corrections.json)
+
+日本語では、現在の番号を尋ねた未使用の48件すべてに正解しました。三言語全体では107/144件で、前回の荷物追跡では0/24件でした。文章補完42件の完全一致は3件のままで、2件の正解が入れ替わりました。このチェックポイントは研究用です。
+
+在三种语言的新场景中，问现编号却返回旧编号的比例从 63.9% 降至 16.7%。之前的包裹追踪问题仍为 0/24，设备指令也从 61/72 降至 49/72。保留单独的实验权重。
+
 ### Correspondence with the paper
 
 | 照合項目 | 論文 v2 と Soliton の対応 |

@@ -106,9 +106,10 @@ def fresh_cases():
     return [(label, q.encode(), a.encode()) for label, q, a in rows]
 
 
-def evaluate(model, cases, encode, pieces, *, generate=False):
+def evaluate(model, cases, encode, pieces, *, generate=False, record_matches=False):
     groups = {}
     exact = 0
+    matches = []
     for label, prompt, answer in cases:
         prompt_ids, target = encode(prompt), encode(answer)
         assert b"".join(pieces[t] for t in prompt_ids + target) == prompt + answer
@@ -137,11 +138,14 @@ def evaluate(model, cases, encode, pieces, *, generate=False):
             match = raw.startswith(answer)
             group["exact"] = group.get("exact", 0) + int(match)
             exact += match
+            if record_matches and match:
+                matches.append(label)
     return dict(
         bits_per_byte=sum(g["bits"] for g in groups.values())
         / sum(g["bytes"] for g in groups.values()),
         groups=groups,
         **(dict(exact=exact, cases=len(cases)) if generate else {}),
+        **(dict(matched_cases=matches) if record_matches and generate else {}),
     )
 
 

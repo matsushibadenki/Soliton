@@ -226,16 +226,32 @@ class DialogueLearner(nn.Module):
         )
 
 
-def tune(model, tokenizer, pieces, cases, steps, dest):
+def paired_answers(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        if row["task"] in ("equipment", "original", "current"):
+            groups[row["pair"]].append(row["correct"])
+    if not groups or any(len(group) != 2 for group in groups.values()):
+        raise ValueError("Expected two recall answers per pair")
+    return sum(all(group) for group in groups.values()), len(groups)
+
+
+def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=False):
     rng = np.random.default_rng(SEED)
     learner = DialogueLearner(model)
     xs, ws, labels = training_arrays(cases["train"], tokenizer)
+    if paired_corrections:
+        replay = training_arrays(cases["replay"], tokenizer)
     raw, _, _ = data()
     corpus = np.asarray(
         tokenizer.encode(raw.tobytes().decode(), add_special_tokens=False),
         dtype=np.int32,
     )
-    opt = optim.Adam(learning_rate=optim.cosine_decay(0.0007, steps, end=0.00012))
+    opt = optim.Adam(
+        learning_rate=optim.cosine_decay(
+            0.00045 if paired_corrections else 0.0007, steps, end=0.00012
+        )
+    )
 
     grad = nn.value_and_grad(
         learner, lambda net, ids, mask, targets: net.loss(ids, mask, targets)
@@ -251,27 +267,42 @@ def tune(model, tokenizer, pieces, cases, steps, dest):
     best = -1
     candidates = []
     for step in range(1, steps + 1):
-        if step % 8 == 0:
+        if step % (4 if paired_corrections else 8) == 0:
             starts = rng.integers(0, len(corpus) - 127, 16)
             batch = corpus[starts[:, None] + np.arange(128)]
             mask = np.ones_like(batch, dtype=np.float32)
             mask[:, 0] = 0
             targets = None
+        elif paired_corrections and step % 8 == 2:
+            idx = rng.integers(0, len(replay[0]), 16)
+            batch, mask, facts = (a[idx] for a in replay)
+            targets = mx.array(facts)
         else:
-            idx = rng.integers(0, len(xs), 16)
+            if paired_corrections:
+                # Both questions over a history contribute to the same update.
+                pairs = rng.integers(0, len(xs) // 2, 8)
+                idx = (2 * pairs[:, None] + np.arange(2)).ravel()
+            else:
+                idx = rng.integers(0, len(xs), 16)
             batch, mask = xs[idx], ws[idx]
             targets = mx.array(labels[idx])
         value = update(mx.array(batch), mx.array(mask), targets)
         mx.eval(value, state)
         if step in {steps // 4, steps // 2, steps}:
-            metrics = rates(exercise(model, tokenizer, pieces, cases["dev"]))
-            score = statistics.mean(
-                metrics[k]["correct"] / metrics[k]["total"]
-                for k in ("action", "equipment", "original", "current")
-            )
+            rows = exercise(model, tokenizer, pieces, cases["dev"])
+            metrics = rates(rows)
+            if paired_corrections:
+                both, total = paired_answers(rows)
+                score = both / total
+            else:
+                score = statistics.mean(
+                    metrics[k]["correct"] / metrics[k]["total"]
+                    for k in ("action", "equipment", "original", "current")
+                )
             if not math.isfinite(value.item()):
                 raise ValueError("Non-finite loss")
-            candidates.append(dict(step=step, macro_accuracy=score, metrics=metrics))
+            score_key = "paired_accuracy" if paired_corrections else "macro_accuracy"
+            candidates.append(dict(step=step, metrics=metrics, **{score_key: score}))
             if score > best:
                 save(model, dest, True)
                 best = score
@@ -285,7 +316,7 @@ def tune(model, tokenizer, pieces, cases, steps, dest):
     return candidates
 
 
-def qualify(models, tokenizer, pieces, cases):
+def qualify(models, tokenizer, pieces, cases, *, paired_questions=False):
     runs = {k: [] for k in models}
     warmup = {}
     for case in cases["dev"]:
@@ -301,29 +332,30 @@ def qualify(models, tokenizer, pieces, cases):
         for r, s in zip(first, second):
             r["trial_ms"] = [r["ms"], s["ms"]]
             r["ms"] = statistics.mean(r["trial_ms"])
-        pairs = defaultdict(list)
-        for r in first:
-            if r["task"] in ("equipment", "original", "current"):
-                pairs[r["pair"]].append(r["correct"])
-        assert all(len(v) == 2 for v in pairs.values())
+        both, total = paired_answers(first)
         report[name] = dict(
             metrics=rates(first),
             by_language={
                 lang: rates([r for r in first if r["lang"] == lang])
                 for lang, _, _ in TEMPLATES
             },
-            both_histories_correct=sum(all(v) for v in pairs.values()),
-            history_pairs=len(pairs),
+            **(
+                dict(both_questions_correct=both, question_pairs=total)
+                if paired_questions
+                else dict(both_histories_correct=both, history_pairs=total)
+            ),
             rows=first,
         )
     return report
 
 
-def fixed_budget(models, tokenizer, examples):
+def fixed_budget(
+    models, tokenizer, examples, *, tasks=("equipment", "original", "current")
+):
     """Identical input histories and 16 generated IDs, independent of the stop byte."""
     times = defaultdict(list)
     for lang, _, _ in TEMPLATES:
-        for task in ("equipment", "original", "current"):
+        for task in tasks:
             turns = next(
                 c["turns"]
                 for c in examples
