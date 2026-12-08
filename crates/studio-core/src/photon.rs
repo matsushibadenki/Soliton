@@ -6,6 +6,38 @@ pub(crate) const READER_HASH: &str = "eb515531df06d9057ecf097320843d99a2ba880165
 pub(crate) const READER_BYTES: u64 = 476441;
 pub(crate) const MODEL: &str = "photon-long-reading-fp16";
 
+pub(crate) fn selected(settings: &crate::Settings) -> &str {
+    if settings.photon_model.is_empty() { MODEL } else { &settings.photon_model }
+}
+
+pub(crate) fn model_id(settings: &crate::Settings) -> &str {
+    Path::new(selected(settings)).file_name().and_then(|name| name.to_str()).unwrap_or("")
+}
+
+#[derive(serde::Deserialize)]
+pub(crate) struct ChatProfile {
+    pub path: String,
+    pub context: u64,
+}
+
+pub(crate) async fn chat_profiles(settings: &crate::Settings) -> Vec<ChatProfile> {
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) { return vec![]; }
+    let Some(python) = interpreter(settings) else { return vec![] };
+    let mut folders = std::collections::BTreeSet::new();
+    for folder in [&settings.photon_model, &settings.photon_chat_directory, &settings.vllm.model] {
+        let path = Path::new(folder);
+        if path.is_absolute() && path.join("config.json").is_file() { folders.insert(folder); }
+    }
+    if folders.is_empty() { return vec![]; }
+    let mut probe = Command::new(python);
+    probe.arg("-B").arg(resources().join("mlx_chat_worker.py")).arg("--inspect").args(folders)
+        .kill_on_drop(true);
+    match tokio::time::timeout(std::time::Duration::from_secs(25), probe.output()).await {
+        Ok(Ok(output)) if output.status.success() => serde_json::from_slice(&output.stdout).unwrap_or_default(),
+        _ => vec![],
+    }
+}
+
 pub(crate) fn resources() -> PathBuf {
     if let Ok(executable) = std::env::current_exe() {
         if let Some(macos) = executable
@@ -40,11 +72,17 @@ pub(crate) fn command(
         return Err("Photon requires Apple Silicon and MLX".into());
     }
     let root = resources();
-    if !["studio_worker.py", "photon.py", "run.py", "document_reading.py", "numeric_evidence.py"].iter().all(|file| root.join(file).is_file())
-        || !root
-            .join("checkpoints/long-reading-fp16.safetensors")
-            .is_file()
-    {
+    if selected(settings) != MODEL {
+        let folder = Path::new(selected(settings));
+        if !folder.is_absolute() || !folder.join("config.json").is_file() {
+            return Err("Select an installed local MLX chat model directory".into());
+        }
+        let mut cmd = Command::new(interpreter(settings).ok_or("Select a Python interpreter with MLX LM")?);
+        cmd.arg("-B").arg("-u").arg(root.join("mlx_chat_worker.py"))
+            .arg(port.to_string()).arg(folder).env("SOLITON_PHOTON_KEY", key);
+        return Ok(cmd);
+    }
+    if !reader_files_present(&root) {
         return Err("Missing Photon worker or reading checkpoint".into());
     }
     let python = interpreter(settings)
@@ -59,41 +97,50 @@ pub(crate) fn command(
     Ok(cmd)
 }
 
+fn reader_files_present(root: &Path) -> bool {
+    ["studio_worker.py", "photon.py", "run.py", "document_reading.py", "numeric_evidence.py",
+     "checkpoints/long-reading-fp16.safetensors"].iter().all(|file| root.join(file).is_file())
+}
+
 pub(crate) async fn reader_available(settings: &crate::Settings) -> bool {
-    let Ok(worker) = command(settings, 0, "", &settings.language) else {
+    let root = resources();
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) || !reader_files_present(&root) {
         return false;
-    };
-    let mut probe = Command::new(worker.as_std().get_program());
+    }
+    let Some(python) = interpreter(settings) else { return false };
+    let mut probe = Command::new(python);
     probe.args(["-B", "-c", "import mlx.core, mlx_lm.models.llama"])
         .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).kill_on_drop(true);
     matches!(tokio::time::timeout(std::time::Duration::from_secs(15), probe.status()).await,
         Ok(Ok(status)) if status.success())
 }
 
-pub(crate) async fn wait_ready(client: &reqwest::Client, child: &mut tokio::process::Child, port: u16, key: &str) -> Result<(), String> {
+pub(crate) async fn wait_ready(client: &reqwest::Client, child: &mut tokio::process::Child, port: u16, key: &str, settings: &crate::Settings) -> Result<(), String> {
     use std::time::Duration;
+    let model = selected(settings);
     let url = format!("http://127.0.0.1:{port}/health");
     let wait = async {
         loop {
             if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-                return Err(format!("Photon could not load {MODEL} ({status}). Check the engine log."));
+                return Err(format!("Photon could not load {model} ({status}). Check the engine log."));
             }
             if let Ok(response) = client.get(&url).bearer_auth(key).timeout(Duration::from_secs(1)).send().await {
                 if response.status().is_success() {
                     let health = response.json::<serde_json::Value>().await.map_err(|_| "Invalid Photon health response")?;
                     if health["inference_ready"] == true {
-                        if health["model"].as_str() == Some(MODEL) && health["status"] == "ok" {
+                        if health["model"].as_str() == Some(model_id(settings)) && health["status"] == "ok"
+                            && (model == MODEL || health["model_path"].as_str() == Some(model)) {
                             return Ok(());
                         }
-                        return Err(format!("Photon did not confirm the requested model {MODEL}."));
+                        return Err(format!("Photon did not confirm the requested model {model}."));
                     }
                 }
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     };
-    tokio::time::timeout(Duration::from_secs(30), wait).await
-        .map_err(|_| format!("Timed out loading Photon model {MODEL}. Check the engine log."))?
+    tokio::time::timeout(Duration::from_secs(if model == MODEL { 30 } else { 120 }), wait).await
+        .map_err(|_| format!("Timed out loading Photon model {model}. Check the engine log."))?
 }
 
 pub(crate) const CONTEXT: usize = 8192;

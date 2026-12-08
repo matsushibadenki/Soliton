@@ -87,6 +87,8 @@ const workspaceModes = ["inference", "roundtable", "knowledge"] as const;
 type Settings = {
   engine: "strata" | "vllmApple" | "mlxPrefix" | "lfm3Omni" | "photon";
   photonPython: string;
+  photonModel: string;
+  photonChatDirectory: string;
   mlxSsdPreviousPreference?: boolean;
   omni: { runtimeDir: string; model: string; projector: string; mediaRoot: string; evidence: string; realtimeEvidence: string; context: number };
   prefixCache: PrefixSettings;
@@ -122,7 +124,7 @@ const enginePresetKeys = {
   vllmApple: ["vllm"],
   mlxPrefix: ["prefixCache"],
   lfm3Omni: ["omni"],
-  photon: ["photonPython"],
+  photon: ["photonPython", "photonModel", "photonChatDirectory"],
 } as const;
 type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null; configured?: Profile[] };
 type EnginePreset = {
@@ -214,6 +216,8 @@ type Snapshot = {
 };
 const defaults: Settings = {
   photonPython: "",
+  photonModel: "",
+  photonChatDirectory: "",
   omni: { runtimeDir: "", model: "", projector: "", mediaRoot: "", evidence: "", realtimeEvidence: "", context: 4096 },
 
   prefixCache: defaultPrefixSettings,
@@ -753,7 +757,7 @@ function App() {
   const draftText = [prompt.trim(), ...promptFiles.map(file =>
       `--- ${JSON.stringify(file.name)} ---\n${file.content}`
     )].filter(Boolean).join("\n\n");
-  const composerPlaceholder = snapshot?.settings.engine === "photon" ? t.dispatchPrompt : t.placeholder;
+  const composerPlaceholder = snapshot?.settings.engine === "photon" && !snapshot.settings.photonModel ? t.dispatchPrompt : t.placeholder;
   const budgetConversation = snapshot?.document.conversations?.activeId;
   const canAttachMedia = snapshot?.settings.engine === "lfm3Omni" || snapshot?.inklingVision;
   const hasBudgetDraft = Boolean(draftText || mediaDraft);
@@ -911,7 +915,7 @@ function App() {
     (panelView === "engine" || ((preferencesOpen || preferencesWindow) && preferenceTab === "engine"));
   const saved = snapshot?.settings;
   const choicesKey = saved && JSON.stringify([saved.engine, presetSettings(saved.engine, saved),
-    saved.engine === "photon" && [saved.vllm.backend, saved.vllm.executable],
+    saved.engine === "photon" && [saved.vllm.backend, saved.vllm.executable, saved.vllm.model],
     snapshot.preparation.status, snapshot.status, snapshot.engineSession]);
   useEffect(() => {
     if (!showModelPicker || !choicesKey) return;
@@ -943,7 +947,7 @@ function App() {
     vllmApple: "vLLM-Apple",
     mlxPrefix: "MLX SSD",
     lfm3Omni: "LFM3-Omni",
-    photon: `Photon-apple · ${t.dispatchReading}`,
+    photon: selected.photonModel ? "Photon / MLX LM" : `Photon-apple · ${t.dispatchReading}`,
   })[selected.engine];
   const photonModel = snapshot?.engineCapabilities?.find(profile => profile.setup === "photon")?.model ?? "";
   const configuredModel = (selected: Settings) => ({
@@ -953,7 +957,7 @@ function App() {
     vllmApple: selected.vllm.model,
     mlxPrefix: selected.prefixCache.model,
     lfm3Omni: selected.omni.model,
-    photon: photonModel,
+    photon: selected.photonModel || photonModel,
   })[selected.engine]?.trim().split(/[\\/]/).filter(Boolean).at(-1);
   const engineName = runningSettings && engineLabel(runningSettings);
   const reportedModel = snapshot?.health?.model?.trim();
@@ -1119,12 +1123,13 @@ function App() {
     const selectedConfig = !settings.mock && installedConfigs.some(c => c.path === settings.config) ? settings.config : "";
     const launchModel = {
       strata: settings.config,
-      photon: photonModel,
+      photon: settings.photonModel || photonModel,
       vllmApple: settings.vllm.model,
       mlxPrefix: settings.prefixCache.model,
       lfm3Omni: settings.omni.model,
     }[settings.engine];
-    const selectedProfile = settings.engine === "strata"
+    const photonOptions = selectableProfiles.filter(p => p.setup === "photon" || p.setup === "photonChat");
+    const selectedProfile = settings.engine === "photon" ? photonOptions.find(p => p.model === launchModel)?.model : settings.engine === "strata"
       ? selectableProfiles.find(p => p.selected)?.model
       : selectableProfiles[0]?.model;
     const name = presetName.trim();
@@ -1162,7 +1167,7 @@ function App() {
                 className="primary"
                 disabled={
                   pending || !online || status !== "offline" || preparing ||
-                  (settings.engine === "photon" && !launchModel) ||
+                  (settings.engine === "photon" && !photonOptions.some(p => p.model === launchModel)) ||
                   (settings.engine === "strata" && !settings.mock && !selectedConfig)
                 }
                 onClick={() =>
@@ -1212,7 +1217,7 @@ function App() {
                 <option value="strata">Strata</option>
                 <option value="vllmApple">vLLM-Apple</option>
                 <option value="mlxPrefix">MLX SSD</option>
-                <option value="photon">Photon-apple · {t.dispatchReading}</option>
+                <option value="photon">Photon-apple</option>
                 <option value="lfm3Omni">LFM3-Omni</option>
               </select>
             </label>
@@ -1237,7 +1242,21 @@ function App() {
                 </select>
               </label>
             )}
-            {settings.engine !== "strata" && <label>{t.startModel}
+            {settings.engine === "photon" && photonOptions.length > 0 && <label>
+              {t.startModel}
+              <select value={photonOptions.some(p => p.model === launchModel) ? launchModel : ""}
+                title={launchModel} disabled={presetLocked}
+                onChange={event => {
+                  update("photonModel", event.target.value === photonModel ? "" : event.target.value);
+                  void run(persist);
+                }}>
+                <option value="" disabled>{t.selectConfig}</option>
+                {photonOptions.map(p => <option key={p.model} value={p.model} title={p.model}>
+                  {p.setup === "photon" ? t.dispatchReading : t.photonChat} · {p.model.split("/").at(-1)}
+                </option>)}
+              </select>
+            </label>}
+            {settings.engine !== "strata" && (settings.engine !== "photon" || !photonOptions.length) && <label>{t.startModel}
               <output title={launchModel}>{launchModel || "—"}</output>
             </label>}
             <label>
@@ -1264,7 +1283,19 @@ function App() {
                   if (dirty.current) await persist();
                   await action("inspectVllm");
                 })}><Info size={15} />{t.vllmInspect}</button>}
-              {settings.engine === "photon" && (
+              {settings.engine === "photon" && <>
+                <label>{t.photonChatDirectory}
+                  <div className="path-input">
+                    <input aria-label={t.photonChatDirectory} value={settings.photonChatDirectory ?? ""}
+                      disabled={presetLocked} onChange={event => update("photonChatDirectory", event.target.value)}
+                      onBlur={() => void persist().catch(setError)} />
+                    {desktop && button(<FolderOpen />, t.browse + " · " + t.photonChatDirectory,
+                      () => run(async () => {
+                        const path = await invoke<string | null>("select_path", { kind:"models" });
+                        if (path) { update("photonChatDirectory",path); await persist(); }
+                      }), presetLocked)}
+                  </div>
+                </label>
                 <label>
                   {t.python} · MLX
                   <input value={settings.photonPython} disabled={status !== "offline" || pending}
@@ -1273,7 +1304,7 @@ function App() {
                     onChange={event => update("photonPython", event.target.value)}
                     onBlur={() => persist().catch((e: Error) => setError(e.message))} />
                 </label>
-              )}
+              </>}
               {settings.engine === "mlxPrefix" && <>
                 {ssdPaths}
                 {!ssdReady && <small>{t.mlxSsdSwitchHelp}</small>}

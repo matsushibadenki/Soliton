@@ -219,6 +219,15 @@ pub fn inspect(settings: &Settings, memory: Option<u64>, inspection: &Value) -> 
             }
             PathBuf::from(&settings.vllm.model)
         }
+        Engine::Photon if crate::photon::selected(settings) != crate::photon::MODEL => {
+            let folder = PathBuf::from(&settings.photon_model);
+            p.backend = "Photon / MLX LM".into();
+            if let Some(v) = config(&folder.join("config.json")) {
+                p.context = v["max_position_embeddings"].as_u64().map(|n| n.min(4096));
+                if let Some(context) = p.context { budget = model_budget::mlx(&v, context, 0, 0); }
+            }
+            folder
+        }
         Engine::Photon => {
             let checkpoint = crate::photon::resources().join("checkpoints/long-reading-fp16.safetensors");
             p.weights_bytes = std::fs::metadata(&checkpoint).ok().map(|m| m.len());

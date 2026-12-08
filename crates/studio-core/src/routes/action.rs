@@ -233,6 +233,7 @@ pub(crate) async fn action(
                         || settings.mock != current.mock);
                 if strata_runtime_changed
                     || settings.photon_python != current.photon_python
+                    || settings.photon_model != current.photon_model
                     || settings.vllm != current.vllm
                     || settings.omni != current.omni
                     || settings.prefix_cache != current.prefix_cache

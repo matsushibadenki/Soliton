@@ -5,7 +5,7 @@ export type Profile = {
   model: string;
   task: "text" | "media" | "voice" | "dispatch";
   engine: string;
-  setup: "strata" | "strataConfig" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
+  setup: "strata" | "strataConfig" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon" | "photonChat";
   experimental?: boolean;
   running?: boolean;
   selected?: boolean;
@@ -20,6 +20,7 @@ export type Profile = {
 const labels = {
   en: {
     strataConfig: "Uses your local Strata configuration.",
+    photonChat: "Uses the selected local chat model and its own tokenizer via MLX LM.",
     photon: "Reads dispatch destinations and extracts reported percentages and durations in seconds. Use /field Owner to look up a labeled value. Select a Python environment with MLX 0.32.4 and MLX-LM 0.32.2.",
     experimental: "Experimental",
     running: "Running",
@@ -52,6 +53,7 @@ const labels = {
   },
   ja: {
     strataConfig: "指定したStrata構成を使用します。",
+    photonChat: "MLX LMで、選択したローカル会話モデルとそのトークナイザーを使用します。",
     photon: "配送先の読解と、報告書に記載された割合・秒数の抽出に対応します。「/field 担当者」で項目の値も検索できます。MLX 0.32.4とMLX-LM 0.32.2を導入したPythonを指定してください。",
     experimental: "実験機能",
     running: "実行中",
@@ -83,6 +85,7 @@ const labels = {
   },
   zh: {
     strataConfig: "使用指定的 Strata 配置。",
+    photonChat: "通过 MLX LM 使用所选本地对话模型及其分词器。",
     photon: "可读取配送目的地，并提取报告中记录的百分比和秒数。输入“/field 负责人”可查询字段值。请选择已安装 MLX 0.32.4 和 MLX-LM 0.32.2 的 Python 环境。",
     experimental: "实验功能",
     running: "运行中",

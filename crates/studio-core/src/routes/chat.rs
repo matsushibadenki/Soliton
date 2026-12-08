@@ -25,6 +25,19 @@ fn plain_chat_messages(messages: &[Message]) -> Value {
         .collect::<Vec<_>>())
 }
 
+async fn photon_chat_budget(studio: &Studio, port: u16, key: &str, messages: &[Message], output: u64) -> Result<Value, Response> {
+    let response = studio.client.post(format!("http://127.0.0.1:{port}/count"))
+        .bearer_auth(key).json(&json!({"messages":plain_chat_messages(messages),"max_tokens":output}))
+        .timeout(Duration::from_secs(15)).send().await
+        .map_err(|e| error(StatusCode::BAD_GATEWAY, e))?;
+    let status = response.status();
+    let body: Value = response.json().await.map_err(|e| error(StatusCode::BAD_GATEWAY, e))?;
+    if !status.is_success() {
+        return Err(error(status, body["error"]["message"].as_str().unwrap_or("Could not count chat tokens")));
+    }
+    Ok(body)
+}
+
 fn conversation_changed() -> Response {
     coded_error(
         StatusCode::CONFLICT,
@@ -93,6 +106,11 @@ pub(crate) async fn chat_budget(
             }
             doc.prompt_with(Message { role: "user".into(), content: content.into(), ..Message::default() })
         };
+        if photon && crate::photon::selected(&settings) != crate::photon::MODEL {
+            return match photon_chat_budget(&studio, port, &key, &messages, output).await {
+                Ok(value) => Json(value).into_response(), Err(response) => response,
+            };
+        }
         if photon {
             let window = crate::photon::ChatWindow::new(&messages, output);
             return Json(json!({"inputTokens":window.input, "outputTokens":window.output,
@@ -227,8 +245,9 @@ pub(crate) async fn chat(
         body["stream_options"] = json!({"include_usage":true});
     }
     let is_photon = settings.engine == engine::Engine::Photon;
+    let photon_general = is_photon && crate::photon::selected(&settings) != crate::photon::MODEL;
     if is_photon {
-        body["model"] = json!(crate::photon::MODEL);
+        body["model"] = json!(crate::photon::model_id(&settings));
     }
     let is_prefix = settings.engine == engine::Engine::MlxPrefix;
     if is_prefix {
@@ -300,7 +319,17 @@ pub(crate) async fn chat(
                     "Conversation contains Omni media; use Omni or a new conversation",
                 );
             }
-            body["messages"] = if is_photon {
+            body["messages"] = if photon_general {
+                let Some(output) = body.get("max_tokens").map_or(Some(256), Value::as_u64).filter(|n| *n > 0) else {
+                    return error(StatusCode::BAD_REQUEST, "Positive output budget required");
+                };
+                match photon_chat_budget(&s, port, &key, &pending, output).await {
+                    Ok(count) if count["fits"] == true => plain_chat_messages(&pending),
+                    Ok(_) => return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "context_length_exceeded",
+                        "The conversation and output budget exceed this model's context."),
+                    Err(response) => return response,
+                }
+            } else if is_photon {
                 let requested = body.get("max_tokens").map_or(Some(64), Value::as_u64);
                 let Some(requested) = requested.filter(|n| *n > 0) else {
                     return error(StatusCode::BAD_REQUEST, "Positive output budget required");

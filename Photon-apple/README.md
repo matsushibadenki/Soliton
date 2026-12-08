@@ -6,6 +6,12 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 
 **简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。下文分别记录了随机初始化模型的测速和小型检查点训练后的质量比较。
 
+## General chat in Soliton
+
+- **日本語** — 「環境設定 → 推論エンジン」で「Photon-apple」を選び、モデル欄から「一般会話（MLX LM）」のモデルを選んで起動します。通常MLXに設定済みのモデルと、詳細設定の「ローカルのMLX会話モデルフォルダー」で指定したモデルが候補です。一般会話には選んだモデルの重みとトークナイザーを使います。配送読解には同じモデル欄から同梱の読解モデルを選べます。
+- **English** — Choose Photon-apple in engine settings, select a **General chat (MLX LM)** model, then start it. The picker checks the configured MLX directory and the local chat model folder in advanced settings. The local model supplies the weights, tokenizer and chat template. Select the bundled reader for dispatch records.
+- **简体中文** — 在推理引擎设置中选择 Photon-apple，再选择「通用对话（MLX LM）」模型并启动。列表会检查已配置的 MLX 模型目录和高级设置中指定的本地对话模型文件夹。通用对话使用所选模型的权重、分词器和对话模板。要阅读配送记录，可在同一列表中选择内置阅读模型。
+
 ## Document questions
 
 | 言語 | 貼り付ける記録 | 別の行に書く質問 | 回答 |

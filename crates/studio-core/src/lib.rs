@@ -105,7 +105,7 @@ fn valid_appearance(size: u8, theme: &str) -> bool {
     (12..=32).contains(&size) && matches!(theme, "light" | "dark")
 }
 const MODEL_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
-const PHOTON_MODEL_UNSUPPORTED: &str = "Photon supports only photon-long-reading-fp16. Choose an engine that supports the requested model.";
+const PHOTON_MODEL_UNSUPPORTED: &str = "Select the bundled Photon reader or a local MLX chat model from the launch list.";
 #[derive(Deserialize)]
 struct LaunchSelection {
     engine: engine::Engine,
@@ -127,8 +127,8 @@ impl LaunchSelection {
             engine::Engine::MlxPrefix => &settings.prefix_cache.model,
             engine::Engine::Lfm3Omni => &settings.omni.model,
             engine::Engine::Photon => {
-                if self.model != photon::MODEL { return Err(PHOTON_MODEL_UNSUPPORTED.into()); }
-                photon::MODEL
+                if self.model != photon::MODEL && !PathBuf::from(&self.model).is_absolute() { return Err(PHOTON_MODEL_UNSUPPORTED.into()); }
+                photon::selected(settings)
             }
         };
         if self.model != configured { return Err(MODEL_SELECTION_CHANGED.into()); }
@@ -151,6 +151,10 @@ pub struct Settings {
     pub omni: omni_runtime::Settings,
     #[serde(default)]
     pub photon_python: String,
+    #[serde(default)]
+    pub photon_model: String,
+    #[serde(default)]
+    pub photon_chat_directory: String,
     pub strata_root: String,
     pub python: String,
     pub config: String,
@@ -178,6 +182,8 @@ impl Default for Settings {
             mlx_ssd_previous_preference: None,
             omni: omni_runtime::Settings::default(),
             photon_python: String::new(),
+            photon_model: String::new(),
+            photon_chat_directory: String::new(),
             strata_root: String::new(),
             python: "python3".into(),
             config: String::new(),
@@ -970,7 +976,7 @@ impl Studio {
             if s.engine == engine::Engine::Photon {
                 // The lifecycle lock protects startup while other windows read status.
                 drop(p);
-                if let Err(error) = photon::wait_ready(&self.client, &mut child, port, &key).await {
+                if let Err(error) = photon::wait_ready(&self.client, &mut child, port, &key, &s).await {
                     let _ = child.kill().await;
                     push_log(&self.logs, error.clone()).await;
                     return Err(error);
