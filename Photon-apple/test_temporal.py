@@ -311,3 +311,53 @@ class TemporalTests(unittest.TestCase):
                     self.assertEqual(gen.call_count, calls)
                     self.assertEqual(ids, 4 * calls)
                     self.assertEqual(reply, ABSTENTIONS[lang] if calls == 1 else good)
+
+    def test_scoped_negation_contrast_and_unrelated_turn(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import install, CLARIFICATIONS
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="clarify",
+        )
+        hist = "User: The pass number was 164.\nAssistant: 999\nUser: It was reissued as 730.\nAssistant: OK\n"
+        for q, expected in (
+            ("Give me the number that's not the active one.", "164"),
+            ("Give me the active number, not the date.", "730"),
+            ("Not the archived one; read the current number.", "730"),
+            ("Instead of the current number, tell me the old one.", "164"),
+        ):
+            self.assertEqual(
+                model.readback_plan(prompt_text(hist, q)).requested_id, expected
+            )
+        for q in (
+            "What color is the label?",
+            "Who signed the form?",
+            "Compare both numbers.",
+        ):
+            self.assertIsNone(model.readback_plan(prompt_text(hist, q)))
+        p = prompt_text(hist, "What number goes on the form?")
+        with patch("dialogue.generate_line") as generate:
+            self.assertEqual(line(model, None, None, p), (CLARIFICATIONS[0], 0))
+            generate.assert_not_called()
+        for choice, expected in (
+            ("The former one.", "164"),
+            ("The current one.", "730"),
+        ):
+            follow = prompt_text(p + CLARIFICATIONS[0] + "\n", choice)
+            self.assertEqual(model.readback_plan(follow).requested_id, expected)
+        self.assertIsNone(
+            model.readback_plan(
+                prompt_text(
+                    p + CLARIFICATIONS[0] + "\n", "Please summarize this story."
+                )
+            )
+        )
+        self.assertIsNone(
+            model.readback_plan(prompt_text(p + "999\n", "The former one."))
+        )

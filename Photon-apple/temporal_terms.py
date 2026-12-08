@@ -126,14 +126,37 @@ def compile_terms(tables):
     return patterns
 
 
-def classify(question, tables, margin, patterns, *, guarded=False):
-    lang = (
-        "ja"
-        if re.search(r"[ぁ-ヿ]", question)
-        else "zh"
-        if re.search(r"[\u3400-\u9fff]", question)
-        else "en"
-    )
+def language_of(question):
+    if re.search(r"[ぁ-ヿ]", question):
+        return "ja"
+    return "zh" if re.search(r"[\u3400-\u9fff]", question) else "en"
+
+
+# Bind exclusion only across a short noun phrase. A negation in another
+# clause ("without translating, read the current code") cannot change time.
+NEGATED_PREFIX = {
+    "en": re.compile(
+        r"(?:\b(?:not|except|excluding|rather than|instead of|no longer)|n['’]t)\s+(?:(?:the|that|an?|one|already)\s+)*$"
+    ),
+    "zh": re.compile(
+        r"(?:不是|而非|并非|不要|别|不用|不再|没有|非)(?:抄|用|写|填|给我|念|选|选用|已经|已|那个|那一项|原来)*$"
+    ),
+}
+NEGATED_SUFFIX_JA = re.compile(
+    r"^(?:された|した|使って|の)?(?:ほう|方|もの|番号|コード)?(?:の)?(?:ではな[いく]|じゃな[いく]|でな[いく]|以外|いない)"
+)
+UNRESOLVED = re.compile(
+    r"\b(?:or|either|not only|not sure|neither)\b|どちら|または|あるいは|かどうか|不确定|还是|或者|不仅|不只是"
+)
+CLARIFICATIONS = (
+    "Do you mean the original number or the current number?",
+    "訂正前の番号と現在の番号のどちらですか？",
+    "您指的是更正前的编号还是当前的编号？",
+)
+
+
+def classify(question, tables, margin, patterns, *, guarded=False, scoped=False):
+    lang = language_of(question)
     if guarded and patterns:
         text = unicodedata.normalize("NFKC", question).casefold()
         matches = [
@@ -142,11 +165,23 @@ def classify(question, tables, margin, patterns, *, guarded=False):
             for m in pattern.finditer(text)
         ]
         # A substring can reverse the meaning of the full phrase (目前 / 前).
-        scores = [
-            score
+        spans = [
+            (a, b, score)
             for a, b, score in matches
             if not any(c <= a and b <= d and (c, d) != (a, b) for c, d, _ in matches)
         ]
+        if scoped:
+            if UNRESOLVED.search(text):
+                return None
+            scores = []
+            for a, b, score in spans:
+                if lang == "ja":
+                    excluded = NEGATED_SUFFIX_JA.match(text[b:])
+                else:
+                    excluded = NEGATED_PREFIX[lang].search(text[:a])
+                scores.append(-score if excluded else score)
+        else:
+            scores = [score for _, _, score in spans]
         if any(s < 0 for s in scores) and any(s > 0 for s in scores):
             return None
     elif patterns:
@@ -202,11 +237,54 @@ NEGATION = re.compile(
 )
 
 
-def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
+# A missing time is useful to clarify only when the user asks for an ID.
+# Questions about its colour, provenance, etc. go through ordinary HierGen.
+LOOKUP = re.compile(
+    r"\b(?:which|what) (?:\w+ ){0,2}(?:number|code|identifier|digits?)\b|\b(?:read|give|repeat|enter|copy|write|tell|transcribe|put down)\b.*\b(?:number|code|identifier|digits?)\b"
+    r"|何番|(?:番号|コード).*(?:読|控え|記入|書|入力|教え|どちら|転記|ですか|お願い)"
+    r"|哪一?个号|什么号|多少号|(?:读|念|写|抄|填|给|要|输入).*(?:编号|号码|几号)|(?:编号|号码).*(?:多少|什么|哪个)",
+    re.I,
+)
+
+
+def selection_role(reply):
+    choice = unicodedata.normalize("NFKC", reply).casefold().strip(" 。.!！")
+    for role, options in enumerate(
+        (
+            (
+                "original|old|former|previous",
+                "最初|元|当初|以前|訂正前|変更前|旧",
+                "最初|原先|旧|更正前",
+            ),
+            (
+                "current|new|latest|updated",
+                "現在|現行|最新|訂正後|変更後|新",
+                "当前|现在|现行|新|更正后",
+            ),
+        )
+    ):
+        en, ja, zh = options
+        if re.fullmatch(
+            rf"(?:the )?(?:{en})(?: (?:one|number|code))?(?:,? please)?"
+            rf"|(?:{ja})(?:の)?(?:ほう|方|番号)?(?:です|でお願いします)?"
+            rf"|(?:{zh})(?:的)?(?:那一个|那个|编号|号码)?",
+            choice,
+        ):
+            return role
+    return None
+
+
+def install(
+    model, path, *, checkpoint=None, guarded=False, on_mismatch=None, scope_policy=None
+):
     if on_mismatch is not None and (
         not guarded or on_mismatch not in ("retry", "abstain", "hold_stale")
     ):
         raise ValueError("Unknown mismatch policy or unguarded readback")
+    if scope_policy is not None and (
+        scope_policy not in ("ordinary", "clarify") or not on_mismatch
+    ):
+        raise ValueError("Scoped routing requires a checked readback policy")
     spec = json.loads(path.read_text())
     if checkpoint is not None:
         import hashlib
@@ -218,14 +296,19 @@ def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
+    def resolve_question(q):
+        return classify(
+            q,
+            spec["tables"],
+            spec["margin"],
+            patterns,
+            guarded=guarded,
+            scoped=bool(scope_policy),
+        )
+
     def resolve(prompt):
         q = record_question(prompt, guarded=guarded)
-        if q is None:
-            return None
-        canonical = classify(
-            q, spec["tables"], spec["margin"], patterns, guarded=guarded
-        )
-        return canonical
+        return resolve_question(q) if q is not None else None
 
     def prepare(prompt):
         canonical = resolve(prompt)
@@ -236,15 +319,41 @@ def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
         return "\n".join(lines)
 
     def readback(prompt):
-        canonical = resolve(prompt)
+        lines = prompt.split("\n")
+        q = record_question(prompt, guarded=guarded)
+        canonical = None
+        if (
+            q is None
+            and scope_policy == "clarify"
+            and len(lines) == 8
+            and lines[-1] == "Assistant: "
+            and lines[6].startswith("User: ")
+        ):
+            # Restore the two original user reports only after our own question.
+            original = "\n".join([*lines[:5], "Assistant: "])
+            prior = record_question(original, guarded=True)
+            if (
+                prior is not None
+                and lines[5]
+                == "Assistant: " + CLARIFICATIONS[LANGUAGES.index(language_of(prior))]
+                and resolve_question(prior) is None
+            ):
+                follow = lines[6][6:].strip()
+                role = selection_role(follow)
+                if role is not None and LOOKUP.search(prior):
+                    q = follow
+                    canonical = DIRECT[LANGUAGES.index(language_of(prior))][role]
+                    lines = original.split("\n")
+        if q is None:
+            return None
+        canonical = canonical or resolve_question(q)
         if canonical is None:
+            if scope_policy == "clarify" and LOOKUP.search(q):
+                return CLARIFICATIONS[LANGUAGES.index(language_of(q))]
             return None
         lang, role = ROLES[canonical]
-        lines = prompt.split("\n")
         hold_stale = (
-            on_mismatch == "hold_stale"
-            and role == 1
-            and not NEGATION.search(lines[4][6:])
+            on_mismatch == "hold_stale" and role == 1 and not NEGATION.search(q)
         )
         ids = [NUMBER.search(lines[i]).group() for i in (0, 2)]
         lines[4] = "User: " + canonical

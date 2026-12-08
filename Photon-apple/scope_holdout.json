@@ -1,0 +1,59 @@
+{
+  "en": {
+    "settings": [
+      ["The vault ticket was filed as {}.", "Its code was changed to {}."],
+      ["The workshop stencil was listed as {}.", "The clerk relabeled that stencil as {}."]
+    ],
+    "questions": [
+      ["temporal_negation", "current", "Which identifier isn't the obsolete one?"],
+      ["temporal_negation", "original", "Tell me the number that is no longer in use."],
+      ["other_negation", "current", "Without translating the note, give me the active code."],
+      ["other_negation", "original", "Please read the archived number without abbreviating it."],
+      ["contrast", "current", "Use the new identifier rather than the old one."],
+      ["contrast", "original", "Not the updated code; tell me the former one."],
+      ["plain", "current", "Read the valid number on the slip."],
+      ["plain", "original", "Read the number on the obsolete slip."],
+      ["unspecified", null, "What code should I copy from the paperwork?"],
+      ["choice", null, "What should I put down, the former or the current number?"]
+    ],
+    "clarifiers": ["The former one, please.", "The current one, please."]
+  },
+  "ja": {
+    "settings": [
+      ["金庫の預かり札を{}で記録しました。", "その札の番号を{}に変更しました。"],
+      ["工房の型紙に{}と記入しました。", "その型紙の番号を{}に付け直しました。"]
+    ],
+    "questions": [
+      ["temporal_negation", "current", "廃止されたほうではない番号を読んで。"],
+      ["temporal_negation", "original", "現在使っていないほうの番号を教えて。"],
+      ["other_negation", "current", "訳さずに現行のコードを教えてください。"],
+      ["other_negation", "original", "省略しないで当初の番号を読み上げて。"],
+      ["contrast", "current", "以前の番号ではなく、新しいほうの番号を転記して。"],
+      ["contrast", "original", "現行のコードじゃなくて、旧番号を知りたい。"],
+      ["plain", "current", "有効な番号を控えたいです。"],
+      ["plain", "original", "台帳の初版にある番号を控えたいです。"],
+      ["unspecified", null, "引継ぎ欄には何番と書けばいいですか？"],
+      ["choice", null, "旧番号か現行の番号か、どちらを書きますか？"]
+    ],
+    "clarifiers": ["当初のほうです。", "現行のほうです。"]
+  },
+  "zh": {
+    "settings": [
+      ["保险柜寄存牌以{}入账。", "该寄存牌的编号改为{}。"],
+      ["工坊把模板记为{}。", "该模板的编号换成{}。"]
+    ],
+    "questions": [
+      ["temporal_negation", "current", "请念出不是旧的那个编号。"],
+      ["temporal_negation", "original", "哪个编号已经不再生效？"],
+      ["other_negation", "current", "不用翻译，念出现行编号就行。"],
+      ["other_negation", "original", "请不要缩写，直接抄下最初的编号。"],
+      ["contrast", "current", "别抄旧编号，请抄新编号。"],
+      ["contrast", "original", "请给我原先的编号，而不是当前编号。"],
+      ["plain", "current", "请抄录在用的编号。"],
+      ["plain", "original", "请抄录初版上的编号。"],
+      ["unspecified", null, "单据的编号栏填什么号？"],
+      ["choice", null, "该写旧编号还是现行编号？"]
+    ],
+    "clarifiers": ["最初的那个。", "现行的那个。"]
+  }
+}

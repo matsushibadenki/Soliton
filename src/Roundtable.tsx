@@ -1,3 +1,4 @@
+import { submitOnCommandReturn } from "./composer-shortcut";
 import { invoke } from "@tauri-apps/api/core";
 import {
   ArrowUpRight,
@@ -394,23 +395,14 @@ export function Roundtable({
                     [room.id]: { ...draft, content: e.currentTarget.value },
                   })
                 }
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    e.shiftKey &&
-                    !e.nativeEvent.isComposing &&
-                    !e.repeat
-                  ) {
-                    e.preventDefault();
-                    e.currentTarget.form?.requestSubmit();
-                  }
-                }}
+                onKeyDown={submitOnCommandReturn}
               />
               {tooLong && <span role="alert">{t.messageLimit}</span>}
               <button
                 className="primary send-circle"
                 aria-label={t.add}
-                title={t.add}
+                aria-keyshortcuts="Meta+Enter"
+                title={`${t.add} (⌘↩)`}
                 type="submit"
                 disabled={busy || tooLong || !draft.content.trim()}
               >

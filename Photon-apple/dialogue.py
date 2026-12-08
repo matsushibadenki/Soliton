@@ -36,6 +36,8 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
     resolve = getattr(model, "readback_plan", None)
     if resolve:
         plan = resolve(prompt)
+        if isinstance(plan, str):
+            return plan, 0
         if plan is None:
             reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
             return reply, count
@@ -102,6 +104,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
+                scope_policy="clarify",
             )
         except ValueError as error:
             ap.error(str(error))

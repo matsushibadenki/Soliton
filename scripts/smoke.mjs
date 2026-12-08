@@ -119,7 +119,10 @@ try {
   await prompt.fill("Hello Strata");
   await prompt.press("Enter");
   assert.equal(await prompt.inputValue(), "Hello Strata\n");
+  await prompt.dispatchEvent("keydown", { key: "Enter", metaKey: true, isComposing: true, keyCode: 229 });
   await prompt.press("Shift+Enter");
+  assert.equal(await prompt.inputValue(), "Hello Strata\n\n");
+  await prompt.press("Meta+Enter");
   await page.waitForFunction(
     () =>
       document.querySelector(".message.assistant p")?.textContent.length > 5,
@@ -176,7 +179,7 @@ try {
   page.on("request", trackSettings);
   await prompt.fill("Follow-up");
   const sent = page.waitForRequest(request => new URL(request.url()).pathname === "/studio/chat");
-  await prompt.press("Shift+Enter");
+  await prompt.press("Meta+Enter");
   const payload = (await sent).postDataJSON();
   assert.equal(payload.conversationId, shared.document.conversations.activeId);
   assert.deepEqual(payload.messages, [{ role: "user", content: "Follow-up" }]);
@@ -213,7 +216,7 @@ try {
       errorCode = code;
       expectChatConflict = conflict;
       await composer.fill("Retry fixture");
-      await composer.press("Shift+Enter");
+      await composer.press("Meta+Enter");
       await page.getByRole("alert").filter({ hasText: guidance }).waitFor();
       await page.waitForFunction(() => document.querySelectorAll(".message.user").length === 2);
       assert.equal(await composer.inputValue(), conflict ? "Retry fixture" : "");
@@ -312,6 +315,20 @@ try {
   );
   await closePreferences(page);
   await page.getByRole("button", { name: "New conversation" }).click();
+  await page.locator("#mode-roundtable").click();
+  await page.getByRole("button", { name: "New discussion" }).click();
+  await page.getByLabel("Discussion title").fill("Composer shortcut");
+  await page.getByRole("button", { name: "Create discussion" }).click();
+  const comment = page.getByRole("textbox", { name: "Your message" });
+  await comment.fill("Roundtable keyboard check");
+  await comment.press("Enter");
+  await comment.press("Shift+Enter");
+  await comment.dispatchEvent("keydown", { key: "Enter", metaKey: true, isComposing: true, keyCode: 229 });
+  assert.equal(await comment.inputValue(), "Roundtable keyboard check\n\n");
+  await comment.press("Meta+Enter");
+  await page.locator(".roundtable-transcript").getByText("Roundtable keyboard check", { exact: true }).waitFor();
+  assert.equal(await comment.inputValue(), "");
+  await page.locator("#mode-inference").click();
   await language(page, "简体中文");
   await closePreferences(page);
   await page.getByText("从这里开始推理。", { exact: true }).waitFor();

@@ -1,3 +1,4 @@
+import { submitOnCommandReturn } from "./composer-shortcut";
 import { version as appVersion } from "../package.json";
 import solitonIcon from "../src-tauri/icons/soliton.svg?no-inline";
 import { ChatTranscript, type Message, type Attachment, type MediaKind } from "./ChatTranscript";
@@ -1911,17 +1912,7 @@ function App() {
             placeholder={composerPlaceholder}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            onKeyDown={(e) => {
-              if (
-                e.key === "Enter" &&
-                e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                e.nativeEvent.keyCode !== 229
-              ) {
-                e.preventDefault();
-                send();
-              }
-            }}
+            onKeyDown={submitOnCommandReturn}
           />
           {busy || snapshot?.document.generating ? (
             <button
@@ -1937,8 +1928,8 @@ function App() {
             <button
               className="primary send-circle"
               aria-label={t.send}
-              aria-keyshortcuts="Shift+Enter"
-              title={t.send}
+              aria-keyshortcuts="Meta+Enter"
+              title={`${t.send} (⌘↩)`}
               disabled={
                 status !== "ready" ||
                 (photonPreview && shownBudget?.fits === false) ||
