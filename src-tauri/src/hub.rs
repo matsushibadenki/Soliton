@@ -3,7 +3,7 @@ use std::{
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
 };
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 fn safe_path(path: &str) -> bool {
     !path.is_empty()
@@ -63,47 +63,8 @@ async fn read_json(
     serde_json::from_slice(&bytes).map_err(|_| "Invalid repository metadata".into())
 }
 
-async fn repository(input: &str, token: &str, inspect: bool) -> Result<Repository, String> {
-    let url = reqwest::Url::parse(input).map_err(|_| "Invalid Hugging Face URL")?;
-    if url.scheme() != "https"
-        || url.host_str() != Some("huggingface.co")
-        || url.port().is_some()
-        || !url.username().is_empty()
-        || url.password().is_some()
-        || url.query().is_some()
-    {
-        return Err(
-            "Use an HTTPS huggingface.co URL without credentials or query parameters".into(),
-        );
-    }
-    let parts: Vec<_> = url
-        .path()
-        .trim_end_matches('/')
-        .split('/')
-        .skip(1)
-        .collect();
-    if parts.len() < 2 || !safe_path(&parts.join("/")) {
-        return Err("Invalid repository path".into());
-    }
-    let repo = format!("{}/{}", parts[0], parts[1]);
-    let (revision, selected) = if parts.len() == 2 {
-        ("main", None)
-    } else if parts.len() >= 4 && ["tree", "resolve", "blob"].contains(&parts[2]) {
-        (
-            parts[3],
-            if parts[2] == "tree" {
-                None
-            } else {
-                Some(parts[4..].join("/"))
-            },
-        )
-    } else {
-        return Err("Use a repository, tree, resolve or blob URL".into());
-    };
-    if parts.get(2) == Some(&"tree") && parts.len() != 4 {
-        return Err("Use the repository root tree URL, without a subfolder".into());
-    }
-    let client = reqwest::Client::builder()
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
         .connect_timeout(std::time::Duration::from_secs(20))
         .redirect(reqwest::redirect::Policy::custom(|a| {
             let h = a.url().host_str().unwrap_or("");
@@ -119,7 +80,322 @@ async fn repository(input: &str, token: &str, inspect: bool) -> Result<Repositor
             }
         }))
         .build()
-        .map_err(|_| "Cannot create download client")?;
+        .map_err(|_| "Cannot create download client".into())
+}
+
+pub async fn search(
+    author: &str,
+    model: &str,
+    quantization: &str,
+    token: &str,
+) -> Result<Vec<String>, String> {
+    if [author, model, quantization].iter().any(|v| v.len() > 200)
+        || (author.is_empty() && model.is_empty() && quantization.is_empty())
+    {
+        return Err("Enter a Hub author, model or quantization".into());
+    }
+    let mut query = vec![("limit", "24"), ("sort", "downloads"), ("direction", "-1")];
+    for (name, value) in [("author", author), ("search", model)] {
+        if !value.is_empty() {
+            query.push((name, value));
+        }
+    }
+    if !quantization.is_empty() && author.is_empty() && model.is_empty() {
+        query.push(("filter", "gguf"));
+    }
+    let mut url = reqwest::Url::parse("https://huggingface.co/api/models")
+        .map_err(|_| "Invalid Hub API URL")?;
+    url.query_pairs_mut().extend_pairs(query);
+    let response = read_json(auth(client()?.get(url), token), 1 << 20).await?;
+    let rows = response.as_array().ok_or("Invalid model search results")?;
+    let repos = rows
+        .iter()
+        .filter_map(|row| row["id"].as_str())
+        .filter(|id| id.split('/').count() == 2 && safe_path(id))
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    if quantization.is_empty() || !author.is_empty() || !model.is_empty() {
+        return Ok(repos);
+    }
+    // The Hub model search indexes repository names and tags. Quantization
+    // names usually appear on files, so check the candidate GGUF inventories.
+    let results = futures_util::stream::iter(repos.into_iter().map(|repo| async move {
+        let url = format!("https://huggingface.co/{repo}");
+        choices(&url, quantization, token)
+            .await
+            .map(|files| (!files.is_empty()).then_some(repo))
+    }))
+    .buffered(6)
+    .collect::<Vec<_>>()
+    .await;
+    if !results.is_empty() && results.iter().all(Result::is_err) {
+        return Err("Cannot read Hugging Face model inventories".into());
+    }
+    Ok(results
+        .into_iter()
+        .filter_map(|result| result.ok().flatten())
+        .collect())
+}
+
+fn artifact_url(repo: &str, sha: &str, name: &str) -> Result<reqwest::Url, String> {
+    let mut url = reqwest::Url::parse(&format!("https://huggingface.co/{repo}/resolve/{sha}/"))
+        .map_err(|_| "Invalid file URL")?;
+    url.path_segments_mut()
+        .map_err(|_| "Invalid file path")?
+        .pop_if_empty()
+        .extend(name.split('/'));
+    Ok(url)
+}
+
+fn matches_quantization(name: &str, quantization: &str) -> bool {
+    let normalize = |text: &str| text.to_ascii_lowercase().replace('_', "-");
+    let normalized_name = normalize(name);
+    let quantization = normalize(quantization.trim());
+    quantization.is_empty()
+        || normalized_name
+            .match_indices(&quantization)
+            .any(|(start, quant)| {
+                let end = start + quant.len();
+                (start == 0 || !name.as_bytes()[start - 1].is_ascii_alphanumeric())
+                    && (end == name.len()
+                        || (!name.as_bytes()[end].is_ascii_alphanumeric()
+                            && name.as_bytes()[end] != b'_'))
+            })
+}
+
+fn shard_group(name: &str) -> Option<(&str, u32, u32)> {
+    let (left, total) = name.strip_suffix(".gguf")?.rsplit_once("-of-")?;
+    let (prefix, index) = left.rsplit_once('-')?;
+    if index.len() != 5 || total.len() != 5 {
+        return None;
+    }
+    let (index, total) = (index.parse().ok()?, total.parse().ok()?);
+    (index > 0 && index <= total && total > 1).then_some((prefix, index, total))
+}
+
+pub async fn choices(
+    input: &str,
+    quantization: &str,
+    token: &str,
+) -> Result<Vec<serde_json::Value>, String> {
+    let repo = repository(input, token, true).await?;
+    if let Some(name) = &repo.selected {
+        let url = artifact_url(&repo.repo, &repo.sha, name)?;
+        let bytes = repo
+            .files
+            .iter()
+            .find(|file| file["rfilename"] == *name)
+            .and_then(|file| file["size"].as_u64());
+        return Ok(vec![
+            serde_json::json!({"name": name, "url": url.as_str(), "bytes": bytes}),
+        ]);
+    }
+    let gguf = repo
+        .files
+        .iter()
+        .filter_map(|file| {
+            let name = file["rfilename"].as_str()?;
+            name.to_ascii_lowercase()
+                .ends_with(".gguf")
+                .then_some((name, file["size"].as_u64()))
+        })
+        .collect::<Vec<_>>();
+    if gguf.is_empty() {
+        if !matches_quantization(&repo.repo, quantization) {
+            return Ok(vec![]);
+        }
+        let bytes = repo
+            .files
+            .iter()
+            .map(|file| file["size"].as_u64())
+            .sum::<Option<u64>>();
+        let url = format!("https://huggingface.co/{}/tree/{}", repo.repo, repo.sha);
+        return Ok(vec![
+            serde_json::json!({"name": repo.repo, "url": url, "bytes": bytes}),
+        ]);
+    }
+    gguf.iter()
+        .filter(|(name, _)| matches_quantization(name, quantization))
+        .filter(|(name, _)| shard_group(name).is_none_or(|(_, index, _)| index == 1))
+        .map(|(name, bytes)| {
+            let bytes = if let Some((prefix, _, total)) = shard_group(name) {
+                gguf.iter()
+                    .filter(|(other, _)| {
+                        shard_group(other).is_some_and(|(p, _, n)| p == prefix && n == total)
+                    })
+                    .map(|(_, size)| *size)
+                    .sum()
+            } else {
+                *bytes
+            };
+            let url = artifact_url(&repo.repo, &repo.sha, name)?;
+            Ok(serde_json::json!({"name": name, "url": url.as_str(), "bytes": bytes}))
+        })
+        .collect()
+}
+
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
+pub struct VerifiedModel {
+    pub id: String,
+    name: String,
+    repository: String,
+    revision: String,
+    quantization: String,
+    scope: String,
+    files: Vec<VerifiedFile>,
+}
+
+#[derive(Clone, serde::Deserialize, serde::Serialize)]
+struct VerifiedFile {
+    name: String,
+    bytes: u64,
+    sha256: String,
+}
+
+pub fn verified_models() -> Vec<VerifiedModel> {
+    serde_json::from_str(include_str!("hub-models.json")).expect("valid bundled Hub model manifest")
+}
+
+pub fn inventory(base: &Path) -> Vec<serde_json::Value> {
+    verified_models()
+        .into_iter()
+        .map(|model| {
+            let dir = base.join(&model.repository).join(&model.revision);
+            let ready = model.files.iter().all(|file| {
+                dir.join(&file.name)
+                    .metadata()
+                    .is_ok_and(|m| m.is_file() && m.len() == file.bytes)
+            });
+            serde_json::json!({"id": model.id, "name": model.name, "repository": model.repository,
+            "quantization": model.quantization, "scope": model.scope,
+            "bytes": model.files.iter().map(|f| f.bytes).sum::<u64>(), "ready": ready})
+        })
+        .collect()
+}
+
+async fn verify_file(path: &Path, file: &VerifiedFile, cancel: &AtomicBool) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let mut source = tokio::fs::File::open(path)
+        .await
+        .map_err(|e| e.to_string())?;
+    if source.metadata().await.map_err(|e| e.to_string())?.len() != file.bytes {
+        return Err(format!(
+            "File size does not match the verified model: {}",
+            file.name
+        ));
+    }
+    let mut buffer = vec![0; 1 << 20];
+    let mut hash = Sha256::new();
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            return Err("Download paused".into());
+        }
+        let count = source.read(&mut buffer).await.map_err(|e| e.to_string())?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    let digest: String = hash
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    if digest != file.sha256 {
+        return Err(format!(
+            "SHA-256 does not match the verified model: {}",
+            file.name
+        ));
+    }
+    Ok(())
+}
+
+async fn publish_file(
+    partial: &Path,
+    destination: &Path,
+    expected: Option<&VerifiedFile>,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
+    if let Some(file) = expected {
+        if let Err(error) = verify_file(partial, file, cancel).await {
+            if !cancel.load(Ordering::SeqCst) {
+                tokio::fs::remove_file(partial)
+                    .await
+                    .map_err(|e| e.to_string())?;
+            }
+            return Err(error);
+        }
+    }
+    tokio::fs::hard_link(partial, destination)
+        .await
+        .map_err(|e| e.to_string())?;
+    tokio::fs::remove_file(partial)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+async fn repository(input: &str, token: &str, inspect: bool) -> Result<Repository, String> {
+    let url = reqwest::Url::parse(input).map_err(|_| "Invalid Hugging Face URL")?;
+    if url.scheme() != "https"
+        || url.host_str() != Some("huggingface.co")
+        || url.port().is_some()
+        || !url.username().is_empty()
+        || url.password().is_some()
+        || url.query().is_some_and(|q| q != "download=true")
+    {
+        return Err(
+            "Use an HTTPS huggingface.co URL without credentials or query parameters".into(),
+        );
+    }
+    let parts: Vec<_> = url
+        .path()
+        .trim_end_matches('/')
+        .split('/')
+        .skip(1)
+        .map(|part| {
+            let decoded = percent_encoding::percent_decode_str(part)
+                .decode_utf8()
+                .map_err(|_| "Invalid repository path")?;
+            if decoded.contains(['/', '?', '#', '\0']) || !safe_path(&decoded) {
+                return Err("Invalid repository path");
+            }
+            Ok(decoded)
+        })
+        .collect::<Result<_, _>>()?;
+    if parts.len() < 2 || !safe_path(&parts.join("/")) {
+        return Err("Invalid repository path".into());
+    }
+    if !parts[..2].iter().all(|s| {
+        s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    }) {
+        return Err("Invalid repository name".into());
+    }
+    let repo = format!("{}/{}", parts[0], parts[1]);
+    let (revision, selected) = if parts.len() == 2 {
+        ("main", None)
+    } else if parts.len() >= 4 && ["tree", "resolve", "blob"].contains(&parts[2].as_ref()) {
+        (
+            parts[3].as_ref(),
+            if parts[2] == "tree" {
+                None
+            } else {
+                Some(parts[4..].join("/"))
+            },
+        )
+    } else {
+        return Err("Use a repository, tree, resolve or blob URL".into());
+    };
+    if parts.get(2).is_some_and(|p| p == "tree") && parts.len() != 4 {
+        return Err("Use the repository root tree URL, without a subfolder".into());
+    }
+    let client = client()?;
+    if !revision
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+    {
+        return Err("Invalid model revision".into());
+    }
     let query = if inspect { "?blobs=true" } else { "" };
     let request = client.get(format!(
         "https://huggingface.co/api/models/{repo}/revision/{revision}{query}"
@@ -206,6 +482,35 @@ pub async fn download(
     cancel: &AtomicBool,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
+    download_selection(base, input, token, cancel, None, progress).await
+}
+
+pub async fn download_verified(
+    base: &Path,
+    id: &str,
+    token: &str,
+    cancel: &AtomicBool,
+    progress: impl Fn(u64, Option<u64>),
+) -> Result<String, String> {
+    let model = verified_models()
+        .into_iter()
+        .find(|model| model.id == id)
+        .ok_or("Unknown verified model")?;
+    let url = format!(
+        "https://huggingface.co/{}/tree/{}",
+        model.repository, model.revision
+    );
+    download_selection(base, &url, token, cancel, Some(&model), progress).await
+}
+
+async fn download_selection(
+    base: &Path,
+    input: &str,
+    token: &str,
+    cancel: &AtomicBool,
+    verified: Option<&VerifiedModel>,
+    progress: impl Fn(u64, Option<u64>),
+) -> Result<String, String> {
     let Repository {
         client,
         repo,
@@ -213,7 +518,48 @@ pub async fn download(
         selected,
         files,
         ..
-    } = repository(input, token, false).await?;
+    } = repository(input, token, true).await?;
+    let group = selected.as_deref().and_then(shard_group);
+    let mut files = files
+        .into_iter()
+        .filter(|f| {
+            let name = f["rfilename"].as_str().unwrap_or_default();
+            if let Some(model) = verified {
+                return model.files.iter().any(|f| f.name == name);
+            }
+            if let Some((prefix, _, total)) = group {
+                return shard_group(name).is_some_and(|(p, _, n)| p == prefix && n == total);
+            }
+            selected.as_deref().is_none_or(|selected| selected == name)
+        })
+        .collect::<Vec<_>>();
+    if group.is_some_and(|(_, _, count)| files.len() != count as usize) {
+        return Err("The repository is missing GGUF shards".into());
+    }
+    if let Some(model) = verified {
+        if sha != model.revision
+            || files.len() != model.files.len()
+            || !model.files.iter().all(|f| {
+                files.iter().any(|remote| {
+                    remote["rfilename"] == f.name
+                        && remote["lfs"]["sha256"] == f.sha256
+                        && remote["size"] == f.bytes
+                })
+            })
+        {
+            return Err("Hub metadata differs from the verified model".into());
+        }
+    }
+    files.sort_by(|a, b| a["rfilename"].as_str().cmp(&b["rfilename"].as_str()));
+    // Finish the projector or later shards before publishing the entry file.
+    if verified.is_some() || group.is_some() {
+        files.reverse();
+    }
+    let bundle_total = files
+        .iter()
+        .map(|f| f["size"].as_u64())
+        .sum::<Option<u64>>();
+    let mut finished = 0;
     let dir = base.join(&repo).join(&sha);
     let mut count = 0;
     for file in files {
@@ -221,15 +567,18 @@ pub async fn download(
         if !safe_path(name) {
             return Err("Unsafe repository filename".into());
         }
-        if selected.as_ref().is_some_and(|s| s != name) {
-            continue;
-        }
         if cancel.load(Ordering::SeqCst) {
             return Err("Download paused; submit the same URL to resume".into());
         }
         count += 1;
         let destination = dir.join(name);
+        let expected = verified.and_then(|model| model.files.iter().find(|f| f.name == name));
         if destination.exists() {
+            if let Some(file) = expected {
+                verify_file(&destination, file, cancel).await?;
+            }
+            finished += file["size"].as_u64().unwrap_or(0);
+            progress(finished, bundle_total);
             continue;
         }
         let parent = destination.parent().ok_or("Invalid download directory")?;
@@ -243,12 +592,13 @@ pub async fn download(
             .await
             .map(|m| m.len())
             .unwrap_or(0);
-        let request = auth(
-            client.get(format!(
-                "https://huggingface.co/{repo}/resolve/{sha}/{name}"
-            )),
-            token,
-        );
+        if offset > 0 && file["size"].as_u64() == Some(offset) {
+            publish_file(&partial, &destination, expected, cancel).await?;
+            finished += offset;
+            progress(finished, bundle_total);
+            continue;
+        }
+        let request = auth(client.get(artifact_url(&repo, &sha, name)?), token);
         let response = if offset > 0 {
             request.header("Range", format!("bytes={offset}-"))
         } else {
@@ -286,7 +636,10 @@ pub async fn download(
         let mut stream = response.bytes_stream();
         let mut received = offset;
         let mut last_report = std::time::Instant::now();
-        progress(received, total);
+        progress(
+            finished + received,
+            bundle_total.or(total.map(|n| finished + n)),
+        );
         loop {
             if cancel.load(Ordering::SeqCst) {
                 return Err("Download paused; submit the same URL to resume".into());
@@ -299,22 +652,27 @@ pub async fn download(
             output.write_all(&chunk).await.map_err(|e| e.to_string())?;
             received += chunk.len() as u64;
             if last_report.elapsed() >= std::time::Duration::from_millis(250) {
-                progress(received, total);
+                progress(
+                    finished + received,
+                    bundle_total.or(total.map(|n| finished + n)),
+                );
                 last_report = std::time::Instant::now();
             }
         }
-        progress(received, total);
+        progress(
+            finished + received,
+            bundle_total.or(total.map(|n| finished + n)),
+        );
         output.sync_all().await.map_err(|e| e.to_string())?;
         drop(output);
-        if total.is_some_and(|n| n != received) {
+        if total
+            .or(file["size"].as_u64())
+            .is_some_and(|n| n != received)
+        {
             return Err("Incomplete transfer; retry to resume".into());
         }
-        tokio::fs::hard_link(&partial, &destination)
-            .await
-            .map_err(|e| e.to_string())?;
-        tokio::fs::remove_file(&partial)
-            .await
-            .map_err(|e| e.to_string())?;
+        publish_file(&partial, &destination, expected, cancel).await?;
+        finished += received;
     }
     if count == 0 {
         return Err("No matching repository files".into());
@@ -338,6 +696,99 @@ mod tests {
             "file.soliton-part",
         ] {
             assert!(!super::safe_path(path), "{path}");
+        }
+    }
+
+    #[test]
+    fn quantization_matches_complete_names_and_gguf_shards() {
+        use super::{matches_quantization, shard_group};
+        assert!(matches_quantization(
+            "nested/model-AD-IQ3_S.gguf",
+            "ad-iq3-s"
+        ));
+        assert!(matches_quantization(
+            "model-Q4_K_M-00002-of-00003.gguf",
+            "Q4_K_M"
+        ));
+        assert!(!matches_quantization("model-Q4_K_M.gguf", "Q4_K"));
+        assert!(!matches_quantization("model-IQ4_K_M.gguf", "Q4_K_M"));
+        assert_eq!(
+            shard_group("nested/model-Q4_K_M-00002-of-00003.gguf"),
+            Some(("nested/model-Q4_K_M", 2, 3))
+        );
+        assert!(shard_group("model-00004-of-00003.gguf").is_none());
+    }
+
+    #[tokio::test]
+    async fn verified_download_publishes_only_matching_bytes() {
+        let root =
+            std::env::temp_dir().join(format!("soliton-hub-verify-{}", uuid::Uuid::new_v4()));
+        tokio::fs::create_dir(&root).await.unwrap();
+        let partial = root.join(".example.soliton-part");
+        let destination = root.join("example.gguf");
+        let asset = super::VerifiedFile {
+            name: "example.gguf".into(),
+            bytes: 3,
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
+        };
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        tokio::fs::write(&partial, b"bad").await.unwrap();
+        assert!(
+            super::publish_file(&partial, &destination, Some(&asset), &cancel)
+                .await
+                .is_err()
+        );
+        assert!(!partial.exists());
+        assert!(!destination.exists());
+        tokio::fs::write(&partial, b"abc").await.unwrap();
+        cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(
+            super::publish_file(&partial, &destination, Some(&asset), &cancel)
+                .await
+                .is_err()
+        );
+        assert!(partial.exists());
+        cancel.store(false, std::sync::atomic::Ordering::SeqCst);
+        super::publish_file(&partial, &destination, Some(&asset), &cancel)
+            .await
+            .unwrap();
+        assert_eq!(tokio::fs::read(&destination).await.unwrap(), b"abc");
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    #[ignore = "reads live public Hugging Face search and pinned GGUF inventory"]
+    async fn live_hub_search_and_choices() {
+        let matches = super::search("shoumenchougou", "RWKV7-G1m-1.5B-GGUF", "Q6_K", "")
+            .await
+            .unwrap();
+        let repo = "shoumenchougou/RWKV7-G1m-1.5B-GGUF";
+        assert!(matches.iter().any(|id| id == repo), "{matches:?}");
+        let url =
+            format!("https://huggingface.co/{repo}/tree/951a4e07b6d5a1a6362f335d670708dd0627341c");
+        let files = super::choices(&url, "Q6_K", "").await.unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["name"], "rwkv7-g1m-1.5b-Q6_K.gguf");
+        assert_eq!(files[0]["bytes"], 1336087072);
+        assert!(super::choices(&url, "totally-unknown", "")
+            .await
+            .unwrap()
+            .is_empty());
+
+        let quantized = super::search("", "", "Q4_K_M", "").await.unwrap();
+        assert!(!quantized.is_empty());
+        for model in super::verified_models() {
+            let url = format!(
+                "https://huggingface.co/{}/tree/{}",
+                model.repository, model.revision
+            );
+            let remote = super::repository(&url, "", true).await.unwrap();
+            assert_eq!(model.revision, remote.sha);
+            for file in model.files {
+                assert!(remote.files.iter().any(|row| row["rfilename"] == file.name
+                    && row["size"] == file.bytes
+                    && row["lfs"]["sha256"] == file.sha256));
+            }
         }
     }
 
@@ -395,7 +846,7 @@ mod tests {
     async fn live_download_and_repeat() {
         let root = std::env::temp_dir().join(format!("soliton-hub-{}", uuid::Uuid::new_v4()));
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        let url = "https://huggingface.co/sshleifer/tiny-gpt2/resolve/main/config.json";
+        let url = "https://huggingface.co/sshleifer/tiny-gpt2/blob/main/config.json?download=true";
         let dir = super::download(&root, url, "", &cancel, |_, _| {})
             .await
             .unwrap();

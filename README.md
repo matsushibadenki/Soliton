@@ -122,6 +122,12 @@ The Rust inventory reads filesystem metadata and a 24-byte model header, follows
 
 Scans run on the Rust blocking pool and cache results for 30 seconds. Traversal is bounded to 100,000 entries, 2,000 model files, depth 16 and a 15-second traversal budget; incomplete scans and inaccessible folders are shown. Narrow the custom search path when a limit is reached. The authenticated `GET /studio/models` endpoint returns metadata; `?refresh=true` bypasses the cache. `npm run test:models` verifies folder persistence, filtering, classification, three languages and responsive layouts; Rust fixtures also cover all providers, location overrides, Ollama naming, symlinks/hardlinks, cycles and old settings.
 
+### Hugging Face downloads
+
+Open **Preferences → Hugging Face**. The verified list contains pinned downloads for RWKV-7, Inkling text, and LFM3-Omni. A single download includes the files required by the listed profile, including the projector for LFM3-Omni. Soliton verifies the SHA-256 of files obtained through the verified list. [RWKV-7](docs/RWKV7.md) · [Inkling text](docs/ROADMAP.md#inkling-2-mini-uncensored-gguf--2026-11-22) · [LFM3-Omni](docs/LFM3_OMNI.md)
+
+Paste a repository or file URL, or search by author and model name. The optional quantization field filters the available files, for example `Q4_K_M`. A quantization-only search checks the top 24 GGUF repositories by downloads. Downloading a split GGUF retrieves all its shards. Select the same file again to resume a paused download. Use a Hugging Face read token for repositories that require access. Downloaded models appear in Local Models, and you can choose the runtime and qualification in Engine Settings.
+
 ### Select and reuse a model
 
 Select a model in the library, then press **Use in Strata**. If a usable Strata configuration already references that file or pack, Studio activates it immediately. Otherwise the current Metal preparation path accepts complete Qwen3.8-Flash-Next GSQ-RCO **Q2_0 / IQ3_XXS / IQ3_S** pairs and Unsloth **UD-Q4_K_XL / UD-Q5_K_XL / UD-Q6_K_XL** shard sets with upstream filenames. The selected logical cache path is retained so HF snapshot filenames are available even when their targets are hash-named blobs. Other models/formats require their own supported runtime/configuration and are refused by this preparation path.

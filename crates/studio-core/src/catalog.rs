@@ -30,13 +30,18 @@ pub(crate) async fn scan_handler(
     }
     let settings = studio.settings.read().await.clone();
     let key = serde_json::to_string(&settings).unwrap_or_default();
+    let downloads = studio.model_downloads.clone();
     let mut cache = studio.catalog.lock().await;
     if let Some((stored_key, when, value)) = cache.as_ref() {
         if !query.refresh && stored_key == &key && when.elapsed() < Duration::from_secs(30) {
             return Json(value.clone()).into_response();
         }
     }
-    match tokio::task::spawn_blocking(move || scan(&settings, &Environment::system())).await {
+    match tokio::task::spawn_blocking(move || {
+        scan_with_downloads(&settings, &Environment::system(), downloads)
+    })
+    .await
+    {
         Ok(value) => {
             *cache = Some((key, Instant::now(), value.clone()));
             Json(value).into_response()
@@ -414,13 +419,26 @@ fn ollama_names(root: &Path, started: Instant) -> HashMap<String, String> {
     names
 }
 
+#[cfg(test)]
 fn scan(settings: &Settings, env: &Environment) -> Value {
+    scan_with_downloads(settings, env, None)
+}
+
+fn scan_with_downloads(
+    settings: &Settings,
+    env: &Environment,
+    downloads: Option<PathBuf>,
+) -> Value {
     let started = Instant::now();
     let mut report = Vec::new();
     let mut models: Vec<ModelFile> = Vec::new();
     let mut seen = HashMap::new();
     let mut entries = 0;
-    for (source, root) in roots(settings, env) {
+    let mut locations = roots(settings, env);
+    if let Some(path) = downloads {
+        add_root(&mut locations, "custom", path);
+    }
+    for (source, root) in locations {
         let mut result = ScanRoot {
             source: source.clone(),
             path: root.to_string_lossy().into_owned(),
@@ -588,6 +606,20 @@ mod tests {
             let _ = fs::remove_dir_all(&self.path);
         }
     }
+    #[test]
+    fn managed_downloads_appear_without_a_custom_setting() {
+        let f = Fixture::new();
+        let downloads = f.path.join("models");
+        let model = downloads.join("publisher/checkpoint/revision/model.gguf");
+        f.gguf(&model);
+        f.gguf(&model.with_file_name(".paused.gguf.soliton-part"));
+        let result = scan_with_downloads(&f.settings, &f.env, Some(downloads));
+        let files = result["files"].as_array().unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0]["selectionPath"], model.canonicalize().unwrap().to_string_lossy().as_ref());
+        assert!(f.settings.model_directories.is_empty());
+    }
+
     #[test]
     fn scans_all_providers_and_configured_locations_without_writing() {
         let mut f = Fixture::new();

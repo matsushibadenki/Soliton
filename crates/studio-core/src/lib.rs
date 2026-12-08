@@ -377,6 +377,7 @@ pub struct Studio {
     preparation: Mutex<preparation::Preparation>,
     lifecycle: Mutex<()>,
     catalog: Mutex<Option<catalog::CachedScan>>,
+    model_downloads: Option<PathBuf>,
     vllm_inspection: Mutex<Option<vllm_inspect::Cached>>,
     token_counter: Mutex<token_budget::Counter>,
     omni_assets: Mutex<()>,
@@ -458,6 +459,7 @@ impl Studio {
             preparation: Mutex::new(preparation::Preparation::default()),
             lifecycle: Mutex::new(()),
             catalog: Mutex::new(None),
+            model_downloads: None,
             vllm_inspection: Mutex::new(None),
             token_counter: Mutex::new(token_budget::Counter::default()),
             omni_assets: Mutex::new(()),
@@ -484,6 +486,15 @@ impl Studio {
         assert_ne!(self.port, 8080);
         self.omni_realtime_qualification = true;
         self
+    }
+
+    pub fn with_model_downloads(mut self, path: PathBuf) -> Self {
+        self.model_downloads = Some(path);
+        self
+    }
+
+    pub async fn refresh_model_catalog(&self) {
+        *self.catalog.lock().await = None;
     }
 
     pub fn with_storage(mut self, path: PathBuf) -> Self {

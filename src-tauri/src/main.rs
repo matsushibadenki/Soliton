@@ -45,6 +45,7 @@ async fn open_preferences(app: tauri::AppHandle, tab: String, title: String) -> 
     }
     let tab = match tab.as_str() {
         "engine" => "engine",
+        "hub" => "hub",
         "status" => "status",
         "api" => "api",
         _ => "general",
@@ -530,11 +531,42 @@ async fn inspect_huggingface_model(
 }
 
 #[tauri::command]
+fn verified_huggingface_models(runtime: State<'_, Runtime>) -> Vec<serde_json::Value> {
+    hub::inventory(&runtime.install_data.join("models"))
+}
+
+#[tauri::command]
+async fn search_huggingface_models(
+    author: String,
+    model: String,
+    quantization: String,
+    token: Option<String>,
+) -> Result<Vec<String>, String> {
+    hub::search(
+        &author,
+        &model,
+        &quantization,
+        token.as_deref().unwrap_or(""),
+    )
+    .await
+}
+
+#[tauri::command]
+async fn huggingface_download_choices(
+    url: String,
+    quantization: String,
+    token: Option<String>,
+) -> Result<Vec<serde_json::Value>, String> {
+    hub::choices(&url, &quantization, token.as_deref().unwrap_or("")).await
+}
+
+#[tauri::command]
 async fn download_huggingface_file(
     window: tauri::WebviewWindow,
     runtime: State<'_, Runtime>,
-    url: String,
+    url: Option<String>,
     token: Option<String>,
+    verified_id: Option<String>,
 ) -> Result<String, String> {
     let _permit = runtime
         .download
@@ -544,19 +576,24 @@ async fn download_huggingface_file(
         .cancel_download
         .store(false, std::sync::atomic::Ordering::SeqCst);
     let base = runtime.install_data.join("models");
-    hub::download(
-        &base,
-        &url,
-        &token.unwrap_or_default(),
-        &runtime.cancel_download,
-        |received, total| {
-            let _ = window.emit(
-                "model-download-progress",
-                serde_json::json!({"received":received,"total":total}),
-            );
-        },
-    )
-    .await
+    let token = token.unwrap_or_default();
+    let progress = |received, total| {
+        let _ = window.emit(
+            "model-download-progress",
+            serde_json::json!({"received":received,"total":total}),
+        );
+    };
+    let path = match (url, verified_id) {
+        (Some(url), None) => {
+            hub::download(&base, &url, &token, &runtime.cancel_download, progress).await?
+        }
+        (None, Some(id)) => {
+            hub::download_verified(&base, &id, &token, &runtime.cancel_download, progress).await?
+        }
+        _ => return Err("Select one model download".into()),
+    };
+    runtime.studio.refresh_model_catalog().await;
+    Ok(path)
 }
 // Preserve interrupted or damaged installations for recovery; never delete user data.
 fn preserve_incomplete_install(root: &std::path::Path) -> Result<(), String> {
@@ -894,7 +931,8 @@ fn main() {
                 .parent()
                 .unwrap_or(&app_data)
                 .join("dev.strata.studio/studio.json");
-            let mut studio = studio_core::Studio::new(root, address.port());
+            let mut studio = studio_core::Studio::new(root, address.port())
+                .with_model_downloads(app_data.join("models"));
             if managed {
                 let settings = studio.settings.get_mut();
                 if let Some(root) = &installed_root {
@@ -1000,6 +1038,9 @@ fn main() {
             installation_status,
             retry_installation,
             inspect_huggingface_model,
+            verified_huggingface_models,
+            search_huggingface_models,
+            huggingface_download_choices,
             download_huggingface_file,
             cancel_model_download,
             check_software_update,

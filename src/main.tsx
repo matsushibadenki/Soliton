@@ -70,6 +70,7 @@ import {
   type PreferenceTab,
 } from "./PreferencesDialog";
 import { InstallationRepair } from "./InstallationRepair";
+import { HuggingFaceSettings } from "./HuggingFaceSettings";
 import { ModelLibraryDialog } from "./ModelLibraryDialog";
 import {
   MemoryControls,
@@ -256,7 +257,7 @@ const panelView = windowParams.get("panel");
 const preferencesWindow = panelView === "preferences";
 const initialTab = windowParams.get("tab");
 const initialPreferenceTab: PreferenceTab =
-  initialTab === "engine" || initialTab === "api" || initialTab === "status" ? initialTab : "general";
+  initialTab === "engine" || initialTab === "api" || initialTab === "status" || initialTab === "hub" ? initialTab : "general";
 function App() {
   const [conversationsOpen, setConversationsOpen] = useState(
     () => window.matchMedia("(min-width: 820px)").matches,
@@ -2502,9 +2503,12 @@ function App() {
             engineStatus()
           ) : preferenceTab === "engine" ? (
             engine()
-          ) : (
+          ) : preferenceTab === "api" ? (
             api()
-          )}
+          ) : null}
+          <div hidden={preferenceTab !== "hub"}>
+            <HuggingFaceSettings language={language} active={preferenceTab === "hub"} />
+          </div>
         </PreferencesDialog>
       )}
       {modelsOpen && (

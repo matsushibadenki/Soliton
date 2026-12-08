@@ -1,7 +1,7 @@
 import { useEffect, useRef, type PointerEvent, type ReactNode } from "react";
-import { Activity, Cpu, Link, Settings, X } from "lucide-react";
+import { Activity, Cpu, Download, Link, Settings, X } from "lucide-react";
 import { words, type Language } from "./i18n";
-export type PreferenceTab = "general" | "status" | "engine" | "api";
+export type PreferenceTab = "general" | "status" | "engine" | "hub" | "api";
 
 export function Modal({
   title,
@@ -111,8 +111,8 @@ export function PreferencesDialog({
   children: ReactNode;
 }) {
   const t = words[language];
-  const tabs = ["general", "status", "engine", "api"] as const;
-  const icons = { general: <Settings />, status: <Activity />, engine: <Cpu />, api: <Link /> };
+  const tabs = ["general", "status", "engine", "hub", "api"] as const;
+  const icons = { general: <Settings />, status: <Activity />, engine: <Cpu />, hub: <Download />, api: <Link /> };
   const content = (
     <>
       <div
@@ -144,7 +144,7 @@ export function PreferencesDialog({
             }}
           >
             {icons[id]}
-            {id === "engine" ? t.engineSettings : t[id]}
+            <span>{id === "hub" ? "Hugging Face" : id === "engine" ? t.engineSettings : t[id]}</span>
           </button>
         ))}
       </div>
