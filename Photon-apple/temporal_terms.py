@@ -170,6 +170,7 @@ class Readback:
     requested_id: str
     other_id: str
     abstention: str
+    hold_stale: bool = False
 
     def status(self, reply, ended):
         value = reply.strip()
@@ -192,11 +193,20 @@ ROLES = {
 }
 
 
+# Only the affirmative current-ID route was qualified for early abstention.
+# Exclude negation conservatively; this guard does not infer its scope.
+NEGATION = re.compile(
+    r"\b(?:not|no|never|without|except|neither|nor|instead|rather)\b|n['’]t\b"
+    r"|ない|なく|なかっ|ぬ|ません|除[くい]|以外|違[うい]|不|没|未|勿|别|而非|并非|並非",
+    re.I,
+)
+
+
 def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
     if on_mismatch is not None and (
-        not guarded or on_mismatch not in ("retry", "abstain")
+        not guarded or on_mismatch not in ("retry", "abstain", "hold_stale")
     ):
-        raise ValueError("A mismatch policy requires guarded retry or abstain")
+        raise ValueError("Unknown mismatch policy or unguarded readback")
     spec = json.loads(path.read_text())
     if checkpoint is not None:
         import hashlib
@@ -231,9 +241,16 @@ def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
             return None
         lang, role = ROLES[canonical]
         lines = prompt.split("\n")
+        hold_stale = (
+            on_mismatch == "hold_stale"
+            and role == 1
+            and not NEGATION.search(lines[4][6:])
+        )
         ids = [NUMBER.search(lines[i]).group() for i in (0, 2)]
         lines[4] = "User: " + canonical
-        return Readback("\n".join(lines), ids[role], ids[1 - role], ABSTENTIONS[lang])
+        return Readback(
+            "\n".join(lines), ids[role], ids[1 - role], ABSTENTIONS[lang], hold_stale
+        )
 
     model.readback_plan = readback if on_mismatch else None
     model.on_mismatch = on_mismatch

@@ -41,14 +41,15 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
             return reply, count
         # Validate the generated identifier against the requested time. Never
         # substitute an identifier from the transcript for the generated reply.
-        retry = model.on_mismatch == "retry" and plan.prompt != prompt and cap > 8
+        retry = model.on_mismatch != "abstain" and plan.prompt != prompt and cap > 8
         first_prompt = prompt if cap <= 8 else plan.prompt
         reply, spent, ended = generate_line(
             model, tokenizer, pieces, first_prompt, min(cap, 8)
         )
-        if plan.status(reply, ended) == "requested":
+        status = plan.status(reply, ended)
+        if status == "requested":
             return reply, spent
-        if retry:
+        if retry and not (plan.hold_stale and status == "opposite"):
             reply, count, ended = generate_line(
                 model, tokenizer, pieces, prompt, cap - spent
             )
@@ -100,7 +101,7 @@ def main():
                 BASE / "temporal-terms.json",
                 checkpoint=checkpoint,
                 guarded=True,
-                on_mismatch="retry",
+                on_mismatch="hold_stale",
             )
         except ValueError as error:
             ap.error(str(error))

@@ -125,11 +125,11 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 ### Reading an identifier before or after reassignment
 
-**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。更新対象が明確で、質問の時間表現が一方向に定まるときに適用します。生成した番号を、質問が指す時点のユーザー発言と照合します。照合に失敗した場合は残りの生成予算で元の質問を一度だけ試し、なお確認できなければ「番号を確認できません。」と表示します。
+**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。更新対象が明確で、質問の時間表現が一方向に定まるときに適用します。生成した番号を、質問が指す時点のユーザー発言と照合します。現在番号を尋ねる肯定表現と判定し、初回に旧番号が生成された場合は「番号を確認できません。」と即時表示します。それ以外の不一致は、残りの生成予算で元の質問を一度だけ試します。「もう有効ではない番号」などの否定表現は時点を取り違える場合があります。
 
-**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. A question outside the supported record format or without a decisive cue goes through ordinary HierGen. The second user turn must contain a recognized update and a reference back to the item. Explicit competing records or conflicting time cues bypass normalization. The generated line must end with a newline and match the identifier in the user turn for the requested point in time. On a mismatch, PHOTON retries the original wording once if it differs and the budget permits. If neither generation verifies, it reports “I could not verify the number.” The check never fills in an answer from the transcript.
+**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. A question outside the supported record format or without a decisive cue goes through ordinary HierGen. The second user turn must contain a recognized update and a reference back to the item. Explicit competing records or conflicting time cues bypass normalization. The generated line must end with a newline and match the identifier in the user turn for the requested point in time. If the question resolves to the current ID, no negation is recognized and the first complete answer is the former ID, PHOTON immediately abstains. Other mismatches can retry the original wording once within budget. Negation scope can reverse the intended time, and an implicit reference can bypass the verifier. If neither generation verifies, it reports “I could not verify the number.” The check never fills in an answer from the transcript.
 
-**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。支持“哪个号”等简短问法。遇到多条记录或相互冲突的时间表述时，把原始问题交给 HierGen；生成的三位编号须与所问时间点的用户记录一致。若核对失败，在生成预算允许时用原问题重试一次；仍无法核对时显示“无法确认编号。”
+**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。支持“哪个号”等简短问法。遇到多条记录或相互冲突的时间表述时，把原始问题交给 HierGen；生成的三位编号须与所问时间点的用户记录一致。若判定为肯定地询问现编号，而首次生成旧编号，则直接显示“无法确认编号。”其他不匹配仍可在预算内重试一次。含否定的问法可能导致时间判断颠倒。
 
 From `Photon-apple` in the Metal environment:
 
@@ -137,11 +137,12 @@ From `Photon-apple` in the Metal environment:
 python dialogue.py --temporal-readback 'The job was filed as 452.' 'It was reissued under 879.' 'Read back the number before the reassignment.'
 python qualify_guarded_readback.py --output /tmp/photon-guarded-readback.json
 python qualify_readback_abstention.py --output /tmp/photon-readback-abstention.json
+python qualify_stale_histories.py --output /tmp/photon-stale-histories.json
 python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
 python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
 ```
 
-The study also evaluated fine-tuning the generator and a learned question classifier on its frozen embeddings. The published option uses labeled temporal phrases with the original generation weights. Per-language accuracy, stale-number errors and timing include question interpretation and generation. [Initial M4 comparison](measurements/m4-temporal-readback.json) · [Guarded readback, frozen histories and fresh multilingual results](measurements/m4-guarded-readback.json) · [Retry versus abstention on M4](measurements/m4-readback-abstention.json)
+The study also evaluated fine-tuning the generator and a learned question classifier on its frozen embeddings. The published option uses labeled temporal phrases with the original generation weights. Per-language accuracy, stale-number errors and timing include question interpretation and generation. [Initial M4 comparison](measurements/m4-temporal-readback.json) · [Guarded readback, frozen histories and fresh multilingual results](measurements/m4-guarded-readback.json) · [Retry versus abstention on M4](measurements/m4-readback-abstention.json) · [Independent stale histories and time-reference errors](measurements/m4-stale-histories.json)
 
 ### Correspondence with the paper
 

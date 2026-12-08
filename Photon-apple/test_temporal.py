@@ -255,3 +255,59 @@ class TemporalTests(unittest.TestCase):
                 self.assertEqual(line(model, None, None, p, cap=cap), (wanted, 4))
                 gen.assert_called_once()
                 self.assertEqual(gen.call_args.args[-2], p)
+
+    def test_hold_stale_only_skips_retry_on_a_complete_affirmative_current_mismatch(
+        self,
+    ):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model, BASE / "temporal-terms.json", guarded=True, on_mismatch="hold_stale"
+        )
+        cases = (
+            (
+                "Badge 173.",
+                "It was reissued as 421.",
+                "Repeat the active code.",
+                "Which code is no longer valid?",
+                "Read the archived number.",
+            ),
+            (
+                "札は173です。",
+                "その札の番号を421に変更しました。",
+                "現行の番号を教えて。",
+                "もう有効ではない番号は？",
+                "当初の番号は？",
+            ),
+            (
+                "登记号为173。",
+                "该登记号改为421。",
+                "请读出现行编号。",
+                "已经不再有效的编号是什么？",
+                "最初的编号呢？",
+            ),
+        )
+        for lang, (first, change, positive, negative, past) in enumerate(cases):
+            history = prompt_text("", first) + "999\n"
+            history = prompt_text(history, change) + "OK\n"
+            for q, bad, good, ended, calls in (
+                (positive, "173", "421", True, 1),
+                (positive, "173", "421", False, 2),
+                (positive, "999", "421", True, 2),
+                (positive, "?", "421", True, 2),
+                (negative, "173", "421", True, 2),
+                (past, "421", "173", True, 2),
+            ):
+                with self.subTest(q=q, bad=bad, ended=ended):
+                    prompt = prompt_text(history, q)
+                    with patch(
+                        "dialogue.generate_line",
+                        side_effect=[(bad, 4, ended), (good, 4, True)],
+                    ) as gen:
+                        reply, ids = line(model, None, None, prompt)
+                    self.assertEqual(gen.call_count, calls)
+                    self.assertEqual(ids, 4 * calls)
+                    self.assertEqual(reply, ABSTENTIONS[lang] if calls == 1 else good)
