@@ -658,3 +658,94 @@ class TemporalTests(unittest.TestCase):
                 first.assert_called_once()
                 retry.assert_called_once()
                 self.assertEqual(retry.call_args.args[-1], 6)
+
+    def test_digit_swap_is_reversible_and_never_supplies_missing_digits(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, CLARIFICATIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="padded_id",
+        )
+        history = "User: The key number was 001.\nAssistant: OK\nUser: It was reissued as 010.\nAssistant: OK\n"
+        for q, expected, encoded in (
+            ("What was the original number?", "001", "221"),
+            ("What is the current number?", "010", "212"),
+        ):
+            p = prompt_text(history, q)
+            plan = model.readback_plan(p)
+            self.assertEqual(plan.requested_id, expected)
+            self.assertEqual(p.translate(plan.digit_swap).translate(plan.digit_swap), p)
+            for generated, ended, verified in (
+                (encoded, True, expected),
+                ("22", True, ABSTENTIONS[0]),
+                (expected, True, ABSTENTIONS[0]),
+                (encoded, False, ABSTENTIONS[0]),
+            ):
+                with patch(
+                    "dialogue.generate_line", return_value=(generated, 4, ended)
+                ) as gen:
+                    self.assertEqual(line(model, None, None, p, cap=4), (verified, 4))
+                    gen.assert_called_once()
+                    self.assertEqual(
+                        gen.call_args.args[-2:], (p.translate(plan.digit_swap), 4)
+                    )
+        ambiguous = prompt_text(history, "Which code goes in my notes?")
+        self.assertEqual(line(model, None, None, ambiguous), (CLARIFICATIONS[0], 0))
+        mixed = history.replace("001", "901")
+        self.assertIsNone(
+            model.readback_plan(
+                prompt_text(mixed, "What was the original number?")
+            ).digit_swap
+        )
+        p = prompt_text(mixed, "What is the current number?")
+        with patch(
+            "dialogue.generate_line", side_effect=[("bad", 4, True), ("010", 4, True)]
+        ) as gen:
+            self.assertEqual(line(model, None, None, p, cap=9), ("010", 8))
+            self.assertEqual(gen.call_args.args[-2:], (p, 5))
+
+    def test_padded_readback_distinguishes_actions_and_repetition_from_extra_records(
+        self,
+    ):
+        from types import SimpleNamespace
+        from dialogue import BASE
+        from temporal_terms import CLARIFICATIONS, install
+
+        m = SimpleNamespace()
+        install(
+            m,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="padded_id",
+        )
+        hist = "User: The key number was 001.\nAssistant: OK\nUser: It was reissued as 010.\nAssistant: OK\n"
+        ask = prompt_text(
+            hist,
+            "Which number should I use to either open the record or recreate the intake slip?",
+        )
+        self.assertEqual(m.readback_plan(ask), CLARIFICATIONS[0])
+        self.assertEqual(
+            m.readback_plan(
+                prompt_text(ask + CLARIFICATIONS[0] + "\n", "The former number.")
+            ).requested_id,
+            "001",
+        )
+        self.assertEqual(
+            m.readback_plan(
+                prompt_text(hist, "当初の番号をもう一度教えてください。")
+            ).requested_id,
+            "001",
+        )
+        for q in (
+            "What number belongs to either record?",
+            "What code will either open another record or reproduce this slip?",
+            "もう一度、別の記録の番号を教えて。",
+        ):
+            self.assertIsNone(m.readback_plan(prompt_text(hist, q)))

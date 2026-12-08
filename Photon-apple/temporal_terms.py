@@ -34,7 +34,15 @@ OTHER_RECORD = re.compile(
 SHORT_NUMBER = re.compile(r"哪一?个号|什么号|多少号")
 
 
-def record_question(prompt, *, guarded=False):
+# A repeated request and a choice between two actions can still refer to
+# one record. Ignore only these modifiers when checking for competing records.
+SINGLE_RECORD_MODIFIER = re.compile(
+    r"もう一(?:度|回)|\beither\s+(?=(?:to\s+)?(?:retrieve|locate|open|find|recreate|restore|reconstruct|reproduce)\b)",
+    re.I,
+)
+
+
+def record_question(prompt, *, guarded=False, action_choice=False):
     lines = prompt.split("\n")
     if (
         len(lines) != 6
@@ -57,7 +65,10 @@ def record_question(prompt, *, guarded=False):
     if guarded and (
         not REFERENCE_BACK.search(lines[2][6:])
         or not REVISION.search(lines[2][6:])
-        or any(OTHER_RECORD.search(lines[i][6:]) for i in (0, 2, 4))
+        or any(OTHER_RECORD.search(lines[i][6:]) for i in (0, 2))
+        or OTHER_RECORD.search(
+            SINGLE_RECORD_MODIFIER.sub("", question) if action_choice else question
+        )
     ):
         return None
     if any(ch.isdigit() for ch in question):
@@ -208,6 +219,7 @@ class Readback:
     hold_stale: bool = False
     retry_prompt: str | None = None
     guard_short_line: bool = False
+    digit_swap: dict[int, int] | None = None
 
     def status(self, reply, ended):
         value = reply.strip()
@@ -431,7 +443,14 @@ def install(
         raise ValueError("Unknown mismatch policy or unguarded readback")
     if scope_policy is not None and (
         scope_policy
-        not in ("ordinary", "clarify", "purpose", "indirect_purpose", "screen_result")
+        not in (
+            "ordinary",
+            "clarify",
+            "purpose",
+            "indirect_purpose",
+            "screen_result",
+            "padded_id",
+        )
         or not on_mismatch
     ):
         raise ValueError("Scoped routing requires a checked readback policy")
@@ -446,7 +465,8 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    screen = scope_policy == "screen_result"
+    padded = scope_policy == "padded_id"
+    screen = padded or scope_policy == "screen_result"
     locations = spatial_filter(spec["tables"]["zh"]) if screen else None
     indirect = screen or scope_policy == "indirect_purpose"
     purpose = indirect or scope_policy == "purpose"
@@ -477,7 +497,7 @@ def install(
         return canonical, False
 
     def resolve(prompt):
-        q = record_question(prompt, guarded=guarded)
+        q = record_question(prompt, guarded=guarded, action_choice=padded)
         return resolve_question(q)[0] if q is not None else None
 
     def prepare(prompt):
@@ -490,7 +510,7 @@ def install(
 
     def readback(prompt):
         lines = prompt.split("\n")
-        q = record_question(prompt, guarded=guarded)
+        q = record_question(prompt, guarded=guarded, action_choice=padded)
         canonical = None
         if (
             q is None
@@ -501,7 +521,7 @@ def install(
         ):
             # Restore the two original user reports only after our own question.
             original = "\n".join([*lines[:5], "Assistant: "])
-            prior = record_question(original, guarded=True)
+            prior = record_question(original, guarded=True, action_choice=padded)
             if (
                 prior is not None
                 and lines[5]
@@ -532,6 +552,12 @@ def install(
         # A qualified English current-purpose lookup can focus its single retry
         # on the revision report. Full-history role validation remains in force.
         focused = indirect and by_purpose and lang == 0 and role == 1
+        digit_swap = None
+        if padded and ids[role].startswith("0"):
+            # Both three-character IDs together contain at most six distinct digits.
+            # The permutation is independent of their order and is its own inverse.
+            alias = next(d for d in "123456789" if all(d not in value for value in ids))
+            digit_swap = str.maketrans("0" + alias, alias + "0")
         return Readback(
             "\n".join(lines),
             ids[role],
@@ -540,6 +566,7 @@ def install(
             hold_stale and not focused,
             "\n".join(lines[2:]) if focused else None,
             guard_short_line=focused and screen,
+            digit_swap=digit_swap,
         )
 
     model.readback_plan = readback if on_mismatch else None

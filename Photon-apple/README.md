@@ -131,6 +131,12 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 **简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。支持“哪个号”等简短问法。涉及多条记录时，把原始问题交给 HierGen；生成的三位编号须与所问时间点的用户记录一致。若从英语查询或显示条目的用途推断出现编号，首次核对失败时只用更正那一轮重试一次。若重试时在一位或两位数字后提前生成换行符，则让模型继续选择得分最高的数字，再核对完整的三位编号。向受理回执的副本抄写编号时可推断为更正前的编号。在其他情况下，若判定为肯定地询问现编号，而首次生成旧编号，则直接显示“无法确认编号。”其他不匹配仍可在预算内重试一次。核对时区分时间词的否定、其他词的否定及前后对比。查询记录时可从用途推断现编号，复原受理单时可推断更正前的编号。仅提到搜索框或未确定用途时，会询问“您指的是更正前的编号还是当前的编号？”。回复“最初的那个”或“现行的那个”，即可继续查询原来的两条记录。
 
+For a verified three-digit field beginning with zero, the CLI swaps zero with a digit absent from both IDs in the first generation prompt. It reverses the swap on the generated text and checks the complete ID against the original user record. A retry uses the original digit representation.
+
+先頭がゼロの3桁番号では、初回生成の入力でゼロと両方の番号に使われていない数字を交換します。生成後に置換を戻し、ユーザーの記録と3桁すべてが一致したときに返します。
+
+对于以零开头的三位编号，首次生成时将零与两个编号中均未使用的数字互换。生成后还原数字，逐位核对用户原始记录，完全一致时才返回。
+
 From `Photon-apple` in the Metal environment:
 
 ```sh
@@ -142,6 +148,7 @@ python qualify_time_scope.py --output /tmp/photon-time-scope.json
 python qualify_purpose.py --output /tmp/photon-purpose.json
 python qualify_purpose.py --indirect --output /tmp/photon-indirect-purpose.json
 python qualify_screen_prefix.py --output /tmp/photon-screen-prefix.json
+python qualify_padded_id.py --output /tmp/photon-padded-id.json
 python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
 python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
 ```

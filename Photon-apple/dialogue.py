@@ -65,11 +65,15 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
             return reply, count
         # Validate the generated identifier against the requested time. Never
         # substitute an identifier from the transcript for the generated reply.
-        retry = model.on_mismatch != "abstain" and plan.prompt != prompt and cap > 8
         first_prompt = prompt if cap <= 8 else plan.prompt
+        if plan.digit_swap:
+            first_prompt = first_prompt.translate(plan.digit_swap)
+        retry = model.on_mismatch != "abstain" and first_prompt != prompt and cap > 8
         reply, spent, ended = generate_line(
             model, tokenizer, pieces, first_prompt, min(cap, 8)
         )
+        if plan.digit_swap:
+            reply = reply.translate(plan.digit_swap)
         status = plan.status(reply, ended)
         if status == "requested":
             return reply, spent
@@ -129,7 +133,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="screen_result",
+                scope_policy="padded_id",
             )
         except ValueError as error:
             ap.error(str(error))

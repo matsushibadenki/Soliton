@@ -758,7 +758,31 @@ Within individual backends, this performance order supersedes older performance 
 | Median total processing time, all requests | 6.405 ms | 6.347 ms |
 
 - 🟢 [Done] For determinate questions, first-turn correct IDs rose from 16 to 48 of 60 with distinct first digits, from 16 to 48 of 60 with one shared digit, and from 16 to 48 of 120 with two shared digits. Independent focused retries on the 16 new English histories produced 11/16 correct IDs with ordinary greedy decoding and 11/16 with the short-line guard. No premature newline recurred in these 16 held-out retry probes. In a separate development probe, the guard completed 49 as 497. The table counts only retries that the conversation itself triggered. All 120 final questions with a leading-zero ID ended in a verification abstention, versus 360/360 correct for the other IDs. Earlier negation and contrast regressions matched 480/480 initial replies and 192/192 follow-ups including token counts.
-- 🟠 [Next] Investigate loss or substitution of a leading zero separately from early newline termination on new three-digit identifiers. Keep exact string verification and include both current and original lookups.
+
+#### Preserving leading zeros in three-digit IDs · 2026-12-08
+
+- 🟢 [Done] Replayed all 480 published conversations, including follow-ups. On the 12 affected histories, the original and current canonical questions produced a complete three-digit line in all 24 probes, always starting with a nonzero digit. For example, English `043` became `343`. The dialogue and correction tuning data builders sample IDs from 100 through 999. Relabeling the input recovered both IDs on all 24 canonical probes. The candidate recovered 120/120 previously withheld final answers and retained 360/360 previously correct answers.
+- 🟢 [Done] Adopted reversible digit substitution in the single-record `--temporal-readback` CLI. When the requested field begins with zero, the first generation prompt swaps 0 with the first digit absent from both IDs. The decoder receives both reports in that representation. The verifier reverses the substitution on the generated line and checks it against the complete original ID, including its width. Any retry uses the original digit representation and remaining budget. Conversation history stays in its original form.
+- 🟢 [Done] Development testing also exposed two checks that confused repeating a question in Japanese (もう一度, もう一回) or choosing between actions in English (“either open … or recreate …”) with a second record. Those requests now go through the single-record role check. Genuine competing records still bypass it. [Development cases](../Photon-apple/padded_id_development.json)
+- 🟢 [Done] Compared the frozen policies on Apple M4 / 32 GiB, MLX 0.32.4, with the same checkpoint, tokenizer and generated transcripts. Eighteen new English, Japanese and Simplified Chinese questions across 96 histories yielded 576 comparisons. Each language used two settings and eight ID pairs in both orders, including `000/008`, `046/846`, and `080/800`. The test user supplied a balanced, preassigned clarification only if a policy asked. Each arm ran twice per question, in reversed order. Times sum local processing through the final turn and exclude time spent waiting for the user. [Held-out fixtures](../Photon-apple/padded_id_holdout.json) · [Per-request responses and timings](../Photon-apple/measurements/m4-padded-id.json) · [Reproduction](../Photon-apple/qualify_padded_id.py)
+
+| M4 comparison | Published policy | Adopted policy |
+| --- | ---: | ---: |
+| Correct final ID with leading zeros | 0/324 | 318/324 |
+| Correct final ID without leading zeros | 233/252 | 252/252 |
+| Correct on the first turn when time was determinate | 168/384 | 380/384 |
+| Questions asked when time was ambiguous | 128/192 | 192/192 |
+| Wrong numeric final answers | 69 | 0 |
+| Final correct across all conversations | 233/576 | 570/576 |
+| Median processing time with leading zeros | 15.391 ms | 8.427 ms |
+| Median processing time across all conversations | 11.867 ms | 8.109 ms |
+
+- 🟢 [Done] For padded IDs specifically, final exact matches were 162/162 for the original number and 156/162 for the current number, including clarification turns. No numeric answer was accepted on a partial string. These measurements concern the standalone fixed-width readback option.
+- 🟠 [Next] Investigate the six Japanese abstentions for current IDs (three each for `020` and `027`). Compare the first and retry generations on new histories that move a zero between positions. Retain the same output budget and exact verification.
+
+日本語：三言語の未使用576問で、先頭ゼロの最終正答は0/324から318/324に改善しました。訂正前と現在のどちらを尋ねた場合も元の3桁すべてを照合します。
+
+简体中文：在三种语言的576个新问题中，前导零编号的最终正确数从0/324提高到318/324。原编号和现编号均按原始的三位字符串逐位核对。
 
 日本語：未使用の三言語480問で、用途が確定した質問の初回正答は48/240から144/240に増えました。曖昧な240問はすべて確認しました。単一記録の研究用CLIに採用します。
 
