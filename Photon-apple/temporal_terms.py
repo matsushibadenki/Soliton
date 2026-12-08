@@ -7,6 +7,8 @@ import math
 import re
 import unicodedata
 
+from record_ack import acknowledges
+
 LANGUAGES = ("en", "ja", "zh")
 DIRECT = (
     ("What was the original number?", "What is the current number?"),
@@ -452,6 +454,7 @@ def install(
             "screen_result",
             "padded_id",
             "aligned_readback",
+            "record_ack",
         )
         or not on_mismatch
     ):
@@ -467,7 +470,7 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    compact = scope_policy == "aligned_readback"
+    compact = scope_policy in ("aligned_readback", "record_ack")
     padded = compact or scope_policy == "padded_id"
     screen = padded or scope_policy == "screen_result"
     locations = spatial_filter(spec["tables"]["zh"]) if screen else None
@@ -513,6 +516,10 @@ def install(
 
     def readback(prompt):
         lines = prompt.split("\n")
+        if scope_policy == "record_ack" and acknowledges(
+            lines, (CONDITIONAL, NEGATION, OTHER_RECORD, UNRESOLVED)
+        ):
+            return "OK"
         q = record_question(prompt, guarded=guarded, action_choice=padded)
         canonical = None
         if (

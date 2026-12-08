@@ -102,6 +102,8 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
     if resolve:
         plan = resolve(prompt)
         if isinstance(plan, str):
+            if cap <= 0 and plan == "OK":
+                return "", 0
             return plan, 0
         if plan is None:
             reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
@@ -180,7 +182,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="aligned_readback",
+                scope_policy="record_ack",
             )
         except ValueError as error:
             ap.error(str(error))

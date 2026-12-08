@@ -795,7 +795,19 @@ Within individual backends, this performance order supersedes older performance 
 | Processing time through the final reply, 95th percentile | 3.104 ms | 1.666 ms |
 
 - 🟢 [Done] On the same compact inputs, the compiled operation matched all four session-generated IDs in 288/288 comparisons. Median model time was 1.087 ms for the streaming session and 0.673 ms for the compiled operation. Separately synchronized streaming medians were 0.067 ms for tokenization, 0.867 ms for prefill and 0.510 ms for decoding. An independent seeded check used 300 distinct number pairs, including shifted zeros and common prefixes, with 100 questions per language. Exact answers increased from 285/300 to 300/300. Compiled predictions matched four strictly sequential greedy tokens in all 300 checks.
-- 🟠 [Next] Qualify how the CLI acknowledges the initial report and its revision in all three languages. Measure malformed or misleading acknowledgments, time to first useful reply and whether subsequent readback stays correct. The scores above measure ID questions and clarifications.
+- 🟢 [Done] Adopted immediate `OK` acknowledgments for recognized three-digit registration and revision statements in the standalone `--temporal-readback` CLI. The revision must refer to the original record. Questions, compound requests and uncertain reports retain ordinary generation. Numeric readback still generates and verifies the digits with the qualified checkpoint. [Cases](../Photon-apple/record_ack_holdout.json) · [Metal benchmark](../Photon-apple/qualify_record_ack.py) · [Per-turn results](../Photon-apple/measurements/m4-record-ack.json)
+
+| M4 / 32 GiB, warm CLI processing | Previous | Immediate acknowledgment |
+| --- | ---: | ---: |
+| First useful reply, median | 1.474 ms | 0.009 ms |
+| Registration through final answer, median / p95 | 3.506 / 4.017 ms | 0.843 / 0.990 ms |
+| Exact `OK` on setup turns | 426/432 | 432/432 |
+| Generated setup tokens | 1,728 | 0 |
+| Correct final identifier | 216/216 | 216/216 |
+| Necessary / unnecessary clarification turns | 72 / 0 | 72 / 0 |
+
+- 🟢 [Done] Ran 108 English, Japanese and Simplified Chinese conversations twice each in reverse comparison order with the same weights, tokenizer and output budget. Each arm built its own history. Timing includes all turn processing and excludes startup and human waiting. A useful reply is a neutral acknowledgment, the correct number, or a necessary clarification. Across the published 144 histories, exact acknowledgments rose from 259/288 to 288/288. All 33 unsupported inputs preserved the previous generated reply and token count. These timings cover the research CLI on M4.
+- 🟠 [Next] Measure ordinary HierGen on longer dialogues outside the single-record grammar. Profile tokenization, prefill and decoding before changing the fallback. Compare exact generated output as well as latency on held-out prompts.
 
 日本語：未使用864問で最終正答が830件から864件に増え、応答処理時間の中央値は1.737 msから0.941 msに短縮しました。別の番号300組でも全件に正答しました。単一記録の研究用CLIで採用します。
 

@@ -131,6 +131,12 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 **简体中文** — 研究用 CLI 的 `--temporal-readback` 用于同一记录的三位编号及其后续更正。它根据提问的时间或用途选择原编号或现编号；无法判定时先询问用户。对于明确的更正，两次上报的编号按时间顺序进入固定的96词元输入，由模型生成三位数字与换行符。若使用了前导零的可逆替换，先还原再与用户记录逐位核对。重试最多一次，仍无法核实时暂缓回答。
 
+**日本語** — 対応する書式で1件の番号を申告し、続いて同じ記録を訂正すると、各発言に即座に `OK` を返します。これは会話内での受領確認です。番号を尋ねると、引き続き実モデルで読み返します。
+
+**English** — The CLI immediately acknowledges a recognized single-record report and its affirmative revision with `OK`. This confirms receipt within the conversation. Number questions still use the trained model. A compound request or an update to a different record goes through ordinary generation.
+
+**简体中文** — 对于可识别的单条编号登记和同一记录的明确更正，CLI 会立即回复 `OK`，表示已在本次对话中收到。查询编号时仍由模型生成并核对回答。
+
 From `Photon-apple` in the Metal environment:
 
 ```sh
@@ -144,6 +150,7 @@ python qualify_purpose.py --indirect --output /tmp/photon-indirect-purpose.json
 python qualify_screen_prefix.py --output /tmp/photon-screen-prefix.json
 python qualify_padded_id.py --output /tmp/photon-padded-id.json
 python qualify_aligned_readback.py --output /tmp/photon-aligned-readback.json
+python qualify_record_ack.py --output /tmp/photon-record-ack.json
 python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
 python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
 ```
