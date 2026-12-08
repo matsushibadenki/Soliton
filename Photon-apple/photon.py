@@ -113,6 +113,27 @@ class Photon(nn.Module):
     def greedy_chunks(self, conditions):
         return self.sample_chunks(conditions, lambda logits: mx.argmax(logits, axis=-1))
 
+    def next_aligned_block(self, ids):
+        """Greedy next meta-context after complete blocks, without a continuation cache."""
+        c = self.config
+        block = c.chunk ** 2
+        if not ids.shape[1] or ids.shape[1] % block:
+            raise ValueError("Expected a prompt ending on a meta-context boundary")
+        upper = self.encode_upper(self.encode_lower(ids))
+        if c.aligned_chunks:
+            conditions = self.reconstruct(upper[:, -1:])
+        else:
+            # Local chunk zero uses the previous reconstruction's last row.
+            # Reconstruct both top-level positions in one batched call.
+            last_two = upper[:, -2:]
+            if upper.shape[1] == 1:
+                start = mx.broadcast_to(self.start, (ids.shape[0], 1, c.width))
+                last_two = mx.concatenate([start, last_two], axis=1)
+            rebuilt = self.reconstruct(last_two)
+            conditions = rebuilt[:, c.chunk - 1 : 2 * c.chunk - 1]
+        tokens = self.sample_chunks(conditions, lambda logits: mx.argmax(logits, axis=-1))
+        return tokens.reshape(ids.shape[0], block)
+
     def chunk_conditions(self, rebuilt, preceding):
         # All positions in rebuilt depend only on preceding complete meta-contexts.
         # An aligned model can use the prediction for the current chunk immediately.

@@ -56,6 +56,17 @@ class EngineTests(unittest.TestCase):
                 previous_lower = rebuilt
                 middle = mx.concatenate([middle, rebuilt], axis=1)
 
+    def test_compiled_aligned_block_matches_independent_sessions(self):
+        for aligned in (True, False):
+            model = Photon(Config(aligned_chunks=aligned))
+            predict = mx.compile(model.next_aligned_block)
+            for length in (16, 48):
+                batch = [self.ids[:length], self.ids[:length][::-1]]
+                expected = [Session(model, ids).generate(model.config.chunk**2) for ids in batch]
+                self.assertEqual(predict(mx.array(batch)).tolist(), expected)
+            with self.assertRaises(ValueError):
+                model.next_aligned_block(mx.array([self.ids[:17]]))
+
     def test_compiled_recgen_releases_prefill_encoder(self):
         model = Photon(self.config)
         encoder = weakref.ref(model.lower)

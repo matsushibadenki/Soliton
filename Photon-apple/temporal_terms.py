@@ -220,6 +220,7 @@ class Readback:
     retry_prompt: str | None = None
     guard_short_line: bool = False
     digit_swap: dict[int, int] | None = None
+    compact_prompt: str | None = None
 
     def status(self, reply, ended):
         value = reply.strip()
@@ -450,6 +451,7 @@ def install(
             "indirect_purpose",
             "screen_result",
             "padded_id",
+            "aligned_readback",
         )
         or not on_mismatch
     ):
@@ -465,7 +467,8 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    padded = scope_policy == "padded_id"
+    compact = scope_policy == "aligned_readback"
+    padded = compact or scope_policy == "padded_id"
     screen = padded or scope_policy == "screen_result"
     locations = spatial_filter(spec["tables"]["zh"]) if screen else None
     indirect = screen or scope_policy == "indirect_purpose"
@@ -558,6 +561,19 @@ def install(
             # The permutation is independent of their order and is its own inverse.
             alias = next(d for d in "123456789" if all(d not in value for value in ids))
             digit_swap = str.maketrans("0" + alias, alias + "0")
+        compact_prompt = None
+        if compact and not any(
+            pattern.search(lines[i][6:])
+            for i in (0, 2)
+            for pattern in (NEGATION, CONDITIONAL, UNRESOLVED)
+        ):
+            # Keep both user reports in chronological order, independently of the
+            # requested role. Transcript text and subsequent turns stay intact.
+            question = ("What was the old number?", "What is the new number?")[role]
+            compact_prompt = (
+                f"User: The number was {ids[0]}.\nAssistant: OK\n"
+                f"User: It was reissued as {ids[1]}.\nAssistant: OK\nUser: {question}\nAssistant: "
+            )
         return Readback(
             "\n".join(lines),
             ids[role],
@@ -567,6 +583,7 @@ def install(
             "\n".join(lines[2:]) if focused else None,
             guard_short_line=focused and screen,
             digit_swap=digit_swap,
+            compact_prompt=compact_prompt,
         )
 
     model.readback_plan = readback if on_mismatch else None

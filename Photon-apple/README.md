@@ -125,17 +125,11 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 ### Reading an identifier before or after reassignment
 
-**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。更新対象が明確で、質問の時点または用途を特定できるときに適用します。たとえば、記録を検索するための入力には現在番号、受付票を元どおりに復元するための転記には訂正前の番号を使います。生成した番号を、質問が指す時点のユーザー発言と照合します。英語で検索や行表示の用途から現在番号を推定した場合、照合に失敗したときだけ訂正のターンに絞って一度再生成します。この再試行で1～2桁の直後に改行が選ばれた場合は、次の数字をモデルに選ばせて3桁を照合します。受付票の写しへの転記は訂正前を指す用途として扱います。これ以外で現在番号を尋ねる肯定表現と判定し、初回に旧番号が生成された場合は「番号を確認できません。」と即時表示します。それ以外の不一致は、残りの生成予算で元の質問を一度だけ試します。「もう有効ではない番号」のように時点を否定する表現と、書き方を否定する表現を区別します。番号の種類を絞れない場合は「訂正前の番号と現在の番号のどちらですか？」と尋ねます。「当初のほうです」「現行のほうです」のように返すと、元の二つの記録から回答を生成します。
+**日本語** — 研究用CLIの `--temporal-readback` は、同じ記録の3桁番号を登録し、次の発言で訂正した会話に対応します。「現在の番号」や「受付票を復元するための番号」から時点を判定し、特定できない場合は訂正前か現在かを確認します。通常の肯定的な訂正では、ユーザーが伝えた両方の番号を時系列順にした96トークンの入力を作り、モデルが3桁と改行を生成します。先頭ゼロの可逆置換を戻し、3桁すべてが元の発言と一致した場合に返します。再試行は最大1回です。
 
-**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. Questions outside the supported revision-record format go through ordinary HierGen. The second user turn must contain a recognized update and a reference back to the item. Competing records bypass normalization. Within a single record, conflicting time cues can trigger a clarification. The generated line must end with a newline and match the identifier in the user turn for the requested point in time. For an English lookup whose purpose implies the current ID, a failed first generation can retry once using the revision turn and the canonical question. If that retry selects a newline after one or two digits, it continues with the highest-scoring digit. The same exact-ID check and total output budget apply, including leading zeros. Displaying a matching row and transcribing onto a copy of an intake slip are supported purposes. In other cases, if the question resolves to the current ID, no negation is recognized and the first complete answer is the former ID, PHOTON immediately abstains. Other mismatches can retry the original wording once within budget. The CLI recognizes local negation of a time phrase and contrasting old/current clauses. For an identifier lookup with no resolved time, it asks which version the user wants. A short answer such as “the former one” resumes the lookup against the two original reports. If the user asks for a code to retrieve a record or reproduce an intake slip, the CLI can infer the current or original ID respectively. A generic search box, a note-taking request or a choice of tasks can still require this extra turn. If neither generation verifies, it reports “I could not verify the number.” The check never fills in an answer from the transcript.
+**English** — Use `--temporal-readback` for a single record with an original three-digit identifier and a subsequent revision. It checks the checkpoint against the qualified temporal vocabulary and resolves the time from the question or intended use. Ambiguous ID requests ask which version the user means. For a recognized affirmative revision, PHOTON reads both reported IDs in chronological order in a fixed 96-token prompt. A compiled HierGen operation predicts three digits and a newline. The verifier reverses any leading-zero substitution and requires an exact match to the original user report. An eligible mismatch can retry once against the original user statements with neutral acknowledgments, within the remaining token budget. If it cannot verify the line, it abstains. The saved conversation retains every original message. Other dialogue uses the existing generation path.
 
-**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。支持“哪个号”等简短问法。涉及多条记录时，把原始问题交给 HierGen；生成的三位编号须与所问时间点的用户记录一致。若从英语查询或显示条目的用途推断出现编号，首次核对失败时只用更正那一轮重试一次。若重试时在一位或两位数字后提前生成换行符，则让模型继续选择得分最高的数字，再核对完整的三位编号。向受理回执的副本抄写编号时可推断为更正前的编号。在其他情况下，若判定为肯定地询问现编号，而首次生成旧编号，则直接显示“无法确认编号。”其他不匹配仍可在预算内重试一次。核对时区分时间词的否定、其他词的否定及前后对比。查询记录时可从用途推断现编号，复原受理单时可推断更正前的编号。仅提到搜索框或未确定用途时，会询问“您指的是更正前的编号还是当前的编号？”。回复“最初的那个”或“现行的那个”，即可继续查询原来的两条记录。
-
-For a verified three-digit field beginning with zero, the CLI swaps zero with a digit absent from both IDs in the first generation prompt. It reverses the swap on the generated text and checks the complete ID against the original user record. A retry uses the original digit representation.
-
-先頭がゼロの3桁番号では、初回生成の入力でゼロと両方の番号に使われていない数字を交換します。生成後に置換を戻し、ユーザーの記録と3桁すべてが一致したときに返します。
-
-对于以零开头的三位编号，首次生成时将零与两个编号中均未使用的数字互换。生成后还原数字，逐位核对用户原始记录，完全一致时才返回。
+**简体中文** — 研究用 CLI 的 `--temporal-readback` 用于同一记录的三位编号及其后续更正。它根据提问的时间或用途选择原编号或现编号；无法判定时先询问用户。对于明确的更正，两次上报的编号按时间顺序进入固定的96词元输入，由模型生成三位数字与换行符。若使用了前导零的可逆替换，先还原再与用户记录逐位核对。重试最多一次，仍无法核实时暂缓回答。
 
 From `Photon-apple` in the Metal environment:
 
@@ -149,6 +143,7 @@ python qualify_purpose.py --output /tmp/photon-purpose.json
 python qualify_purpose.py --indirect --output /tmp/photon-indirect-purpose.json
 python qualify_screen_prefix.py --output /tmp/photon-screen-prefix.json
 python qualify_padded_id.py --output /tmp/photon-padded-id.json
+python qualify_aligned_readback.py --output /tmp/photon-aligned-readback.json
 python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
 python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
 ```

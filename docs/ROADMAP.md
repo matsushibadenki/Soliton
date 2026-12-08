@@ -778,7 +778,28 @@ Within individual backends, this performance order supersedes older performance 
 | Median processing time across all conversations | 11.867 ms | 8.109 ms |
 
 - 🟢 [Done] For padded IDs specifically, final exact matches were 162/162 for the original number and 156/162 for the current number, including clarification turns. No numeric answer was accepted on a partial string. These measurements concern the standalone fixed-width readback option.
-- 🟠 [Next] Investigate the six Japanese abstentions for current IDs (three each for `020` and `027`). Compare the first and retry generations on new histories that move a zero between positions. Retain the same output budget and exact verification.
+
+#### Faster verified readback from two user reports · 2026-12-08
+
+- 🟢 [Done] Adopted a fixed-length first generation in the standalone `--temporal-readback` option for a single affirmative revision of a three-digit ID. The router resolves the requested time in the question's language. The model receives both reported IDs in chronological order, their revision relationship, and the old/current question, as a 96-token prompt. One compiled MLX operation computes the next HierGen meta-context (two local chunks of two tokens). Each invocation encodes its own input. Only the operation is reused. The verifier checks the predicted digits and newline against the original report, including leading zeros. An eligible mismatch can retry once with the original user statements and neutral acknowledgments. Small budgets and unsupported layouts retain the existing decoder.
+- 🟢 [Done] Reproduced all 576 previous conversations, retained all 570 previously correct final answers and recovered all six Japanese failures. On the two affected histories, the published first attempt generated `022` for `020` and the former ID `207` for `027`. In the first history, retries also generated the wrong digits. In the second, the stale-ID guard withheld the answer immediately. With user wording fixed, replacing only the two earlier assistant replies with `OK` made the model generate the correct number on all six probes. Registration acknowledgments themselves still use ordinary dialogue generation and can contain incorrect text. [Per-attempt evidence and timing](../Photon-apple/measurements/m4-aligned-readback.json)
+- 🟢 [Done] Compared the two policies on Apple M4 / 32 GiB and MLX 0.32.4 using identical weights, tokenizer, output budget and generated setup transcripts. Eighteen new English, Japanese and Simplified Chinese questions, two settings per language and twelve ID pairs in both orders produced 144 histories and 864 conversations. Each policy ran twice per question, alternating and reversing order. Timings include routing, generation, verification and any clarification turn, and exclude human waiting. [Held-out cases](../Photon-apple/aligned_readback_holdout.json) · [Reproduction](../Photon-apple/qualify_aligned_readback.py)
+
+| M4 warm readback | Published policy | Aligned readback |
+| --- | ---: | ---: |
+| First correct answer, determinate questions | 553/576 | 576/576 |
+| Correct final answer with leading zeros | 399/432 | 432/432 |
+| Correct final answer across all questions | 830/864 | 864/864 |
+| Ambiguous questions that received clarification | 288/288 | 288/288 |
+| Processing time through the final reply, median | 1.737 ms | 0.941 ms |
+| Processing time through the final reply, 95th percentile | 3.104 ms | 1.666 ms |
+
+- 🟢 [Done] On the same compact inputs, the compiled operation matched all four session-generated IDs in 288/288 comparisons. Median model time was 1.087 ms for the streaming session and 0.673 ms for the compiled operation. Separately synchronized streaming medians were 0.067 ms for tokenization, 0.867 ms for prefill and 0.510 ms for decoding. An independent seeded check used 300 distinct number pairs, including shifted zeros and common prefixes, with 100 questions per language. Exact answers increased from 285/300 to 300/300. Compiled predictions matched four strictly sequential greedy tokens in all 300 checks.
+- 🟠 [Next] Qualify how the CLI acknowledges the initial report and its revision in all three languages. Measure malformed or misleading acknowledgments, time to first useful reply and whether subsequent readback stays correct. The scores above measure ID questions and clarifications.
+
+日本語：未使用864問で最終正答が830件から864件に増え、応答処理時間の中央値は1.737 msから0.941 msに短縮しました。別の番号300組でも全件に正答しました。単一記録の研究用CLIで採用します。
+
+简体中文：在864个新问题上，最终答对的数量从830增至864，中位处理时间从1.737毫秒降至0.941毫秒。另用300组不同的编号检验，全部答对。该方案已用于单条记录的研究用CLI。
 
 日本語：三言語の未使用576問で、先頭ゼロの最終正答は0/324から318/324に改善しました。訂正前と現在のどちらを尋ねた場合も元の3桁すべてを照合します。
 

@@ -749,3 +749,75 @@ class TemporalTests(unittest.TestCase):
             "もう一度、別の記録の番号を教えて。",
         ):
             self.assertIsNone(m.readback_plan(prompt_text(hist, q)))
+
+    def test_aligned_prompt_keeps_both_ids_in_time_order_and_checks_generated_bytes(
+        self,
+    ):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        import mlx.core as mx
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, CLARIFICATIONS, install
+
+        m = SimpleNamespace(config=SimpleNamespace(chunk=2))
+        install(
+            m,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="aligned_readback",
+        )
+        history = "User: Badge 081.\nAssistant: 987\nUser: It was revised to 018.\nAssistant: 290\n"
+        p = prompt_text(history, "What is the current number?")
+        plan = m.readback_plan(p)
+        self.assertLess(
+            plan.compact_prompt.index("081"), plan.compact_prompt.index("018")
+        )
+        self.assertNotIn("987", plan.compact_prompt)
+        self.assertNotIn("290", plan.compact_prompt)
+        tokenizer = Mock()
+        tokenizer.encode.return_value = [9] * 96
+        pieces = [bytes([i]) for i in range(128)]
+        for raw, expected in (
+            (b"218\n", "018"),
+            (b"281\n", ABSTENTIONS[0]),
+            (b"2188", ABSTENTIONS[0]),
+            (b"21\n9", ABSTENTIONS[0]),
+        ):
+            m.compiled_readback = lambda ids: mx.array([list(raw)])
+            with patch(
+                "dialogue.generate_line", return_value=("bad", 4, True)
+            ) as legacy:
+                self.assertEqual(line(m, tokenizer, pieces, p, cap=4), (expected, 4))
+                legacy.assert_not_called()
+        m.compiled_readback = lambda ids: mx.array([list(b"999\n")])
+        with patch("dialogue.generate_line", return_value=("218", 4, True)) as retry:
+            self.assertEqual(line(m, tokenizer, pieces, p, cap=12), ("018", 8))
+            retry.assert_called_once()
+            retry_prompt, remaining = retry.call_args.args[-2:]
+            self.assertEqual(remaining, 8)
+            self.assertIn("Assistant: OK", retry_prompt)
+            self.assertIn("It was revised to 218.", retry_prompt)
+        for cap, count in ((3, 96), (4, 95)):
+            tokenizer.encode.return_value = [9] * count
+            with patch(
+                "dialogue.generate_line", return_value=("218", cap, cap == 4)
+            ) as gen:
+                self.assertEqual(
+                    line(m, tokenizer, pieces, p, cap=cap),
+                    (("018" if cap == 4 else ABSTENTIONS[0]), cap),
+                )
+                gen.assert_called_once()
+        self.assertEqual(
+            line(
+                m,
+                tokenizer,
+                pieces,
+                prompt_text(history, "What code goes in my notes?"),
+            ),
+            (CLARIFICATIONS[0], 0),
+        )
+        conditional = m.readback_plan(
+            p.replace("It was revised", "Maybe it was revised")
+        )
+        self.assertIsNone(conditional.compact_prompt)

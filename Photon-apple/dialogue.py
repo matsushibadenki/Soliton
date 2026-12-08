@@ -54,6 +54,49 @@ def generate_id_retry(model, tokenizer, pieces, prompt, cap):
     return raw.decode(errors="replace"), cap, False
 
 
+def aligned_readback(model, tokenizer, pieces, plan, cap):
+    """Return None if the qualified four-token path cannot run with this input."""
+    if cap < 4 or model.config.chunk**2 != 4:
+        return None
+    text = plan.compact_prompt
+    if plan.digit_swap:
+        text = text.translate(plan.digit_swap)
+    ids = tokenizer.encode(text, add_special_tokens=False)
+    if len(ids) != 96:
+        return None
+    predict = getattr(model, "compiled_readback", None)
+    if predict is None:
+        predict = model.compiled_readback = mx.compile(model.next_aligned_block)
+    tokens = predict(mx.array([ids]))[0].tolist()
+    raw = b"".join(pieces[i] for i in tokens)
+    first, newline, _ = raw.partition(b"\n")
+    reply = first.decode(errors="replace")
+    if plan.digit_swap:
+        reply = reply.translate(plan.digit_swap)
+    status = plan.status(reply, bool(newline))
+    if status == "requested":
+        return reply, len(tokens)
+    remaining = cap - len(tokens)
+    if (
+        remaining < 4
+        or model.on_mismatch == "abstain"
+        or (plan.hold_stale and status == "opposite")
+    ):
+        return plan.abstention, len(tokens)
+    # Retry the user's two original reports. Assistant acknowledgments do not
+    # establish an ID and can themselves contain an incorrect number.
+    reports = plan.prompt.split("\n")
+    reports[1] = reports[3] = "Assistant: OK"
+    retry = "\n".join(reports)
+    if plan.digit_swap:
+        retry = retry.translate(plan.digit_swap)
+    reply, count, ended = generate_line(model, tokenizer, pieces, retry, remaining)
+    if plan.digit_swap:
+        reply = reply.translate(plan.digit_swap)
+    answer = reply if plan.status(reply, ended) == "requested" else plan.abstention
+    return answer, len(tokens) + count
+
+
 def line(model, tokenizer, pieces, prompt, *, cap=CAP):
     resolve = getattr(model, "readback_plan", None)
     if resolve:
@@ -63,6 +106,10 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
         if plan is None:
             reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
             return reply, count
+        if plan.compact_prompt is not None:
+            result = aligned_readback(model, tokenizer, pieces, plan, cap)
+            if result is not None:
+                return result
         # Validate the generated identifier against the requested time. Never
         # substitute an identifier from the transcript for the generated reply.
         first_prompt = prompt if cap <= 8 else plan.prompt
@@ -133,7 +180,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="padded_id",
+                scope_policy="aligned_readback",
             )
         except ValueError as error:
             ap.error(str(error))
