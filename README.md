@@ -216,6 +216,8 @@ In Preferences → Inference Engine, select **Photon-apple** and choose a model.
 
 To run Photon without MLX, stop the engine and choose **Advanced settings → Execution runtime → CPU · PyTorch**. Enter the absolute path to your CPU environment’s Python. Both the bundled PHOTON reader and local Gemma 2 chat work offline. The CPU chat loader expands the supported 4-bit Gemma 2 weights in RAM at startup. [CPU setup](Photon-apple/README.md#cpu-setup)
 
+For standalone Metal experiments on Apple Silicon, the repository includes a small native PHOTON checkpoint, a three-language generation test and a compute-matched Transformer comparison. Hardware measurements are available for M4 / 32 GiB. [Reproduction instructions and results](Photon-apple/README.md#standalone-photon-on-apple-silicon-metal)
+
 The bundled Photon reader can also read a supplied report. Put a question about a percentage or duration in seconds on a separate line above or below the source text, or attach the text file. For labeled entries such as `Owner: Mira`, ask “Who is the owner?” or `/field Owner` in the same message or a follow-up. The worker extracts these values directly from the document. The bundled checkpoint handles dispatch destinations. [Examples in English, Japanese and Simplified Chinese](Photon-apple/README.md#document-questions)
 
 The bundled reader counts UTF-8 bytes, including its prompt template and up to 96 bytes reserved for the reply, against an 8,192-byte context. The composer previews the budget and shows how many older messages this reply will omit. Soliton keeps the full saved conversation and always includes system instructions and the current message with its attached text. If those alone exceed the limit, shorten the draft or attachment before sending.

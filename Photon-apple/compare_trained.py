@@ -107,8 +107,7 @@ def conditional_bits(model, mode, prefix, target, parallel):
                 )
                 return ids
 
-            context = mx.concatenate([s.previous_lower, s.rebuilt[:, :-1]], axis=1)
-            s.model.sample_chunks(context, force)
+            s.model.sample_chunks(s.conditions, force)
             s._consume_block(block.reshape(1, -1))
             pos += chunk**2
         else:

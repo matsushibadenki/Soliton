@@ -67,8 +67,11 @@ def answer_logits(model, ids, start):
         raise ValueError("Expected aligned suffix with two preceding blocks")
     lower = model.encode_lower(ids)
     upper = model.encode_upper(lower)
-    prior = upper[:, start // block - 2 : -1]
-    rebuilt = model.reconstruct(prior)[:, c.chunk - 1 : -1]
+    if c.aligned_chunks:
+        rebuilt = model.reconstruct(upper[:, start // block - 1 : -1])
+    else:
+        prior = upper[:, start // block - 2 : -1]
+        rebuilt = model.reconstruct(prior)[:, c.chunk - 1 : -1]
     prefixes = model.prefix_vectors(model.token_converter, rebuilt)
     tokens = model.token_embedding(ids[:, start:]).reshape(-1, c.chunk, c.width)
     local = model.local(mx.concatenate([prefixes, tokens[:, :-1]], axis=1))

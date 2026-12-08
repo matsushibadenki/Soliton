@@ -20,9 +20,12 @@ class Config:
     depth: int = 1
     chunk: int = 4
     prefix: int = 2
+    aligned_chunks: bool = False
 
     def __post_init__(self):
-        if min(vars(self).values()) < 1 or self.width % self.chunk or self.width % (2 * self.heads):
+        dimensions = (self.vocab, self.width, self.intermediate, self.heads,
+                      self.depth, self.chunk, self.prefix)
+        if min(dimensions) < 1 or self.width % self.chunk or self.width % (2 * self.heads):
             raise ValueError("Invalid dimension, chunk length or rotary head size")
 
 
@@ -66,7 +69,10 @@ class Photon(nn.Module):
         self.middle = Stack(c)
         self.local = Stack(c)
         self.start = 0.02 * mx.random.normal((1, 1, c.width))
-        self.lower_start = 0.02 * mx.random.normal((1, 1, c.width))
+        # Keep initialization of the shared layers identical across both layouts.
+        lower_start = 0.02 * mx.random.normal((1, 1, c.width))
+        if not c.aligned_chunks:
+            self.lower_start = lower_start
         self.head = nn.Linear(c.width, c.vocab, bias=False)
 
     def encode_lower(self, ids, cache=None):
@@ -104,6 +110,17 @@ class Photon(nn.Module):
                 hidden = self.local(self.token_embedding(tokens[:, None]), cache)[:, -1]
         return mx.stack(columns, axis=1)
 
+    def greedy_chunks(self, conditions):
+        return self.sample_chunks(conditions, lambda logits: mx.argmax(logits, axis=-1))
+
+    def chunk_conditions(self, rebuilt, preceding):
+        # All positions in rebuilt depend only on preceding complete meta-contexts.
+        # An aligned model can use the prediction for the current chunk immediately.
+        if self.config.aligned_chunks:
+            return rebuilt
+        start = mx.broadcast_to(preceding, (rebuilt.shape[0], 1, self.config.width))
+        return mx.concatenate([start, rebuilt[:, :-1]], axis=1)
+
     def forward(self, ids):
         c = self.config
         b, length = ids.shape
@@ -113,8 +130,8 @@ class Photon(nn.Module):
         upper = self.encode_upper(lower)
         previous = mx.concatenate([mx.broadcast_to(self.start, (b, 1, c.width)), upper[:, :-1]], axis=1)
         rebuilt = self.reconstruct(previous)
-        previous_lower = mx.concatenate([mx.broadcast_to(self.lower_start, (b, 1, c.width)), rebuilt[:, :-1]], axis=1)
-        prefixes = self.prefix_vectors(self.token_converter, previous_lower)
+        conditions = self.chunk_conditions(rebuilt, getattr(self, "lower_start", None))
+        prefixes = self.prefix_vectors(self.token_converter, conditions)
         tokens = self.token_embedding(ids).reshape(-1, c.chunk, c.width)
         inputs = mx.concatenate([prefixes, tokens[:, :-1]], axis=1)
         decoded = self.local(inputs)[:, c.prefix - 1:].reshape(b, length, c.width)
@@ -151,13 +168,14 @@ class Session:
         c = model.config
         aligned = len(prompt) // (c.chunk ** 2) * c.chunk ** 2
         top = model.start
-        self.previous_lower = model.lower_start
+        self.previous_lower = getattr(model, "lower_start", None)
         if aligned:
             ids = mx.array(prompt[:aligned]).reshape(1, -1)
             lower = model.encode_lower(ids, self.lower_cache)
             upper = model.encode_upper(lower, self.upper_cache)
-            predecessor = upper[:, -2:-1] if upper.shape[1] > 1 else model.start
-            self.previous_lower = model.reconstruct(predecessor)[:, -1:]
+            if not c.aligned_chunks:
+                predecessor = upper[:, -2:-1] if upper.shape[1] > 1 else model.start
+                self.previous_lower = model.reconstruct(predecessor)[:, -1:]
             top = upper[:, -1:]
         self._begin(top)
         for token in prompt[aligned:]:
@@ -169,6 +187,7 @@ class Session:
 
     def _begin(self, top, *, prepare_local=True):
         self.rebuilt = self.model.reconstruct(top)
+        self.conditions = self.model.chunk_conditions(self.rebuilt, self.previous_lower)
         self.encoded = []
         self.group = 0
         if prepare_local:
@@ -178,7 +197,7 @@ class Session:
         m = self.model
         self.local_cache = m.local.cache(local=True)
         self.tokens = []
-        prefix = m.prefix_vectors(m.token_converter, self.previous_lower)
+        prefix = m.prefix_vectors(m.token_converter, self.conditions[:, self.group:self.group + 1])
         self.logits = m.head(m.local(prefix, self.local_cache)[:, -1])
 
     def consume(self, token):
@@ -196,9 +215,9 @@ class Session:
             return
         if not self.recursive:
             self.encoded.append(m.encode_lower(mx.stack(self.tokens, axis=1), self.lower_cache))
-        self.previous_lower = self.rebuilt[:, self.group:self.group + 1]
         self.group += 1
         if self.group == m.config.chunk:
+            self.previous_lower = self.rebuilt[:, -1:]
             summary = self.rebuilt if self.recursive else mx.concatenate(self.encoded, axis=1)
             self._begin(m.encode_upper(summary, self.upper_cache))
         else:
@@ -226,8 +245,9 @@ class Session:
         block_size = c.chunk**2
         while remaining:
             if parallel_chunks and not (self.group or self.tokens) and remaining >= block_size:
-                conditions = mx.concatenate([self.previous_lower, self.rebuilt[:, :-1]], axis=1)
-                ids = m.sample_chunks(conditions, sample).reshape(-1)
+                chunks = (m.sample_chunks(self.conditions, sample) if temperature
+                          else m.greedy_chunks(self.conditions))
+                ids = chunks.reshape(-1)
                 remaining -= block_size
                 self._consume_block(ids[None, :], prepare_local=remaining < block_size)
             else:

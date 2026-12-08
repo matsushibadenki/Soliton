@@ -13,9 +13,11 @@ from train_long_context import answer_logits
 
 
 class EngineTests(unittest.TestCase):
+    config = Config()
+
     def setUp(self):
         mx.random.seed(11)
-        self.model = Photon(Config())
+        self.model = Photon(self.config)
         self.ids = list(range(48))
 
     def close(self, a, b):
@@ -114,6 +116,41 @@ class EngineTests(unittest.TestCase):
             copied, ids_mode = load(path)
             self.assertFalse(ids_mode)
             self.close(copied(ids), self.model(ids))
+
+
+class AlignedEngineTests(EngineTests):
+    config = Config(aligned_chunks=True)
+
+
+class MetalCheckpointTests(unittest.TestCase):
+    def test_transformer_control_matches_teacher_forcing_across_cache_boundaries(self):
+        from compare_metal_lm import Transformer, forward_macs
+
+        self.assertEqual(forward_macs(), 27_082_496)
+        mx.random.seed(11)
+        model = Transformer()
+        prompt = [i % 256 for i in range(255)]
+        compiled = mx.compile(model.cached_step)
+        serial = model.generate(prompt, 9)
+        self.assertEqual(serial, model.generate(prompt, 9, compiled))
+        full = model(mx.array([prompt + serial]))
+        self.assertEqual(mx.argmax(full[0, len(prompt):], axis=-1).tolist(), serial)
+
+    def test_shipped_weights_generate_the_same_bytes_with_compiled_chunks(self):
+        self.assertTrue(mx.metal.is_available(), "This qualification requires Metal")
+        checkpoint = Path(__file__).parent / "checkpoints/matched-metal-byte-lm.safetensors"
+        with mx.stream(mx.gpu):
+            model, use_ids = load(checkpoint)
+            self.assertTrue(model.config.aligned_chunks)
+            self.assertFalse(use_ids)
+            model.greedy_chunks = mx.compile(model.greedy_chunks)
+            for text in ("Unit 051 displays green. ", "端末051の表示は緑色です。", "设备051显示绿灯。"):
+                with self.subTest(prompt=text):
+                    prompt = list(text.encode())
+                    serial = Session(model, prompt).generate(64)
+                    compiled = Session(model, prompt).generate(64, parallel_chunks=True)
+                    self.assertEqual(len(serial), 64)
+                    self.assertEqual(serial, compiled)
 
 
 if __name__ == "__main__":

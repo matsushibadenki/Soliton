@@ -51,7 +51,7 @@ def train(args):
     from photon import Config, Photon, paper_config
 
     c = Config() if args.size == "tiny" else paper_config(args.size)
-    c = replace(c, chunk=args.chunk)
+    c = replace(c, chunk=args.chunk, aligned_chunks=args.aligned_chunks)
     length = args.length
     if args.warmup < 0 or length < 2 or length % c.chunk**2 or args.steps < 1 or args.batch < 1:
         raise ValueError("Use positive steps and batch, and a length divisible by the meta-context size")
@@ -150,6 +150,11 @@ def generate(args):
             raise ValueError("Tokenizer vocabulary size or IDs do not match the checkpoint")
     else:
         prompt = token_ids(text, use_ids, model.config.vocab)
+    if args.compile_greedy:
+        if not args.parallel_chunks or args.temperature:
+            raise ValueError("--compile-greedy requires --parallel-chunks and temperature zero")
+        import mlx.core as mx
+        model.greedy_chunks = mx.compile(model.greedy_chunks)
     session = Session(model, prompt, args.mode)
     del model
     if args.reading_language:
@@ -178,6 +183,8 @@ if __name__ == "__main__":
     train_parser.add_argument("--size", choices=("tiny", "600m", "900m", "1.2b"), default="tiny")
     train_parser.add_argument("--epoch", action="store_true", help="Visit each complete non-overlapping sequence once")
     train_parser.add_argument("--warmup", type=int, default=0)
+    train_parser.add_argument("--aligned-chunks", action="store_true",
+                              help="Train with local prefixes predicted for the current chunk")
     train_parser.add_argument("--chunk", type=int, choices=(2, 4), default=4)
     train_parser.add_argument("--steps", type=int, default=100)
     train_parser.add_argument("--batch", type=int, default=4)
@@ -192,6 +199,7 @@ if __name__ == "__main__":
     gen_parser.add_argument("--parallel-chunks", action="store_true", help="Batch independent token chunks")
     gen_parser.add_argument("--reading-language", choices=("en", "ja", "zh"),
                             help="Use the byte reading checkpoint's one-line answer template")
+    gen_parser.add_argument("--compile-greedy", action="store_true", help="Compile the frozen chunk decoder for parallel greedy generation")
     gen_parser.add_argument("--temperature", type=float, default=0)
     for command in (train_parser, gen_parser):
         command.add_argument("--checkpoint", type=Path, required=True)

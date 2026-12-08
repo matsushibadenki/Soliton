@@ -12,10 +12,6 @@ from benchmark import sync
 from photon import Photon, Session, paper_config
 
 
-def conditions(session):
-    return mx.concatenate([session.previous_lower, session.rebuilt[:, :-1]], axis=1)
-
-
 def decision(model, state, history, row, column, batched):
     """Hold context and preceding token IDs fixed while changing only local batch shape."""
     if not batched:
@@ -96,7 +92,7 @@ def replay(mode, prompt, count):
     encoder_probe = None
     for start in range(0, count, 16):
         if divergence is None:
-            left_state, right_state = conditions(left), conditions(right)
+            left_state, right_state = left.conditions, right.conditions
             mx.eval(left_state, right_state)
         a = []
         for _ in range(16):
@@ -108,7 +104,7 @@ def replay(mode, prompt, count):
         if start == 0 and a == b and mode == "hier":
             encoder_probe = lower_encoder_probe(m, list(range(prompt)), a)
             encoder_probe["next_context_max_delta"] = mx.max(
-                mx.abs(conditions(left) - conditions(right))
+                mx.abs(left.conditions - right.conditions)
             ).item()
         if divergence is None and a != b:
             i = next(i for i in range(16) if a[i] != b[i])

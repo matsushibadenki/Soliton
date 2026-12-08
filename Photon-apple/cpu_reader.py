@@ -101,14 +101,18 @@ class CpuReader:
             return self.stack("upper", x, upper_cache)
 
         upper = encode(prompt)
-        prev = upper[-2] if len(upper) > 1 else weights["start"]
-        condition = self.reconstruct(prev)[-1]
+        aligned = getattr(c, "aligned_chunks", False)
+        if not aligned:
+            prev = upper[-2] if len(upper) > 1 else weights["start"]
+            condition = self.reconstruct(prev)[-1]
         top = upper[-1]
         output = bytearray()
         while len(output) < limit:
             rebuilt = self.reconstruct(top)
             block = []
             for group in range(c.chunk):
+                if aligned:
+                    condition = rebuilt[group]
                 local = {}
                 x = self.linear(condition, "token_converter").reshape(c.prefix, c.width)
                 for _ in range(c.chunk):
