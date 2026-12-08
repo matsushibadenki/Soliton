@@ -20,13 +20,24 @@ class Evidence:
 NUMBER = r"[+＋−－-]?(?:\d{1,3}(?:[,，]\d{3})+|\d+)(?:[.．]\d+)?"
 # CJK characters commonly touch the number without whitespace.
 LEFT = r"(?<![a-zA-Z\d.．_+/／–—~〜～−－-])(?<!\d[,，])"
+PERCENT_SUFFIX = r"(?:[%％]|percent\b|パーセント)"
+SECONDS_SUFFIX = r"(?:seconds?\b|s\b|秒)"
 UNITS = {
     "percent": re.compile(
-        rf"(?:百分之\s*(?P<prefix>{NUMBER})(?![\d.．a-zA-Z]|[,，]\d)|{LEFT}(?P<suffix>{NUMBER})\s*(?:[%％]|percent\b|パーセント))",
+        rf"(?:百分之\s*(?P<prefix>{NUMBER})(?![\d.．a-zA-Z]|[,，]\d)|{LEFT}(?P<suffix>{NUMBER})\s*{PERCENT_SUFFIX})",
         re.I,
     ),
-    "seconds": re.compile(rf"{LEFT}(?P<value>{NUMBER})\s*(?:seconds?\b|s\b|秒)", re.I),
+    "seconds": re.compile(rf"{LEFT}(?P<value>{NUMBER})\s*{SECONDS_SUFFIX}", re.I),
 }
+PAIR_VALUE = rf"(?:百分之\s*)?{NUMBER}"
+PAIR_FIRST = rf"{PAIR_VALUE}(?:\s*(?:{PERCENT_SUFFIX}|{SECONDS_SUFFIX}))?"
+PAIR_SEPARATOR = r"(?:[-–—−－~〜～±至]|[+＋]\s*[/／]\s*[-−－])"
+COMPOSITE_NUMBER = re.compile(
+    rf"{LEFT}{PAIR_FIRST}\s*{PAIR_SEPARATOR}\s*{PAIR_VALUE}"
+    rf"|\bbetween\s+{PAIR_FIRST}\s+and\s+{PAIR_VALUE}",
+    re.I,
+)
+COMPOSITE_MARKER = re.compile(r"[-–—−－~〜～±至bB]")
 PASSAGE = re.compile(r"[^\n。！？!?;；]+(?:[。！？!?;；]|$)?")
 SENTENCE_END = re.compile(r"(?<=[.])\s+(?=[A-Z])")
 UNIT_WORDS = re.compile(
@@ -100,6 +111,17 @@ def prose_candidates(document, pattern, historical, offset):
                     matches = [matches[0 if historical else 1]]
                 elif bool(OLD.search(chunk)) != historical:
                     matches = []
+                elif COMPOSITE_MARKER.search(chunk):
+                    composite = [pair.span() for pair in COMPOSITE_NUMBER.finditer(chunk)]
+                    if composite:
+                        matches = [
+                            match
+                            for match in matches
+                            if not any(
+                                a <= match.start(match.lastgroup) < b
+                                for a, b in composite
+                            )
+                        ]
                 for match in matches:
                     a, b = match.span(match.lastgroup)
                     yield (
@@ -240,6 +262,7 @@ def read_number(document, question, unit):
     passages = []
     frequency = Counter()
     retrieved = list(candidates(document, question, unit))
+    overlaps = {}
 
     # Suppress an unmarked superseded reading only if the metric and all its
     # qualifiers agree after removing the explicit correction and measurement.
@@ -251,24 +274,26 @@ def read_number(document, question, unit):
     for context, evidence in retrieved:
         if revised and not UPDATE.search(context) and subject(context) in revised:
             continue
-        shared = query & terms(context)
+        shared = overlaps.get(context)
+        if shared is None:
+            shared = overlaps[context] = query & terms(context)
         passages.append((shared, evidence))
         frequency.update(shared)
-    scored = []
-    for shared, evidence in passages:
-        if shared:
-            score = sum(
-                1 + math.log((1 + len(passages)) / (1 + frequency[t]))
-                for t in sorted(shared)
-            )
-            scored.append((score, evidence))
+    weights = {
+        term: 1 + math.log((1 + len(passages)) / (1 + count))
+        for term, count in frequency.items()
+    }
+    scored = [
+        (sum(weights[term] for term in sorted(shared)), evidence)
+        for shared, evidence in passages
+        if shared
+    ]
     if not scored:
         return None
-    scored.sort(key=lambda row: row[0], reverse=True)
-    best_score, best = scored[0]
-    for score, candidate in scored[1:]:
-        if score < best_score * 0.9:
-            break
-        if candidate.value != best.value:
-            return None
+    best_score, best = max(scored, key=lambda row: row[0])
+    if any(
+        score >= best_score * 0.9 and candidate.value != best.value
+        for score, candidate in scored
+    ):
+        return None
     return best

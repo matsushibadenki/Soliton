@@ -48,3 +48,33 @@ class DocumentReaderTests(unittest.TestCase):
 
     def test_dispatch_still_reaches_checkpoint(self):
         self.assertIsNone(report_answer([user("Transit took 30 seconds.\nWhat was the final destination?")], "en"))
+
+    def test_ranges_and_uncertainty_do_not_return_an_endpoint(self):
+        cases = [
+            ("en", "Cooling takes between 4 and 8 seconds.\nHow many seconds for cooling?",
+             "No unambiguous value found."),
+            ("en", "Cooling: 27 +/- 1.5 seconds.\nHow many seconds for cooling?",
+             "No unambiguous value found."),
+            ("en", "Yield varies from 4%–8%.\nWhat is the yield percentage?",
+             "No unambiguous value found."),
+            ("ja", "乾燥時間：１０秒〜１３秒。\n乾燥時間は何秒ですか？",
+             "該当する数値を特定できません。"),
+            ("ja", "不良率：３．８±０．５％。\n不良率は何パーセントですか？",
+             "該当する数値を特定できません。"),
+            ("zh", "短缺率介于百分之４至９。\n短缺率百分比是多少？",
+             "无法确定对应的数值。"),
+        ]
+        for language, text, expected in cases:
+            with self.subTest(language=language, text=text):
+                self.assertEqual(report_answer([user(text)], language), expected)
+
+    def test_ranges_leave_exact_values_and_confirmed_corrections_available(self):
+        cases = [
+            ("en", "Mixing: 4–8 seconds. Cooling: 21 seconds.\nHow many seconds for cooling?", "21"),
+            ("en", "Yield revised from 11% to ９．５%.\nWhat is the yield percentage?", "９．５"),
+            ("ja", "乾燥時間を１８秒から１５秒に訂正。\n乾燥時間は何秒ですか？", "１５"),
+            ("zh", "合格率：百分之９７．５。\n合格率百分比是多少？", "９７．５"),
+        ]
+        for language, text, expected in cases:
+            with self.subTest(language=language, text=text):
+                self.assertEqual(report_answer([user(text)], language), expected)
