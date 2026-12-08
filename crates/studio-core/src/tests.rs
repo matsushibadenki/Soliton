@@ -32,6 +32,95 @@ async fn cancelled_inference_admission_does_not_leave_engine_busy() {
 }
 
 #[tokio::test]
+async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_content() {
+    use axum::body::Bytes;
+    use tokio_stream::{wrappers::ReceiverStream, StreamExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (upstream_tx, upstream_rx) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(1);
+    let upstream_rx = Arc::new(Mutex::new(Some(upstream_rx)));
+    let upstream = Router::new().route(
+        "/v1/chat/completions",
+        post(move || {
+            let upstream_rx = upstream_rx.clone();
+            async move {
+                let rx = upstream_rx.lock().await.take().unwrap();
+                (
+                    [("content-type", "text/event-stream")],
+                    Body::from_stream(ReceiverStream::new(rx)),
+                )
+            }
+        }),
+    );
+    let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
+
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let tracker = inference::Tracker::new("chat", "fixture");
+    let initial_revision = {
+        let mut doc = studio.document.write().await;
+        doc.generating = true;
+        doc.messages_mut().push(Message {
+            role: "assistant".into(),
+            content: String::new(),
+            attachments: vec![],
+            inference: Some(tracker.info.clone()),
+        });
+        doc.messages_revision
+    };
+    let guard = InferenceGuard::new(studio.clone()).await;
+    let reply = dispatch_chat(
+        studio.clone(),
+        guard,
+        tracker,
+        port,
+        "test".into(),
+        json!({"stream":true}),
+        false,
+        false,
+    )
+    .await;
+    assert_eq!(reply.status(), StatusCode::OK);
+    let mut body = reply.into_body().into_data_stream();
+    let first = "data: {\"choices\":[{\"delta\":{\"content\":\"答え\"}}]}\n\n";
+    let split = first.find("答").unwrap() + 1;
+    let chunks: [(&[u8], &str, bool); 4] = [
+        (b": keep-alive\n\n", "", false),
+        (&first.as_bytes()[..split], "", false),
+        (&first.as_bytes()[split..], "答え", true),
+        (
+            "data: {\"choices\":[{\"delta\":{\"content\":\" / 回答 / answer\"},\"finish_reason\":\"stop\"}]}\r\r".as_bytes(),
+            "答え / 回答 / answer",
+            true,
+        ),
+    ];
+    let mut revision = initial_revision;
+    for (chunk, expected, changed) in chunks {
+        upstream_tx.send(Ok(Bytes::copy_from_slice(chunk))).await.unwrap();
+        let forwarded = tokio::time::timeout(Duration::from_secs(3), body.next())
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(forwarded.as_ref(), chunk);
+        let doc = studio.document.read().await;
+        assert_eq!(doc.messages[0].content, expected);
+        assert_eq!(doc.messages_revision != revision, changed);
+        revision = doc.messages_revision;
+    }
+    drop(upstream_tx);
+    assert!(tokio::time::timeout(Duration::from_secs(3), body.next())
+        .await
+        .unwrap()
+        .is_none());
+    let doc = studio.document.read().await;
+    assert!(!doc.generating);
+    assert_eq!(doc.messages[0].content, "答え / 回答 / answer");
+    assert_eq!(doc.messages[0].inference.as_ref().unwrap().metrics.status, "completed");
+    server.abort();
+}
+
+#[tokio::test]
 async fn cancelled_chat_before_headers_releases_strata() {
     check_cancelled_chat_before_headers(engine::Engine::Strata).await;
 }

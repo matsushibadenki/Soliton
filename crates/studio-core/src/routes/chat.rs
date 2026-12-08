@@ -719,11 +719,15 @@ async fn dispatch_owned_chat(
             };
             match chunk {
                 Ok(Some(bytes)) => {
-                    tracker.feed(&bytes);
-                    {
+                    let previous_answer_len = tracker.answer.len();
+                    if tracker.feed(&bytes) {
                         let mut d = s.document.write().await;
                         if let Some(last) = d.messages_mut().last_mut() {
-                            last.content = tracker.answer.clone();
+                            if last.content.len() == previous_answer_len {
+                                last.content.push_str(&tracker.answer[previous_answer_len..]);
+                            } else {
+                                last.content.clone_from(&tracker.answer);
+                            }
                             last.inference = Some(tracker.info.clone());
                         }
                     }

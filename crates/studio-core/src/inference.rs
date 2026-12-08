@@ -554,11 +554,17 @@ impl Tracker {
             self.buffer.extend_from_slice(bytes);
         }
     }
-    pub fn feed(&mut self, bytes: &[u8]) {
+    /// Returns true when a data frame or parser error is ready to publish.
+    pub fn feed(&mut self, bytes: &[u8]) -> bool {
         self.info.metrics.elapsed_ms = Some(self.start.elapsed().as_millis() as u64);
         let mut events = std::mem::take(&mut self.events);
-        events.feed(bytes, |frame| self.frame(frame));
+        let mut observed = false;
+        events.feed(bytes, |frame| {
+            observed = true;
+            self.frame(frame);
+        });
         self.events = events;
+        observed
     }
     fn frame(&mut self, frame: Frame) {
         match frame {
