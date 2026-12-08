@@ -161,7 +161,7 @@ class Photon(nn.Module):
 
 class Session:
     """One request owns all mutable caches. Prefill can end inside either chunk."""
-    def __init__(self, model, prompt=(), mode="hier", *, compile_greedy=False):
+    def __init__(self, model, prompt=(), mode="hier", *, compile_greedy=False, parallel_prefill=False):
         if mode not in ("hier", "rec"):
             raise ValueError("Expected hier or rec")
         self.model = model
@@ -180,9 +180,14 @@ class Session:
                 predecessor = upper[:, -2:-1] if upper.shape[1] > 1 else model.start
                 self.previous_lower = model.reconstruct(predecessor)[:, -1:]
             top = upper[:, -1:]
-        self._begin(top)
-        for token in prompt[aligned:]:
-            self.consume(token)
+        tail = prompt[aligned:]
+        batch_tail = parallel_prefill and len(tail) > 1 and model.start.dtype == mx.float32
+        self._begin(top, prepare_local=not batch_tail)
+        if batch_tail:
+            self._prefill_tail(tail)
+        else:
+            for token in tail:
+                self.consume(token)
         if self.recursive:
             # Share the decoder tensors; a standalone session can release its prefill model.
             self.model = copy(model)
@@ -199,11 +204,25 @@ class Session:
         if prepare_local:
             self._begin_local()
 
-    def _begin_local(self):
+    def _prefill_tail(self, tail):
+        # Complete lower chunks need encoder states only. The last local cache
+        # needs the causal prefix and the teacher-forced tokens within its chunk.
+        m, c = self.model, self.model.config
+        if any(not 0 <= token < c.vocab for token in tail):
+            raise ValueError("Token outside vocabulary")
+        self.group = len(tail) // c.chunk
+        end = self.group * c.chunk
+        if end and not self.recursive:
+            self.encoded.append(m.encode_lower(mx.array([list(tail[:end])]), self.lower_cache))
+        self._begin_local(tail[end:])
+
+    def _begin_local(self, tail=()):
         m = self.model
         self.local_cache = m.local.cache(local=True)
-        self.tokens = []
+        self.tokens = [mx.array([token]) for token in tail]
         prefix = m.prefix_vectors(m.token_converter, self.conditions[:, self.group:self.group + 1])
+        if self.tokens:
+            prefix = mx.concatenate([prefix, m.token_embedding(mx.stack(self.tokens, axis=1))], axis=1)
         self.logits = m.head(m.local(prefix, self.local_cache)[:, -1])
 
     def consume(self, token):

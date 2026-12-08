@@ -182,6 +182,37 @@ class AlignedEngineTests(EngineTests):
 
 
 class MetalCheckpointTests(unittest.TestCase):
+    def test_subword_checkpoint_and_tokenizer_round_trip(self):
+        from transformers import AutoTokenizer
+
+        path = Path(__file__).parent / "checkpoints/paper-subword"
+        tokenizer = AutoTokenizer.from_pretrained(path / "tokenizer", local_files_only=True)
+        model, use_ids = load(path / "photon.safetensors")
+        self.assertTrue(use_ids)
+        self.assertFalse(model.config.aligned_chunks)
+        self.assertEqual(model.config.vocab, len(tokenizer))
+        for text in ("  Unit 384\n", "雪の朝。", "再见，🦊"):
+            self.assertEqual(tokenizer.decode(tokenizer.encode(text, add_special_tokens=False)), text)
+        prompt = tokenizer.encode("Unit 384 displays green. ", add_special_tokens=False)
+        session = Session(model, prompt, compile_greedy=True, parallel_prefill=True)
+        output = session.generate(24, parallel_chunks=True)
+        self.assertEqual(tokenizer.decode(output), "Continue with the normal operating schedule.")
+
+    def test_batched_prefill_preserves_partial_chunks_and_future_updates(self):
+        for k in (2, 4):
+            for aligned in (False, True):
+                model = Photon(Config(chunk=k, aligned_chunks=aligned))
+                for mode in ("hier", "rec"):
+                    for tail in range(k**2):
+                        with self.subTest(chunk=k, aligned=aligned, mode=mode, tail=tail):
+                            prompt = list(range(k**2 + tail))
+                            serial = Session(model, prompt, mode)
+                            batched = Session(model, prompt, mode, parallel_prefill=True)
+                            self.assertTrue(mx.allclose(batched.logits, serial.logits, atol=3e-5).item())
+                            self.assertEqual(batched.generate(2*k**2 + 1, parallel_chunks=True),
+                                             serial.generate(2*k**2 + 1))
+                            self.assertEqual(batched.upper_cache[0].offset, serial.upper_cache[0].offset)
+
     def test_transformer_control_matches_teacher_forcing_across_cache_boundaries(self):
         from compare_metal_lm import Transformer, forward_macs
 

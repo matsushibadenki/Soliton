@@ -29,11 +29,11 @@ RECONSTRUCTION_WEIGHT = 0.1
 
 
 class Transformer(nn.Module):
-    def __init__(self):
+    def __init__(self, config=BASELINE):
         super().__init__()
-        self.embedding = nn.Embedding(256, BASELINE.width)
-        self.stack = Stack(BASELINE)
-        self.head = nn.Linear(BASELINE.width, 256, bias=False)
+        self.embedding = nn.Embedding(config.vocab, config.width)
+        self.stack = Stack(config)
+        self.head = nn.Linear(config.width, config.vocab, bias=False)
 
     def __call__(self, ids):
         # Align logits with PHOTON: output i predicts byte i.
@@ -72,20 +72,27 @@ class Transformer(nn.Module):
         return mx.concatenate(result, axis=1).flatten().tolist()
 
 
-def forward_macs():
-    """Linear layers and causal QK/AV; exclude embedding lookups and elementwise ops."""
-
-    def stack(c, n):
+def matrix_macs(c, n, *, hierarchical, alpha=0):
+    """Forward projections and reachable causal QK/AV products per sequence."""
+    def stack(n):
         w = c.width
         return c.depth * (n * (4 * w * w + 3 * w * c.intermediate) + n * (n + 1) * w)
 
-    n, c = LENGTH, PHOTON
     w, k, p = c.width, c.chunk, c.prefix
+    if not hierarchical:
+        return stack(n) + n * w * c.vocab
+    if n % (k * k):
+        raise ValueError("Incomplete meta-context")
     lower, upper = n // k, n // (k * k)
-    stacks = stack(c, lower) + stack(c, upper) + (upper + lower) * stack(c, p + k - 1)
+    stacks = stack(lower) + stack(upper) + (upper + lower) * stack(p + k - 1)
     conversion = upper * k * w * w + (upper + lower) * p * w * w
-    photon = stacks + conversion + n * w * (c.vocab + w // k)
-    baseline = stack(BASELINE, n) + n * BASELINE.width * BASELINE.vocab
+    reconstruction = n * w * (w // k) if alpha else 0
+    return stacks + conversion + n * w * c.vocab + reconstruction
+
+
+def forward_macs():
+    photon = matrix_macs(PHOTON, LENGTH, hierarchical=True, alpha=RECONSTRUCTION_WEIGHT)
+    baseline = matrix_macs(BASELINE, LENGTH, hierarchical=False)
     assert photon == baseline
     return photon
 
@@ -110,11 +117,11 @@ def data():
     return np.frombuffer(corpus.encode(), dtype=np.uint8), dev, test
 
 
-def train(model, corpus, starts, lr):
+def train(model, corpus, starts, lr, *, length=LENGTH, alpha=RECONSTRUCTION_WEIGHT):
     schedule = optim.cosine_decay(lr, len(starts), end=lr / 10)
     optimizer = optim.Adam(learning_rate=schedule)
     if isinstance(model, Photon):
-        grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids, RECONSTRUCTION_WEIGHT))
+        grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids, alpha))
     else:
         grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids))
     state = [model.state, optimizer.state]
@@ -126,7 +133,7 @@ def train(model, corpus, starts, lr):
         return value
 
     tic = time.perf_counter()
-    positions = np.arange(LENGTH)
+    positions = np.arange(length)
     for batch in starts:
         ids = mx.array(corpus[batch[:, None] + positions], dtype=mx.int32)
         loss = update(ids)

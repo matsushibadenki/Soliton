@@ -152,7 +152,8 @@ def generate(args):
         prompt = token_ids(text, use_ids, model.config.vocab)
     if args.compile_greedy and (not args.parallel_chunks or args.temperature):
         raise ValueError("--compile-greedy requires --parallel-chunks and temperature zero")
-    session = Session(model, prompt, args.mode, compile_greedy=args.compile_greedy)
+    session = Session(model, prompt, args.mode, compile_greedy=args.compile_greedy,
+                      parallel_prefill=args.parallel_chunks and not args.temperature)
     del model
     if args.reading_language:
         output = generate_reading_line(session, count, args.temperature, parallel_chunks=args.parallel_chunks)
