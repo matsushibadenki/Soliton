@@ -207,6 +207,7 @@ class Readback:
     abstention: str
     hold_stale: bool = False
     retry_prompt: str | None = None
+    guard_short_line: bool = False
 
     def status(self, reply, ended):
         value = reply.strip()
@@ -311,6 +312,29 @@ INDIRECT_PURPOSE = {
         ),
     ),
 }
+# These constructions describe what a lookup makes visible. Match the
+# selected record AND its destination, so asking about a screen is insufficient.
+SCREEN_RESULT = {
+    "en": re.compile(
+        r"\b(?:so (?:that )?(?:the|this) (?:terminal|system|app|workstation) (?:brings|puts)"
+        r"|to (?:bring|put)) (?:the|this|that) (?:(?:matching|corresponding|selected) )?"
+        r"(?:record|file|entry|row) (?:onto|on) (?:the |my )?(?:screen|display)\b"
+        r"(?! (?:settings|label|template)\b)"
+    ),
+    "ja": re.compile(
+        r"(?:該当|対象|対応)(?:の|する)?(?:行|項目|記録|レコード)を(?:端末の)?(?:画面|一覧)(?:に|へ)"
+        r"(?:映す|映し出す|出す|表示する)(?:ため|には|のに|とき|際)"
+    ),
+    "zh": re.compile(
+        r"(?:让|使)(?:列表|清单|终端|屏幕)(?:呈现|展示|显示)(?:相应|匹配|对应)的"
+        r"(?:那一?|这一?)?(?:栏|行|条目|记录)(?=[，,。？！?]|时|需要|要|应该|$)"
+    ),
+}
+SCREEN_MENTION = re.compile(
+    r"\b(?:memos?|notes?|manuals?|instructions|training|about how)\b"
+    r"|メモ|手順書|説明書|研修|便条|说明书|培训|教程",
+    re.I,
+)
 HISTORICAL_LOOKUP = re.compile(
     r"\b(?:backup|snapshot|historical|history|archive|intake|admission|receipt)\b"
     r"|バックアップ|履歴|アーカイブ|受付|控え|备份|历史|档案馆|收件|受理",
@@ -324,13 +348,30 @@ ARCHIVE_LOCATION = re.compile(
     r"|(?:历史|旧版|过去的|以前的)(?:备份|档案库|数据库|快照)",
     re.I,
 )
+
+
+# 前/后 in a desk name or a physical position does not date the ID.
+def spatial_filter(terms):
+    # A longer time cue can end where a location begins (当前台账).
+    protected = sorted(
+        (t for t in terms if len(t) > 1 and t.endswith(("前", "后"))),
+        key=len,
+        reverse=True,
+    )
+    return re.compile(
+        "|".join(
+            [*map(re.escape, protected), r"(?P<place>前台|后台|眼前|面前|前方|后方)"]
+        )
+    )
+
+
 CONDITIONAL = re.compile(
     r"\b(?:if|whether|maybe|possibly|might|unsure)\b|かもしれ|としたら|仮に|せず|如果|也许|可能",
     re.I,
 )
 
 
-def purpose_question(q, *, indirect=False):
+def purpose_question(q, *, indirect=False, screen=False):
     text = unicodedata.normalize("NFKC", q).casefold()
     if UNRESOLVED.search(text) or NEGATION.search(text) or CONDITIONAL.search(text):
         return None
@@ -347,6 +388,8 @@ def purpose_question(q, *, indirect=False):
         copy, display = INDIRECT_PURPOSE[lang]
         original = original or bool(copy.search(text))
         current = current or bool(display.search(text))
+    if screen and not SCREEN_MENTION.search(text):
+        current = current or bool(SCREEN_RESULT[lang].search(text))
     if original == current or (current and HISTORICAL_LOOKUP.search(text)):
         return None
     return DIRECT[LANGUAGES.index(lang)][int(current)]
@@ -387,7 +430,8 @@ def install(
     ):
         raise ValueError("Unknown mismatch policy or unguarded readback")
     if scope_policy is not None and (
-        scope_policy not in ("ordinary", "clarify", "purpose", "indirect_purpose")
+        scope_policy
+        not in ("ordinary", "clarify", "purpose", "indirect_purpose", "screen_result")
         or not on_mismatch
     ):
         raise ValueError("Scoped routing requires a checked readback policy")
@@ -402,13 +446,21 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    indirect = scope_policy == "indirect_purpose"
-    clarify = scope_policy in ("clarify", "purpose", "indirect_purpose")
+    screen = scope_policy == "screen_result"
+    locations = spatial_filter(spec["tables"]["zh"]) if screen else None
+    indirect = screen or scope_policy == "indirect_purpose"
+    purpose = indirect or scope_policy == "purpose"
+    clarify = purpose or scope_policy == "clarify"
 
     def resolve_question(q):
         time_text = ARCHIVE_LOCATION.sub(" ", q) if indirect else q
+        evidence = (
+            locations.sub(lambda m: " " if m.lastgroup else m.group(), time_text)
+            if locations and language_of(q) == "zh"
+            else time_text
+        )
         canonical = classify(
-            time_text,
+            evidence,
             spec["tables"],
             spec["margin"],
             patterns,
@@ -417,15 +469,11 @@ def install(
         )
         if canonical is None and time_text != q:
             return None, False
-        if (
-            canonical is None
-            and scope_policy in ("purpose", "indirect_purpose")
-            and patterns
-        ):
+        if canonical is None and purpose and patterns:
             # A conflict between explicit times must not be settled by an action.
-            text = unicodedata.normalize("NFKC", q).casefold()
+            text = unicodedata.normalize("NFKC", evidence).casefold()
             if not any(rx.search(text) for rx in patterns[language_of(q)].values()):
-                return purpose_question(q, indirect=indirect), True
+                return purpose_question(q, indirect=indirect, screen=screen), True
         return canonical, False
 
     def resolve(prompt):
@@ -491,6 +539,7 @@ def install(
             ABSTENTIONS[lang],
             hold_stale and not focused,
             "\n".join(lines[2:]) if focused else None,
+            guard_short_line=focused and screen,
         )
 
     model.readback_plan = readback if on_mismatch else None

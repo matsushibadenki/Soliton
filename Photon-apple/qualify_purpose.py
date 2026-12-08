@@ -247,6 +247,26 @@ def replay_purpose(models, tok, pieces):
     )
 
 
+def load_policies(arms):
+    tok = AutoTokenizer.from_pretrained(BASE / "tokenizer", local_files_only=True)
+    pieces = byte_pieces(tok)
+    models = {}
+    for arm in arms:
+        model, _ = load(WEIGHTS)
+        mx.eval(model.parameters())
+        model.greedy_chunks = mx.compile(model.greedy_chunks)
+        install(
+            model,
+            TERMS,
+            checkpoint=WEIGHTS,
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy=arm,
+        )
+        models[arm] = model
+    return models, tok, pieces
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
@@ -274,22 +294,7 @@ def main():
             pairs = ((258, 916), (537, 534), (702, 481))
     if not mx.metal.is_available():
         parser.error("Metal required")
-    tok = AutoTokenizer.from_pretrained(BASE / "tokenizer", local_files_only=True)
-    pieces = byte_pieces(tok)
-    models = {}
-    for arm in arms:
-        model, _ = load(WEIGHTS)
-        mx.eval(model.parameters())
-        model.greedy_chunks = mx.compile(model.greedy_chunks)
-        install(
-            model,
-            TERMS,
-            checkpoint=WEIGHTS,
-            guarded=True,
-            on_mismatch="hold_stale",
-            scope_policy=arm,
-        )
-        models[arm] = model
+    models, tok, pieces = load_policies(arms)
     previous = [] if args.indirect else prior_comparison(models, tok, pieces)
     replay = replay_purpose(models, tok, pieces) if args.indirect else None
     fixtures = json.loads(fixture_path.read_text())

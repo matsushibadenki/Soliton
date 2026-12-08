@@ -539,3 +539,122 @@ class TemporalTests(unittest.TestCase):
             self.assertEqual(
                 model.readback_plan(prompt_text(history, explicit)).requested_id, "816"
             )
+
+    def test_screen_result_needs_an_action_on_the_record(self):
+        from temporal_terms import DIRECT, purpose_question
+
+        for lang, (request, wrong_object, incidental) in enumerate(
+            (
+                (
+                    "Which number do I enter so the app puts this row onto the display?",
+                    "Which number puts the file size onto the display?",
+                    "Which number goes in the manual about how to bring the file onto the display?",
+                ),
+                (
+                    "対象項目を端末の画面へ映すためには何番を入れますか？",
+                    "対象項目の件数を端末の画面へ映すためには何番を入れますか？",
+                    "対象項目を画面へ映すための手順書には何番を書きますか？",
+                ),
+                (
+                    "想使屏幕展示匹配的那一栏，该填什么号？",
+                    "想使屏幕展示匹配的那一栏的标题，该填什么号？",
+                    "教程谈到让列表呈现匹配的那一栏，笔记上写什么号？",
+                ),
+            )
+        ):
+            self.assertEqual(
+                purpose_question(request, indirect=True, screen=True), DIRECT[lang][1]
+            )
+            for q in (wrong_object, incidental):
+                self.assertIsNone(purpose_question(q, indirect=True, screen=True))
+
+    def test_short_line_guard_uses_only_model_rank_and_respects_budget(self):
+        import mlx.core as mx
+        from unittest.mock import Mock
+        from dialogue import generate_id_retry
+
+        # The model favors a newline after 07. Among the digits, 1 outranks 9.
+        pieces = [bytes([48 + i]) for i in range(10)] + [b"\n", b"K"]
+        scores = [
+            [int(i == first) * 2 + int(i == second) for i in range(12)]
+            for first, second in ((0, 3), (7, 8), (10, 1), (10, 1))
+        ]
+
+        class FakeSession:
+            index = 0
+
+            @property
+            def logits(self):
+                return mx.array([scores[self.index]])
+
+            def consume(self, token):
+                self.index += 1
+
+        for cap, expected in (
+            (4, ("071", 4, True)),
+            (3, ("071", 3, False)),
+            (2, ("07", 2, False)),
+        ):
+            with patch("dialogue.Session", return_value=FakeSession()):
+                self.assertEqual(
+                    generate_id_retry(None, Mock(), pieces, "prompt", cap), expected
+                )
+
+    def test_spatial_chinese_preserves_explicit_time_in_the_same_question(self):
+        from types import SimpleNamespace
+        from dialogue import BASE
+        from temporal_terms import CLARIFICATIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="screen_result",
+        )
+        h = "User: 标签为872。\nAssistant: OK\nUser: 该标签改为879。\nAssistant: OK\n"
+        for q, expected in (
+            ("前台的空格里该填什么号？", None),
+            ("我在后台，变更前的编号是多少？", "872"),
+            ("当前台账中填写的编号是多少？", "879"),
+            ("前台查找对应的记录，该填什么号？", "879"),
+        ):
+            plan = model.readback_plan(prompt_text(h, q))
+            self.assertEqual(
+                plan.requested_id if expected else plan, expected or CLARIFICATIONS[2]
+            )
+
+    def test_completed_shared_prefix_must_match_all_three_digits(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="screen_result",
+        )
+        hist = "User: Tag 067.\nAssistant: OK\nUser: That tag was reissued as 069.\nAssistant: OK\n"
+        p = prompt_text(
+            hist, "Which number do I enter to bring the entry onto the screen?"
+        )
+        for reply, ended, expected in (
+            ("069", True, "069"),
+            ("067", True, ABSTENTIONS[0]),
+            ("69", True, ABSTENTIONS[0]),
+            ("069", False, ABSTENTIONS[0]),
+        ):
+            with (
+                patch("dialogue.generate_line", return_value=("067", 4, True)) as first,
+                patch(
+                    "dialogue.generate_id_retry", return_value=(reply, 4, ended)
+                ) as retry,
+            ):
+                self.assertEqual(line(model, None, None, p, cap=10), (expected, 8))
+                first.assert_called_once()
+                retry.assert_called_once()
+                self.assertEqual(retry.call_args.args[-1], 6)

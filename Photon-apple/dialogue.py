@@ -32,6 +32,28 @@ def generate_line(model, tokenizer, pieces, prompt, cap):
     return raw.partition(b"\n")[0].decode(errors="replace"), emitted, b"\n" in raw
 
 
+def generate_id_retry(model, tokenizer, pieces, prompt, cap):
+    """Only override an early newline after one or two digits in a focused retry."""
+    ids = tokenizer.encode(prompt, add_special_tokens=False)
+    session = Session(model, ids, "hier", parallel_prefill=True)
+    raw = bytearray()
+    for spent in range(1, cap + 1):
+        token = int(mx.argmax(session.logits).item())
+        if pieces[token] == b"\n" and 0 < len(raw) < 3 and raw.isdigit():
+            digits = [
+                i
+                for i, piece in enumerate(pieces)
+                if len(piece) == 1 and piece.isdigit()
+            ]
+            token = digits[int(mx.argmax(session.logits[0, mx.array(digits)]).item())]
+        raw.extend(pieces[token])
+        if b"\n" in raw:
+            return raw.partition(b"\n")[0].decode(errors="replace"), spent, True
+        if spent < cap:
+            session.consume(token)
+    return raw.decode(errors="replace"), cap, False
+
+
 def line(model, tokenizer, pieces, prompt, *, cap=CAP):
     resolve = getattr(model, "readback_plan", None)
     if resolve:
@@ -52,7 +74,10 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
         if status == "requested":
             return reply, spent
         if retry and not (plan.hold_stale and status == "opposite"):
-            reply, count, ended = generate_line(
+            generate_retry = (
+                generate_id_retry if plan.guard_short_line else generate_line
+            )
+            reply, count, ended = generate_retry(
                 model, tokenizer, pieces, plan.retry_prompt or prompt, cap - spent
             )
             spent += count
@@ -104,7 +129,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="indirect_purpose",
+                scope_policy="screen_result",
             )
         except ValueError as error:
             ap.error(str(error))

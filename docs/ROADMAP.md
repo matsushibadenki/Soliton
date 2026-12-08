@@ -737,7 +737,32 @@ Within individual backends, this performance order supersedes older performance 
 | Final correct ID, all 432 requests | 396/432 | 432/432 |
 
 - 🟢 [Done] First-turn correct IDs per 72 determinate questions rose from 12 to 60 in English, 24 to 60 in Japanese, and 12 to 60 in Simplified Chinese. No inferred time was wrong on these questions. All 480 initial and 192 follow-up replies and generated-token counts in the earlier negation/contrast suite still matched. Across all 432 final requests total median processing time was essentially unchanged (5.579 → 5.578 ms).
-- 🟠 [Next] Evaluate the three remaining display paraphrases against ambiguous controls on fresh histories. Each caused 12 avoidable clarifications. Probe the incomplete digit sequence using other IDs with shared prefixes before widening the retry.
+
+#### Screen-result wording and short identifier prefixes · 2026-12-08
+
+- 🟢 [Done] Adopted in the standalone single-record `--temporal-readback` CLI. Replayed all 432 published initial replies and token counts. Three missing constructions accounted for all 36 avoidable questions: English placed the file onto a screen in a result clause, Japanese used a compound such as 該当行 with 画面へ映す, and Chinese used 让列表呈现 with a matching row or column. All 36 now returned the correct ID on the first turn. The 180 previously correct initial replies remained correct, and the 216 previously ambiguous questions still elicited clarification.
+- 🟢 [Done] Both English `874 → 87` failures used the same revision history. The full-history first attempt produced the former ID `315`. On the single focused retry, the top-ranked token after `87` was a newline (ID 198), followed by digit `4` (ID 19). The budget allowed another 32 tokens after the four-ID batch. The revised retry continues an early newline after one or two ASCII digits with the highest-ranked digit from 0–9. The decoder ranks digits independently of the history verifier. A complete line must still match the requested three digits exactly. Both failures recovered, including the third digit and newline. All 14 of the earlier English failure cases now pass.
+- 🟢 [Done] In the development set, Chinese location words such as 前台 and 眼前 contributed a false temporal 前. Treating spatial terms separately reduced wrong determinate role selections from 32 to 0. The parser preserves longer explicit time expressions, including 当前. [Development cases](../Photon-apple/screen_prefix_development.json)
+- 🟢 [Done] Final comparison on Apple M4 / 32 GiB with MLX 0.32.4. Thirty unused question wordings across 48 new histories and four ID pairs, each used in both orders. Two pairs shared the first two digits (one had a leading zero), one shared one digit, and one had distinct first digits. Both policies used the same generated transcripts, weights and tokenizer. Each question ran twice per policy in reversed order. Ambiguous private choices were balanced and supplied only after clarification. Times exclude human waiting. [Cases](../Photon-apple/screen_prefix_holdout.json) · [Individual responses, token rankings and timings](../Photon-apple/measurements/m4-screen-prefix.json)
+
+| Final comparison | Published policy | Screen result and guarded retry |
+| --- | ---: | ---: |
+| Initial correct ID, determinate | 48/240 | 144/240 |
+| Unnecessary clarifications | 128 | 48 |
+| Final correct ID, determinate | 144/240 | 180/240 |
+| Median first reply, determinate | 0.197 ms | 5.450 ms |
+| Median total processing time, determinate | 6.395 ms | 6.395 ms |
+| Necessary clarifications, ambiguous | 208/240 | 240/240 |
+| Final correct ID after ambiguity was resolved or a guess was made | 168/240 | 180/240 |
+| Final correct ID, all requests | 312/480 | 360/480 |
+| Median total processing time, all requests | 6.405 ms | 6.347 ms |
+
+- 🟢 [Done] For determinate questions, first-turn correct IDs rose from 16 to 48 of 60 with distinct first digits, from 16 to 48 of 60 with one shared digit, and from 16 to 48 of 120 with two shared digits. Independent focused retries on the 16 new English histories produced 11/16 correct IDs with ordinary greedy decoding and 11/16 with the short-line guard. No premature newline recurred in these 16 held-out retry probes. In a separate development probe, the guard completed 49 as 497. The table counts only retries that the conversation itself triggered. All 120 final questions with a leading-zero ID ended in a verification abstention, versus 360/360 correct for the other IDs. Earlier negation and contrast regressions matched 480/480 initial replies and 192/192 follow-ups including token counts.
+- 🟠 [Next] Investigate loss or substitution of a leading zero separately from early newline termination on new three-digit identifiers. Keep exact string verification and include both current and original lookups.
+
+日本語：未使用の三言語480問で、用途が確定した質問の初回正答は48/240から144/240に増えました。曖昧な240問はすべて確認しました。単一記録の研究用CLIに採用します。
+
+简体中文：在三种语言的480个新问题中，用途明确时首次答对的数量从48/240增至144/240。对于含义不明确的240个问题全部先询问。已在单条记录的研究用CLI中采用。
 
 日本語：未使用の三言語432問で、用途が定まる質問の初回正答は48/216から180/216に増え、不要な聞き返しは168回から36回に減りました。曖昧な216問は全件で確認し、確認後も含めて全432問に正答しました。単一記録の研究用CLIに採用します。
 
