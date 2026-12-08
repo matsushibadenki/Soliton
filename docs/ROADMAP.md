@@ -1220,6 +1220,17 @@ Each range spans the medians from the two run orders. Gemma reused a median 3,87
 
 简体中文：以用户在 M4、32 GB MacBook Air 上运行成功的 Ollama Q4_K_M 为基准。本机权重标识与发布者的 SHA-256 一致。验证并复用现有文件，以 4,096 上下文和并发 1 对比 Soliton 候选运行时。
 
+## Majorana-1 — planned 2026-12-08
+
+- 🟢 [Done] Reviewed the publisher's model card and file list at revision `286650951c520d657809d1893a1bcf5b47047413`. Majorana-1 uses Inkling 2 Mini's `inkling2_loop` architecture and distributes 5.59 GB of packed text weights. The reference procedure materializes a vLLM checkpoint on CUDA. The BF16 vision tower and optional multi-token prediction (MTP) drafter come from the base checkpoint. [Pinned model card](https://huggingface.co/SyzygyResearch/Majorana-1/blob/286650951c520d657809d1893a1bcf5b47047413/README.md)
+- 🟠 [Next] Screen local compatibility before downloading weights. Pin and inspect the decoder, manifest, tensor layout and chat template. Establish text-only generation on a compatible CUDA/vLLM host as the reference. Evaluate whether an Apple Silicon backend can read the packed format or a verified conversion can fit on the M4 / 32 GiB development Mac. Budget download and conversion disk space, resident weights, KV cache, and peak workspace separately. If a local candidate fits, compare English, Japanese and Simplified Chinese answer quality, exact token counts, time to first token, decode throughput and peak memory in matched runs.
+- 🔴 [Later] Qualify image input and MTP separately with the matching base-model components. Integrate model discovery and managed launch after the text checks pass.
+- ⭕️ [Pending] Full download, reference execution and Apple Silicon qualification. Local support depends on verifying the selected runtime and artifacts on the target hardware.
+
+日本語：Majorana-1 を対応予定に追加。CUDA/vLLM のテキスト推論を基準に、Apple Silicon で圧縮形式を扱えるか、変換版が収まるかを調べます。英語・日本語・簡体中文の回答品質、速度、ピークメモリを比較し、画像入力と MTP は別工程で検証します。
+
+简体中文：将 Majorana-1 列入支持计划。先在 CUDA/vLLM 上建立纯文本推理基线，再评估 Apple Silicon 对压缩格式的兼容性和转换后的内存占用。比较英文、日文和简体中文的回答质量、速度及峰值内存，另行验证图像输入和 MTP。
+
 ## Gemma 4 31B ARA-heretic GGUF — planned 2026-11-10
 
 - 🟢 [Done] Static Mac preflight: inspected the pinned Q4_K_M GGUF header and existing native Gemma4/Metal source/device support; calculated 4096-token KV and quantization-specific planning budgets for M4/32GiB. [Assessment / 日本語 / 简体中文](GEMMA4_31B_MAC_PREFLIGHT.md). This does not certify model execution.
