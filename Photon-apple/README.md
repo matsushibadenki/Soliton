@@ -6,6 +6,18 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 
 **简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。下文分别记录了随机初始化模型的测速和小型检查点训练后的质量比较。
 
+## Document questions
+
+| 言語 | 貼り付ける記録 | 別の行に書く質問 | 回答 |
+| --- | --- | --- | --- |
+| English | Oven cycle: 17 seconds. | How many seconds for the oven cycle? | 17 |
+| 日本語 | 北工場の不良率は1.75％。 | 北工場の不良率は何パーセントですか？ | 1.75 |
+| 简体中文 | 负责人：苏梅 | /field 负责人 | 苏梅 |
+
+質問に単位を書かない場合は、`/percent 北工場の不良率` や `/seconds 冷却時間` と指定できます。項目の検索は `担当者：西村` や `Room=B2` のように1行に1項目を書き、`/field 担当者` や `/field Room` で尋ねます。質問だけの後続ターンでは、コンテキストに残っている直近のユーザー資料を参照します。資料から値を一意に特定できない場合は、その旨を返します。
+
+The chat worker uses deterministic extraction for report questions and the bundled MLX checkpoint for dispatch destinations. Its existing byte budget applies to both. 中文报告也可使用 `/percent`、`/seconds` 和 `/field` 查询明确记载的值。
+
 ## PHOTON-JP 8B の会話検証
 
 PHOTON-JP 8B-A1B v3 は、配送読解とは別に配布されているチェックポイントです。検証コマンドは外部の SCALA を読み込み、M4 の CPU で BF16 の重みから HierGen で生成します。英語・日本語・简体中文で個別の会話を開き、初回に尋ねた日常の質問と、持ち物の番号を尋ねる後続ターンを記録します。[チェックポイント](https://huggingface.co/ChiTako/unofficial-photon-repro-ja-8b-a1b-v3/tree/5689638e9e3297219d9939e82fffba7e87d48d8f) · [SCALA 参照実装](https://github.com/Chiytako/SCALA/tree/fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271)

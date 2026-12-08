@@ -227,6 +227,7 @@ try {
   await page.goto(base);
   assert.equal(await page.title(), "Soliton");
   await preferences(page, "engine");
+  await page.locator(".preferences-dialog .engine-details > summary").click();
   assert.equal(
     await page
       .getByRole("textbox", { name: "Qualification evidence JSON" })

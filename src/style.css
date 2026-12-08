@@ -3327,3 +3327,36 @@ button:focus-visible {
 }
 
 .model-compatibility { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; overflow-wrap: anywhere; }
+
+.engine-launch-fields {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.engine-launch-fields > label {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  align-items: center;
+  min-width: 0;
+}
+.engine-launch-fields > label > span svg {
+  vertical-align: middle;
+  color: var(--muted);
+}
+.engine-launch-fields :is(select, output) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.engine-launch-fields output {
+  display: block;
+  padding: 7px 9px;
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}

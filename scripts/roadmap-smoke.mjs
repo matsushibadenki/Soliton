@@ -82,6 +82,7 @@ try {
   });
   await page.reload();
   await preferences(page, "engine");
+  await page.locator(".preferences-dialog .engine-details > summary").click();
   await page
     .getByRole("button", { name: "Prepare model", exact: true })
     .click();

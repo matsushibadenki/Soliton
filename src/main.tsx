@@ -1184,135 +1184,113 @@ function App() {
                 {t.stop}
               </button>
             </div>
-            {settings.engine === "vllmApple" &&
-              button(
-                <Info />,
-                t.vllmInspect,
-                () =>
-                  run(async () => {
-                    if (dirty.current) await persist();
-                    await action("inspectVllm");
-                  }),
-                !online || pending || status !== "offline" || preparing,
-              )}
-            {settings.engine === "strata" && (
-              <>
-                {button(
-                  <FolderSearch />,
-                  t.localModels,
-                  () =>
-                    run(async () => {
-                      if (dirty.current && !preparing) await persist();
-                      setModelsOpen(true);
-                    }),
-                  !online || pending || settings.engine !== "strata",
-                )}
-                {button(
-                  <Download />,
-                  preparing ? t.setupRunning : t.prepare,
-                  () => openSetup(),
-                  !online || pending || settings.engine !== "strata",
-                )}
-              </>
+            {button(
+              <FolderSearch />, t.localModels,
+              () => run(async () => {
+                if (dirty.current && !preparing) await persist();
+                setModelsOpen(true);
+              }), !online || pending,
             )}
           </>,
         )}
         <div className="panel-body engine-settings-body">
-          {snapshot?.engineExit && <p role="alert" className="notice error">
-            {t.engineExited} ({snapshot.engineExit})
-          </p>}
-
-          <label>
-            {t.engineSelector}
-            <span title={t.engineSwitchHelp}>
-              <Info size={13} />
-            </span>
-            <select
-              aria-label={t.engineSelector}
-              value={settings.engine}
-              disabled={
-                !online ||
-                pending ||
-                preparing ||
-                busy ||
-                !!snapshot?.document.generating
-              }
-              onChange={(e) => selectEngine(e.target.value as Settings["engine"])}
-            >
-              <option value="strata">Strata</option>
-              <option value="vllmApple">vLLM-Apple</option>
-              <option value="mlxPrefix">MLX SSD</option>
-              <option value="photon">Photon-apple · {t.dispatchReading}</option>
-              <option value="lfm3Omni">LFM3-Omni</option>
-            </select>
-          </label>
-          {settings.engine === "photon" && (
+          <div className="engine-launch-fields">
             <label>
-              {t.python} · MLX
-              <input value={settings.photonPython} disabled={status !== "offline" || pending}
-                placeholder={settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
-                  ? settings.vllm.executable.replace(/mlx_lm\.server$/, "python") : "/path/to/.venv/bin/python"}
-                onChange={event => update("photonPython", event.target.value)}
-                onBlur={() => persist().catch((e: Error) => setError(e.message))} />
-            </label>
-          )}
-          {settings.engine === "strata" && (
-            <label>
-              {t.startModel}
+              <span>{t.engineSelector} <span title={t.engineSwitchHelp}><Info size={13} /></span></span>
               <select
-                value={selectedConfig}
-                title={selectedConfig}
-                disabled={presetLocked || !installedConfigs.length}
-                onChange={(event) => {
-                  const config = event.target.value;
-                  void run(() => selectStrataModel(config));
-                }}
+                aria-label={t.engineSelector}
+                value={settings.engine}
+                disabled={
+                  !online ||
+                  pending ||
+                  preparing ||
+                  busy ||
+                  !!snapshot?.document.generating
+                }
+                onChange={(e) => selectEngine(e.target.value as Settings["engine"])}
               >
-                <option value="" disabled>{settings.mock ? t.mock : t.selectConfig}</option>
-                {installedConfigs.map((config) => (
-                  <option key={config.path} value={config.path}>
-                    {config.model || config.path.split(/[\\/]/).at(-1)}
-                  </option>
-                ))}
+                <option value="strata">Strata</option>
+                <option value="vllmApple">vLLM-Apple</option>
+                <option value="mlxPrefix">MLX SSD</option>
+                <option value="photon">Photon-apple · {t.dispatchReading}</option>
+                <option value="lfm3Omni">LFM3-Omni</option>
               </select>
             </label>
-          )}
-          {settings.engine !== "strata" && <label>{t.startModel}
-            <output title={launchModel}>{launchModel || "—"}</output>
-          </label>}
-          {settings.engine === "mlxPrefix" && <>
-            {ssdPaths}
-            {!ssdReady && <small>{t.mlxSsdSwitchHelp}</small>}
-          </>}
-          {(settings.engine === "mlxPrefix" ||
-            (settings.engine === "vllmApple" && settings.mlxSsdPreviousPreference != null)) && (
-            <button
-              type="button"
-              title={settings.engine === "mlxPrefix" ? t.mlxSsdSwitchHelp : undefined}
-              disabled={!online || pending || preparing || busy || !!snapshot?.document.generating || (settings.engine === "mlxPrefix" && !ssdReady)}
-              onClick={() => settings.engine === "mlxPrefix"
-                ? selectEngine("vllmApple", true)
-                : selectEngine("mlxPrefix")}
-            >
-              {settings.engine === "mlxPrefix" ? t.mlxSsdSwitch4096 : t.mlxSsdSwitch512}
-            </button>
-          )}
-          <label>
-            {labels.preset}
-            <select
-              aria-label={labels.preset}
-              value={currentPreset?.name ?? ""}
-              disabled={presetLocked || presets.length === 0}
-              onChange={(event) => applyPreset(event.target.value)}
-            >
-              <option value="" disabled>{labels.current}</option>
-              {presets.map((preset) => <option key={preset.name}>{preset.name}</option>)}
-            </select>
-          </label>
-          {snapshot?.engineCapabilities && <EngineGuide key={`guide-${settings.engine}`} profiles={selectableProfiles} model={selectedProfile ?? null} loading={!choices} language={language} />}
-          <details className="engine-details" key={settings.engine}>
+            {settings.engine === "strata" && (
+              <label>
+                {t.startModel}
+                <select
+                  value={selectedConfig}
+                  title={selectedConfig}
+                  disabled={presetLocked || !installedConfigs.length}
+                  onChange={(event) => {
+                    const config = event.target.value;
+                    void run(() => selectStrataModel(config));
+                  }}
+                >
+                  <option value="" disabled>{settings.mock ? t.mock : t.selectConfig}</option>
+                  {installedConfigs.map((config) => (
+                    <option key={config.path} value={config.path}>
+                      {config.model || config.path.split(/[\\/]/).at(-1)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {settings.engine !== "strata" && <label>{t.startModel}
+              <output title={launchModel}>{launchModel || "—"}</output>
+            </label>}
+            <label>
+              {labels.preset}
+              <select
+                aria-label={labels.preset}
+                value={currentPreset?.name ?? ""}
+                disabled={presetLocked || presets.length === 0}
+                onChange={(event) => applyPreset(event.target.value)}
+              >
+                <option value="" disabled>{labels.current}</option>
+                {presets.map((preset) => <option key={preset.name}>{preset.name}</option>)}
+              </select>
+            </label>
+          </div>
+          <details className="engine-details">
             <summary>{labels.details}</summary>
             <div className="engine-details-content">
+              {settings.engine === "strata" && <button type="button" disabled={!online || pending}
+                onClick={() => openSetup()}><Download size={15} />{preparing ? t.setupRunning : t.prepare}</button>}
+              {settings.engine === "vllmApple" && <button type="button"
+                disabled={!online || pending || status !== "offline" || preparing}
+                onClick={() => run(async () => {
+                  if (dirty.current) await persist();
+                  await action("inspectVllm");
+                })}><Info size={15} />{t.vllmInspect}</button>}
+              {settings.engine === "photon" && (
+                <label>
+                  {t.python} · MLX
+                  <input value={settings.photonPython} disabled={status !== "offline" || pending}
+                    placeholder={settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
+                      ? settings.vllm.executable.replace(/mlx_lm\.server$/, "python") : "/path/to/.venv/bin/python"}
+                    onChange={event => update("photonPython", event.target.value)}
+                    onBlur={() => persist().catch((e: Error) => setError(e.message))} />
+                </label>
+              )}
+              {settings.engine === "mlxPrefix" && <>
+                {ssdPaths}
+                {!ssdReady && <small>{t.mlxSsdSwitchHelp}</small>}
+              </>}
+              {(settings.engine === "mlxPrefix" ||
+                (settings.engine === "vllmApple" && settings.mlxSsdPreviousPreference != null)) && (
+                <button
+                  type="button"
+                  title={settings.engine === "mlxPrefix" ? t.mlxSsdSwitchHelp : undefined}
+                  disabled={!online || pending || preparing || busy || !!snapshot?.document.generating || (settings.engine === "mlxPrefix" && !ssdReady)}
+                  onClick={() => settings.engine === "mlxPrefix"
+                    ? selectEngine("vllmApple", true)
+                    : selectEngine("mlxPrefix")}
+                >
+                  {settings.engine === "mlxPrefix" ? t.mlxSsdSwitch4096 : t.mlxSsdSwitch512}
+                </button>
+              )}
               <div className="engine-preset-save">
                 <input
                   aria-label={labels.name}
@@ -1631,6 +1609,11 @@ function App() {
               )}
             </div>
           </details>
+          {snapshot?.engineExit && <p role="alert" className="notice error">
+            {t.engineExited} ({snapshot.engineExit})
+          </p>}
+
+          {snapshot?.engineCapabilities && <EngineGuide key={`guide-${settings.engine}`} profiles={selectableProfiles} model={selectedProfile ?? null} loading={!choices} language={language} />}
         </div>
       </section>
     );

@@ -61,6 +61,8 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(origin);
+  assert.equal(await page.title(), "Soliton");
+  if (process.env.STUDIO_TEST_WIDTH) await page.setViewportSize({width:Number(process.env.STUDIO_TEST_WIDTH), height:900});
   await preferences(page, "engine");
   const pref = page.locator(".preferences-dialog .engine-guide");
   assert.equal(await pref.locator("select").count(), 1, "Only the task is browsable independently");
@@ -84,7 +86,14 @@ try {
   const manual = page.getByRole("combobox", {
     name: /^(Inference engine|推論エンジン|推理引擎)$/,
   });
-  for (const engine of ["mlxPrefix", "photon", "vllmApple", before.selectedEngine]) {
+  const anchors = page.locator(".preferences-dialog .process-buttons button, .preferences-dialog .engine-launch-fields :is(select, output), .preferences-dialog .engine-details > summary");
+  const positions = () => anchors.evaluateAll(items => items.map(el => {
+    const {x,y,width,height} = el.getBoundingClientRect();
+    return [x,y,width,height].map(Math.round);
+  }));
+  const baseline = await positions();
+  assert.equal(baseline.length, 6);
+  for (const engine of ["mlxPrefix", "photon", "vllmApple", "lfm3Omni", before.selectedEngine]) {
     const switched = page.waitForResponse(
       (r) =>
         r.url().endsWith("/studio/action") &&
@@ -92,12 +101,19 @@ try {
     );
     await manual.selectOption(engine);
     assert((await switched).ok());
+    await page.waitForFunction(engine => document.querySelector(".preferences-dialog .engine-launch-fields select")?.value === engine, engine);
+    assert.deepEqual(await positions(), baseline, "Launch controls moved for " + engine);
+    if (engine === "photon" && process.env.STUDIO_TEST_SCREENSHOT) {
+      await page.screenshot({path:process.env.STUDIO_TEST_SCREENSHOT});
+    }
     if (engine === "mlxPrefix") {
+      await page.locator(".preferences-dialog .engine-details > summary").click();
       const migration = page.getByRole("button", { name: /4,096.*MLX SSD/ });
       await migration.waitFor();
       assert(await migration.isDisabled(), "An unconfigured 4,096-token profile needs setup");
       assert(await page.getByRole("textbox", { name: /SSD controller folder|SSDコントローラーのフォルダ|SSD 控制器文件夹/ }).isVisible());
       assert(await page.getByRole("textbox", { name: /SSD qualification JSON|SSD資格情報JSON|SSD 验证 JSON/ }).isVisible());
+      await page.locator(".preferences-dialog .engine-details > summary").click();
     }
     if (engine === "photon" || engine === "mlxPrefix" || engine === "vllmApple") {
       // This fixture has no configured MLX, SSD or Photon interpreter.
@@ -214,6 +230,7 @@ try {
   assert.equal(await launchModel.inputValue(), "");
   assert.equal(await launchModel.locator(`option[value="${qwen}"]`).count(), 0);
   assert.equal((await act("selectStrataConfig", {config:qwen})).status, 400);
+  assert.equal(await page.locator("vite-error-overlay").count(), 0);
   assert.deepEqual(errors, []);
   console.log(
     "Profiles match across views. Launch selection persists and rejects a stale start.",

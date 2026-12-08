@@ -40,7 +40,7 @@ pub(crate) fn command(
         return Err("Photon requires Apple Silicon and MLX".into());
     }
     let root = resources();
-    if !["studio_worker.py", "photon.py", "run.py"].iter().all(|file| root.join(file).is_file())
+    if !["studio_worker.py", "photon.py", "run.py", "document_reading.py", "numeric_evidence.py"].iter().all(|file| root.join(file).is_file())
         || !root
             .join("checkpoints/long-reading-fp16.safetensors")
             .is_file()

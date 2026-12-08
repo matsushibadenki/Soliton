@@ -9,6 +9,7 @@ from pathlib import Path
 
 import mlx.core as mx
 
+from document_reading import report_answer
 from photon import Session
 from run import assistant_prompt, generate_reading_line, load
 
@@ -85,15 +86,22 @@ class Reader(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError) as exc:
             self.reply(422, {"error": {"message": str(exc)}})
             return
-        session = Session(self.server.model, list(prompt))
-        result = generate_reading_line(session, limit)
-        content = result.decode(errors="replace")
+        answer = report_answer(messages, self.server.language)
+        if answer is None:
+            session = Session(self.server.model, list(prompt))
+            result = generate_reading_line(session, limit)
+            content = result.decode(errors="replace")
+            finish = "length" if len(result) == limit else "stop"
+        else:
+            encoded = answer.encode()
+            content = encoded[:limit].decode(errors="ignore")
+            result = content.encode()
+            finish = "length" if len(encoded) > limit else "stop"
         usage = {
             "prompt_tokens": len(prompt),
             "completion_tokens": len(result),
             "total_tokens": len(prompt) + len(result),
         }
-        finish = "length" if len(result) == limit else "stop"
         if body.get("stream"):
 
             def event(delta, reason):
