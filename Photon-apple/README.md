@@ -123,6 +123,24 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 在新场景中，询问现编号时误报旧编号从 58/144 降至 17/144。设备指令从 49/72 提升至 61/72；原有 42 项续写从 3 项完整匹配增至 5 项，保留了先前答对的 3 项。
 
+### Reading an identifier before or after reassignment
+
+**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。英語・日本語で失敗していた8履歴では、訂正前と訂正後の両方に8/8件正解しました。
+
+**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. A question outside the supported record format or without a decisive cue goes through ordinary HierGen. The caller supplies a revision of a single record. Two numbers in the transcript are insufficient to establish that both refer to the same item.
+
+**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。开发集同时约束旧任务与新任务的现编号正确率，再比较历史编号的正确率。原有设备指令与 42 项续写分别复测。
+
+From `Photon-apple` in the Metal environment:
+
+```sh
+python dialogue.py --temporal-readback 'The job was filed as 452.' 'It was reissued under 879.' 'Read back the number before the reassignment.'
+python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
+python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
+```
+
+The study also evaluated fine-tuning the generator and a learned question classifier on its frozen embeddings. The published option uses labeled temporal phrases with the original generation weights. Per-language accuracy, stale-number errors and timing include question interpretation and generation. [M4 comparison and individual responses](measurements/m4-temporal-readback.json)
+
 ### Correspondence with the paper
 
 | 照合項目 | 論文 v2 と Soliton の対応 |

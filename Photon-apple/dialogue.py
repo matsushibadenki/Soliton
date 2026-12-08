@@ -18,6 +18,8 @@ def prompt_text(history, question):
 
 
 def line(model, tokenizer, pieces, prompt, *, cap=CAP):
+    if hasattr(model, "prepare_temporal_prompt"):
+        prompt = model.prepare_temporal_prompt(prompt)
     ids = tokenizer.encode(prompt, add_special_tokens=False)
     session = Session(model, ids, "hier", parallel_prefill=True)
     raw = bytearray()
@@ -34,9 +36,25 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("turn", nargs="+", help="User messages in conversation order")
-    ap.add_argument("--checkpoint", type=Path, default=BASE / "dialogue.safetensors")
+    ap.add_argument("--checkpoint", type=Path)
+    ap.add_argument(
+        "--temporal-readback",
+        action="store_true",
+        help="Interpret before/after lookup questions in a two-message revision record using the qualified indirect HierGen",
+    )
+
     args = ap.parse_args()
-    model, uses_ids = load(args.checkpoint)
+    checkpoint = args.checkpoint or BASE / (
+        "indirect.safetensors" if args.temporal_readback else "dialogue.safetensors"
+    )
+    model, uses_ids = load(checkpoint)
+    if args.temporal_readback:
+        from temporal_terms import install
+
+        try:
+            install(model, BASE / "temporal-terms.json", checkpoint=checkpoint)
+        except ValueError as error:
+            ap.error(str(error))
     tokenizer = AutoTokenizer.from_pretrained(BASE / "tokenizer", local_files_only=True)
     if not uses_ids or model.config.vocab != len(tokenizer):
         ap.error("Expected a checkpoint for the shared subword tokenizer")

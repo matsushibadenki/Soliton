@@ -236,7 +236,18 @@ def paired_answers(rows):
     return sum(all(group) for group in groups.values()), len(groups)
 
 
-def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=False):
+def tune(
+    model,
+    tokenizer,
+    pieces,
+    cases,
+    steps,
+    dest,
+    *,
+    paired_corrections=False,
+    score_candidate=None,
+    learning_rate=None,
+):
     rng = np.random.default_rng(SEED)
     learner = DialogueLearner(model)
     xs, ws, labels = training_arrays(cases["train"], tokenizer)
@@ -249,7 +260,9 @@ def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=Fal
     )
     opt = optim.Adam(
         learning_rate=optim.cosine_decay(
-            0.00045 if paired_corrections else 0.0007, steps, end=0.00012
+            learning_rate or (0.00045 if paired_corrections else 0.0007),
+            steps,
+            end=min(0.00012, learning_rate / 3) if learning_rate else 0.00012,
         )
     )
 
@@ -264,6 +277,9 @@ def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=Fal
         opt.update(learner, grads)
         return value
 
+    checkpoints = {steps // 4, steps // 2, steps}
+    if score_candidate is not None:
+        checkpoints.update(range(max(1, steps // 8), steps + 1, max(1, steps // 8)))
     best = -1
     candidates = []
     for step in range(1, steps + 1):
@@ -288,7 +304,7 @@ def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=Fal
             targets = mx.array(labels[idx])
         value = update(mx.array(batch), mx.array(mask), targets)
         mx.eval(value, state)
-        if step in {steps // 4, steps // 2, steps}:
+        if step in checkpoints:
             rows = exercise(model, tokenizer, pieces, cases["dev"])
             metrics = rates(rows)
             if paired_corrections:
@@ -303,6 +319,9 @@ def tune(model, tokenizer, pieces, cases, steps, dest, *, paired_corrections=Fal
                 raise ValueError("Non-finite loss")
             score_key = "paired_accuracy" if paired_corrections else "macro_accuracy"
             candidates.append(dict(step=step, metrics=metrics, **{score_key: score}))
+            if score_candidate is not None:
+                score, evidence = score_candidate(rows)
+                candidates[-1].update(selection_score=score, selection=evidence)
             if score > best:
                 save(model, dest, True)
                 best = score
@@ -371,9 +390,10 @@ def fixed_budget(
             ):
                 mx.synchronize()
                 tic = time.perf_counter()
-                ids = tokenizer.encode(
-                    prompt_text(history, q), add_special_tokens=False
-                )
+                prompt = prompt_text(history, q)
+                if hasattr(models[name], "prepare_temporal_prompt"):
+                    prompt = models[name].prepare_temporal_prompt(prompt)
+                ids = tokenizer.encode(prompt, add_special_tokens=False)
                 Session(models[name], ids, "hier", parallel_prefill=True).generate(
                     16, parallel_chunks=True
                 )
