@@ -63,6 +63,28 @@ For the primary checkpoint on M4, use HierGen for quality. In the 128-input/2,04
 
 **简体中文** — 两个种子都选择了2×2分块、辅助损失权重0和初始学习率0.0003。两个模型均完整匹配7/42个目标。发布的检查点在相同题目上使用RecGen得到0/42，因此保留HierGen用于这组权重。通用对话仍使用已有对话模型。
 
+### Standalone multilingual dialogue
+
+**日本語** — 研究用の会話重みで、言い換えた設備の指示と、会話で伝えた番号の参照を試せます。引数を1ターンずつ渡すと、次のターンにはPHOTON自身が生成した返答が入ります。番号を訂正した場合は、最初の番号と訂正後の番号を別々に評価します。
+
+**English** — The dialogue checkpoint fine-tunes the seed-23 subword PHOTON. Training adds assistant-turn supervision and auxiliary prediction of the original number, current number and equipment signal from the hierarchical states. Only PHOTON weights are saved. The CLI generates one line with greedy HierGen and the existing tokenizer. Both checkpoints use the same prompt format and 40-ID output limit.
+
+**简体中文** — 可依次传入多条消息，测试设备指令的改写和对先前编号的回忆。评测使用模型自己在上一轮生成的回答。配对测试的末轮问题相同，只有历史中的编号不同，两次都答对才计为配对成功。
+
+From `Photon-apple`, use the Metal environment to run a conversation, repeat the comparison with the frozen weights, or repeat training:
+
+```sh
+python dialogue.py 'My ticket number is 512.' 'Please change it to 378.' 'What was the original number?'
+python tune_dialogue.py --evaluate-checkpoint checkpoints/paper-subword/dialogue.safetensors --output-dir /tmp/photon-dialogue-eval
+python tune_dialogue.py --steps 12000 --output-dir /tmp/photon-dialogue-training
+```
+
+The dialogue fine-tuning, development and test splits use separate wording and number pools. Both equipment and number updates are seen during training. The update scenario changes from rooms, seats and similar records in training to parcels at test time. Accuracy requires the entire generated first line to match after Unicode normalization and trimming. The report includes both timing trials for every turn, the generated text, results by language, and a separate timing control with identical prompts and exactly 16 output IDs. [M4 dialogue comparison](measurements/m4-dialogue-transfer.json)
+
+M4・32 GiBでは、言い換えた設備指示が0/72から61/72、後続ターンの番号参照が0/120から89/120に改善しました。設備番号は72/72正解でしたが、荷物の番号を訂正した後に新しい番号を尋ねると0/24でした。この重みは実験用です。
+
+M4 实测中，设备指令改写答对了 61/72，后续编号回忆答对了 89/120。设备编号全部答对，更新后的包裹编号为 0/24。全部轮次的响应时间中位数从 19.67 毫秒降至 3.21 毫秒，主要原因是模型更早结束短答。
+
 ### Correspondence with the paper
 
 | 照合項目 | 論文 v2 と Soliton の対応 |

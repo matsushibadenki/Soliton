@@ -18,7 +18,7 @@ from transformers import PreTrainedTokenizerFast
 from compare_metal_lm import HERE, Transformer, data, matrix_macs, train
 from compare_trained import TEMPLATES, hardware_label
 from photon import Config, Photon, Session
-from run import load, save
+from run import byte_pieces, load, save
 
 LENGTH = 128
 VOCAB = 512
@@ -47,19 +47,6 @@ def tokenizer_for(text):
     return PreTrainedTokenizerFast(
         tokenizer_object=bpe, clean_up_tokenization_spaces=False
     )
-
-
-def byte_pieces(tokenizer):
-    # Invert the ByteLevel alphabet so a partial UTF-8 character still counts
-    # as its original bytes, even when generation stops in the middle of it.
-    direct = [*range(33, 127), *range(161, 173), *range(174, 256)]
-    escaped = [i for i in range(256) if i not in direct]
-    inverse = {chr(i): i for i in direct}
-    inverse.update({chr(256 + j): i for j, i in enumerate(escaped)})
-    return [
-        bytes(inverse[c] for c in tokenizer.convert_ids_to_tokens(i))
-        for i in range(len(tokenizer))
-    ]
 
 
 def fresh_cases():

@@ -8,6 +8,19 @@ from pathlib import Path
 import tempfile
 
 
+def byte_pieces(tokenizer):
+    # Invert the ByteLevel alphabet so a partial UTF-8 character still counts
+    # as its original bytes, even when generation stops in the middle of it.
+    direct = [*range(33, 127), *range(161, 173), *range(174, 256)]
+    escaped = [i for i in range(256) if i not in direct]
+    inverse = {chr(i): i for i in direct}
+    inverse.update({chr(256 + j): i for j, i in enumerate(escaped)})
+    return [
+        bytes(inverse[c] for c in tokenizer.convert_ids_to_tokens(i))
+        for i in range(len(tokenizer))
+    ]
+
+
 def token_ids(text, use_ids, vocab):
     ids = [int(n) for n in text.split()] if use_ids else list(text.encode())
     if any(n < 0 or n >= vocab for n in ids):

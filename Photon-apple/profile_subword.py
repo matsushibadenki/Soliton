@@ -14,8 +14,8 @@ from transformers import AutoTokenizer
 from benchmark import sync
 from compare_trained import hardware_label
 from photon import Session
-from run import load
-from tune_subword import byte_pieces, fresh_cases
+from run import byte_pieces, load
+from tune_subword import fresh_cases
 from compare_metal_lm import HERE
 
 
