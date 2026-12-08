@@ -114,3 +114,41 @@ def report_answer(messages, language):
         return value or NO_FIELD[language]
     evidence = read_number(source, question, unit)
     return evidence.value if evidence else NO_READING[language]
+
+
+GREETINGS = {
+    "こんにちは": "こんにちは！", "おはよう": "おはようございます！",
+    "おはようございます": "おはようございます！", "こんばんは": "こんばんは！",
+    "hello": "Hello!", "hi": "Hi!", "hey": "Hey!",
+    "你好": "你好！", "您好": "您好！", "早上好": "早上好！", "晚上好": "晚上好！",
+}
+READING_HELP = {
+    "ja": "資料を貼り付けて、配送先や数値、項目の値を質問してください。",
+    "en": "Paste a document and ask about a destination, measurement, or field.",
+    "zh": "请粘贴资料，询问配送目的地、数值或字段。",
+}
+DISPATCH = re.compile(
+    r"\b(?:dispatch|shipment|consignee|destination|waybill|freight|delivery|routing|itinerary|cargo)\b"
+    r"|配送|目的地|届け先|送り先|行き先|荷物|运输|收货|送达|运单|货物", re.I,
+)
+FOLLOW_UP = re.compile(
+    r"(?:where(?: (?:to|is it going|did it go))?|(?:to )?which (?:city|location)"
+    r"|どこ(?:ですか|に届きますか)?|どの都市(?:ですか)?|哪(?:里|座城市|个城市))"
+    r"[?!？。！.]*", re.I,
+)
+
+
+def chat_answer(messages, language):
+    """Return a direct reply or delegate a dispatch reading to the checkpoint."""
+    current = messages[-1]["content"].strip()
+    greeting = unicodedata.normalize("NFKC", current).casefold().rstrip("!.?。").strip()
+    if greeting in GREETINGS:
+        return GREETINGS[greeting]
+    answer = report_answer(messages, language)
+    if answer is not None or DISPATCH.search(current):
+        return answer
+    if FOLLOW_UP.fullmatch(current):
+        previous = next((m["content"] for m in reversed(messages[:-1]) if m["role"] == "user"), "")
+        if DISPATCH.search(previous):
+            return None
+    return READING_HELP[language]

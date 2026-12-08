@@ -1,5 +1,6 @@
 """Private loopback adapter for Soliton's experimental byte-level reading engine."""
 
+import codecs
 import hmac
 import json
 import os
@@ -9,13 +10,38 @@ from pathlib import Path
 
 import mlx.core as mx
 
-from document_reading import report_answer
+from document_reading import chat_answer
 from photon import Session
 from run import assistant_prompt, generate_reading_line, load
 
 MODEL = "photon-long-reading-fp16"
 CONTEXT = 8192
 OUTPUT_LIMIT = 96
+
+
+UNREADABLE = {
+    "ja": "配送先を読み取れませんでした。配送記録を確認してください。",
+    "en": "I could not read the destination. Please check the dispatch record.",
+    "zh": "未能读出目的地，请核对配送记录。",
+}
+
+
+def bounded_reply(text, limit):
+    encoded = text.encode()
+    # The budget counts bytes, but a visible reply must end at a character boundary.
+    content = codecs.getincrementaldecoder("utf-8")().decode(encoded[:limit], final=False)
+    return content, len(content.encode()), "length" if len(encoded) > limit else "stop"
+
+
+def generated_reply(raw, limit, language):
+    at_limit = len(raw) == limit
+    try:
+        content = codecs.getincrementaldecoder("utf-8")().decode(raw, final=not at_limit)
+    except UnicodeDecodeError:
+        return bounded_reply(UNREADABLE[language], limit)
+    if "�" in content or any(ord(char) < 32 and char != "\t" for char in content):
+        return bounded_reply(UNREADABLE[language], limit)
+    return content, len(raw), "length" if at_limit else "stop"
 
 
 class Reader(BaseHTTPRequestHandler):
@@ -86,21 +112,17 @@ class Reader(BaseHTTPRequestHandler):
         except (ValueError, UnicodeError) as exc:
             self.reply(422, {"error": {"message": str(exc)}})
             return
-        answer = report_answer(messages, self.server.language)
+        answer = chat_answer(messages, self.server.language)
         if answer is None:
             session = Session(self.server.model, list(prompt))
-            result = generate_reading_line(session, limit)
-            content = result.decode(errors="replace")
-            finish = "length" if len(result) == limit else "stop"
+            raw = generate_reading_line(session, limit)
+            content, used, finish = generated_reply(raw, limit, self.server.language)
         else:
-            encoded = answer.encode()
-            content = encoded[:limit].decode(errors="ignore")
-            result = content.encode()
-            finish = "length" if len(encoded) > limit else "stop"
+            content, used, finish = bounded_reply(answer, limit)
         usage = {
             "prompt_tokens": len(prompt),
-            "completion_tokens": len(result),
-            "total_tokens": len(prompt) + len(result),
+            "completion_tokens": used,
+            "total_tokens": len(prompt) + used,
         }
         if body.get("stream"):
 
