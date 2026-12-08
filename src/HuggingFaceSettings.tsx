@@ -18,6 +18,12 @@ type Verified = {
 type Choice = { name: string; url: string; bytes?: number };
 type Progress = { received: number; total: number | null };
 
+const recommendedEngines = {
+  rwkv: "Strata",
+  inkling: "Strata",
+  omni: "LFM3-Omni",
+} satisfies Record<Verified["scope"], string>;
+
 export function HuggingFaceSettings({ language, active }: { language: Language; active: boolean }) {
   const t = hubWords[language];
   const field = useId();
@@ -119,7 +125,12 @@ export function HuggingFaceSettings({ language, active }: { language: Language; 
         {verified.map((item) => <li key={item.id}>
           <div>
             <strong>{item.name}</strong>
-            <small>{item.quantization} · {size(item.bytes)} · {t[item.scope]}</small>
+            <div className="hub-model-details">
+              <span className="hub-engine-badge" title={t.recommendedEngine}>
+                {recommendedEngines[item.scope]}
+              </span>
+              <small>{t[item.scope]} · {item.quantization} · {size(item.bytes)}</small>
+            </div>
             <small>{item.repository}</small>
           </div>
           {item.ready

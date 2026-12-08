@@ -10,7 +10,8 @@ export const hubWords = {
     error: "Hugging Face request failed", saved: "Saved to the local model library", paused: "Paused. Select the same download to resume.",
     desktop: "Downloads are available in the Soliton desktop app.",
     setup: "Verified on Apple M4 / 32 GiB at 4,096 tokens. Use the matching runtime and qualification in Engine Settings.",
-    rwkv: "Strata · RWKV-7 text", inkling: "Strata · Inkling text (b12600)", omni: "LFM3-Omni · Realtime",
+    recommendedEngine: "Recommended engine",
+    rwkv: "RWKV-7 text", inkling: "Inkling text (b12600)", omni: "Realtime",
   },
   ja: {
     verified: "動作確認済みモデル", custom: "モデルを探す", download: "ダウンロード", ready: "取得済み",
@@ -21,7 +22,8 @@ export const hubWords = {
     error: "Hugging Faceの処理に失敗しました", saved: "ローカルモデル一覧に追加しました", paused: "一時停止しました。同じファイルを選ぶと再開できます。",
     desktop: "ダウンロードはSolitonデスクトップアプリで利用できます。",
     setup: "Apple M4・32 GiB、4,096トークンで検証済みです。推論エンジン設定では対応するランタイムと資格情報を使ってください。",
-    rwkv: "Strata · RWKV-7 テキスト", inkling: "Strata · Inkling テキスト（b12600）", omni: "LFM3-Omni · リアルタイム",
+    recommendedEngine: "推奨エンジン",
+    rwkv: "RWKV-7 テキスト", inkling: "Inkling テキスト（b12600）", omni: "リアルタイム",
   },
   zh: {
     verified: "已验证模型", custom: "查找模型", download: "下载", ready: "已下载",
@@ -32,6 +34,7 @@ export const hubWords = {
     error: "Hugging Face 请求失败", saved: "已添加到本地模型库", paused: "已暂停。选择同一文件即可继续。",
     desktop: "请在 Soliton 桌面应用中使用下载功能。",
     setup: "已在 Apple M4、32 GiB、4,096 词元配置下验证。请在引擎设置中使用匹配的运行时和验证记录。",
-    rwkv: "Strata · RWKV-7 文本", inkling: "Strata · Inkling 文本（b12600）", omni: "LFM3-Omni · 实时对话",
+    recommendedEngine: "推荐引擎",
+    rwkv: "RWKV-7 文本", inkling: "Inkling 文本（b12600）", omni: "实时对话",
   },
 } satisfies Record<Language, Record<string, string>>;

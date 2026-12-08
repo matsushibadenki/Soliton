@@ -3395,6 +3395,27 @@ button:focus-visible {
 }
 .hub-list li + li { border-top: 1px solid var(--line); }
 .hub-list small { display: block; color: var(--muted); }
+.hub-model-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+  margin: 3px 0;
+}
+.hub-engine-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #fff;
+  color: #000;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+:root[data-theme="light"] .hub-engine-badge {
+  background: #000;
+  color: #fff;
+}
 .hub-list button, .hub-ready {
   display: inline-flex;
   align-items: center;
