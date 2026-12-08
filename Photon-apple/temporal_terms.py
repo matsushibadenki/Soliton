@@ -206,6 +206,7 @@ class Readback:
     other_id: str
     abstention: str
     hold_stale: bool = False
+    retry_prompt: str | None = None
 
     def status(self, reply, ended):
         value = reply.strip()
@@ -276,9 +277,51 @@ PURPOSE = {
         ),
     ),
 }
+# For indirect requests the displayed object must be a record/row, and a
+# copy must be the destination of the identifier or the object being made.
+INDIRECT_PURPOSE = {
+    "en": (
+        re.compile(
+            r"\b(?:on|onto|in|make|prepare) (?:an?|the|this|our) (?:facsimile|duplicate|replica|copy)"
+            r" of (?:(?:an?|the|this|that|our|signed|paper) )*(?:check-in|intake|admission|arrival|receiving)"
+            r" (?:ticket|slip|form|sheet|card|receipt)\b(?! (?:holder|tray|rack|template)\b)"
+        ),
+        re.compile(
+            r"\b(?:to|will|would|should|could|can) (?:bring up|display|show) (?:the|this|that) (?:(?:matching|corresponding|selected|database) )*"
+            r"(?:file|record|entry|row)\b(?! (?:cabinet|server|settings|number|count|label|format)\b)"
+        ),
+    ),
+    "ja": (
+        re.compile(
+            r"(?:受付票|受領票|(?:受け取り|受領|受付)(?:の際|時)(?:に作った|の)(?:控え|票|伝票))"
+            r"の(?:複製|写し|コピー)(?:には?|へ|を作)"
+        ),
+        re.compile(
+            r"(?:対象|該当|対応)(?:の|する)(?:行|項目|レコード)を(?:画面に|一覧に)?表示"
+        ),
+    ),
+    "zh": (
+        re.compile(
+            r"(?:收货|收件|受理|接收)(?:那天|时)(?:签收|填写)的(?:纸条|单据|表格)(?:照样|按原样|原样)誊"
+            r"|(?:在|填在)(?:受理回执|收件单|登记表)的(?:副本|复印件)上"
+        ),
+        re.compile(
+            r"把(?:那一|这一|对应的|匹配的)(?:行|条目|记录)显示出来"
+            r"|显示(?:匹配|对应)的(?:行|条目|记录)"
+        ),
+    ),
+}
 HISTORICAL_LOOKUP = re.compile(
     r"\b(?:backup|snapshot|historical|history|archive|intake|admission|receipt)\b"
     r"|バックアップ|履歴|アーカイブ|受付|控え|备份|历史|档案馆|收件|受理",
+    re.I,
+)
+# A time adjective qualifying the storage location gives no date for
+# the requested identifier. Keep independent cues such as "current code".
+ARCHIVE_LOCATION = re.compile(
+    r"\b(?:historical|archived|old|previous)\s+(?:archive|backup|snapshot|database)\b"
+    r"|(?:過去|以前|当時)の(?:アーカイブ|バックアップ|スナップショット)"
+    r"|(?:历史|旧版|过去的|以前的)(?:备份|档案库|数据库|快照)",
     re.I,
 )
 CONDITIONAL = re.compile(
@@ -287,7 +330,7 @@ CONDITIONAL = re.compile(
 )
 
 
-def purpose_question(q):
+def purpose_question(q, *, indirect=False):
     text = unicodedata.normalize("NFKC", q).casefold()
     if UNRESOLVED.search(text) or NEGATION.search(text) or CONDITIONAL.search(text):
         return None
@@ -300,6 +343,10 @@ def purpose_question(q):
     restore, lookup = PURPOSE[lang]
     original = bool(restore.search(text))
     current = bool(lookup.search(text))
+    if indirect:
+        copy, display = INDIRECT_PURPOSE[lang]
+        original = original or bool(copy.search(text))
+        current = current or bool(display.search(text))
     if original == current or (current and HISTORICAL_LOOKUP.search(text)):
         return None
     return DIRECT[LANGUAGES.index(lang)][int(current)]
@@ -340,7 +387,8 @@ def install(
     ):
         raise ValueError("Unknown mismatch policy or unguarded readback")
     if scope_policy is not None and (
-        scope_policy not in ("ordinary", "clarify", "purpose") or not on_mismatch
+        scope_policy not in ("ordinary", "clarify", "purpose", "indirect_purpose")
+        or not on_mismatch
     ):
         raise ValueError("Scoped routing requires a checked readback policy")
     spec = json.loads(path.read_text())
@@ -354,27 +402,35 @@ def install(
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    clarify = scope_policy in ("clarify", "purpose")
+    indirect = scope_policy == "indirect_purpose"
+    clarify = scope_policy in ("clarify", "purpose", "indirect_purpose")
 
     def resolve_question(q):
+        time_text = ARCHIVE_LOCATION.sub(" ", q) if indirect else q
         canonical = classify(
-            q,
+            time_text,
             spec["tables"],
             spec["margin"],
             patterns,
             guarded=guarded,
             scoped=bool(scope_policy),
         )
-        if canonical is None and scope_policy == "purpose" and patterns:
+        if canonical is None and time_text != q:
+            return None, False
+        if (
+            canonical is None
+            and scope_policy in ("purpose", "indirect_purpose")
+            and patterns
+        ):
             # A conflict between explicit times must not be settled by an action.
             text = unicodedata.normalize("NFKC", q).casefold()
             if not any(rx.search(text) for rx in patterns[language_of(q)].values()):
-                return purpose_question(q)
-        return canonical
+                return purpose_question(q, indirect=indirect), True
+        return canonical, False
 
     def resolve(prompt):
         q = record_question(prompt, guarded=guarded)
-        return resolve_question(q) if q is not None else None
+        return resolve_question(q)[0] if q is not None else None
 
     def prepare(prompt):
         canonical = resolve(prompt)
@@ -402,7 +458,7 @@ def install(
                 prior is not None
                 and lines[5]
                 == "Assistant: " + CLARIFICATIONS[LANGUAGES.index(language_of(prior))]
-                and resolve_question(prior) is None
+                and resolve_question(prior)[0] is None
             ):
                 follow = lines[6][6:].strip()
                 role = selection_role(follow)
@@ -412,7 +468,9 @@ def install(
                     lines = original.split("\n")
         if q is None:
             return None
-        canonical = canonical or resolve_question(q)
+        by_purpose = False
+        if canonical is None:
+            canonical, by_purpose = resolve_question(q)
         if canonical is None:
             if clarify and LOOKUP.search(q):
                 return CLARIFICATIONS[LANGUAGES.index(language_of(q))]
@@ -423,8 +481,16 @@ def install(
         )
         ids = [NUMBER.search(lines[i]).group() for i in (0, 2)]
         lines[4] = "User: " + canonical
+        # A qualified English current-purpose lookup can focus its single retry
+        # on the revision report. Full-history role validation remains in force.
+        focused = indirect and by_purpose and lang == 0 and role == 1
         return Readback(
-            "\n".join(lines), ids[role], ids[1 - role], ABSTENTIONS[lang], hold_stale
+            "\n".join(lines),
+            ids[role],
+            ids[1 - role],
+            ABSTENTIONS[lang],
+            hold_stale and not focused,
+            "\n".join(lines[2:]) if focused else None,
         )
 
     model.readback_plan = readback if on_mismatch else None

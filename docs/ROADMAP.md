@@ -717,7 +717,31 @@ Within individual backends, this performance order supersedes older performance 
 
 - 🟢 [Done] Across all 792 requests, final accuracy was 735/792 → 742/792. On the 360 genuinely ambiguous requests both policies asked all 360 times, made zero numeric guesses, and generated 333/360 correct final IDs. Median total processing time for those requests was 5.570 → 5.554 ms. Timings sum the measured processing turns for each conversation before taking the median and exclude the user's reply time.
 - 🟢 [Done] The candidate removed 96 unnecessary clarifications per language. Initial correct IDs on determinate questions were 82/144 in English, 96/144 in Japanese and 96/144 in Chinese. It selected the right time on all 288 direct attempts; 14 English lookup answers failed number verification. Remaining avoidable clarifications included indirect screen-display and document-facsimile requests. Replaying the earlier 96 implicit-action cases gave 85 initial correct IDs (previously zero). All 480 initial and 192 follow-up replies and generated ID counts matched the preceding negation/contrast evaluation.
-- 🟠 [Next] Compare indirect screen-display and document-copy requests with nearby ambiguous wording on new histories. Isolate the 14 English lookups where the correct time produced an unverifiable ID before broadening direct answers.
+#### Indirect record display and copies of intake documents · 2026-12-08
+
+- 🟢 [Done] Adopted the extension in the standalone `--temporal-readback` CLI for one record with two distinct three-digit IDs. Screen display requires a record or row as the target. Copying a document requires an intake document. A date attached to an archive or backup alone does not establish the requested ID's time.
+- 🟢 [Done] Reproduced all 792 published initial replies and generated-token counts. The 144 unnecessary questions came from six missing action/object constructions across three languages. The new policy inferred the correct time on all 144 and generated a verified number on 141. The 14 English verification failures covered eight histories. The canonical question produced the former ID 12 times, a number outside the history once and alphanumeric text once. For English purpose-inferred current IDs only, the single retry now uses the revision turn and the canonical question, within the same output budget. This recovered 12/14. The two remaining attempts generated `87` for `874` and were withheld. All 274 previously correct initial answers stayed correct, and all 360 ambiguous requests still elicited a question.
+- 🟢 [Done] A development comparison exposed 24 requests where an adjective dating the search location was read as dating the ID. After scoping that modifier to the archive, all 216 ambiguous development requests elicited clarification. Froze this policy before the final comparison. [Development cases](../Photon-apple/indirect_purpose_development.json)
+- 🟢 [Done] Final comparison on M4 with 32 GiB and MLX 0.32.4 used 36 new question wordings across 36 new histories. Each language used two settings and three new ID pairs in both orders. Both policies used the same generated transcript and greedy checkpoint. Each ran twice per request in reversed order. Ambiguous requests had balanced private user choices, revealed only on clarification. Times cover model and routing work through the last reply and exclude the user's waiting time. [Final questions](../Photon-apple/indirect_purpose_final.json) · [Individual replies, verification failures and timings](../Photon-apple/measurements/m4-indirect-purpose.json)
+
+| Final comparison | Published purpose policy | Extended policy |
+| --- | ---: | ---: |
+| Initial correct ID, 216 determinate requests | 48/216 (22.2%) | 180/216 (83.3%) |
+| Unnecessary clarification turns | 168 | 36 |
+| Final correct ID, determinate | 216/216 | 216/216 |
+| Median initial / total processing time, determinate | 0.152 / 5.639 ms | 5.320 / 5.514 ms |
+| Necessary clarifications, 216 ambiguous requests | 144/216 | 216/216 |
+| Unsupported numeric guesses, ambiguous | 72 | 0 |
+| Final correct ID, ambiguous | 180/216 | 216/216 |
+| Median initial / total processing time, ambiguous | 0.178 / 5.539 ms | 0.135 / 5.631 ms |
+| Final correct ID, all 432 requests | 396/432 | 432/432 |
+
+- 🟢 [Done] First-turn correct IDs per 72 determinate questions rose from 12 to 60 in English, 24 to 60 in Japanese, and 12 to 60 in Simplified Chinese. No inferred time was wrong on these questions. All 480 initial and 192 follow-up replies and generated-token counts in the earlier negation/contrast suite still matched. Across all 432 final requests total median processing time was essentially unchanged (5.579 → 5.578 ms).
+- 🟠 [Next] Evaluate the three remaining display paraphrases against ambiguous controls on fresh histories. Each caused 12 avoidable clarifications. Probe the incomplete digit sequence using other IDs with shared prefixes before widening the retry.
+
+日本語：未使用の三言語432問で、用途が定まる質問の初回正答は48/216から180/216に増え、不要な聞き返しは168回から36回に減りました。曖昧な216問は全件で確認し、確認後も含めて全432問に正答しました。単一記録の研究用CLIに採用します。
+
+简体中文：在三种语言的432个新问题中，用途明确时首次答对的数量从48/216增至180/216，不必要的追问从168次降至36次。对于216个含义不明确的问题，新方案全部先询问；计入澄清后的回答，最终答对432/432。在单条记录的研究用CLI中采用。
 
 日本語：用途が定まる432問では、不要な聞き返しが432回から144回に減り、最終正答は402件から409件に増えました。曖昧な360問は全件で聞き返しました。研究用CLIに採用します。
 

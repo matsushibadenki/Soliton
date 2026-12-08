@@ -436,3 +436,106 @@ class TemporalTests(unittest.TestCase):
                 )
             )
         )
+
+    def test_indirect_purpose_requires_a_record_or_intake_document(self):
+        from temporal_terms import DIRECT, purpose_question
+
+        for lang, (display, copy, nearby) in enumerate(
+            (
+                (
+                    "Which number will bring up this file?",
+                    "Which code goes onto a copy of the intake ticket?",
+                    "Which code goes onto a copy of the intake ticket holder?",
+                ),
+                (
+                    "該当する行を画面に表示するには何番が必要ですか？",
+                    "受付票のコピーには何番を書きますか？",
+                    "受付票のコピーの下にあるメモには何番を書きますか？",
+                ),
+                (
+                    "把这一行显示出来应输入什么号？",
+                    "在收件单的复印件上写什么号？",
+                    "在收件单的复印件旁边放的便条上写什么号？",
+                ),
+            )
+        ):
+            self.assertEqual(purpose_question(display, indirect=True), DIRECT[lang][1])
+            self.assertEqual(purpose_question(copy, indirect=True), DIRECT[lang][0])
+            self.assertIsNone(purpose_question(nearby, indirect=True))
+
+    def test_focused_retry_cannot_return_unverified_numbers_or_exceed_budget(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, install
+
+        m = SimpleNamespace()
+        install(
+            m,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="indirect_purpose",
+        )
+        history = "User: Locker 067.\nAssistant: OK\nUser: Its identifier was changed to 401.\nAssistant: OK\n"
+        prompt = prompt_text(
+            history, "Which code opens the index to bring up the record?"
+        )
+        for retry, expected in (
+            ("401", "401"),
+            ("067", ABSTENTIONS[0]),
+            ("41", ABSTENTIONS[0]),
+        ):
+            with patch(
+                "dialogue.generate_line",
+                side_effect=[("067", 4, True), (retry, 4, True)],
+            ) as gen:
+                self.assertEqual(line(m, None, None, prompt, cap=12), (expected, 8))
+                second, budget = gen.call_args.args[-2:]
+                self.assertEqual(
+                    second,
+                    "User: Its identifier was changed to 401.\nAssistant: OK\nUser: What is the current number?\nAssistant: ",
+                )
+                self.assertEqual(budget, 8)
+        self.assertIsNone(
+            m.readback_plan(
+                prompt_text(history, "What is the current number?")
+            ).retry_prompt
+        )
+        with patch("dialogue.generate_line", return_value=("067", 4, True)) as gen:
+            self.assertEqual(line(m, None, None, prompt, cap=8), (ABSTENTIONS[0], 4))
+            gen.assert_called_once()
+
+    def test_archive_date_is_not_the_date_of_the_identifier(self):
+        from types import SimpleNamespace
+        from dialogue import BASE
+        from temporal_terms import CLARIFICATIONS, install
+
+        model = SimpleNamespace()
+        install(
+            model,
+            BASE / "temporal-terms.json",
+            guarded=True,
+            on_mismatch="hold_stale",
+            scope_policy="indirect_purpose",
+        )
+        history = "User: Ticket 043.\nAssistant: OK\nUser: It was revised to 816.\nAssistant: OK\n"
+        for lang, (ambiguous, explicit) in enumerate(
+            (
+                (
+                    "What number should I enter in the old backup?",
+                    "What current number should I enter in the old backup?",
+                ),
+                (
+                    "以前のバックアップで使うのは何番ですか？",
+                    "以前のバックアップを見ながら現在の番号を教えて。",
+                ),
+                ("过去的快照里面填什么号？", "过去的快照打开后，请给我当前的编号。"),
+            )
+        ):
+            self.assertEqual(
+                model.readback_plan(prompt_text(history, ambiguous)),
+                CLARIFICATIONS[lang],
+            )
+            self.assertEqual(
+                model.readback_plan(prompt_text(history, explicit)).requested_id, "816"
+            )

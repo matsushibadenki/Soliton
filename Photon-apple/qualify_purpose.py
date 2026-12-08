@@ -10,7 +10,7 @@ import mlx.core as mx
 from transformers import AutoTokenizer
 
 from compare_trained import hardware_label
-from dialogue import BASE, CAP, prompt_text
+from dialogue import BASE, CAP, generate_line, prompt_text
 from qualify_guarded_readback import TERMS, WEIGHTS, turns
 from qualify_time_scope import inferred, measure
 from run import byte_pieces, load
@@ -46,7 +46,8 @@ def conversation(model, tok, pieces, prompt, choices, intended, old, new):
 
 def compare(models, tok, pieces, prompt, choices, intended, old, new, index):
     result = {}
-    order = ARMS if index % 2 == 0 else ARMS[::-1]
+    arms = tuple(models)
+    order = arms if index % 2 == 0 else arms[::-1]
     for arm in order + order[::-1]:
         trial = conversation(
             models[arm], tok, pieces, prompt, choices, intended, old, new
@@ -60,16 +61,16 @@ def compare(models, tok, pieces, prompt, choices, intended, old, new, index):
     return result
 
 
-def benchmark(models, tok, pieces, fixtures):
+def benchmark(models, tok, pieces, fixtures, pairs=PAIRS):
     histories = []
     rows = []
     for lang, entry in fixtures.items():
         for setting in entry["settings"]:
-            for pair in PAIRS:
+            for pair in pairs:
                 for swap, (a, b) in enumerate((pair, pair[::-1])):
                     old, new = str(a), str(b)
                     history = turns(
-                        models["clarify"],
+                        next(iter(models.values())),
                         tok,
                         pieces,
                         [setting[0].format(old), setting[1].format(new)],
@@ -193,16 +194,90 @@ def check_previous_scope(model, tok, pieces):
     return dict(source_sha256=digest(path), **counts)
 
 
+def replay_purpose(models, tok, pieces):
+    path = HERE / "measurements/m4-purpose-readback.json"
+    prior = json.loads(path.read_text())
+    failures = []
+    counts = Counter()
+    for row in prior["questions"]:
+        before = row["arms"]["purpose"]["trial"]
+        h = prior["histories"][row["history"]]
+        prompt = prompt_text(h["history"], row["question"])
+        old, n, _ = measure(models["purpose"], tok, pieces, prompt)
+        if (old, n) != (before["first"], before["first_ids"]):
+            raise ValueError("Previous first reply did not reproduce")
+        after, _, _ = measure(models["indirect_purpose"], tok, pieces, prompt)
+        if row["gold"] is None:
+            counts["ambiguous_still_asked"] += after in CLARIFICATIONS
+        elif before["asked"]:
+            counts["missed_purpose"] += 1
+            counts["missed_now_resolved"] += (
+                inferred(models["indirect_purpose"], prompt, h["old"], h["new"])
+                == row["gold"]
+            )
+            counts["missed_now_correct"] += after.strip() == row["expected"]
+        elif old.strip() != row["expected"]:
+            plan = models["indirect_purpose"].readback_plan(prompt)
+            first, spent, ended = generate_line(
+                models["purpose"], tok, pieces, plan.prompt, 8
+            )
+            retry, _, complete = generate_line(
+                models["indirect_purpose"], tok, pieces, plan.retry_prompt, CAP - spent
+            )
+            failures.append(
+                dict(
+                    history=row["history"],
+                    question=row["question"],
+                    expected=row["expected"],
+                    first=first,
+                    first_status=plan.status(first, ended),
+                    retry=retry,
+                    retry_status=plan.status(retry, complete),
+                    final=after,
+                )
+            )
+        else:
+            counts["previous_correct"] += 1
+            counts["still_correct"] += after.strip() == row["expected"]
+    return dict(
+        source_sha256=digest(path),
+        reproduced=len(prior["questions"]),
+        counts=dict(counts),
+        english_failures=failures,
+    )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--indirect",
+        action="store_true",
+        help="Compare indirect purposes against the published purpose policy",
+    )
+    parser.add_argument(
+        "--development",
+        action="store_true",
+        help="Replay the indirect-purpose development set",
+    )
     args = parser.parse_args()
+    if args.development and not args.indirect:
+        parser.error("--development requires --indirect")
+    arms, fixture_path, pairs = ARMS, FIXTURE, PAIRS
+    if args.indirect:
+        arms = ("purpose", "indirect_purpose")
+        if args.development:
+            fixture_path = HERE / "indirect_purpose_development.json"
+            pairs = ((247, 863), (592, 518), (734, 369))
+        else:
+            fixture_path = HERE / "indirect_purpose_final.json"
+            pairs = ((258, 916), (537, 534), (702, 481))
     if not mx.metal.is_available():
         parser.error("Metal required")
     tok = AutoTokenizer.from_pretrained(BASE / "tokenizer", local_files_only=True)
     pieces = byte_pieces(tok)
     models = {}
-    for arm in ARMS:
+    for arm in arms:
         model, _ = load(WEIGHTS)
         mx.eval(model.parameters())
         model.greedy_chunks = mx.compile(model.greedy_chunks)
@@ -215,9 +290,10 @@ def main():
             scope_policy=arm,
         )
         models[arm] = model
-    previous = prior_comparison(models, tok, pieces)
-    fixtures = json.loads(FIXTURE.read_text())
-    histories, rows = benchmark(models, tok, pieces, fixtures)
+    previous = [] if args.indirect else prior_comparison(models, tok, pieces)
+    replay = replay_purpose(models, tok, pieces) if args.indirect else None
+    fixtures = json.loads(fixture_path.read_text())
+    histories, rows = benchmark(models, tok, pieces, fixtures, pairs)
     groups = {
         "all": rows,
         "determinate": [r for r in rows if r["gold"] is not None],
@@ -231,20 +307,22 @@ def main():
         }
     )
     summary = {
-        key: {arm: scores(group, arm) for arm in ARMS} for key, group in groups.items()
+        key: {arm: scores(group, arm) for arm in arms} for key, group in groups.items()
     }
     meta = dict(
-        previous_scope=check_previous_scope(models["purpose"], tok, pieces),
+        previous_scope=check_previous_scope(models[arms[-1]], tok, pieces),
         hardware=hardware_label(),
         mlx=mx.__version__,
         cap=CAP,
         weights_sha256=digest(WEIGHTS),
         terms_sha256=digest(TERMS),
         tokenizer_sha256=digest(BASE / "tokenizer/tokenizer.json"),
-        fixture_sha256=digest(FIXTURE),
+        fixture_sha256=digest(fixture_path),
         summary=summary,
         timing="Two warm trials per arm, alternating initial order and reversing per question. Sum per conversation before computing medians. Human turn latency excluded.",
     )
+    if args.indirect:
+        meta["purpose_replay"] = replay
     with args.output.open("w") as f:
         f.write(json.dumps(meta, ensure_ascii=False, indent=2)[:-2])
         for key, items in (

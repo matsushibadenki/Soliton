@@ -53,7 +53,7 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
             return reply, spent
         if retry and not (plan.hold_stale and status == "opposite"):
             reply, count, ended = generate_line(
-                model, tokenizer, pieces, prompt, cap - spent
+                model, tokenizer, pieces, plan.retry_prompt or prompt, cap - spent
             )
             spent += count
             if plan.status(reply, ended) == "requested":
@@ -104,7 +104,7 @@ def main():
                 checkpoint=checkpoint,
                 guarded=True,
                 on_mismatch="hold_stale",
-                scope_policy="purpose",
+                scope_policy="indirect_purpose",
             )
         except ValueError as error:
             ap.error(str(error))
