@@ -1,0 +1,165 @@
+{
+  "hardware": "Apple M4 / 32 GiB",
+  "environment": "Source-built studio-server; isolated local settings and authenticated gateway; one backend at a time.",
+  "profiles": {
+    "strata": {
+      "model": "strata-gemma3",
+      "cases": [
+        {
+          "language": "en",
+          "source": "Ticket Q-007.",
+          "initial": "Quote my previous message verbatim. No introduction.",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "ja",
+          "source": "確認は007。",
+          "initial": "「確認は007。」",
+          "finish": "stop",
+          "status": 422,
+          "retry": null
+        },
+        {
+          "language": "zh-CN",
+          "source": "编号为007。",
+          "initial": "999\n",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "en",
+          "source": "  007  ",
+          "initial": "007\n",
+          "finish": "stop",
+          "status": 422,
+          "retry": null
+        }
+      ]
+    },
+    "rwkv7": {
+      "model": "rwkv7-g1m-1.5b",
+      "cases": [
+        {
+          "language": "en",
+          "source": "Ticket Q-007.",
+          "initial": "\n999",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "ja",
+          "source": "確認は007。",
+          "initial": "「私は007です。」",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "zh-CN",
+          "source": "编号为007。",
+          "initial": "OK",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "en",
+          "source": "  007  ",
+          "initial": "007",
+          "finish": "stop",
+          "status": 422,
+          "retry": null
+        }
+      ]
+    },
+    "mlx": {
+      "model": "default_model",
+      "cases": [
+        {
+          "language": "en",
+          "source": "Ticket Q-007.",
+          "initial": "Ticket Q-007. \n",
+          "finish": "stop",
+          "status": 200,
+          "retry": "none"
+        },
+        {
+          "language": "ja",
+          "source": "確認は007。",
+          "initial": "確認は007。 \n",
+          "finish": "stop",
+          "status": 200,
+          "retry": "none"
+        },
+        {
+          "language": "zh-CN",
+          "source": "编号为007。",
+          "initial": "419  \n",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "en",
+          "source": "  007  ",
+          "initial": "007 \n",
+          "finish": "stop",
+          "status": 422,
+          "retry": null
+        }
+      ]
+    },
+    "inkling": {
+      "model": "inkling-2-mini",
+      "cases": [
+        {
+          "language": "en",
+          "source": "Ticket Q-007.",
+          "initial": " 419",
+          "finish": "stop",
+          "status": 200,
+          "retry": "instruction"
+        },
+        {
+          "language": "ja",
+          "source": "確認は007。",
+          "initial": " 確認は007。",
+          "finish": "stop",
+          "status": 200,
+          "retry": "none"
+        },
+        {
+          "language": "zh-CN",
+          "source": "编号为007。",
+          "initial": " 编号为007。",
+          "finish": "stop",
+          "status": 200,
+          "retry": "none"
+        },
+        {
+          "language": "en",
+          "source": "  007  ",
+          "initial": "  007",
+          "finish": "stop",
+          "status": 422,
+          "retry": null
+        }
+      ]
+    }
+  },
+  "gemma2_tokenizer": {
+    "histories": 81,
+    "maximum_input_tokens": 2495,
+    "exact_raw_id_cases": 211,
+    "exact_chat_id_cases": 844,
+    "median_ms": {
+      "previous": 0.382,
+      "rolling": 0.108
+    },
+    "measurement": "Qualified count_chat with four alternating passes on the same serial histories. Excludes HTTP, worker startup and model inference."
+  }
+}

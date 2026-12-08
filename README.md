@@ -134,6 +134,8 @@ Location references: [LM Studio](https://lmstudio.ai/docs/app/advanced/import-mo
 
 ## API
 
+To verify a verbatim quote from the preceding user turn, include `"soliton_output_validation":{"quote_previous_user":true,"retry_once":true,"retry_language":"en"}` on a single non-streaming text chat completion. The source must be one nonempty line of up to 4,096 UTF-8 bytes. The gateway returns the exact source span, including its whitespace. If the model fails to reproduce it after one retry, the API returns HTTP 422.
+
 Copy the **Session API key** from **Preferences → API**. The key rotates when Studio restarts and is not saved. Use it as `Authorization: Bearer`, `x-api-key`, or `x-studio-token`.
 
 | Route                       | Behavior                                                                        |

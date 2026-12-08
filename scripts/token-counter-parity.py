@@ -16,6 +16,7 @@ parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('model',type=Path)
 parser.add_argument('fixtures',type=Path,nargs='?')
 parser.add_argument('--source',type=Path,default=Path(__file__).resolve().parents[1]/'crates/studio-core/src/token_budget.py')
+parser.add_argument('--compare-source', type=Path, help='Optional previous counter source to time on identical growing conversations')
 args=parser.parse_args()
 root=args.model.resolve()
 source=args.source.resolve()
@@ -81,6 +82,46 @@ for history in [history_a, history_b]:
                 + reference.encode(rendered[cut:], add_special_tokens=False)) == ids
         assert fast.count_chat(messages, enable_thinking=True) == len(ids)
         history_cases += 1
+# Reuse must advance across turns, including after a same-length edit or branch.
+from statistics import median
+from time import perf_counter_ns
+
+progressive = []
+for seed in range(3):
+    history = [{"role": "user", "content": "The morning inventory was checked. " * 126 + str(seed)}]
+    for turn in range(24):
+        history = history + [{"role": "assistant", "content": f"Reply {turn:03d}."},
+                             {"role": "user", "content": ("Next ledger entry. ", "次の棚を確認。", "检查下个货架。")[(turn+seed)%3] * 12}]
+        progressive.append(history)
+    branch = [dict(m) for m in history[:15]]
+    branch[0]["content"] = branch[0]["content"].replace("morning", "closing")
+    progressive.extend((branch, history, history[:11]))
+
+expected = []
+for history in progressive:
+    opts=dict(add_generation_prompt=True,tools=None)
+    full=reference.apply_chat_template(history, tokenize=True,return_dict=False,**opts)
+    expected.append(len(full))
+    assert fast.count_chat(history) == len(full)
+    cut = reference.apply_chat_template(history, tokenize=False, **opts).rindex("<start_of_turn>user\n")
+    assert fast.history[0] == cut
+timing = {}
+if args.compare_source:
+    prior = next(n for n in ast.parse(args.compare_source.read_text()).body if isinstance(n,ast.FunctionDef) and n.name=="qualified_tokenizer")
+    env={"Path":Path,"json":json}
+    exec(compile(ast.Module(body=[prior],type_ignores=[]),str(args.compare_source),"exec"),env)
+    old=env["qualified_tokenizer"](root)
+    samples={"previous":[],"rolling":[]}
+    for i in range(4):
+        arms = [("previous",old),("rolling",fast)]
+        for name,encoder in arms[::1 if i%2==0 else -1]:
+            encoder.history=None
+            for messages,want in zip(progressive,expected,strict=True):
+                start=perf_counter_ns()
+                value=encoder.count_chat(messages)
+                samples[name].append((perf_counter_ns()-start)/1e6)
+                assert value==want
+    timing={k:round(median(v),3) for k,v in samples.items()}
 texts = ["", "hello", "日本語\n改行", "你好，世界", "  leading trailing \n", "\t\r\n", "é e\u0301 👩🏽‍💻", "<bos><eos><start_of_turn>model\n", "{{ 7*7 }}", "\x00\u200b\u2028", "a" * 10000]
 rng = random.Random(20261022)
 alphabet = "abc 日本語中文\n\t😀é\u0301<>_012"
@@ -132,4 +173,4 @@ if args.fixtures is not None:
         counts["longChat"] += 1
         counts["longMinTokens"] = min(counts["longMinTokens"] or len(a), len(a))
         counts["longMaxTokens"] = max(counts["longMaxTokens"], len(a))
-print(json.dumps({"passed": True, "counts": counts, "tokenIdsSha256": digest.hexdigest(), "heavyImportsInFastPath": False, "fallbackGuards": 6}))
+print(json.dumps({"passed": True, "counts": counts, "tokenIdsSha256": digest.hexdigest(), "heavyImportsInFastPath": False, "fallbackGuards": 6, "rollingCounts":len(progressive), "rollingMaxTokens":max(expected), "medianCountMs":timing}))

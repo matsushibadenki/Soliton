@@ -124,6 +124,8 @@ Apple Siliconでは、メモリ容量に応じてコンテキストとプロン�
 
 ## APIとビルド
 
+直前のユーザー発言を原文どおり引用するには、非ストリーミングのテキストチャット1件に `"soliton_output_validation":{"quote_previous_user":true,"retry_once":true,"retry_language":"ja"}` を追加します。対象はUTF-8で4,096バイト以内の空でない1行です。共有APIは前後の空白を含む原文を照合し、1回の再生成でも一致しなければHTTP 422を返します。
+
 環境設定の「API」タブにある「セッションAPIキー」をコピーし、`Authorization: Bearer`または`x-api-key`で送ります。OpenAIは`/v1/chat/completions`、Anthropicは`/v1/messages`です。キーはアプリ起動ごとに更新されます。
 
 ```sh

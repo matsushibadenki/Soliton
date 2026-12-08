@@ -93,16 +93,20 @@ def qualified_tokenizer(root):
             marker = "<start_of_turn>user\n"
             minimum = 4096  # Avoid a second encoder call on short histories.
             if len(messages) >= 3 and len(text) >= minimum:
-                if self.history is not None:
-                    cut, digest, count = self.history
-                    if (text.startswith(marker, cut)
-                            and hashlib.sha256(text[:cut].encode()).digest() == digest):
-                        return count + len(backend.encode(text[cut:], add_special_tokens=False))
                 cut = text.rfind(marker)
                 if cut >= minimum:
-                    head = text[:cut]
-                    count = len(backend.encode(head, add_special_tokens=False))
-                    self.history = cut, hashlib.sha256(head.encode()).digest(), count
+                    previous = 0
+                    count = 0
+                    if self.history is not None:
+                        offset, digest, saved_count = self.history
+                        if (offset <= cut and text.startswith(marker, offset)
+                                and hashlib.sha256(text[:offset].encode()).digest() == digest):
+                            previous, count = offset, saved_count
+                    if previous != cut:
+                        # Both ends are tokenizer boundaries. Advance the saved
+                        # count so later turns only tokenize the newest interval.
+                        count += len(backend.encode(text[previous:cut], add_special_tokens=False))
+                        self.history = cut, hashlib.sha256(text[:cut].encode()).digest(), count
                     return count + len(backend.encode(text[cut:], add_special_tokens=False))
             return len(backend.encode(text, add_special_tokens=False))
 

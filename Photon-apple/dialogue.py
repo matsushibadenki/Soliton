@@ -233,7 +233,14 @@ class Dialogue:
     """Own the trusted user turns and the prefill snapshot for one CLI conversation."""
 
     def __init__(
-        self, model, tokenizer, pieces, *, reuse_prefix=False, exact_quote=False
+        self,
+        model,
+        tokenizer,
+        pieces,
+        *,
+        reuse_prefix=False,
+        exact_quote=False,
+        equipment_reader=None,
     ):
         self.model = model
         self.tokenizer = (
@@ -244,6 +251,8 @@ class Dialogue:
         self.previous_user = None
         self.prefix = DialoguePrefix(model) if reuse_prefix else None
         self.exact_quote = exact_quote
+        self.equipment_reader = equipment_reader
+        self.equipment_context = None
 
     def respond(self, question, *, cap=CAP):
         prompt = prompt_text(self.history, question)
@@ -252,6 +261,12 @@ class Dialogue:
             if self.exact_quote
             else None
         )
+        if self.equipment_reader is not None:
+            memo_reply, self.equipment_context = self.equipment_reader.read_turn(
+                question, self.equipment_context, cap
+            )
+            if reply is None:
+                reply = memo_reply
         if reply is None:
             reply, count = line(
                 self.model,
@@ -278,6 +293,11 @@ def main():
         help="Interpret before/after lookup questions in a two-message revision record using the qualified indirect HierGen",
     )
 
+    ap.add_argument(
+        "--equipment-memo",
+        action="store_true",
+        help="Read the three-signal equipment exercise from a shift memo using the qualified dialogue checkpoint",
+    )
     args = ap.parse_args()
     checkpoint = args.checkpoint or BASE / (
         "indirect.safetensors" if args.temporal_readback else "dialogue.safetensors"
@@ -302,6 +322,25 @@ def main():
         ap.error("Expected a checkpoint for the shared subword tokenizer")
     pieces = byte_pieces(tokenizer)
     model.greedy_chunks = mx.compile(model.greedy_chunks)
+    equipment_reader = None
+    if args.equipment_memo:
+        from equipment_memo import EquipmentReader
+
+        try:
+            equipment_reader = EquipmentReader(
+                model,
+                tokenizer,
+                BASE
+                / (
+                    "equipment-memo-indirect.npz"
+                    if checkpoint.stem == "indirect"
+                    else "equipment-memo.npz"
+                ),
+                checkpoint,
+                BASE / "tokenizer/tokenizer.json",
+            )
+        except ValueError as error:
+            ap.error(str(error))
     conversation = Dialogue(
         model,
         tokenizer,
@@ -310,6 +349,7 @@ def main():
         in {BASE / "dialogue.safetensors", BASE / "indirect.safetensors"}
         and model.start.dtype == mx.float32,
         exact_quote=args.temporal_readback,
+        equipment_reader=equipment_reader,
     )
     for q in args.turn:
         reply, _ = conversation.respond(q)

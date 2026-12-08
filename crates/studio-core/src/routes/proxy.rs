@@ -67,6 +67,8 @@ pub(crate) fn qualified_ack_constraint(settings: &engine::VllmSettings) -> Optio
 struct OutputValidation {
     one_of: Vec<String>,
     #[serde(default)]
+    quote_previous_user: bool,
+    #[serde(default)]
     retry_once: bool,
     retry_language: Option<RetryLanguage>,
     #[serde(default)]
@@ -115,16 +117,55 @@ impl RetryLanguage {
 }
 
 impl OutputValidation {
-    fn matches(&self, response: &[u8]) -> Option<bool> {
-        let value = serde_json::from_slice::<Value>(response).ok()?;
+    fn from_request(mut raw: Value, request: &Value) -> Option<Self> {
+        let quote = raw.get("quote_previous_user") == Some(&Value::Bool(true));
+        if quote {
+            if raw.get("one_of").is_some() || !native_gguf::plain_text_chat(request) {
+                return None;
+            }
+            let (last, history) = request["messages"].as_array()?.split_last()?;
+            if last["role"] != "user" {
+                return None;
+            }
+            let text = history.iter().rev().find(|m| m["role"] == "user")?["content"].as_str()?;
+            if text.trim().is_empty() || text.len() > 4096
+                || text.contains(['\r', '\n', '\u{000b}', '\u{000c}', '\u{001c}', '\u{001d}', '\u{001e}', '\u{0085}', '\u{2028}', '\u{2029}'])
+            {
+                return None;
+            }
+            raw["one_of"] = json!([text]);
+        }
+        let rule: Self = serde_json::from_value(raw).ok()?;
+        if quote && (rule.constrain_ok_retry || rule.constrain_yes_no_retry || rule.retry_acknowledgement) {
+            return None;
+        }
+        Some(rule)
+    }
+
+    fn validate(&self, response: &mut Vec<u8>) -> Option<bool> {
+        let mut value = serde_json::from_slice::<Value>(response).ok()?;
         let [choice] = value["choices"].as_array()?.as_slice() else {
             return None;
         };
         if choice["finish_reason"] != "stop" || !choice["message"]["tool_calls"].is_null() {
             return None;
         }
-        let text = choice["message"]["content"].as_str()?.trim();
-        Some(self.one_of.iter().any(|allowed| text == allowed))
+        let text = choice["message"]["content"].as_str()?;
+        if !self.quote_previous_user {
+            return Some(self.one_of.iter().any(|allowed| text.trim() == allowed));
+        }
+        let literal = &self.one_of[0];
+        if text == literal {
+            return Some(true);
+        }
+        // Only remove whitespace outside a complete verbatim span. Never
+        // manufacture missing source whitespace or rewrite scored token data.
+        if text.trim() != literal.trim() || !text.contains(literal) || !choice["logprobs"].is_null() {
+            return Some(false);
+        }
+        value["choices"][0]["message"]["content"] = json!(literal);
+        *response = serde_json::to_vec(&value).ok()?;
+        Some(true)
     }
 
     fn retry_body(&self, value: &Value) -> Option<Value> {
@@ -279,8 +320,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             .as_object_mut()
             .and_then(|v| v.remove("soliton_output_validation"))
         {
-            let validation = serde_json::from_value::<OutputValidation>(raw)
-                .ok()
+            let validation = OutputValidation::from_request(raw, &value)
                 .filter(|rule| {
                     (rule.retry_language.is_none() || rule.retry_once)
                         && (!rule.retry_acknowledgement || rule.retry_language.is_some())
@@ -288,14 +328,14 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                         && rule
                             .one_of
                             .iter()
-                            .all(|s| !s.is_empty() && s.len() <= 4096 && s.trim() == s)
+                            .all(|s| !s.is_empty() && s.len() <= 4096 && (rule.quote_previous_user || s.trim() == s))
                 });
             if validation.is_none()
                 || !matches!(value.get("stream"), None | Some(Value::Bool(false)))
                 || value.get("n").is_some_and(|n| n.as_u64() != Some(1))
             {
                 return trace.reject(error(StatusCode::BAD_REQUEST,
-                    "Output validation requires one non-streaming choice and 1–32 nonempty allowed strings"));
+                    "Output validation requires one non-streaming choice and either allowed strings or a prior single-line user message to quote"));
             }
             if validation
                 .as_ref()
@@ -527,7 +567,8 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         };
         let mut retried = false;
         let mut constrained = validation.constrain_ok_retry || validation.constrain_yes_no_retry;
-        if validation.matches(&bytes) == Some(false) {
+        let mut matched = validation.validate(&mut bytes);
+        if matched == Some(false) {
             if let (Some(mut value), Some(request)) = (retry_body, retry_request) {
                 let lifecycle = s.lifecycle.lock().await;
                 {
@@ -577,10 +618,11 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                     return error(StatusCode::BAD_GATEWAY, "Output retry failed");
                 };
                 bytes = reply;
+                matched = validation.validate(&mut bytes);
                 retried = true;
             }
         }
-        if validation.matches(&bytes) != Some(true) {
+        if matched != Some(true) {
             trace.fail();
             return error(
                 StatusCode::UNPROCESSABLE_ENTITY,
@@ -673,5 +715,33 @@ impl Drop for ProxyTrace {
         tokio::spawn(async move {
             s.record_request(metrics).await;
         });
+    }
+}
+
+#[cfg(test)]
+mod quote_tests {
+    use super::*;
+
+    #[test]
+    fn prior_user_literal_is_isolated_and_optional() {
+        let request = json!({"messages":[{"role":"user","content":"old"},
+            {"role":"assistant","content":"009"},{"role":"user","content":"  007  "},
+            {"role":"assistant","content":"008"},{"role":"user","content":"Quote."}]});
+        let raw = json!({"quote_previous_user":true});
+        let rule = OutputValidation::from_request(raw.clone(), &request).unwrap();
+        assert_eq!(rule.one_of, ["  007  "]);
+        for (reply, expected) in [("  007  ", true), ("\n  007  \n", true), ("007", false), ("  008  ", false)] {
+            let mut body = json!({"choices":[{"message":{"content":reply},"finish_reason":"stop"}]}).to_string().into_bytes();
+            assert_eq!(rule.validate(&mut body), Some(expected));
+            if expected {
+                assert_eq!(serde_json::from_slice::<Value>(&body).unwrap()["choices"][0]["message"]["content"], "  007  ");
+            }
+        }
+        assert!(OutputValidation::from_request(json!({"quote_previous_user":true,"one_of":["008"]}), &request).is_none());
+        for src in [json!(""),json!("a\nb"),json!("x".repeat(4097)), json!([{"type":"image_url"}])] {
+            let mut changed = request.clone();
+            changed["messages"][2]["content"] = src;
+            assert!(OutputValidation::from_request(raw.clone(), &changed).is_none());
+        }
     }
 }

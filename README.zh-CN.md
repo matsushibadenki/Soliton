@@ -120,6 +120,8 @@ Apple Silicon上会根据物理内存自动设置上下文与提示词缓冲区�
 
 ## API与构建
 
+如需逐字引用上一条用户消息，在单个非流式文本对话请求中加入 `"soliton_output_validation":{"quote_previous_user":true,"retry_once":true,"retry_language":"zh-CN"}`。原文须为不超过4,096个UTF-8字节的非空单行。API 会核对原文及其首尾空白，重试一次后仍无法复现时返回 HTTP 422。
+
 复制偏好设置中“API”选项卡的会话密钥，使用`Authorization: Bearer`或`x-api-key`。OpenAI端点为`/v1/chat/completions`，Anthropic端点为`/v1/messages`。密钥在重启后更新。
 
 ```sh

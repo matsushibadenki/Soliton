@@ -93,6 +93,21 @@ M4・32 GiBでは、言い換えた設備指示が0/72から61/72、後続ター
 
 M4 实测中，设备指令改写答对了 61/72，后续编号回忆答对了 89/120。设备编号全部答对，更新后的包裹编号为 0/24。全部轮次的响应时间中位数从 19.67 毫秒降至 3.21 毫秒，主要原因是模型更早结束短答。
 
+### Equipment instructions in shift memos
+
+The research CLI option `--equipment-memo` selects from the three procedures in the equipment exercise. It reads a report and a labeled correction or work order for the requested device. Place each device record, correction, work order and final question on its own line. An unrecognized clause or conflicting target signals calls for clarification. A question on the next turn can refer to the previous user report. The selector uses a trained readout of frozen PHOTON token embeddings. An explicit work order copies one of the three documented procedures.
+
+日本語では設備番号を指定し、訂正は `訂正：`、手順を明示する場合は `作業指示：設備007: 点検が終わるまでお待ちください。` のように記述します。対象外の設備に対する指示は、その設備だけに適用されます。この研究モードで扱う手順は緑・黄・赤の演習で定めた3種類です。
+
+简体中文用设备编号指定对象，更正行以 `更正：` 开头，明确的工单以 `工单指令：` 开头。若同一设备有相互矛盾的记录，系统会请用户确认。该研究模式只涵盖三种信号对应的演习流程。
+
+```sh
+python dialogue.py --equipment-memo '設備007の信号は緑色。
+装置031の表示は黄色。
+訂正：設備007の信号は赤色。
+設備007にはどの手順を使いますか？'
+```
+
 ### Distinguishing original and current numbers
 
 **日本語** — 同じ訂正履歴から二つの会話に分岐させ、一方では元の番号、もう一方では現在の番号を尋ねます。追加学習ではこの二問を同じミニバッチに入れます。開発用の履歴で両方に正解した割合が最も高い重みを保存します。
