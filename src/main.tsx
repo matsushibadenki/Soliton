@@ -1076,7 +1076,8 @@ function App() {
       </section>
     );
   }
-  function engine() {
+  function engine(surface: "panel" | "preferences") {
+    const modelHintId = `${surface}-engine-model-hint`;
     const mlx = settings.vllm;
     const ssdReady = mlx.backend === "mlx_lm" && mlx.context === 4096 &&
       mlx.kvCacheMiB === 1536 && mlx.allocatorCacheMiB === 512 && !!mlx.evidence.trim() &&
@@ -1207,27 +1208,33 @@ function App() {
         )}
         <div className="panel-body engine-settings-body">
           <div className="engine-launch-fields">
-            <label>
-              <span>{t.engineSelector} <span title={t.engineSwitchHelp}><Info size={13} /></span></span>
-              <select
-                aria-label={t.engineSelector}
-                value={settings.engine}
-                disabled={
-                  !online ||
-                  pending ||
-                  preparing ||
-                  busy ||
-                  !!snapshot?.document.generating
-                }
-                onChange={(e) => selectEngine(e.target.value as Settings["engine"])}
-              >
-                <option value="strata">Strata</option>
-                <option value="vllmApple">vLLM-Apple</option>
-                <option value="mlxPrefix">MLX SSD</option>
-                <option value="photon">Photon-apple</option>
-                <option value="lfm3Omni">LFM3-Omni</option>
-              </select>
-            </label>
+            <div className="engine-selector-field">
+              <label>
+                <span>{t.engineSelector} <span title={t.engineSwitchHelp}><Info size={13} /></span></span>
+                <select
+                  aria-label={t.engineSelector}
+                  aria-describedby={modelHintId}
+                  value={settings.engine}
+                  disabled={
+                    !online ||
+                    pending ||
+                    preparing ||
+                    busy ||
+                    !!snapshot?.document.generating
+                  }
+                  onChange={(e) => selectEngine(e.target.value as Settings["engine"])}
+                >
+                  <option value="strata">Strata</option>
+                  <option value="vllmApple">vLLM-Apple</option>
+                  <option value="mlxPrefix">MLX SSD</option>
+                  <option value="photon">Photon-apple</option>
+                  <option value="lfm3Omni">LFM3-Omni</option>
+                </select>
+              </label>
+              <small id={modelHintId} className="engine-model-hint">
+                {t.engineModelHint[settings.engine]}
+              </small>
+            </div>
             {settings.engine === "strata" && (
               <label>
                 {t.startModel}
@@ -2281,7 +2288,7 @@ function App() {
         {panelView && !workspaceWindow ? (
           <main className="floating-main">
             {panelView === "engine"
-              ? engine()
+              ? engine("panel")
               : panelView === "api"
                 ? api()
                 : logs()}
@@ -2502,7 +2509,7 @@ function App() {
           ) : preferenceTab === "status" ? (
             engineStatus()
           ) : preferenceTab === "engine" ? (
-            engine()
+            engine("preferences")
           ) : preferenceTab === "api" ? (
             api()
           ) : null}

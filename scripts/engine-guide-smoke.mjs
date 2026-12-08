@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, writeFile, truncate, rm } from "node:fs/promi
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { closePreferences, preferences } from "./ui-helpers.mjs";
+import { closePreferences, language, preferences } from "./ui-helpers.mjs";
 
 const dir = await mkdtemp(join(tmpdir(), "soliton-guide-"));
 const port = process.env.STUDIO_TEST_PORT || "19358";
@@ -63,6 +63,7 @@ try {
   await page.goto(origin);
   assert.equal(await page.title(), "Soliton");
   if (process.env.STUDIO_TEST_WIDTH) await page.setViewportSize({width:Number(process.env.STUDIO_TEST_WIDTH), height:900});
+  if (process.env.STUDIO_TEST_LANGUAGE) await language(page, process.env.STUDIO_TEST_LANGUAGE);
   await preferences(page, "engine");
   const pref = page.locator(".preferences-dialog .engine-guide");
   assert.equal(await pref.locator("select").count(), 1, "Only the task is browsable independently");
@@ -86,6 +87,10 @@ try {
   const manual = page.getByRole("combobox", {
     name: /^(Inference engine|推論エンジン|推理引擎)$/,
   });
+  const hint = page.locator("#preferences-engine-model-hint");
+  await hint.waitFor();
+  assert.equal(await manual.getAttribute("aria-describedby"), "preferences-engine-model-hint");
+  const hints = new Set([await hint.innerText()]);
   const anchors = page.locator(".preferences-dialog .process-buttons button, .preferences-dialog .engine-launch-fields :is(select, output), .preferences-dialog .engine-details > summary");
   const positions = () => anchors.evaluateAll(items => items.map(el => {
     const {x,y,width,height} = el.getBoundingClientRect();
@@ -102,6 +107,12 @@ try {
     await manual.selectOption(engine);
     assert((await switched).ok());
     await page.waitForFunction(engine => document.querySelector(".preferences-dialog .engine-launch-fields select")?.value === engine, engine);
+    hints.add(await hint.innerText());
+    assert.equal(await hint.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getClientRects().length;
+    }), 1, "Model selection guidance wraps for " + engine);
     assert.deepEqual(await positions(), baseline, "Launch controls moved for " + engine);
     if (engine === "photon" && process.env.STUDIO_TEST_SCREENSHOT) {
       await page.screenshot({path:process.env.STUDIO_TEST_SCREENSHOT});
@@ -124,6 +135,8 @@ try {
     assert.equal(snapshot.selectedEngine, engine);
     assert.deepEqual(snapshot.conversations, before.conversations);
   }
+
+  assert.equal(hints.size, 5, "Each engine provides distinct model selection guidance");
 
   await page
     .getByRole("button", { name: /^(Local models|ローカルモデル|本地模型)$/ })

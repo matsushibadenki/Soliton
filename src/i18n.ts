@@ -38,6 +38,13 @@ const english = {
     vllmEvidenceHelp:
       "Optional identity-bound evidence from a complete 30-minute qualification. The daemon verifies expiry, model, backend, runtime, Mac and context limits; no compatibility checks are skipped.",
     engineSelector: "Inference engine",
+    engineModelHint: {
+      strata: "Choose a prepared model or check Local Models.",
+      vllmApple: "Choose a local model your backend supports.",
+      mlxPrefix: "Choose the Gemma 2 2B in your qualification.",
+      lfm3Omni: "Choose the official Q4_K_M GGUF and Q8_0 mmproj.",
+      photon: "Choose the bundled reader or a compatible chat model.",
+    },
     startModel: "Model to start",
     photonChat: "General chat",
     photonRuntime: "Execution runtime",
@@ -423,6 +430,13 @@ export const words = {
     vllmEvidenceHelp:
       "30分の検証で発行した証跡を任意指定します。daemonが期限・モデル・バックエンド・実装・Mac・コンテキスト上限を照合します。互換性検査は無効化しません。",
     engineSelector: "推論エンジン",
+    engineModelHint: {
+      strata: "準備済みモデルを選ぶか、ローカルモデルで互換性を確認。",
+      vllmApple: "選択したバックエンドに対応するローカルモデルを指定。",
+      mlxPrefix: "資格情報に一致する Gemma 2 2B を指定。",
+      lfm3Omni: "公式 Q4_K_M GGUF と Q8_0 mmproj を指定。",
+      photon: "同梱の読解モデルか、対応する会話モデルを選択。",
+    },
     startModel: "起動するモデル",
     photonChat: "一般会話",
     photonRuntime: "実行方式",
@@ -803,6 +817,13 @@ export const words = {
     vllmEvidenceHelp:
       "可选：完整30分钟验证生成的证据。daemon核对有效期、模型、后端、运行时、Mac和上下文上限，不跳过兼容性检查。",
     engineSelector: "推理引擎",
+    engineModelHint: {
+      strata: "选择已准备的模型，或在本地模型中检查兼容性。",
+      vllmApple: "选择当前后端支持的本地模型。",
+      mlxPrefix: "选择与验证记录匹配的 Gemma 2 2B。",
+      lfm3Omni: "选择官方 Q4_K_M GGUF 和 Q8_0 mmproj。",
+      photon: "选择内置阅读模型或兼容的对话模型。",
+    },
     startModel: "启动模型",
     photonChat: "通用对话",
     photonRuntime: "运行方式",

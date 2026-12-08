@@ -3333,15 +3333,25 @@ button:focus-visible {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
-.engine-launch-fields > label {
+.engine-launch-fields > label,
+.engine-selector-field > label {
   display: grid;
   grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
   align-items: center;
   min-width: 0;
 }
-.engine-launch-fields > label > span svg {
+.engine-selector-field > label > span svg {
   vertical-align: middle;
   color: var(--muted);
+}
+.engine-model-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (min-width: 540px) {
+  .engine-model-hint { margin-inline-start: 30%; }
 }
 .engine-launch-fields :is(select, output) {
   box-sizing: border-box;
@@ -3442,6 +3452,9 @@ button:focus-visible {
     padding-inline: 2px;
     font-size: 12px;
     gap: 4px;
+  }
+  .preferences-dialog .preference-tabs :is(#preference-engine, #preference-hub) {
+    flex-grow: 1.35;
   }
   .preferences-dialog .preference-tabs button span {
     min-width: 0;
