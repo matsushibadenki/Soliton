@@ -35,11 +35,8 @@ class EquipmentMemoTests(TestCase):
         self.assertIsNone(evidence("How do I book a trip?"))
 
     def test_unknown_evidence_or_insufficient_output_never_selects_a_procedure(self):
-        from unittest.mock import Mock
-
         reader = EquipmentReader.__new__(EquipmentReader)
-        reader.tokenizer = Mock()
-        reader.tokenizer.encode.return_value = list(range(10))
+        reader.reply_lengths = {ABSTAIN["en"]: 10}
         for cap, expected in [(10, ABSTAIN["en"]), (9, "")]:
             self.assertEqual(
                 reader.answer("What action is required at unit 901?", cap),
@@ -97,11 +94,8 @@ class EquipmentMemoTests(TestCase):
         self.assertEqual(result(cancel + order), order.split(": ")[-1].strip())
 
     def test_unknown_amendment_and_question_remain_in_context(self):
-        from unittest.mock import Mock
-
         reader = EquipmentReader.__new__(EquipmentReader)
-        reader.tokenizer = Mock()
-        reader.tokenizer.encode.return_value = [1]
+        reader.reply_lengths = {ABSTAIN["en"]: 1}
         memo = "Unit 064 displays green."
         ask = "Which procedure applies for unit 064?"
         for note in (
@@ -114,3 +108,18 @@ class EquipmentMemoTests(TestCase):
                 self.assertIn(note, context)
                 self.assertEqual(reader.read_turn(ask, context, 40)[0], ABSTAIN["en"])
         self.assertEqual(reader.read_turn("Tell me a joke.", memo, 40), (None, None))
+
+    def test_paired_observations_preserve_recipients_and_unknown_clauses(self):
+        pair = "I saw a red light at machine 046 and an amber light across the aisle at 46."
+        ask = "Which procedure applies for unit 046?"
+        self.assertEqual(evidence(pair + " " + ask)[1][0], "red")
+        self.assertEqual(evidence(pair + " " + ask.replace("046", "46"))[1][0], "amber")
+        for memo in (
+            pair + " How should it be handled?",
+            pair + " The light is green. " + ask,
+            pair + " Approval pending. " + ask,
+            pair[:-1] + "? " + ask,
+            "Do not assume " + pair + " " + ask,
+        ):
+            with self.subTest(memo=memo):
+                self.assertIsNone(evidence(memo)[1])

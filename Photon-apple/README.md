@@ -114,6 +114,14 @@ A work order can apply to a single calendar day. For example, after reporting th
 
 限定日期的示例为 `工单指令：设备064 [2026-12-17]：请等待检查完成后再启动设备。`。可提问 `2026-12-17，设备064应执行什么流程？`。撤销时在 `撤销工单：` 后填写相同的设备、日期和流程。无法匹配原工单时，系统会请用户确认。
 
+A handover can also describe two signals in one sentence. For example, `I saw a green light at station 064 and a red light across the aisle at 64.` identifies two distinct devices. Ask for either by its full ID. If a third signal has no device ID, the reader asks for clarification.
+
+日本語では `設備064は緑のままで、隣の64だけ赤に変わりました。` のように2台を区別できます。後続ターンでも設備番号を指定して尋ねられます。
+
+简体中文可写 `设备064那边还是绿的，另一侧的64变红了。`。若只问下一步该怎么做，而记录涉及两台设备，系统会请用户确认对象。
+
+To reproduce the four-run M4 comparison from this directory, run `python qualify_equipment_exceptions.py --handover --repeats 4 --output /tmp/photon-handover.json`. It compares against the previous reader in Git using the same checkpoint, tokenizer, and questions. [Per-case responses and timing](measurements/m4-equipment-handover.json)
+
 ### Distinguishing original and current numbers
 
 **日本語** — 同じ訂正履歴から二つの会話に分岐させ、一方では元の番号、もう一方では現在の番号を尋ねます。追加学習ではこの二問を同じミニバッチに入れます。開発用の履歴で両方に正解した割合が最も高い重みを保存します。

@@ -76,6 +76,60 @@ SIGNALS = {
 }
 
 
+# Recognize a complete paired observation. In each supported construction the
+# second inventory number inherits the equipment noun, not the first signal.
+PAIRED_REPORTS = {
+    "en": re.compile(
+        rf"(?:(?:Coming off the (?:day|night) shift|At handover), )?I saw an? (?P<a>{SHADE}) light at "
+        rf"(?:unit|device|machine|station|terminal|equipment) #?(?P<first>[0-9]+) and an? "
+        rf"(?P<b>{SHADE}) light (?:across the aisle |opposite )?at (?:station |unit )?#?(?P<second>[0-9]+)",
+        re.I,
+    ),
+    "ja": re.compile(
+        r"(?:(?:夜勤|朝勤|日勤)から引き継いだところ、)?(?:設備|端末|機械|装置)(?P<first>[0-9]+)は"
+        r"(?P<a>[緑黄赤])色?のままで、(?:隣|向かい)の(?P<second>[0-9]+)だけ"
+        r"(?P<b>[緑黄赤])色?に変わ(?:ったそうです|りました|った)"
+    ),
+    "zh": re.compile(
+        r"(?:(?:交接的时候|换班时)我看了一眼，)?(?:设备|机台)(?P<first>[0-9]+)那边还是"
+        r"(?P<a>[绿黄红])的，(?:另一侧|对面)的(?P<second>[0-9]+)变(?P<b>[绿黄红])了"
+    ),
+}
+REPORT_FORMAT = {lang: template.strip() for lang, template, _ in TEMPLATES}
+
+
+def expand_paired_reports(text):
+    if not (" light " in text.lower() or "のままで" in text or "那边还是" in text):
+        return text
+
+    def expand(sentence):
+        clause, mark = sentence.groups()
+        if mark in ("?", "？"):
+            return sentence.group()
+        for lang, pattern in PAIRED_REPORTS.items():
+            match = pattern.fullmatch(clause.strip())
+            if match:
+                suffix = {"en": "", "ja": "色", "zh": "灯"}[lang]
+                return (
+                    "\n"
+                    + "\n".join(
+                        REPORT_FORMAT[lang].format(
+                            id=match[device], color=match[signal].lower() + suffix
+                        )
+                        for device, signal in (("first", "a"), ("second", "b"))
+                    )
+                    + "\n"
+                )
+        return sentence.group()
+
+    return "\n".join(
+        row
+        if ORDER.match(row.strip()) or CORRECTION.match(row)
+        else SENTENCE.sub(expand, row)
+        for row in text.splitlines()
+    )
+
+
 def units(text):
     return {next(s for s in m.groups() if s is not None) for m in UNIT.finditer(text)}
 
@@ -93,6 +147,8 @@ def valid_day(day):
 def question_scope(inquiry):
     targets, dates = set(), set()
     for row in inquiry.splitlines():
+        if not QUESTION.search(row):
+            continue
         preceding = set()
         for clause, _ in SENTENCE.findall(row):
             if QUESTION.search(clause):
@@ -108,8 +164,8 @@ def question_scope(inquiry):
 
 def evidence(text, *, receipt=False, inquiry=None):
     """Resolve one device and one applicable procedure from the supplied memo."""
-    if inquiry is None:
-        inquiry = text
+    text = expand_paired_reports(text)
+    inquiry = text if inquiry is None else expand_paired_reports(inquiry)
     if not receipt and not QUESTION.search(inquiry):
         return None
     lang = (
@@ -117,7 +173,7 @@ def evidence(text, *, receipt=False, inquiry=None):
         if re.search("[ぁ-んァ-ン]", inquiry)
         else ("zh" if re.search("[一-龥]", inquiry) else "en")
     )
-    if not units(text):
+    if not UNIT.search(text):
         return None
     orders = set()
     unresolved = set()
@@ -158,6 +214,8 @@ def evidence(text, *, receipt=False, inquiry=None):
     for row in lines:
         keys = units(row)
         if not keys:
+            if COLOR.search(row):
+                return lang, None
             continue
         touched.update(keys)
         shades = list(COLOR.finditer(row))
@@ -240,7 +298,7 @@ def feature(model, tokenizer, text):
 
 class EquipmentReader:
     def __init__(self, model, tokenizer, path, checkpoint, tokenizer_file):
-        self.model, self.tokenizer = model, tokenizer
+        self.tokenizer = tokenizer
         with np.load(path, allow_pickle=False) as data:
             if (
                 str(data["parent"])
@@ -252,18 +310,37 @@ class EquipmentReader:
                     "Equipment memo reader requires its qualified dialogue checkpoint and tokenizer"
                 )
             self.weights = data["weights"]
+        # The frozen 512 x 48 embedding table fits in 96 KiB. These short
+        # reductions cost more to submit to Metal than to compute on the CPU.
+        self.embeddings = np.asarray(model.token_embedding.weight)
+        self.signal_means = {
+            signal: self.embeddings[
+                tokenizer.encode(signal, add_special_tokens=False)
+            ].mean(0)
+            for signal in SIGNALS
+        }
+        self.reply_lengths = {
+            reply: len(tokenizer.encode(reply, add_special_tokens=False))
+            for reply in (
+                "OK",
+                *ABSTAIN.values(),
+                *(a for items in ACTIONS.values() for a in items),
+            )
+        }
 
     def read_turn(self, turn, previous, cap):
         """Keep a single source memo and its labeled amendments per conversation."""
+        turn = expand_paired_reports(turn)
         lines = [line.strip() for line in turn.splitlines() if line.strip()]
         asking = QUESTION.search(turn) is not None
         effective = turn
-        context = turn if units(turn) else None
+        has_device = UNIT.search(turn) is not None
+        context = turn if has_device else None
         amendment = (
             previous
             and not asking
             and MEMO_NOTE.search(turn)
-            and not (units(turn) and COLOR.search(turn))
+            and not (has_device and COLOR.search(turn))
         )
         if previous and lines:
             changes = [
@@ -285,7 +362,7 @@ class EquipmentReader:
                 context = previous if only_questions else effective
         if asking:
             return self.answer(effective, cap, inquiry=turn), context
-        if amendment or (units(turn) and (COLOR.search(turn) or ORDER.match(turn))):
+        if amendment or (has_device and (COLOR.search(turn) or ORDER.match(turn))):
             result = evidence(effective, receipt=True)
             if result:
                 lang, acknowledgment = result
@@ -294,11 +371,15 @@ class EquipmentReader:
         return None, context
 
     def within_budget(self, answer, cap):
-        return (
-            answer
-            if len(self.tokenizer.encode(answer, add_special_tokens=False)) <= cap
-            else ""
+        return answer if self.reply_lengths[answer] <= cap else ""
+
+    def classify(self, color, clause):
+        ids = self.tokenizer.encode(clause, add_special_tokens=False)
+        tokens = self.embeddings[ids]
+        vector = np.concatenate(
+            (tokens.mean(0), tokens.max(0), self.signal_means[color], [1.0])
         )
+        return int(np.argmax(vector @ self.weights))
 
     def answer(self, question, cap, *, inquiry=None):
         evidence_pair = evidence(question, inquiry=inquiry)
@@ -310,8 +391,7 @@ class EquipmentReader:
             answer = observation
         elif observation:
             color, clause = observation
-            vector = feature(self.model, self.tokenizer, clause)
-            cls = int(np.argmax(np.append(vector, 1) @ self.weights))
+            cls = self.classify(color, clause)
             # Release only a procedure consistent with the observed signal.
             if cls == SIGNALS[color][1]:
                 answer = ACTIONS[lang][cls]
