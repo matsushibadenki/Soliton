@@ -7,11 +7,12 @@ import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
 import { preferences, closePreferences } from "./ui-helpers.mjs";
 
-// Supply an installed MLX-LM Python and a local instruction-tuned model folder.
-const [python, model] = process.argv.slice(2).map((p) => resolve(p));
+// CPU mode uses an isolated PyTorch environment with no MLX installed.
+const [python, model] = process.argv.slice(2, 4).map((p) => resolve(p));
+const cpu = process.argv[4] === "--cpu";
 assert(
   python && model,
-  "Usage: node scripts/photon-general-chat-smoke.mjs PYTHON MODEL_DIR",
+  "Usage: node scripts/photon-general-chat-smoke.mjs PYTHON MODEL_DIR [--cpu]",
 );
 const dir = await mkdtemp(join(tmpdir(), "photon-mlx-"));
 const port = process.env.STUDIO_TEST_PORT || "19371";
@@ -54,7 +55,7 @@ try {
   await act("settings", {
     settings: {
       ...(await state()).settings,
-      photonPython: python,
+      [cpu ? "photonCpuPython" : "photonPython"]: python,
       photonChatDirectory: model,
     },
   });
@@ -64,6 +65,13 @@ try {
   const page = await browser.newPage();
   await page.goto(base);
   await preferences(page, "engine");
+  if (cpu) {
+    await page.locator(".engine-details > summary").click();
+    const runtime = page.locator('.engine-details select').filter({ has: page.locator('option[value="cpu"]') });
+    const changed = page.waitForResponse(r => r.request().postDataJSON()?.settings?.photonCpu === true);
+    await runtime.selectOption("cpu");
+    assert((await changed).ok());
+  }
   const picker = page.locator(".engine-launch-fields select").nth(1);
   await picker
     .locator(`option[value="${model}"]`)
@@ -88,6 +96,7 @@ try {
   assert((await started).ok());
   const active = await state();
   assert.equal(active.selectedEngine, "photon");
+  assert.equal(active.health.runtime, cpu ? "cpu" : "mlx");
   assert.equal(active.health.model_path, model);
   const alias = active.health.model;
   const conversation = async () =>
@@ -175,6 +184,16 @@ try {
   await act("start", { engine: "photon", model: "photon-long-reading-fp16" });
   assert.equal((await state()).health.model, "photon-long-reading-fp16");
   assert.deepEqual((await state()).document.messages, before);
+  if (cpu) {
+    assert.equal((await state()).health.runtime, "cpu");
+    await act("newConversation");
+    const answer = await post("/studio/chat", {
+      messages: [{ role: "user", content: "The final destination is Lima." }],
+      max_tokens: 96, stream: true,
+    });
+    assert.equal(answer.status, 200);
+    assert.match(await answer.text(), /Lima/);
+  }
   await act("stop");
   console.log(
     "Model selection, six chat turns, exact count, context boundary and reader restoration passed.",

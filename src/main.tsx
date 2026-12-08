@@ -87,6 +87,8 @@ const workspaceModes = ["inference", "roundtable", "knowledge"] as const;
 type Settings = {
   engine: "strata" | "vllmApple" | "mlxPrefix" | "lfm3Omni" | "photon";
   photonPython: string;
+  photonCpu: boolean;
+  photonCpuPython: string;
   photonModel: string;
   photonChatDirectory: string;
   mlxSsdPreviousPreference?: boolean;
@@ -124,7 +126,7 @@ const enginePresetKeys = {
   vllmApple: ["vllm"],
   mlxPrefix: ["prefixCache"],
   lfm3Omni: ["omni"],
-  photon: ["photonPython", "photonModel", "photonChatDirectory"],
+  photon: ["photonPython", "photonCpu", "photonCpuPython", "photonModel", "photonChatDirectory"],
 } as const;
 type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null; configured?: Profile[] };
 type EnginePreset = {
@@ -216,6 +218,8 @@ type Snapshot = {
 };
 const defaults: Settings = {
   photonPython: "",
+  photonCpu: false,
+  photonCpuPython: "",
   photonModel: "",
   photonChatDirectory: "",
   omni: { runtimeDir: "", model: "", projector: "", mediaRoot: "", evidence: "", realtimeEvidence: "", context: 4096 },
@@ -947,7 +951,7 @@ function App() {
     vllmApple: "vLLM-Apple",
     mlxPrefix: "MLX SSD",
     lfm3Omni: "LFM3-Omni",
-    photon: selected.photonModel ? "Photon / MLX LM" : `Photon-apple · ${t.dispatchReading}`,
+    photon: selected.photonCpu ? "Photon / CPU" : selected.photonModel ? "Photon / MLX LM" : `Photon-apple · ${t.dispatchReading}`,
   })[selected.engine];
   const photonModel = snapshot?.engineCapabilities?.find(profile => profile.setup === "photon")?.model ?? "";
   const configuredModel = (selected: Settings) => ({
@@ -1252,7 +1256,7 @@ function App() {
                 }}>
                 <option value="" disabled>{t.selectConfig}</option>
                 {photonOptions.map(p => <option key={p.model} value={p.model} title={p.model}>
-                  {p.setup === "photon" ? t.dispatchReading : t.photonChat} · {p.model.split("/").at(-1)}
+                  {p.setup === "photon" ? t.dispatchReading : t.photonChat + (settings.photonCpu ? " (CPU)" : " (MLX LM)")} · {p.model.split("/").at(-1)}
                 </option>)}
               </select>
             </label>}
@@ -1284,6 +1288,13 @@ function App() {
                   await action("inspectVllm");
                 })}><Info size={15} />{t.vllmInspect}</button>}
               {settings.engine === "photon" && <>
+                <label>{t.photonRuntime}
+                  <select value={settings.photonCpu ? "cpu" : "mlx"} disabled={presetLocked}
+                    onChange={event => { update("photonCpu", event.target.value === "cpu"); void run(persist); }}>
+                    <option value="mlx">MLX</option>
+                    <option value="cpu">CPU · PyTorch</option>
+                  </select>
+                </label>
                 <label>{t.photonChatDirectory}
                   <div className="path-input">
                     <input aria-label={t.photonChatDirectory} value={settings.photonChatDirectory ?? ""}
@@ -1297,11 +1308,11 @@ function App() {
                   </div>
                 </label>
                 <label>
-                  {t.python} · MLX
-                  <input value={settings.photonPython} disabled={status !== "offline" || pending}
-                    placeholder={settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
+                  {t.python} · {settings.photonCpu ? "CPU" : "MLX"}
+                  <input value={(settings.photonCpu ? settings.photonCpuPython : settings.photonPython) ?? ""} disabled={status !== "offline" || pending}
+                    placeholder={!settings.photonCpu && settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
                       ? settings.vllm.executable.replace(/mlx_lm\.server$/, "python") : "/path/to/.venv/bin/python"}
-                    onChange={event => update("photonPython", event.target.value)}
+                    onChange={event => update(settings.photonCpu ? "photonCpuPython" : "photonPython", event.target.value)}
                     onBlur={() => persist().catch((e: Error) => setError(e.message))} />
                 </label>
               </>}

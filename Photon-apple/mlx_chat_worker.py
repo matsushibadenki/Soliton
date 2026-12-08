@@ -1,4 +1,4 @@
-"""Explicit local MLX-LM chat backend for Photon. Never fetch weights or tokenizer code."""
+"""Offline text-chat worker for Photon with explicit MLX and CPU runtimes."""
 
 import hmac
 import json
@@ -13,9 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 
-from mlx_lm import load, stream_generate
-from mlx_lm.sample_utils import make_sampler
-from mlx_lm.utils import _get_classes, load_tokenizer
+CPU = os.environ.get("SOLITON_PHOTON_RUNTIME") == "cpu"
 
 TOKENIZER_OPTIONS = {"local_files_only": True, "trust_remote_code": False}
 MAX_CONTEXT = 4096
@@ -24,11 +22,11 @@ MAX_CONTEXT = 4096
 def profile(directory):
     folder = Path(directory)
     if not folder.is_absolute() or not folder.is_dir():
-        raise ValueError("Select an existing local MLX model directory")
+        raise ValueError("Select an existing local chat model directory")
     config = json.loads((folder / "config.json").read_text())
     if config.get("model_file") or not any(folder.glob("model*.safetensors")):
         raise ValueError(
-            "Expected local SafeTensors weights and a built-in MLX text architecture"
+            "Expected local SafeTensors weights and a built-in text architecture"
         )
     index = folder / "model.safetensors.index.json"
     if index.exists():
@@ -37,7 +35,14 @@ def profile(directory):
             Path(name).name != name or not (folder / name).is_file() for name in shards
         ):
             raise ValueError("Missing local model shard")
-    _get_classes(config)
+    if CPU:
+        from cpu_chat import configuration
+
+        configuration(folder)
+    else:
+        from mlx_lm.utils import _get_classes
+
+        _get_classes(config)
     context = config.get("max_position_embeddings")
     if type(context) is not int or context < 2:
         raise ValueError("The model does not declare a usable context length")
@@ -81,7 +86,14 @@ def prompt_ids(tokenizer, messages, architecture):
 
 def inspect(directory):
     context, arch = profile(directory)
-    tokenizer = load_tokenizer(Path(directory), TOKENIZER_OPTIONS.copy())
+    if CPU:
+        from cpu_chat import tokenizer_for
+
+        tokenizer = tokenizer_for(directory)
+    else:
+        from mlx_lm.utils import load_tokenizer
+
+        tokenizer = load_tokenizer(Path(directory), TOKENIZER_OPTIONS.copy())
     if not prompt_ids(tokenizer, [{"role": "user", "content": "Hello"}], arch):
         raise ValueError("Missing chat template")
     return {"path": directory, "context": context}
@@ -118,6 +130,7 @@ class Handler(BaseHTTPRequestHandler):
                     "inference_ready": True,
                     "model": self.server.name,
                     "model_path": self.server.directory,
+                    "runtime": "cpu" if CPU else "mlx",
                     "context": self.server.context,
                 },
             )
@@ -139,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(404, {"error": {"message": "Unknown route"}})
             return
         if not self.server.lock.acquire(blocking=False):
-            self.reply(409, {"error": {"message": "Photon MLX generation is busy"}})
+            self.reply(409, {"error": {"message": "Photon generation is busy"}})
             return
         streaming = False
         try:
@@ -178,17 +191,15 @@ class Handler(BaseHTTPRequestHandler):
             if type(temp) not in (int, float) or not math.isfinite(temp) or temp < 0:
                 raise ValueError("Invalid temperature")
             chunks = []
-            for step in stream_generate(
-                self.server.model,
-                self.server.tokenizer,
-                ids,
-                max_tokens=limit,
-                sampler=make_sampler(temp=temp),
-            ):
+            usage, finish = None, None
+
+            def emit(fragment, count, reason):
+                nonlocal streaming, usage, finish
+                finish = reason
                 usage = {
                     "prompt_tokens": len(ids),
-                    "completion_tokens": step.generation_tokens,
-                    "total_tokens": len(ids) + step.generation_tokens,
+                    "completion_tokens": count,
+                    "total_tokens": len(ids) + count,
                 }
                 if body.get("stream"):
                     if not streaming:
@@ -203,15 +214,34 @@ class Handler(BaseHTTPRequestHandler):
                         "choices": [
                             {
                                 "index": 0,
-                                "delta": {"content": step.text},
-                                "finish_reason": step.finish_reason,
+                                "delta": {"content": fragment},
+                                "finish_reason": reason,
                             }
                         ],
                     }
                     self.wfile.write(("data: " + json.dumps(obj) + "\n\n").encode())
                     self.wfile.flush()
                 else:
-                    chunks.append(step.text)
+                    chunks.append(fragment)
+
+            if CPU:
+                from cpu_chat import generate
+
+                generate(
+                    self.server.model, self.server.tokenizer, ids, limit, temp, emit
+                )
+            else:
+                from mlx_lm import stream_generate
+                from mlx_lm.sample_utils import make_sampler
+
+                for step in stream_generate(
+                    self.server.model,
+                    self.server.tokenizer,
+                    ids,
+                    max_tokens=limit,
+                    sampler=make_sampler(temp=temp),
+                ):
+                    emit(step.text, step.generation_tokens, step.finish_reason)
             if streaming:
                 self.wfile.write(b"data: [DONE]\n\n")
             else:
@@ -228,7 +258,7 @@ class Handler(BaseHTTPRequestHandler):
                                     "role": "assistant",
                                     "content": "".join(chunks),
                                 },
-                                "finish_reason": step.finish_reason,
+                                "finish_reason": finish,
                             }
                         ],
                     },
@@ -239,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
             if not streaming:
                 self.reply(422, {"error": {"message": str(exc)}})
             else:
-                print(f"MLX generation interrupted: {exc}", file=sys.stderr)
+                print(f"Photon generation interrupted: {exc}", file=sys.stderr)
         finally:
             self.server.lock.release()
 
@@ -256,7 +286,16 @@ if __name__ == "__main__":
     else:
         directory = sys.argv[2]
         context, arch = profile(directory)
-        model, tokenizer = load(directory, tokenizer_config=TOKENIZER_OPTIONS.copy())
+        if CPU:
+            from cpu_chat import load
+
+            model, tokenizer = load(directory)
+        else:
+            from mlx_lm import load
+
+            model, tokenizer = load(
+                directory, tokenizer_config=TOKENIZER_OPTIONS.copy()
+            )
         prompt_ids(tokenizer, [{"role": "user", "content": "Hello"}], arch)
         with ThreadingHTTPServer(("127.0.0.1", int(sys.argv[1])), Handler) as server:
             server.auth = ("Bearer " + os.environ.pop("SOLITON_PHOTON_KEY")).encode()

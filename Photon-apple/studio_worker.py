@@ -8,11 +8,9 @@ import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-import mlx.core as mx
 
 from document_reading import chat_answer
-from photon import Session
-from run import assistant_prompt, generate_reading_line, load
+from run import assistant_prompt
 
 MODEL = "photon-long-reading-fp16"
 CONTEXT = 8192
@@ -29,14 +27,18 @@ UNREADABLE = {
 def bounded_reply(text, limit):
     encoded = text.encode()
     # The budget counts bytes, but a visible reply must end at a character boundary.
-    content = codecs.getincrementaldecoder("utf-8")().decode(encoded[:limit], final=False)
+    content = codecs.getincrementaldecoder("utf-8")().decode(
+        encoded[:limit], final=False
+    )
     return content, len(content.encode()), "length" if len(encoded) > limit else "stop"
 
 
 def generated_reply(raw, limit, language):
     at_limit = len(raw) == limit
     try:
-        content = codecs.getincrementaldecoder("utf-8")().decode(raw, final=not at_limit)
+        content = codecs.getincrementaldecoder("utf-8")().decode(
+            raw, final=not at_limit
+        )
     except UnicodeDecodeError:
         return bounded_reply(UNREADABLE[language], limit)
     if "�" in content or any(ord(char) < 32 and char != "\t" for char in content):
@@ -68,7 +70,15 @@ class Reader(BaseHTTPRequestHandler):
         if not self.authorized():
             return
         if self.path == "/health":
-            self.reply(200, {"status": "ok", "inference_ready": True, "model": MODEL})
+            self.reply(
+                200,
+                {
+                    "status": "ok",
+                    "inference_ready": True,
+                    "model": MODEL,
+                    "runtime": self.server.runtime,
+                },
+            )
         elif self.path == "/v1/models":
             self.reply(
                 200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]}
@@ -114,8 +124,7 @@ class Reader(BaseHTTPRequestHandler):
             return
         answer = chat_answer(messages, self.server.language)
         if answer is None:
-            session = Session(self.server.model, list(prompt))
-            raw = generate_reading_line(session, limit)
+            raw = self.server.read_line(prompt, limit)
             content, used, finish = generated_reply(raw, limit, self.server.language)
         else:
             content, used, finish = bounded_reply(answer, limit)
@@ -170,13 +179,27 @@ class Reader(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    model, _ = load(Path(__file__).parent / "checkpoints/long-reading-fp16.safetensors")
-    mx.eval(model.parameters())
-    # Frozen checkpoint: this transform takes a tensor and creates only local caches.
-    # Each chat still owns its attention caches and generates tokens sequentially.
-    model.reconstruct = mx.compile(model.reconstruct)
+    checkpoint = Path(__file__).parent / "checkpoints/long-reading-fp16.safetensors"
+    runtime = os.environ.get("SOLITON_PHOTON_RUNTIME", "mlx")
+    if runtime == "cpu":
+        from cpu_reader import CpuReader
+
+        read_line = CpuReader(checkpoint).reading_line
+    else:
+        import mlx.core as mx
+        from photon import Session
+        from run import generate_reading_line, load
+
+        model, _ = load(checkpoint)
+        mx.eval(model.parameters())
+        model.reconstruct = mx.compile(model.reconstruct)
+
+        def read_line(prompt, limit):
+            return generate_reading_line(Session(model, list(prompt)), limit)
+
     with HTTPServer(("127.0.0.1", int(sys.argv[1])), Reader) as server:
-        server.model = model
+        server.read_line = read_line
+        server.runtime = runtime
         server.language = sys.argv[2]
         server.auth = ("Bearer " + os.environ.pop("SOLITON_PHOTON_KEY")).encode()
         server.serve_forever()

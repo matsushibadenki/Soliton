@@ -152,6 +152,10 @@ pub struct Settings {
     #[serde(default)]
     pub photon_python: String,
     #[serde(default)]
+    pub photon_cpu: bool,
+    #[serde(default)]
+    pub photon_cpu_python: String,
+    #[serde(default)]
     pub photon_model: String,
     #[serde(default)]
     pub photon_chat_directory: String,
@@ -182,6 +186,8 @@ impl Default for Settings {
             mlx_ssd_previous_preference: None,
             omni: omni_runtime::Settings::default(),
             photon_python: String::new(),
+            photon_cpu: false,
+            photon_cpu_python: String::new(),
             photon_model: String::new(),
             photon_chat_directory: String::new(),
             strata_root: String::new(),

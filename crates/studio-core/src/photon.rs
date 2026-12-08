@@ -1,10 +1,18 @@
-//! Soliton ships the reading checkpoint and adapter. The interpreter owns MLX.
+//! Soliton ships the reading checkpoint and adapter. The selected interpreter owns the numerical runtime.
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
 pub(crate) const READER_HASH: &str = "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1";
 pub(crate) const READER_BYTES: u64 = 476441;
 pub(crate) const MODEL: &str = "photon-long-reading-fp16";
+
+pub(crate) fn runtime(settings: &crate::Settings) -> &'static str {
+    if settings.photon_cpu { "cpu" } else { "mlx" }
+}
+
+pub(crate) fn chat_backend(settings: &crate::Settings) -> &'static str {
+    if settings.photon_cpu { "Photon / CPU" } else { "Photon / MLX LM" }
+}
 
 pub(crate) fn selected(settings: &crate::Settings) -> &str {
     if settings.photon_model.is_empty() { MODEL } else { &settings.photon_model }
@@ -21,7 +29,7 @@ pub(crate) struct ChatProfile {
 }
 
 pub(crate) async fn chat_profiles(settings: &crate::Settings) -> Vec<ChatProfile> {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) { return vec![]; }
+    if !settings.photon_cpu && !cfg!(all(target_os = "macos", target_arch = "aarch64")) { return vec![]; }
     let Some(python) = interpreter(settings) else { return vec![] };
     let mut folders = std::collections::BTreeSet::new();
     for folder in [&settings.photon_model, &settings.photon_chat_directory, &settings.vllm.model] {
@@ -30,6 +38,7 @@ pub(crate) async fn chat_profiles(settings: &crate::Settings) -> Vec<ChatProfile
     }
     if folders.is_empty() { return vec![]; }
     let mut probe = Command::new(python);
+    probe.env("SOLITON_PHOTON_RUNTIME", runtime(settings));
     probe.arg("-B").arg(resources().join("mlx_chat_worker.py")).arg("--inspect").args(folders)
         .kill_on_drop(true);
     match tokio::time::timeout(std::time::Duration::from_secs(25), probe.output()).await {
@@ -52,7 +61,9 @@ pub(crate) fn resources() -> PathBuf {
 
 pub(crate) fn interpreter(settings: &crate::Settings) -> Option<PathBuf> {
     let backend = Path::new(&settings.vllm.executable);
-    let path = if !settings.photon_python.trim().is_empty() {
+    let path = if settings.photon_cpu {
+        PathBuf::from(&settings.photon_cpu_python)
+    } else if !settings.photon_python.trim().is_empty() {
         PathBuf::from(&settings.photon_python)
     } else if settings.vllm.backend == "mlx_lm" && backend.ends_with("mlx_lm.server") {
         backend.with_file_name("python")
@@ -68,16 +79,17 @@ pub(crate) fn command(
     key: &str,
     language: &str,
 ) -> Result<Command, String> {
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        return Err("Photon requires Apple Silicon and MLX".into());
+    if !settings.photon_cpu && !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return Err("The Photon MLX runtime requires Apple Silicon".into());
     }
     let root = resources();
+    let mut cmd = Command::new(interpreter(settings).ok_or("Select an installed Python interpreter for the chosen Photon runtime")?);
+    cmd.env("SOLITON_PHOTON_RUNTIME", runtime(settings));
     if selected(settings) != MODEL {
         let folder = Path::new(selected(settings));
         if !folder.is_absolute() || !folder.join("config.json").is_file() {
-            return Err("Select an installed local MLX chat model directory".into());
+            return Err("Select an installed local chat model directory".into());
         }
-        let mut cmd = Command::new(interpreter(settings).ok_or("Select a Python interpreter with MLX LM")?);
         cmd.arg("-B").arg("-u").arg(root.join("mlx_chat_worker.py"))
             .arg(port.to_string()).arg(folder).env("SOLITON_PHOTON_KEY", key);
         return Ok(cmd);
@@ -85,9 +97,6 @@ pub(crate) fn command(
     if !reader_files_present(&root) {
         return Err("Missing Photon worker or reading checkpoint".into());
     }
-    let python = interpreter(settings)
-        .ok_or("Select an absolute path to a Python interpreter with Photon MLX dependencies")?;
-    let mut cmd = Command::new(python);
     cmd.arg("-B")
         .arg("-u")
         .arg(root.join("studio_worker.py"))
@@ -104,12 +113,13 @@ fn reader_files_present(root: &Path) -> bool {
 
 pub(crate) async fn reader_available(settings: &crate::Settings) -> bool {
     let root = resources();
-    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) || !reader_files_present(&root) {
+    if !settings.photon_cpu && !cfg!(all(target_os = "macos", target_arch = "aarch64")) || !reader_files_present(&root) {
         return false;
     }
     let Some(python) = interpreter(settings) else { return false };
     let mut probe = Command::new(python);
-    probe.args(["-B", "-c", "import mlx.core, mlx_lm.models.llama"])
+    let imports = if settings.photon_cpu { "import torch, safetensors.torch" } else { "import mlx.core, mlx_lm.models.llama" };
+    probe.args(["-B", "-c", imports])
         .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).kill_on_drop(true);
     matches!(tokio::time::timeout(std::time::Duration::from_secs(15), probe.status()).await,
         Ok(Ok(status)) if status.success())
@@ -128,7 +138,8 @@ pub(crate) async fn wait_ready(client: &reqwest::Client, child: &mut tokio::proc
                 if response.status().is_success() {
                     let health = response.json::<serde_json::Value>().await.map_err(|_| "Invalid Photon health response")?;
                     if health["inference_ready"] == true {
-                        if health["model"].as_str() == Some(model_id(settings)) && health["status"] == "ok"
+                        if health["runtime"].as_str() == Some(runtime(settings))
+                            && health["model"].as_str() == Some(model_id(settings)) && health["status"] == "ok"
                             && (model == MODEL || health["model_path"].as_str() == Some(model)) {
                             return Ok(());
                         }

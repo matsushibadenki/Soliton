@@ -8,9 +8,23 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 
 ## General chat in Soliton
 
-- **日本語** — 「環境設定 → 推論エンジン」で「Photon-apple」を選び、モデル欄から「一般会話（MLX LM）」のモデルを選んで起動します。通常MLXに設定済みのモデルと、詳細設定の「ローカルのMLX会話モデルフォルダー」で指定したモデルが候補です。一般会話には選んだモデルの重みとトークナイザーを使います。配送読解には同じモデル欄から同梱の読解モデルを選べます。
+- **日本語** — 「環境設定 → 推論エンジン」で「Photon-apple」を選び、モデル欄から「一般会話（MLX LM）」のモデルを選んで起動します。通常MLXに設定済みのモデルと、詳細設定の「ローカル会話モデルフォルダー」で指定したモデルが候補です。一般会話には選んだモデルの重みとトークナイザーを使います。配送読解には同じモデル欄から同梱の読解モデルを選べます。
 - **English** — Choose Photon-apple in engine settings, select a **General chat (MLX LM)** model, then start it. The picker checks the configured MLX directory and the local chat model folder in advanced settings. The local model supplies the weights, tokenizer and chat template. Select the bundled reader for dispatch records.
 - **简体中文** — 在推理引擎设置中选择 Photon-apple，再选择「通用对话（MLX LM）」模型并启动。列表会检查已配置的 MLX 模型目录和高级设置中指定的本地对话模型文件夹。通用对话使用所选模型的权重、分词器和对话模板。要阅读配送记录，可在同一列表中选择内置阅读模型。
+
+## CPU setup
+
+From the Soliton checkout, create a separate Python environment (tested with Python 3.10 on Apple Silicon).
+
+```sh
+python3 -m venv .venv-photon-cpu
+.venv-photon-cpu/bin/python -m pip install -r Photon-apple/requirements-cpu.txt
+.venv-photon-cpu/bin/python -c 'import sys; print(sys.executable)'
+```
+
+- **日本語** — Photonを停止し、「詳細設定 → 実行方式 → CPU · PyTorch」を選び、上に表示されたPythonの絶対パスを入力します。モデル欄から文書読解または一般会話を選んで起動します。検証済みのGemma 2 2B ITでは、既存の4ビット重みをメモリ内で展開します。モデルの再取得は不要です。
+- **English** — Stop Photon, select **Advanced settings → Execution runtime → CPU · PyTorch**, and enter the Python path printed above. Start the document reader or a local general chat model. The CPU loader supports local Transformers text models with matching dense SafeTensors and a fast chat tokenizer. The tested Gemma 2 2B IT affine 4-bit layout (group size 64, single weights file) also works. It expands to BF16 in RAM at startup.
+- **简体中文** — 停止 Photon，在「高级设置 → 运行方式」中选择「CPU · PyTorch」，输入上方输出的 Python 绝对路径，再启动文档阅读或通用对话模型。已验证的 Gemma 2 2B IT 可直接使用现有的四位权重，启动时在内存中展开。
 
 ## Document questions
 

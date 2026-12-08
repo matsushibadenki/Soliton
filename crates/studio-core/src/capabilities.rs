@@ -152,7 +152,7 @@ pub(crate) fn inventory(
             omni
         ),
         {
-            let mut row = profile(crate::photon::MODEL, "dispatch", "Photon-apple", "photon", None, None,
+            let mut row = profile(crate::photon::MODEL, "dispatch", if s.photon_cpu { "Photon / CPU" } else { "Photon-apple" }, "photon", None, None,
                 crate::photon::interpreter(s).is_some() && crate::photon::resources().join("studio_worker.py").is_file());
             row["experimental"] = json!(true);
             row["selected"] = json!(s.engine == Engine::Photon && crate::photon::selected(s) == crate::photon::MODEL);
@@ -245,7 +245,7 @@ impl crate::Studio {
                 let (reader, chats) = tokio::join!(crate::photon::reader_available(&settings), crate::photon::chat_profiles(&settings));
                 for chat in chats {
                     configured.push(json!({"model":chat.path,"selected":chat.path == settings.photon_model,
-                        "task":"text","engine":"Photon / MLX LM","setup":"photonChat","context":chat.context,
+                        "task":"text","engine":crate::photon::chat_backend(&settings),"setup":"photonChat","context":chat.context,
                         "output":null,"runtime":true,"version":null,"evidence":null}));
                 }
                 if reader {
