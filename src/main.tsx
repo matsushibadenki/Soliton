@@ -1,4 +1,5 @@
 import { version as appVersion } from "../package.json";
+import solitonIcon from "../src-tauri/icons/soliton.svg?no-inline";
 import { ChatTranscript, type Message, type Attachment, type MediaKind } from "./ChatTranscript";
 import { EngineGuide, type Profile } from "./EngineGuide";
 import { ModelPlan, type ModelPlanState } from "./ModelPlan";
@@ -2083,7 +2084,7 @@ function App() {
   const menus: AppMenu[] = [
     {
       label: "Soliton",
-      icon: <Layers />,
+      icon: <img className="brand-icon" src={settings.theme === "light" ? solitonIcon + "#light" : solitonIcon} width={26} height={26} alt="" draggable={false} />,
       brand: true,
       items: [
         { label: t.about, action: () => setAboutOpen(true) },
