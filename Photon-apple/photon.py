@@ -149,6 +149,9 @@ class Photon(nn.Module):
             return token_loss
 
         def distance(predicted, target):
+            # The norm stabilizer underflows in FP16 at a zero reconstruction.
+            predicted = predicted.astype(mx.float32)
+            target = target.astype(mx.float32)
             a = mx.sqrt(mx.sum(mx.square(predicted), axis=-1) + 1e-8)
             b = mx.sqrt(mx.sum(mx.square(target), axis=-1) + 1e-8)
             return (1 - (predicted * target).sum(-1) / mx.maximum(a * b, 1e-8)).mean()
@@ -158,7 +161,7 @@ class Photon(nn.Module):
 
 class Session:
     """One request owns all mutable caches. Prefill can end inside either chunk."""
-    def __init__(self, model, prompt=(), mode="hier"):
+    def __init__(self, model, prompt=(), mode="hier", *, compile_greedy=False):
         if mode not in ("hier", "rec"):
             raise ValueError("Expected hier or rec")
         self.model = model
@@ -184,6 +187,9 @@ class Session:
             # Share the decoder tensors; a standalone session can release its prefill model.
             self.model = copy(model)
             del self.model.lower, self.model.input_embedding, self.model.token_reconstruction
+        # Compile against the resident decoder after releasing prefill-only modules.
+        greedy_chunks = self.model.greedy_chunks
+        self.greedy_chunks = mx.compile(greedy_chunks) if compile_greedy else greedy_chunks
 
     def _begin(self, top, *, prepare_local=True):
         self.rebuilt = self.model.reconstruct(top)
@@ -246,7 +252,7 @@ class Session:
         while remaining:
             if parallel_chunks and not (self.group or self.tokens) and remaining >= block_size:
                 chunks = (m.sample_chunks(self.conditions, sample) if temperature
-                          else m.greedy_chunks(self.conditions))
+                          else self.greedy_chunks(self.conditions))
                 ids = chunks.reshape(-1)
                 remaining -= block_size
                 self._consume_block(ids[None, :], prepare_local=remaining < block_size)

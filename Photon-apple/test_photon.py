@@ -1,6 +1,8 @@
 import tempfile
 import unittest
 import math
+import gc
+import weakref
 from pathlib import Path
 
 import mlx.core as mx
@@ -29,6 +31,41 @@ class EngineTests(unittest.TestCase):
         for i, token in enumerate(self.ids):
             self.close(stream.logits, expected[:, i])
             stream.consume(token)
+
+    def test_logits_against_uncached_chunk_index_reference(self):
+        # Rebuild Eq. 6 one target at a time, using only its prefix. Avoid
+        # Session, chunk_conditions, reconstruct and the batched decoder paths.
+        m, c = self.model, self.config
+        ids = mx.array([self.ids])
+        logits = m(ids)
+        previous_lower = getattr(m, "lower_start", None)
+        for start in range(0, len(self.ids), c.chunk**2):
+            top = m.start
+            if start:
+                encoded = m.lower(m.input_embedding(ids[:, :start]).reshape(1, -1, c.width))
+                top = m.upper(m.chunker(encoded.reshape(1, -1, c.chunk * c.width)))[:, -1:]
+            middle = m.middle_converter(top).reshape(1, c.prefix, c.width)
+            for row in range(c.chunk):
+                rebuilt = m.middle(middle)[:, -1:]
+                condition = rebuilt if c.aligned_chunks else previous_lower
+                local = m.token_converter(condition).reshape(1, c.prefix, c.width)
+                for col in range(c.chunk):
+                    pos = start + row * c.chunk + col
+                    self.close(logits[:, pos], m.head(m.local(local)[:, -1]))
+                    local = mx.concatenate([local, m.token_embedding(ids[:, pos:pos + 1])], axis=1)
+                previous_lower = rebuilt
+                middle = mx.concatenate([middle, rebuilt], axis=1)
+
+    def test_compiled_recgen_releases_prefill_encoder(self):
+        model = Photon(self.config)
+        encoder = weakref.ref(model.lower)
+        prefill = self.ids[:32]
+        expected = Session(model, prefill, "rec").generate(48)
+        recursive = Session(model, prefill, "rec", compile_greedy=True)
+        del model
+        gc.collect()
+        self.assertIsNone(encoder())
+        self.assertEqual(recursive.generate(48, parallel_chunks=True), expected)
 
     def test_prompt_tail_and_cache_boundaries(self):
         reference = self.model(mx.array([self.ids]))
@@ -93,6 +130,28 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(mx.isfinite(loss).item())
         for name, derivative in tree_flatten(gradients):
             self.assertTrue(mx.all(mx.isfinite(derivative)).item(), name)
+
+    def test_token_and_recursive_objectives(self):
+        m = self.model
+        ids = mx.array([self.ids])
+        logits, rebuilt, lower, decoded = m.forward(ids)
+        log_probs = nn.log_softmax(logits[:, 1:], axis=-1)
+        token_loss = -mx.take_along_axis(log_probs, ids[:, 1:, None], axis=-1).mean()
+        pairs = [(rebuilt, lower), (m.token_reconstruction(decoded), m.input_embedding(ids))]
+        recursive_loss = sum(1 - nn.losses.cosine_similarity_loss(
+            x, y, axis=-1, reduction="mean") for x, y in pairs)
+        for alpha in (0, 0.1, 0.3):
+            self.close(m.loss(ids, alpha), token_loss + alpha * recursive_loss)
+
+    def test_zero_fp16_reconstruction_has_finite_loss_and_gradients(self):
+        m = self.model
+        m.set_dtype(mx.float16)
+        m.token_reconstruction.weight = mx.zeros_like(m.token_reconstruction.weight)
+        ids = mx.array([self.ids])
+        loss, gradients = nn.value_and_grad(m, lambda net: net.loss(ids))(m)
+        self.assertTrue(mx.isfinite(loss).item())
+        for name, gradient in tree_flatten(gradients):
+            self.assertTrue(mx.all(mx.isfinite(gradient)).item(), name)
 
     def test_gold_byte_scoring_across_partial_and_complete_chunks(self):
         ids = bytes(self.ids)

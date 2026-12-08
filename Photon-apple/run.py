@@ -150,12 +150,9 @@ def generate(args):
             raise ValueError("Tokenizer vocabulary size or IDs do not match the checkpoint")
     else:
         prompt = token_ids(text, use_ids, model.config.vocab)
-    if args.compile_greedy:
-        if not args.parallel_chunks or args.temperature:
-            raise ValueError("--compile-greedy requires --parallel-chunks and temperature zero")
-        import mlx.core as mx
-        model.greedy_chunks = mx.compile(model.greedy_chunks)
-    session = Session(model, prompt, args.mode)
+    if args.compile_greedy and (not args.parallel_chunks or args.temperature):
+        raise ValueError("--compile-greedy requires --parallel-chunks and temperature zero")
+    session = Session(model, prompt, args.mode, compile_greedy=args.compile_greedy)
     del model
     if args.reading_language:
         output = generate_reading_line(session, count, args.temperature, parallel_chunks=args.parallel_chunks)
@@ -184,7 +181,7 @@ if __name__ == "__main__":
     train_parser.add_argument("--epoch", action="store_true", help="Visit each complete non-overlapping sequence once")
     train_parser.add_argument("--warmup", type=int, default=0)
     train_parser.add_argument("--aligned-chunks", action="store_true",
-                              help="Train with local prefixes predicted for the current chunk")
+                              help="Experimental current-chunk conditioning. The default uses the previous latent (PHOTON Eq. 6).")
     train_parser.add_argument("--chunk", type=int, choices=(2, 4), default=4)
     train_parser.add_argument("--steps", type=int, default=100)
     train_parser.add_argument("--batch", type=int, default=4)

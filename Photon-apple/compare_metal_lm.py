@@ -1,4 +1,4 @@
-"""Compute-matched native PHOTON and decoder-only Transformer on Apple Silicon."""
+"""Forward-MAC-matched byte-level PHOTON and Transformer on Apple Silicon."""
 
 import argparse
 import hashlib
@@ -25,6 +25,7 @@ HERE = Path(__file__).resolve().parent
 LENGTH = 272
 PHOTON = Config()
 BASELINE = Config(width=56, intermediate=88, heads=4, depth=2)
+RECONSTRUCTION_WEIGHT = 0.1
 
 
 class Transformer(nn.Module):
@@ -112,7 +113,10 @@ def data():
 def train(model, corpus, starts, lr):
     schedule = optim.cosine_decay(lr, len(starts), end=lr / 10)
     optimizer = optim.Adam(learning_rate=schedule)
-    grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids))
+    if isinstance(model, Photon):
+        grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids, RECONSTRUCTION_WEIGHT))
+    else:
+        grad = nn.value_and_grad(model, lambda m, ids: m.loss(ids))
     state = [model.state, optimizer.state]
 
     @partial(mx.compile, inputs=state, outputs=state)
@@ -245,6 +249,8 @@ def main():
         length=LENGTH,
         dtype="float32",
         tokenizer="UTF-8 bytes",
+        photon_reconstruction_weight=RECONSTRUCTION_WEIGHT,
+        compute_scope="theoretical forward linear projections and causal attention pairs",
         corpus_sha256=hashlib.sha256(corpus.tobytes()).hexdigest(),
         offsets_sha256=hashlib.sha256(starts.astype("<i8").tobytes()).hexdigest(),
         forward_macs_per_sequence=forward_macs(),
