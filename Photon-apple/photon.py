@@ -180,23 +180,66 @@ class Photon(nn.Module):
         return token_loss + alpha * reconstruction
 
 
+class DialoguePrefix:
+    """One conversation's last complete HierGen input blocks, before generation."""
+
+    def __init__(self, model):
+        self.model = model
+        self.ids = []
+        self.lower = []
+        self.upper = []
+        self.last = None
+
+    def prefill(self, prompt, end):
+        m = self.model
+        length = len(self.ids)
+        if length and length <= end and prompt[:length] == self.ids:
+            # These caches append by concatenation. A private cache object can
+            # advance without changing the arrays or offsets of the snapshot.
+            lower = [copy(cache) for cache in self.lower]
+            upper = [copy(cache) for cache in self.upper]
+            last = self.last
+        else:
+            length = 0
+            lower = m.lower.cache(local=True)
+            upper = m.upper.cache(local=True)
+            last = None
+        if length < end:
+            ids = mx.array([prompt[length:end]])
+            encoded = m.encode_upper(m.encode_lower(ids, lower), upper)
+            if not m.config.aligned_chunks and encoded.shape[1] == 1 and last is not None:
+                encoded = mx.concatenate([last[:, -1:], encoded], axis=1)
+            last = encoded[:, -2:]
+            self.ids = prompt[:end]
+            self.lower = [copy(cache) for cache in lower]
+            self.upper = [copy(cache) for cache in upper]
+            self.last = last
+        return lower, upper, last
+
+
 class Session:
     """One request owns all mutable caches. Prefill can end inside either chunk."""
-    def __init__(self, model, prompt=(), mode="hier", *, compile_greedy=False, parallel_prefill=False):
+    def __init__(self, model, prompt=(), mode="hier", *, compile_greedy=False, parallel_prefill=False, prefix_cache=None):
         if mode not in ("hier", "rec"):
             raise ValueError("Expected hier or rec")
         self.model = model
         self.recursive = mode == "rec"
-        self.lower_cache = None if self.recursive else model.lower.cache()
-        self.upper_cache = model.upper.cache()
         c = model.config
         aligned = len(prompt) // (c.chunk ** 2) * c.chunk ** 2
         top = model.start
         self.previous_lower = getattr(model, "lower_start", None)
+        if prefix_cache is not None:
+            if self.recursive or prefix_cache.model is not model:
+                raise ValueError("Dialogue prefix requires the same HierGen model")
+            self.lower_cache, self.upper_cache, upper = prefix_cache.prefill(prompt, aligned)
+        else:
+            self.lower_cache = None if self.recursive else model.lower.cache()
+            self.upper_cache = model.upper.cache()
+            if aligned:
+                ids = mx.array(prompt[:aligned]).reshape(1, -1)
+                lower = model.encode_lower(ids, self.lower_cache)
+                upper = model.encode_upper(lower, self.upper_cache)
         if aligned:
-            ids = mx.array(prompt[:aligned]).reshape(1, -1)
-            lower = model.encode_lower(ids, self.lower_cache)
-            upper = model.encode_upper(lower, self.upper_cache)
             if not c.aligned_chunks:
                 predecessor = upper[:, -2:-1] if upper.shape[1] > 1 else model.start
                 self.previous_lower = model.reconstruct(predecessor)[:, -1:]

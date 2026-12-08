@@ -1,13 +1,15 @@
 """Run successive user turns using the local dialogue-tuned PHOTON checkpoint."""
 
 import argparse
+import hashlib
+import json
 import re
 from pathlib import Path
 
 import mlx.core as mx
 from transformers import AutoTokenizer
 
-from photon import Session
+from photon import DialoguePrefix, Session
 from run import byte_pieces, load
 
 BASE = Path(__file__).resolve().parent / "checkpoints/paper-subword"
@@ -18,9 +20,33 @@ def prompt_text(history, question):
     return history + "User: " + question + "\nAssistant: "
 
 
-def generate_line(model, tokenizer, pieces, prompt, cap):
+# Only explicit requests to quote the user's complete preceding turn qualify.
+QUOTE_PREVIOUS = re.compile(
+    r"(?:please )?(?:repeat|quote|copy)(?: back)? my (?:previous|last) (?:message|utterance)"
+    r" (?:verbatim|exactly|word for word)[.!]?"
+    r"|(?:直前|ひとつ前|一つ前)の私の(?:発言|メッセージ)を(?:そのまま|一字一句)"
+    r"(?:(?:引用|復唱)して|繰り返して)(?:ください)?[。！]?"
+    r"|(?:请)?(?:原样|逐字)(?:重复|复述|引用)我(?:的上一条消息|上一条消息|刚才说的话)[。！]?",
+    re.I,
+)
+
+
+def quote_previous(question, previous_user, tokenizer, cap):
+    if previous_user is None or not QUOTE_PREVIOUS.fullmatch(question.strip()):
+        return None
+    # The CLI emits one line. Preserve the exact user text, including spaces.
+    if not previous_user.strip() or previous_user.splitlines() != [previous_user]:
+        return None
+    if len(tokenizer.encode(previous_user, add_special_tokens=False)) > cap:
+        return None
+    return previous_user
+
+
+def generate_line(model, tokenizer, pieces, prompt, cap, *, prefix_cache=None):
     ids = tokenizer.encode(prompt, add_special_tokens=False)
-    session = Session(model, ids, "hier", parallel_prefill=True)
+    session = Session(
+        model, ids, "hier", parallel_prefill=True, prefix_cache=prefix_cache
+    )
     raw = bytearray()
     emitted = 0
     while emitted < cap:
@@ -97,7 +123,7 @@ def aligned_readback(model, tokenizer, pieces, plan, cap):
     return answer, len(tokens) + count
 
 
-def line(model, tokenizer, pieces, prompt, *, cap=CAP):
+def line(model, tokenizer, pieces, prompt, *, cap=CAP, prefix_cache=None):
     resolve = getattr(model, "readback_plan", None)
     if resolve:
         plan = resolve(prompt)
@@ -106,7 +132,9 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
                 return "", 0
             return plan, 0
         if plan is None:
-            reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
+            reply, count, _ = generate_line(
+                model, tokenizer, pieces, prompt, cap, prefix_cache=prefix_cache
+            )
             return reply, count
         if plan.compact_prompt is not None:
             result = aligned_readback(model, tokenizer, pieces, plan, cap)
@@ -151,10 +179,93 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
             return answer, spent
         reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap - spent)
         return reply, spent + count
-    reply, count, _ = generate_line(
-        model, tokenizer, pieces, prompt if guarded else prepared, cap
-    )
+    if guarded:
+        reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
+    else:
+        reply, count, _ = generate_line(
+            model, tokenizer, pieces, prepared, cap, prefix_cache=prefix_cache
+        )
     return reply, count
+
+
+class TranscriptTokenizer:
+    """Reuse a BPE prefix only at the bundled tokenizer's isolated whitespace boundary."""
+
+    def __init__(self, base):
+        self.base = base
+        self.prefix = ""
+        self.ids = []
+        self.space = base.encode(" ", add_special_tokens=False)
+
+    @classmethod
+    def for_tokenizer(cls, base):
+        backend = getattr(base, "backend_tokenizer", None)
+        if backend is None:
+            return base
+        # This tokenizer isolates whitespace before BPE and has no normalization,
+        # dropout, truncation or added tokens. Other tokenizers encode the full text.
+        spec = json.loads(backend.to_str())
+        canonical = json.dumps(
+            spec, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        )
+        if (
+            hashlib.sha256(canonical.encode()).hexdigest()
+            != "392001661b25e52ad1260a287764eed312a5029f4f01c6217b908e82ee57c9a9"
+        ):
+            return base
+        return cls(base)
+
+    def encode(self, text, *, add_special_tokens):
+        if add_special_tokens or not text.endswith("\nAssistant: "):
+            return self.base.encode(text, add_special_tokens=add_special_tokens)
+        if self.prefix and text.startswith(self.prefix):
+            # Re-tokenize the space together with any leading response whitespace.
+            suffix = text[len(self.prefix) - 1 :]
+            ids = self.ids + self.base.encode(suffix, add_special_tokens=False)
+        else:
+            ids = self.base.encode(text, add_special_tokens=False)
+        if len(self.space) == 1 and ids[-1:] == self.space:
+            self.prefix, self.ids = text, ids[:-1]
+        return ids
+
+
+class Dialogue:
+    """Own the trusted user turns and the prefill snapshot for one CLI conversation."""
+
+    def __init__(
+        self, model, tokenizer, pieces, *, reuse_prefix=False, exact_quote=False
+    ):
+        self.model = model
+        self.tokenizer = (
+            TranscriptTokenizer.for_tokenizer(tokenizer) if reuse_prefix else tokenizer
+        )
+        self.pieces = pieces
+        self.history = ""
+        self.previous_user = None
+        self.prefix = DialoguePrefix(model) if reuse_prefix else None
+        self.exact_quote = exact_quote
+
+    def respond(self, question, *, cap=CAP):
+        prompt = prompt_text(self.history, question)
+        reply = (
+            quote_previous(question, self.previous_user, self.tokenizer, cap)
+            if self.exact_quote
+            else None
+        )
+        if reply is None:
+            reply, count = line(
+                self.model,
+                self.tokenizer,
+                self.pieces,
+                prompt,
+                cap=cap,
+                prefix_cache=self.prefix,
+            )
+        else:
+            count = 0
+        self.history = prompt + reply + "\n"
+        self.previous_user = question
+        return reply, count
 
 
 def main():
@@ -191,12 +302,18 @@ def main():
         ap.error("Expected a checkpoint for the shared subword tokenizer")
     pieces = byte_pieces(tokenizer)
     model.greedy_chunks = mx.compile(model.greedy_chunks)
-    history = ""
+    conversation = Dialogue(
+        model,
+        tokenizer,
+        pieces,
+        reuse_prefix=checkpoint.resolve()
+        in {BASE / "dialogue.safetensors", BASE / "indirect.safetensors"}
+        and model.start.dtype == mx.float32,
+        exact_quote=args.temporal_readback,
+    )
     for q in args.turn:
-        prompt = prompt_text(history, q)
-        reply, _ = line(model, tokenizer, pieces, prompt)
+        reply, _ = conversation.respond(q)
         print(reply, flush=True)
-        history = prompt + reply + "\n"
 
 
 if __name__ == "__main__":

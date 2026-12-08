@@ -71,6 +71,14 @@ For the primary checkpoint on M4, use HierGen for quality. In the 128-input/2,04
 
 **简体中文** — 可依次传入多条消息，测试设备指令的改写和对先前编号的回忆。评测使用模型自己在上一轮生成的回答。配对测试的末轮问题相同，只有历史中的编号不同，两次都答对才计为配对成功。
 
+With the two bundled FP32 dialogue checkpoints, consecutive CLI turns can reuse the upper and lower attention caches for an identical input prefix. Each conversation owns its snapshot. A changed prefix is encoded again. In `--temporal-readback` mode, “Quote my previous message verbatim.” returns the previous single-line user message if it fits the output budget.
+
+日本語では「直前の私の発言をそのまま引用してください。」で、出力上限に収まる直前の1行を原文どおりに返します。履歴の再利用は同じ会話内で、入力トークンが一致する範囲に限ります。
+
+简体中文可用“请逐字引用我的上一条消息。”取回上一条单行原文，前提是其长度在输出预算内。不同对话各自保存缓存，前缀发生变化时会重新计算。
+
+Run `python qualify_dialogue_prefix.py --output /tmp/photon-dialogue-prefix.json` to compare the full-history and cached CLI paths on Metal. [Per-turn M4 results](measurements/m4-dialogue-prefix.json)
+
 From `Photon-apple`, use the Metal environment to run a conversation, repeat the comparison with the frozen weights, or repeat training:
 
 ```sh

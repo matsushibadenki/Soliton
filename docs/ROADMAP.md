@@ -807,7 +807,28 @@ Within individual backends, this performance order supersedes older performance 
 | Necessary / unnecessary clarification turns | 72 / 0 | 72 / 0 |
 
 - 🟢 [Done] Ran 108 English, Japanese and Simplified Chinese conversations twice each in reverse comparison order with the same weights, tokenizer and output budget. Each arm built its own history. Timing includes all turn processing and excludes startup and human waiting. A useful reply is a neutral acknowledgment, the correct number, or a necessary clarification. Across the published 144 histories, exact acknowledgments rose from 259/288 to 288/288. All 33 unsupported inputs preserved the previous generated reply and token count. These timings cover the research CLI on M4.
-- 🟠 [Next] Measure ordinary HierGen on longer dialogues outside the single-record grammar. Profile tokenization, prefill and decoding before changing the fallback. Compare exact generated output as well as latency on held-out prompts.
+
+#### Ordinary HierGen on longer conversations
+
+- 🟢 [Done] Profiled and accelerated the research dialogue CLI on Apple M4 / 32 GiB. The two bundled FP32 checkpoints reuse already encoded, complete input blocks in the same conversation. Each generation has private cache offsets. The bundled tokenizer also reuses the common text prefix and re-encodes the whitespace at its boundary. An edited token prefix triggers fresh model prefill. Tests covered both hierarchical layouts, a changed history, shortened prompts and independent conversations. [Benchmark](../Photon-apple/qualify_dialogue_prefix.py) · [Per-turn measurements](../Photon-apple/measurements/m4-dialogue-prefix.json)
+
+| Checkpoint and warm metric | Full history recomputed | Exact prefix reused |
+| --- | ---: | ---: |
+| Dialogue, ordinary median / p95 | 7.381 / 26.327 ms | 6.341 / 24.216 ms |
+| Indirect, ordinary median / p95 | 7.979 / 30.170 ms | 6.922 / 27.390 ms |
+| Dialogue, median for at least 256 input IDs | 7.117 ms | 6.124 ms |
+| Indirect, median for at least 256 input IDs | 7.667 ms | 6.611 ms |
+
+- 🟢 [Done] Compared 12 English, Japanese and Simplified Chinese dialogues per checkpoint, four runs apiece with alternating order, using each arm's own replies as history. All 864 ordinary turns matched in displayed output and generated token count. On the full-history equipment-ID follow-ups, the median tokenizer, prefill and decode times were 0.86 / 4.32 / 3.39 ms for Dialogue and 0.96 / 4.35 / 3.41 ms for Indirect. Adopted prefix reuse for these CLI checkpoints.
+- 🟢 [Done] In the opt-in readback CLI, an explicit verbatim request can return the previous single-line user message within its output budget. It takes the text from the actual user turn and preserves spaces, punctuation and leading zeros. On 12 multilingual quote cases repeated four times, exact reproduction improved from 0/48 to 48/48 and median time from 7.835 ms to 0.132 ms.
+- 🟢 [Done] Isolated a separate accuracy problem on the 84 equipment-action turns (one run per case). Dialogue matched the reference instruction on 8/84 turns with history, 36/84 with the current question alone, and 73/84 after also removing the fixture's shift memo. Indirect scored 2/84, 10/84 and 72/84. Both the earlier dialogue and the memo affected generation. The CLI retains the user's context for these questions.
+- 🟠 [Next] Train and evaluate with paired shift reports where the memo is irrelevant in one case and changes the required action in another. Evaluate unseen wording, conflicting equipment IDs and exact instructions against the current checkpoints before adopting a new generator.
+
+日本語では、通常生成の中央値が両チェックポイントで13〜14%短縮し、864ターンで出力と生成数が一致しました。明示的な原文引用は48試行すべてで一致しました。
+
+简体中文：两个检查点的常规回复中位耗时缩短了13%至14%。864轮的输出和生成词元数全部一致，48次明确要求逐字引用的结果均与原文相符。
+
+#### Earlier multilingual readback results
 
 日本語：未使用864問で最終正答が830件から864件に増え、応答処理時間の中央値は1.737 msから0.941 msに短縮しました。別の番号300組でも全件に正答しました。単一記録の研究用CLIで採用します。
 
