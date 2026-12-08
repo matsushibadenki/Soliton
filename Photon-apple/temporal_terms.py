@@ -15,7 +15,25 @@ DIRECT = (
 NUMBER = re.compile(r"[0-9]+")
 
 
-def record_question(prompt):
+# Require both a revision and a reference back to the record. An independent
+# assignment with a second number is insufficient evidence of a correction.
+REVISION = re.compile(
+    r"\b(reassigned|reissued|replaced|revised|updated|changed|renumbered|transferred|restamped|corrected|relabeled|moved)\b"
+    r"|振り直|付け直|変更|差し替|改ま|移し|打ち直|訂正|更新|重印|转存|重新|改为|改成|更正|换为|换成",
+    re.I,
+)
+REFERENCE_BACK = re.compile(
+    r"\b(it|its|that|same)\b|その|それ|同じ|同一|该|这件|这个|这张|这批|它", re.I
+)
+OTHER_RECORD = re.compile(
+    r"\b(another|other|different|separate|both|either)\b|\bsecond (?:record|item|entry)\b"
+    r"|もう一|別の|別件|二つの|どちらの|両方|双方|另一|另一个|另外|不同|两条|两份|哪条记录",
+    re.I,
+)
+SHORT_NUMBER = re.compile(r"哪一?个号|什么号|多少号")
+
+
+def record_question(prompt, *, guarded=False):
     lines = prompt.split("\n")
     if (
         len(lines) != 6
@@ -35,13 +53,19 @@ def record_question(prompt):
     ):
         return None
     question = lines[4][6:]
+    if guarded and (
+        not REFERENCE_BACK.search(lines[2][6:])
+        or not REVISION.search(lines[2][6:])
+        or any(OTHER_RECORD.search(lines[i][6:]) for i in (0, 2, 4))
+    ):
+        return None
     if any(ch.isdigit() for ch in question):
         return None
     if not re.search(
         r"\b(number|code|digits?|identifier|reference|id|label|key in|enter|type in)\b|番号|何番|数字|識別子|識別番号|コード|标签|号码|編號|编号|几号|标识|识别码|哪串|查询码",
         question,
         re.I,
-    ):
+    ) and not (guarded and SHORT_NUMBER.search(question)):
         return None
     if re.search(
         r"\b(who|why|difference|compare|both|how many|what time|what date)\b|誰|いつ|何時|何日|理由|両方|両者|比較|差は|谁|为何|为什么|几点|日期|比较|两个号码|两个编号|相差",
@@ -101,7 +125,7 @@ def compile_terms(tables):
     return patterns
 
 
-def classify(question, tables, margin, patterns):
+def classify(question, tables, margin, patterns, *, guarded=False):
     lang = (
         "ja"
         if re.search(r"[ぁ-ヿ]", question)
@@ -109,7 +133,22 @@ def classify(question, tables, margin, patterns):
         if re.search(r"[\u3400-\u9fff]", question)
         else "en"
     )
-    if patterns:
+    if guarded and patterns:
+        text = unicodedata.normalize("NFKC", question).casefold()
+        matches = [
+            (m.start(), m.end(), score)
+            for score, pattern in patterns[lang].items()
+            for m in pattern.finditer(text)
+        ]
+        # A substring can reverse the meaning of the full phrase (目前 / 前).
+        scores = [
+            score
+            for a, b, score in matches
+            if not any(c <= a and b <= d and (c, d) != (a, b) for c, d, _ in matches)
+        ]
+        if any(s < 0 for s in scores) and any(s > 0 for s in scores):
+            return None
+    elif patterns:
         text = unicodedata.normalize("NFKC", question).casefold()
         scores = [
             score for score, pattern in patterns[lang].items() if pattern.search(text)
@@ -124,7 +163,7 @@ def classify(question, tables, margin, patterns):
     return DIRECT[LANGUAGES.index(lang)][int(score > 0)]
 
 
-def install(model, path, *, checkpoint=None):
+def install(model, path, *, checkpoint=None, guarded=False):
     spec = json.loads(path.read_text())
     if checkpoint is not None:
         import hashlib
@@ -137,10 +176,12 @@ def install(model, path, *, checkpoint=None):
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
     def prepare(prompt):
-        q = record_question(prompt)
+        q = record_question(prompt, guarded=guarded)
         if q is None:
             return prompt
-        canonical = classify(q, spec["tables"], spec["margin"], patterns)
+        canonical = classify(
+            q, spec["tables"], spec["margin"], patterns, guarded=guarded
+        )
         if not canonical:
             return prompt
         lines = prompt.split("\n")
@@ -148,6 +189,7 @@ def install(model, path, *, checkpoint=None):
         return "\n".join(lines)
 
     model.prepare_temporal_prompt = prepare
+    model.guarded_readback = guarded
 
 
 def anchored_tables(wording):

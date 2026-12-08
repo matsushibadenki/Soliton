@@ -1,6 +1,7 @@
 """Run successive user turns using the local dialogue-tuned PHOTON checkpoint."""
 
 import argparse
+import re
 from pathlib import Path
 
 import mlx.core as mx
@@ -17,9 +18,7 @@ def prompt_text(history, question):
     return history + "User: " + question + "\nAssistant: "
 
 
-def line(model, tokenizer, pieces, prompt, *, cap=CAP):
-    if hasattr(model, "prepare_temporal_prompt"):
-        prompt = model.prepare_temporal_prompt(prompt)
+def generate_line(model, tokenizer, pieces, prompt, cap):
     ids = tokenizer.encode(prompt, add_special_tokens=False)
     session = Session(model, ids, "hier", parallel_prefill=True)
     raw = bytearray()
@@ -30,7 +29,27 @@ def line(model, tokenizer, pieces, prompt, *, cap=CAP):
         raw.extend(b"".join(pieces[i] for i in batch))
         if b"\n" in raw:
             break
-    return raw.partition(b"\n")[0].decode(errors="replace"), emitted
+    return raw.partition(b"\n")[0].decode(errors="replace"), emitted, b"\n" in raw
+
+
+def line(model, tokenizer, pieces, prompt, *, cap=CAP):
+    prepare = getattr(model, "prepare_temporal_prompt", None)
+    prepared = prepare(prompt) if prepare else prompt
+    guarded = getattr(model, "guarded_readback", False) and prepared != prompt
+    if guarded and cap > 8:
+        # A three-digit identifier and newline fit within two four-ID chunks.
+        # Retry the untouched question once within the caller's total budget.
+        answer, spent, ended = generate_line(model, tokenizer, pieces, prepared, 8)
+        messages = prompt.split("\n")
+        numbers = [re.search(r"[0-9]+", messages[i]).group() for i in (0, 2)]
+        if ended and answer.strip() in numbers:
+            return answer, spent
+        reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap - spent)
+        return reply, spent + count
+    reply, count, _ = generate_line(
+        model, tokenizer, pieces, prompt if guarded else prepared, cap
+    )
+    return reply, count
 
 
 def main():
@@ -52,7 +71,9 @@ def main():
         from temporal_terms import install
 
         try:
-            install(model, BASE / "temporal-terms.json", checkpoint=checkpoint)
+            install(
+                model, BASE / "temporal-terms.json", checkpoint=checkpoint, guarded=True
+            )
         except ValueError as error:
             ap.error(str(error))
     tokenizer = AutoTokenizer.from_pretrained(BASE / "tokenizer", local_files_only=True)

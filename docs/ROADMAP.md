@@ -642,7 +642,23 @@ Within individual backends, this performance order supersedes older performance 
 | 简体中文 | 39 → 45 | 23 → 36 | 22 → 12 | 3.68 → 3.56 ms |
 
 - 🟢 [Done] Warm median latency for the final implementation was 3.91 → 4.00 ms across 288 questions in baseline/option/option/baseline order, including prompt normalization, tokenization, prefill and generation. Fixed 16-ID controls measured 7.44 → 7.40 ms. On the previous telescope/beehive suite, archived accuracy improved from 68/144 to 139/144 and current accuracy from 109/144 to 124/144. On the older parcel set with each arm's own history, current accuracy improved from 16/24 to 23/24; original accuracy fell from 16/24 to 15/24. Equipment instructions retained all 61/72 matches and raw completion retained the same 5/42. A Japanese CLI smoke test generated the revised number even though its first acknowledgement was malformed. Retain the option for single-record research use.
-- 🟠 [Next] Diagnose the 12 Simplified Chinese stale replies on the new current-number questions and the lost original parcel answer. Compare questions about multiple records and conflicting time qualifiers to determine when the option should fall back to the original prompt.
+- 🟢 [Done] Replayed all 13 reported failures with the original generated acknowledgements. In the twelve Chinese current-number questions, changing only 哪个号 to 哪个编号 moved the previous option from 0/12 to 12/12. The time cue 修订版 was already recognized. For the Japanese parcel, ordinary HierGen answered 805 to the original question, while the normalized question elicited 设备。. The updated option answered the original thirteen questions correctly with the published weights. [Transcripts, question substitutions and checkpoint hash](../Photon-apple/measurements/m4-guarded-readback.json)
+- 🟢 [Done] Updated the research CLI's `--temporal-readback` option to recognize short Chinese identifier questions and require an update referring back to the record. Conflicting time cues or evidence of another record keep the original question. An incomplete or out-of-record identifier on a rewritten question triggers one retry using the original wording within the same output budget. On 24 multilingual conflict controls, the guarded prompt, generated reply and generated ID count matched ordinary HierGen in 24/24. The previous option rewrote 18/24. This measures routing fidelity; it does not score an answer to an ambiguous question.
+
+| Fresh M4 final questions, previous → guarded | Original correct | Current correct | Old number returned on current | Warm median |
+| --- | ---: | ---: | ---: | ---: |
+| English | 24 → 24 / 24 | 24 → 24 / 24 | 0 → 0 / 24 | 3.216 → 3.223 ms |
+| 日本語 | 24 → 24 / 24 | 21 → 22 / 24 | 0 → 2 / 24 | 3.018 → 3.075 ms |
+| 简体中文 | 24 → 24 / 24 | 8 → 24 / 24 | 16 → 0 / 24 | 2.865 → 2.909 ms |
+
+- 🟢 [Done] On Apple M4 with 32 GiB, 144 held-out tide-gauge and concert-pass questions used the same generated history in both arms, with swapped ID assignments and reversed execution order per question. Across languages, accuracy rose from 125/144 (86.8%) to 142/144 (98.6%). Stale answers on current questions fell from 16/72 (22.2%) to 2/72 (2.8%). Median follow-up latency including interpretation, tokenization and generation went from 2.977 to 3.045 ms. Keep the guard in the explicit single-record research option. Two Japanese retries returned a well-formed earlier number on the same history. [Reproduction and full responses](../Photon-apple/README.md#reading-an-identifier-before-or-after-reassignment)
+- 🟢 [Done] On frozen prior histories, archived/current accuracy rose from 140/144 and 127/144 to 143/144 and 142/144. On the parcel set, original improved from 15/24 to 16/24 and current stayed at 23/24. Equipment instructions retained 61/72, equipment identifiers 72/72 and raw completions the same 5/42.
+- 🟠 [Next] Isolate the two Japanese stale retries using nonnumeric, out-of-record and valid-but-stale replies as separate controls. Compare when to retry or abstain on a new collection of histories before broadening the option.
+
+日本語：同じ履歴で質問だけを変え、简体中文12件と荷物追跡1件の原因を再現・修正しました。三言語の競合24件はすべて通常のHierGenと応答・生成数が一致しました。未使用の日本語で再試行が旧番号を返した2件を次に調べます。
+
+简体中文：固定历史后，原先答错的12个中文现编号问题和1个日文包裹旧编号问题均已答对。在144个新问题中，正确数从125升至142。遇到记录或时间冲突的24例全部回到普通HierGen；两次日文重试仍给出了旧编号。
+
 - ⭕️ [Pending] Physical qualification on other Apple Silicon generations. Run the same checkpoint test and comparison on additional machines, including a base M1, and record chip, OS, MLX version and timing. M4 is the only chip with measured results so far.
 
 日本語：M4では改良版の両シードで予測損失が下がりました。512バイト入力の生成時間は約12 msでしたが、期待した続きの全文一致は両方0/36でした。製品の一般会話モデルへの採用は見送ります。

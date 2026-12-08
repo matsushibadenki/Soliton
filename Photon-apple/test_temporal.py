@@ -120,3 +120,56 @@ class TemporalTests(unittest.TestCase):
                 BASE / "temporal-terms.json",
                 checkpoint=BASE / "dialogue.safetensors",
             )
+
+    def test_guarded_readback_conflicts_and_nested_cues(self):
+        from types import SimpleNamespace
+        from temporal_terms import install
+        from dialogue import BASE
+
+        model = SimpleNamespace()
+        install(model, BASE / "temporal-terms.json", guarded=True)
+        history = "User: 登记表的标签为073。\nAssistant: 888\nUser: 该标签改为421。\nAssistant: 999\n"
+        current = prompt_text(history, "目前要填写哪一个号？")
+        self.assertEqual(
+            model.prepare_temporal_prompt(current),
+            prompt_text(history, "现在的号码是多少？"),
+        )
+        for prompt in (
+            prompt_text(history, "以前的编号还是现行编号？"),
+            current.replace("该标签改为", "另一张表的标签改为"),
+            current.replace("该标签改为", "标签改为"),
+            current.replace("该标签改为421", "该标签改为421或522"),
+        ):
+            self.assertEqual(model.prepare_temporal_prompt(prompt), prompt)
+
+    def test_guarded_reply_uses_only_user_ids_and_shares_generation_budget(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import install
+
+        model = SimpleNamespace()
+        install(model, BASE / "temporal-terms.json", guarded=True)
+        prompt = "User: The pass was filed as 073.\nAssistant: 888\nUser: It was reissued as 421.\nAssistant: 999\nUser: Repeat the archived number.\nAssistant: "
+        for first in [("888", 4, True), ("421", 8, False), ("?", 4, True)]:
+            with patch(
+                "dialogue.generate_line", side_effect=[first, ("073", 4, True)]
+            ) as generate:
+                self.assertEqual(
+                    line(model, None, None, prompt, cap=16), ("073", first[1] + 4)
+                )
+                self.assertEqual(
+                    generate.call_args_list[0].args[-2:],
+                    (model.prepare_temporal_prompt(prompt), 8),
+                )
+                self.assertEqual(
+                    generate.call_args_list[1].args[-2:], (prompt, 16 - first[1])
+                )
+        for cap, expected_prompt in (
+            (8, prompt),
+            (16, model.prepare_temporal_prompt(prompt)),
+        ):
+            with patch(
+                "dialogue.generate_line", return_value=("073", 4, True)
+            ) as generate:
+                self.assertEqual(line(model, None, None, prompt, cap=cap), ("073", 4))
+                generate.assert_called_once_with(model, None, None, expected_prompt, 8)

@@ -125,21 +125,22 @@ The published run used `--vary-alignment` and step 10,000. To repeat evaluation 
 
 ### Reading an identifier before or after reassignment
 
-**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。英語・日本語で失敗していた8履歴では、訂正前と訂正後の両方に8/8件正解しました。
+**日本語** — 単一の記録について、最初に3桁の番号を伝え、次のメッセージで別の3桁に振り直した場合の研究用オプションです。最後の質問の時間表現を読み分けて「最初の番号は？」「現在の番号は？」に言い換え、元の履歴から番号を生成します。更新対象が明確で、質問の時間表現が一方向に定まるときに適用します。言い換えた質問への返答が履歴中の3桁の番号で完結しなければ、残りの生成予算で元の質問を一度だけ試します。
 
-**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. A question outside the supported record format or without a decisive cue goes through ordinary HierGen. The caller supplies a revision of a single record. Two numbers in the transcript are insufficient to establish that both refer to the same item.
+**English** — Opt in with `--temporal-readback`. The option loads the published indirect HierGen and checks its SHA-256 against the temporal phrase table. The table resolves the final question's time reference; it contains no answer IDs. The original messages and generated replies stay in the transcript. A question outside the supported record format or without a decisive cue goes through ordinary HierGen. The second user turn must contain a recognized update and a reference back to the item. Explicit competing records or conflicting time cues bypass normalization. A rewritten reply must end with a newline and contain only one of the two user-supplied identifiers. Otherwise the model receives the untouched question once within the remaining generation budget. A valid identifier can still refer to the wrong point in time.
 
-**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。开发集同时约束旧任务与新任务的现编号正确率，再比较历史编号的正确率。原有设备指令与 42 项续写分别复测。
+**简体中文** — 此选项用于同一记录先后登记两个不同的三位编号。保留原始对话，让 PHOTON 根据历史生成答案。支持“哪个号”等简短问法。遇到多条记录或相互冲突的时间表述时，把原始问题交给 HierGen；改写后的回答若不是记录中的三位编号，则在剩余预算内用原问题重试一次。
 
 From `Photon-apple` in the Metal environment:
 
 ```sh
 python dialogue.py --temporal-readback 'The job was filed as 452.' 'It was reissued under 879.' 'Read back the number before the reassignment.'
+python qualify_guarded_readback.py --output /tmp/photon-guarded-readback.json
 python train_temporal_terms.py --output-dir /tmp/photon-temporal-vocabulary
 python tune_temporal.py --evaluate-checkpoint checkpoints/paper-subword/indirect.safetensors --terms checkpoints/paper-subword/temporal-terms.json --output-dir /tmp/photon-temporal-eval
 ```
 
-The study also evaluated fine-tuning the generator and a learned question classifier on its frozen embeddings. The published option uses labeled temporal phrases with the original generation weights. Per-language accuracy, stale-number errors and timing include question interpretation and generation. [M4 comparison and individual responses](measurements/m4-temporal-readback.json)
+The study also evaluated fine-tuning the generator and a learned question classifier on its frozen embeddings. The published option uses labeled temporal phrases with the original generation weights. Per-language accuracy, stale-number errors and timing include question interpretation and generation. [Initial M4 comparison](measurements/m4-temporal-readback.json) · [Guarded readback, frozen histories and fresh multilingual results](measurements/m4-guarded-readback.json)
 
 ### Correspondence with the paper
 
