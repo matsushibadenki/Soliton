@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.19 — 2026-12-08
+
+- Uses the Soliton app icon in the main window header with light and dark theme variants. Keeps the engine settings layout consistent across engine selections.
+- Sends chat messages with Command–Return or the send button. Return inserts a line break.
+- Checks model compatibility from metadata, including models that have yet to be downloaded. Keeps the selected model in sync with engine startup and reports startup failures.
+- Adds explicit choices in Photon for document reading and local general chat, including a CPU path that can run without MLX. The shared chat API can return a verbatim quote from the previous user message when explicitly requested.
+- The source includes the standalone Photon-apple research CLI, with prefix reuse and faster English, Japanese and Simplified Chinese equipment memo reading. [Measurements](Photon-apple/measurements/m4-equipment-handover.json)
+
+日本語：メイン画面のアイコンと推論エンジン設定の表示を改善しました。送信は⌘＋Returnまたは送信ボタンで行います。未ダウンロードのモデルも互換性を判定し、起動時のモデル選択を設定と揃えました。Photonでは文書読解とローカルの一般会話を選択でき、MLXを使わないCPU経路も利用できます。ソースに含まれる研究CLIでは、三言語の設備メモ読解を高速化しました。
+
+简体中文：主窗口图标支持浅色和深色主题，切换引擎时设置布局保持一致。使用 Command–Return 或发送按钮发送消息。未下载的模型也可以进行兼容性判断。Photon 可选择文档阅读或本地通用对话，并支持无需 MLX 的 CPU 路径。源码中的研究命令行工具加快了英语、日语和简体中文的设备交接记录处理。
+
 ## 0.1.18 — 2026-12-07
 
 - Introduces a new Soliton icon. A single cyan wave on a dark tile appears in macOS Finder and Dock and in the browser tab.
