@@ -1,6 +1,7 @@
 """Learn an abstaining temporal vocabulary from paired original/current questions."""
 
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 import json
 import math
 import re
@@ -163,7 +164,39 @@ def classify(question, tables, margin, patterns, *, guarded=False):
     return DIRECT[LANGUAGES.index(lang)][int(score > 0)]
 
 
-def install(model, path, *, checkpoint=None, guarded=False):
+@dataclass(frozen=True)
+class Readback:
+    prompt: str
+    requested_id: str
+    other_id: str
+    abstention: str
+
+    def status(self, reply, ended):
+        value = reply.strip()
+        if not ended:
+            return "incomplete"
+        if value == self.requested_id:
+            return "requested"
+        if value == self.other_id:
+            return "opposite"
+        return "outside" if NUMBER.fullmatch(value) else "nonnumeric"
+
+
+ABSTENTIONS = (
+    "I could not verify the number.",
+    "番号を確認できません。",
+    "无法确认编号。",
+)
+ROLES = {
+    q: (lang, role) for lang, pair in enumerate(DIRECT) for role, q in enumerate(pair)
+}
+
+
+def install(model, path, *, checkpoint=None, guarded=False, on_mismatch=None):
+    if on_mismatch is not None and (
+        not guarded or on_mismatch not in ("retry", "abstain")
+    ):
+        raise ValueError("A mismatch policy requires guarded retry or abstain")
     spec = json.loads(path.read_text())
     if checkpoint is not None:
         import hashlib
@@ -175,19 +208,35 @@ def install(model, path, *, checkpoint=None, guarded=False):
 
     patterns = compile_terms(spec["tables"]) if spec.get("anchored") else None
 
-    def prepare(prompt):
+    def resolve(prompt):
         q = record_question(prompt, guarded=guarded)
         if q is None:
-            return prompt
+            return None
         canonical = classify(
             q, spec["tables"], spec["margin"], patterns, guarded=guarded
         )
-        if not canonical:
+        return canonical
+
+    def prepare(prompt):
+        canonical = resolve(prompt)
+        if canonical is None:
             return prompt
         lines = prompt.split("\n")
         lines[4] = "User: " + canonical
         return "\n".join(lines)
 
+    def readback(prompt):
+        canonical = resolve(prompt)
+        if canonical is None:
+            return None
+        lang, role = ROLES[canonical]
+        lines = prompt.split("\n")
+        ids = [NUMBER.search(lines[i]).group() for i in (0, 2)]
+        lines[4] = "User: " + canonical
+        return Readback("\n".join(lines), ids[role], ids[1 - role], ABSTENTIONS[lang])
+
+    model.readback_plan = readback if on_mismatch else None
+    model.on_mismatch = on_mismatch
     model.prepare_temporal_prompt = prepare
     model.guarded_readback = guarded
 

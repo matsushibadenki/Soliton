@@ -173,3 +173,85 @@ class TemporalTests(unittest.TestCase):
             ) as generate:
                 self.assertEqual(line(model, None, None, prompt, cap=cap), ("073", 4))
                 generate.assert_called_once_with(model, None, None, expected_prompt, 8)
+
+    def test_checked_retry_and_abstention_require_the_requested_role(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import ABSTENTIONS, install
+
+        for lang, (history, query) in enumerate(
+            (
+                (
+                    "The permit was filed as 073.|It was reissued as 421.",
+                    "Repeat the current number.",
+                ),
+                (
+                    "札の番号は073です。|その札の番号を421に変更しました。",
+                    "現行の番号を教えて。",
+                ),
+                ("登记号为073。|该登记号改为421。", "目前的编号是什么？"),
+            )
+        ):
+            first, second = history.split("|")
+            prompt = f"User: {first}\nAssistant: 888\nUser: {second}\nAssistant: 999\nUser: {query}\nAssistant: "
+            for policy in ("abstain", "retry"):
+                m = SimpleNamespace()
+                install(
+                    m, BASE / "temporal-terms.json", guarded=True, on_mismatch=policy
+                )
+                plan = m.readback_plan(prompt)
+                self.assertEqual((plan.requested_id, plan.other_id), ("421", "073"))
+                for bad in (
+                    ("失敗", 4, True),
+                    ("999", 4, True),
+                    ("073", 4, True),
+                    ("421", 8, False),
+                ):
+                    for second_reply in ("421", "073", "999", "?"):
+                        attempts = (
+                            [bad, (second_reply, 4, True)]
+                            if policy == "retry"
+                            else [bad]
+                        )
+                        with patch(
+                            "dialogue.generate_line", side_effect=attempts
+                        ) as gen:
+                            expected = (
+                                second_reply
+                                if policy == "retry" and second_reply == "421"
+                                else ABSTENTIONS[lang]
+                            )
+                            self.assertEqual(
+                                line(m, None, None, prompt, cap=16),
+                                (expected, sum(a[1] for a in attempts)),
+                            )
+                            self.assertEqual(len(gen.call_args_list), len(attempts))
+                            if policy == "retry":
+                                self.assertEqual(
+                                    gen.call_args.args[-2:], (prompt, 16 - bad[1])
+                                )
+
+    def test_checked_canonical_prompt_and_small_budget_get_only_one_attempt(self):
+        from types import SimpleNamespace
+        from dialogue import BASE, line
+        from temporal_terms import install
+
+        model = SimpleNamespace()
+        install(model, BASE / "temporal-terms.json", guarded=True, on_mismatch="retry")
+        history = "User: Badge 173.\nAssistant: 888\nUser: It was reissued as 421.\nAssistant: 999\n"
+        for question, cap, answer, wanted in (
+            ("What was the original number?", 40, "173", "173"),
+            (
+                "What is the current number?",
+                40,
+                "173",
+                "I could not verify the number.",
+            ),
+            ("Repeat the archived number.", 5, "421", "I could not verify the number."),
+            ("The archived or the current number?", 40, "free text", "free text"),
+        ):
+            p = prompt_text(history, question)
+            with patch("dialogue.generate_line", return_value=(answer, 4, True)) as gen:
+                self.assertEqual(line(model, None, None, p, cap=cap), (wanted, 4))
+                gen.assert_called_once()
+                self.assertEqual(gen.call_args.args[-2], p)

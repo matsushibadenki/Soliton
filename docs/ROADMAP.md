@@ -653,11 +653,27 @@ Within individual backends, this performance order supersedes older performance 
 
 - 🟢 [Done] On Apple M4 with 32 GiB, 144 held-out tide-gauge and concert-pass questions used the same generated history in both arms, with swapped ID assignments and reversed execution order per question. Across languages, accuracy rose from 125/144 (86.8%) to 142/144 (98.6%). Stale answers on current questions fell from 16/72 (22.2%) to 2/72 (2.8%). Median follow-up latency including interpretation, tokenization and generation went from 2.977 to 3.045 ms. Keep the guard in the explicit single-record research option. Two Japanese retries returned a well-formed earlier number on the same history. [Reproduction and full responses](../Photon-apple/README.md#reading-an-identifier-before-or-after-reassignment)
 - 🟢 [Done] On frozen prior histories, archived/current accuracy rose from 140/144 and 127/144 to 143/144 and 142/144. On the parcel set, original improved from 15/24 to 16/24 and current stayed at 23/24. Equipment instructions retained 61/72, equipment identifiers 72/72 and raw completions the same 5/42.
-- 🟠 [Next] Isolate the two Japanese stale retries using nonnumeric, out-of-record and valid-but-stale replies as separate controls. Compare when to retry or abstain on a new collection of histories before broadening the option.
 
-日本語：同じ履歴で質問だけを変え、简体中文12件と荷物追跡1件の原因を再現・修正しました。三言語の競合24件はすべて通常のHierGenと応答・生成数が一致しました。未使用の日本語で再試行が旧番号を返した2件を次に調べます。
+日本語：同じ履歴で質問だけを変え、简体中文12件と荷物追跡1件の原因を再現・修正しました。三言語の競合24件はすべて通常のHierGenと応答・生成数が一致しました。この時点で、日本語の再試行が旧番号を返す2件が残りました。
 
 简体中文：固定历史后，原先答错的12个中文现编号问题和1个日文包裹旧编号问题均已答对。在144个新问题中，正确数从125升至142。遇到记录或时间冲突的24例全部回到普通HierGen；两次日文重试仍给出了旧编号。
+
+- 🟢 [Done] Replayed both Japanese questions on the identical tide-gauge transcript (459 revised to 706). The normalized current question generated 406, absent from the record. Retrying either original question generated the real but obsolete 459. Asking for the original number on the same transcript correctly produced 459. Both new policies withheld the current-number answer. [Per-attempt outputs and full M4 comparison](../Photon-apple/measurements/m4-readback-abstention.json)
+- 🟢 [Done] Added a time-specific check to the experimental `--temporal-readback` CLI. The requested time selects the corresponding user turn for verification. Only an independently generated, newline-terminated match can pass. A failed check can retry the untouched question once within the same 40-ID budget; a second failure yields a localized abstention. The 24 previously qualified ambiguous controls reproduced the ordinary HierGen text and generation counts.
+
+| Apple M4 · 32 GiB · 288 new questions | Correct / all | Stale / current | Abstentions / all | Warm median |
+| --- | ---: | ---: | ---: | ---: |
+| Previous guarded retry | 280/288 (97.2%) | 5/144 (3.5%) | 0/288 (0%) | 7.514 ms |
+| Abstain on first mismatch | 272/288 (94.4%) | 0/144 (0%) | 16/288 (5.6%) | 7.517 ms |
+| Retry once and verify the result | 280/288 (97.2%) | 0/144 (0%) | 8/288 (2.8%) | 7.306 ms |
+
+- 🟢 [Done] Tested seed envelopes, audio guides and ice cores with 96 unseen questions per language, swapped number assignments and identical generated histories across policies. Execution order rotated and reversed. Verified retry retained the previous correct totals in English (90/96), Japanese (96/96) and Simplified Chinese (94/96). It withheld six English and two Chinese replies. On the 16 first-pass mismatches, median latency was 7.69 ms for immediate abstention and 15.24 ms for verified retry.
+- 🟢 [Done] All 16 first-pass mismatches in the new cases were out-of-record numbers. Retry recovered eight, returned the opposite number five times and another out-of-record number three times. In separate controls (380 eligible out of 408 screened), retry recovered two of three nonnumeric answers and four of six out-of-record IDs. One first-pass stale ID persisted on retry; six additional current-question paraphrases on that one history also failed to recover. Adopt verified retry for the explicit single-record option. The evidence for skipping retry on every initial stale ID is limited to one independent transcript. [Reproduction](../Photon-apple/README.md#reading-an-identifier-before-or-after-reassignment)
+- 🟠 [Next] Collect independent first-pass stale-ID histories across all three languages, including negated and implicit time references. Score the inferred time separately from the generated number before deciding whether stale first answers should immediately abstain.
+
+日本語：未使用288問の正答は280件を維持し、現在番号を尋ねて旧番号を返した件数は5件から0件になりました。再試行後も照合できなかった8件は保留しました。
+
+简体中文：在288个未使用的问题上，核对后重试保留了280个正确回答。询问现编号时误报旧编号从5/144降到0/144，8个无法核实的回答被暂缓。
 
 - ⭕️ [Pending] Physical qualification on other Apple Silicon generations. Run the same checkpoint test and comparison on additional machines, including a base M1, and record chip, OS, MLX version and timing. M4 is the only chip with measured results so far.
 

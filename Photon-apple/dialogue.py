@@ -33,6 +33,30 @@ def generate_line(model, tokenizer, pieces, prompt, cap):
 
 
 def line(model, tokenizer, pieces, prompt, *, cap=CAP):
+    resolve = getattr(model, "readback_plan", None)
+    if resolve:
+        plan = resolve(prompt)
+        if plan is None:
+            reply, count, _ = generate_line(model, tokenizer, pieces, prompt, cap)
+            return reply, count
+        # Validate the generated identifier against the requested time. Never
+        # substitute an identifier from the transcript for the generated reply.
+        retry = model.on_mismatch == "retry" and plan.prompt != prompt and cap > 8
+        first_prompt = prompt if cap <= 8 else plan.prompt
+        reply, spent, ended = generate_line(
+            model, tokenizer, pieces, first_prompt, min(cap, 8)
+        )
+        if plan.status(reply, ended) == "requested":
+            return reply, spent
+        if retry:
+            reply, count, ended = generate_line(
+                model, tokenizer, pieces, prompt, cap - spent
+            )
+            spent += count
+            if plan.status(reply, ended) == "requested":
+                return reply, spent
+        return plan.abstention, spent
+
     prepare = getattr(model, "prepare_temporal_prompt", None)
     prepared = prepare(prompt) if prepare else prompt
     guarded = getattr(model, "guarded_readback", False) and prepared != prompt
@@ -72,7 +96,11 @@ def main():
 
         try:
             install(
-                model, BASE / "temporal-terms.json", checkpoint=checkpoint, guarded=True
+                model,
+                BASE / "temporal-terms.json",
+                checkpoint=checkpoint,
+                guarded=True,
+                on_mismatch="retry",
             )
         except ValueError as error:
             ap.error(str(error))
