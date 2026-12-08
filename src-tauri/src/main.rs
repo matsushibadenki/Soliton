@@ -520,6 +520,16 @@ fn cancel_model_download(runtime: State<'_, Runtime>) {
 }
 
 #[tauri::command]
+async fn inspect_huggingface_model(
+    runtime: State<'_, Runtime>,
+    url: String,
+    token: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let settings = runtime.studio.settings.read().await.clone();
+    hub::inspect(&url, token.as_deref().unwrap_or(""), &settings).await
+}
+
+#[tauri::command]
 async fn download_huggingface_file(
     window: tauri::WebviewWindow,
     runtime: State<'_, Runtime>,
@@ -989,6 +999,7 @@ fn main() {
             microphone::microphone_stop,
             installation_status,
             retry_installation,
+            inspect_huggingface_model,
             download_huggingface_file,
             cancel_model_download,
             check_software_update,

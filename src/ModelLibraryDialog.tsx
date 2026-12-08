@@ -16,6 +16,29 @@ import {
 import { request, desktop } from "./client";
 import { Modal } from "./PreferencesDialog";
 import { words, type Language } from "./i18n";
+type Compatibility = {
+  candidates: string[];
+  formats: string[];
+  architecture: string | null;
+  loader: string;
+  registry: "matched" | "noMatch" | "unavailable" | "notApplicable";
+};
+const compatibilityText = {
+  en: { check: "Check compatibility", candidate: "Candidate engines", unknown: "No engine match confirmed", unavailable: "Loader unavailable", noMatch: "Architecture not recognized", hint: "Metadata match. Local setup and launch qualification are checked separately." },
+  ja: { check: "互換性を確認", candidate: "候補エンジン", unknown: "対応エンジンは未確認", unavailable: "ローダーを照合できません", noMatch: "この構成はローダーに未登録", hint: "モデルのメタデータから判定します。実行時にローカルの設定と資格情報を確認します。" },
+  zh: { check: "检查兼容性", candidate: "候选引擎", unknown: "尚未确认匹配的引擎", unavailable: "无法检查加载器", noMatch: "此加载器无法识别该架构", hint: "根据模型元数据判断。启动时另行检查本地配置和验证记录。" },
+};
+function CompatibilityResult({ value, language }: { value: Compatibility; language: Language }) {
+  const t = compatibilityText[language];
+  return <div role="status" className="model-compatibility">
+    <strong>{value.candidates.length ? t.candidate : t.unknown}</strong>
+    {value.candidates.length > 0 && <span>{value.candidates.join(" · ")}</span>}
+    <small>{[...value.formats, value.architecture].filter(Boolean).join(" · ")}</small>
+    {value.registry === "unavailable" && <small>{value.loader} · {t.unavailable}</small>}
+    {value.registry === "noMatch" && <small>{value.loader} · {t.noMatch}</small>}
+    <span tabIndex={0} title={t.hint} aria-label={t.hint}><Info size={14} /></span>
+  </div>;
+}
 type Source = "strata" | "lmstudio" | "unsloth" | "ollama" | "custom";
 type ModelFile = {
   name: string;
@@ -66,6 +89,7 @@ export function ModelLibraryDialog({
   const t = words[language];
   const [selection, setSelection] = useState<ModelFile | null>(null);
   const [check, setCheck] = useState<{
+    compatibility?: Compatibility;
     capabilityModel?: string | null;
     kind: string;
     model?: string;
@@ -107,6 +131,29 @@ export function ModelLibraryDialog({
   const [folder, setFolder] = useState("");
   const [downloadUrl, setDownloadUrl] = useState("");
   const [hubToken, setHubToken] = useState("");
+  const [preview, setPreview] = useState<Compatibility | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewError, setPreviewError] = useState("");
+  const previewRequest = useRef(0);
+  function resetPreview() {
+    ++previewRequest.current;
+    setPreview(null);
+    setPreviewBusy(false);
+    setPreviewError("");
+  }
+  async function inspectRemote() {
+    resetPreview();
+    const id = previewRequest.current;
+    setPreviewBusy(true);
+    try {
+      const value = await invoke<Compatibility>("inspect_huggingface_model", { url: downloadUrl.trim(), token: hubToken });
+      if (id === previewRequest.current) setPreview(value);
+    } catch (e) {
+      if (id === previewRequest.current) setPreviewError(String(e));
+    } finally {
+      if (id === previewRequest.current) setPreviewBusy(false);
+    }
+  }
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<{ received: number; total: number | null } | null>(null);
   useEffect(() => {
@@ -245,6 +292,7 @@ export function ModelLibraryDialog({
           <label htmlFor="hf-url">{downloadText.label} <span tabIndex={0} title={downloadText.hint} aria-label={downloadText.hint}><Info size={14} /></span></label>
           <form className="model-folder-form" onSubmit={async (e) => {
             e.preventDefault();
+            resetPreview();
             setDownloading(true);
             setProgress(null);
             setFailure("");
@@ -256,10 +304,15 @@ export function ModelLibraryDialog({
             } catch (error) { setFailure(String(error)); }
             finally { setHubToken(""); setDownloading(false); }
           }}>
-            <input id="hf-url" type="url" value={downloadUrl} onChange={(e) => setDownloadUrl(e.target.value)} placeholder="https://huggingface.co/…/resolve/main/…" disabled={downloading || locked} />
-            <input type="password" autoComplete="off" aria-label="Hugging Face token" placeholder="HF token" value={hubToken} disabled={downloading} onChange={(e) => setHubToken(e.target.value)} />
+            <input id="hf-url" type="url" value={downloadUrl} onChange={(e) => { resetPreview(); setDownloadUrl(e.target.value); }} placeholder="https://huggingface.co/…/resolve/main/…" disabled={downloading} />
+            <input type="password" autoComplete="off" aria-label="Hugging Face token" placeholder="HF token" value={hubToken} disabled={downloading} onChange={(e) => { resetPreview(); setHubToken(e.target.value); }} />
+            <button type="button" aria-label={compatibilityText[language].check} title={compatibilityText[language].check}
+              disabled={downloading || previewBusy || !downloadUrl.trim()} onClick={inspectRemote}><Search size={16} /></button>
             <button disabled={downloading || locked || !downloadUrl.trim() || directories.length >= 32}>{downloading ? downloadText.busy : downloadText.button}</button>
           </form>
+          {previewBusy && <small role="status">{t.checkingModel}</small>}
+          {previewError && <small role="alert">{previewError}</small>}
+          {preview && <CompatibilityResult value={preview} language={language} />}
           {downloading && <div className="hub-download-progress">
             <button type="button" onClick={() => void invoke("cancel_model_download").catch((e) => setFailure(String(e)))}>{downloadText.cancel}</button>
             <progress aria-label={downloadText.busy} value={progress?.total ? progress.received : undefined} max={progress?.total || undefined} />
@@ -451,6 +504,7 @@ export function ModelLibraryDialog({
         <footer className="model-use-footer">
           <div>
             <strong>{check?.model || selection.name}</strong>
+            {check?.compatibility && <CompatibilityResult value={check.compatibility} language={language} />}
             {check && <EngineGuide profiles={profiles} language={language} model={check.capabilityModel ?? null} />}
             <small role="status">
               {checking

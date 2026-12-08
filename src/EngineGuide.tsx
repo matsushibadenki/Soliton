@@ -5,7 +5,7 @@ export type Profile = {
   model: string;
   task: "text" | "media" | "voice" | "dispatch";
   engine: string;
-  setup: "strata" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
+  setup: "strata" | "strataConfig" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon";
   experimental?: boolean;
   running?: boolean;
   selected?: boolean;
@@ -19,6 +19,7 @@ export type Profile = {
 
 const labels = {
   en: {
+    strataConfig: "Uses your local Strata configuration.",
     photon: "Experimental model trained to identify the final destination in a dispatch record. Select a Python environment with MLX 0.32.4 and MLX-LM 0.32.2.",
     experimental: "Experimental",
     running: "Running",
@@ -51,6 +52,7 @@ const labels = {
       "Configure the GGUF, projector, media and Realtime qualifications. Allow microphone access for recording.",
   },
   ja: {
+    strataConfig: "指定したStrata構成を使用します。",
     photon: "配送記録から最終目的地を読み取る実験用モデルです。MLX 0.32.4とMLX-LM 0.32.2を導入したPythonを指定してください。",
     experimental: "実験機能",
     running: "実行中",
@@ -82,6 +84,7 @@ const labels = {
       "GGUF、プロジェクター、メディアとRealtimeの資格情報を設定してください。録音にはマイク権限が必要です。",
   },
   zh: {
+    strataConfig: "使用指定的 Strata 配置。",
     photon: "用于从配送记录中识别最终目的地的实验模型。请选择已安装 MLX 0.32.4 和 MLX-LM 0.32.2 的 Python 环境。",
     experimental: "实验功能",
     running: "运行中",

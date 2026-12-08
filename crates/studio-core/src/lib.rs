@@ -1,6 +1,7 @@
 mod allocation_report;
 mod backend_budget;
 mod capabilities;
+pub mod model_compatibility;
 pub mod catalog;
 pub mod conversations;
 pub mod docking;

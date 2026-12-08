@@ -99,10 +99,11 @@ pub(crate) async fn action(
             let path = v["path"].as_str().unwrap_or("");
             return match s.inspect_local(path).await {
                 Ok(mut info) => {
-                    info["capabilityModel"] = json!(capabilities::library_model(
-                        std::path::Path::new(path),
-                        &info
-                    ));
+                    let path = std::path::Path::new(path);
+                    let settings = s.settings.read().await.clone();
+                    let compatibility = crate::model_compatibility::local(path, &settings, &info).await;
+                    info["capabilityModel"] = json!(capabilities::library_model(&info, &compatibility));
+                    info["compatibility"] = compatibility;
                     Json(info).into_response()
                 }
                 Err(e) => error(StatusCode::BAD_REQUEST, e),

@@ -2,6 +2,8 @@
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
+pub(crate) const READER_HASH: &str = "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1";
+pub(crate) const READER_BYTES: u64 = 476441;
 pub(crate) const MODEL: &str = "photon-long-reading-fp16";
 
 pub(crate) fn resources() -> PathBuf {

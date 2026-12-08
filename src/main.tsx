@@ -124,7 +124,7 @@ const enginePresetKeys = {
   lfm3Omni: ["omni"],
   photon: ["photonPython"],
 } as const;
-type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null };
+type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null; configured?: Profile[] };
 type EnginePreset = {
   engine: Settings["engine"];
   name: string;
@@ -934,7 +934,7 @@ function App() {
     choices?.models.some(item => item.model === profile.model && item.setup === profile.setup))
     .map(profile => ({ ...profile, runtime: true })) ?? [];
 
-  const selectableProfiles = choices?.custom ? [...catalogProfiles, choices.custom] : catalogProfiles;
+  const selectableProfiles = [...catalogProfiles, ...(choices?.configured ?? []), ...(choices?.custom ? [choices.custom] : [])];
   const runningSettings = status === "offline" ? undefined : snapshot?.settings;
   const engineLabel = (selected: Settings) => ({
     strata: selected.mock ? t.mock : "Strata",

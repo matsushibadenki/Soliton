@@ -205,6 +205,7 @@ impl crate::Studio {
         let mut configs = Vec::new();
         let mut models = Vec::new();
         let mut custom = None;
+        let mut configured = Vec::new();
         let mut include = |setup: &str, model: &str| {
             let entry = json!({"setup":setup,"model":model});
             if !models.contains(&entry) {
@@ -223,6 +224,20 @@ impl crate::Studio {
                             _ => "strata",
                         };
                         include(setup, model);
+                    } else {
+                        let model = if config.model.trim().is_empty() {
+                            Path::new(&config.path).file_stem().and_then(|s| s.to_str()).unwrap_or(&config.path)
+                        } else { &config.model };
+                        if !configured.iter().any(|row: &Value| row["model"] == model) {
+                            configured.push(json!({"model":model, "task":"text", "engine":"Strata",
+                                "setup":"strataConfig","context":null,"output":null,"runtime":true,
+                                "evidence":null,"version":null}));
+                        }
+                        if config.path == settings.config && !settings.mock {
+                            if let Some(row) = configured.iter_mut().find(|row| row["model"] == model) {
+                                row["selected"] = json!(true);
+                            }
+                        }
                     }
                 }
             }
@@ -266,11 +281,11 @@ impl crate::Studio {
                 }
             }
         }
-        json!({"engine":settings.engine,"configs":configs,"models":models,"custom":custom})
+        json!({"engine":settings.engine,"configs":configs,"models":models,"custom":custom,"configured":configured})
     }
 }
 
-pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static str> {
+pub(crate) fn library_model(inspection: &Value, compatibility: &Value) -> Option<&'static str> {
     if inspection["backend"] == native_gguf::INKLING_BACKEND {
         return Some(INKLING_MODEL);
     }
@@ -289,20 +304,21 @@ pub(crate) fn library_model(path: &Path, inspection: &Value) -> Option<&'static 
     {
         return Some(QWEN_MODEL);
     }
-    let name = path.file_name()?.to_str()?;
-    if name == "rwkv7-g1m-1.5b-Q6_K.gguf" {
-        return Some(RWKV_MODEL);
+    if let Some(rows) = compatibility["candidates"].as_array() {
+        for (engine, model) in [
+            (native_gguf::Profile::Rwkv7.name(), RWKV_MODEL),
+            (native_gguf::Profile::Inkling.name(), INKLING_MODEL),
+            ("LFM3-Omni", "LFM3-Omni-2B"),
+            ("Photon-apple", crate::photon::MODEL),
+        ] {
+            if rows.iter().any(|r| r == engine) { return Some(model); }
+        }
     }
-    if name == "LFM3-Omni-2B-Q4_K_M.gguf" {
-        return Some("LFM3-Omni-2B");
+    match compatibility["reviewedLayout"].as_str() {
+        Some("Gemma 2 2B") => Some("Gemma 2 2B"),
+        Some("Gemma 3 1B IT") => Some("Gemma 3 1B IT"),
+        _ => None,
     }
-    if name.starts_with("Qwen3.8-Flash-Next-") && inspection["kind"] == "configured" {
-        return Some(QWEN_MODEL);
-    }
-    if path.extension()?.to_str()? != "safetensors" {
-        return None;
-    }
-    mlx_model(path.parent()?)
 }
 
 fn mlx_model(directory: &Path) -> Option<&'static str> {
@@ -320,6 +336,10 @@ fn mlx_model(directory: &Path) -> Option<&'static str> {
         return None;
     }
     let config: Value = serde_json::from_slice(&bytes).ok()?;
+    mlx_layout(&config)
+}
+
+pub(crate) fn mlx_layout(config: &Value) -> Option<&'static str> {
     match (
         config["model_type"].as_str()?,
         config["hidden_size"].as_u64()?,
@@ -334,6 +354,31 @@ fn mlx_model(directory: &Path) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn user_defined_strata_config_appears_only_while_runnable() {
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir_all(root.join("serve")).unwrap();
+        for path in ["serve/server.py", "runner", "vocab.json"] {
+            fs::write(root.join(path), "").unwrap();
+        }
+        let config = root.join("strata-user.json");
+        fs::write(&config, json!({"backend":"metal","model_name":"Future text model",
+            "exe":"runner","args":[],"tokenizer":"."}).to_string()).unwrap();
+        let studio = crate::Studio::new(root.clone(), 0);
+        {
+            let mut settings = studio.settings.write().await;
+            settings.python = root.join("runner").to_str().unwrap().into();
+            settings.config = config.to_str().unwrap().into();
+            settings.mock = false;
+        }
+        let choices = studio.engine_choices().await;
+        assert_eq!(choices["configured"][0]["model"], "Future text model");
+        assert_eq!(choices["configured"][0]["selected"], true);
+        fs::remove_file(root.join("runner")).unwrap();
+        assert_eq!(studio.engine_choices().await["configured"], json!([]));
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn inkling_is_discoverable_before_configuration_and_matches_library() {
@@ -352,8 +397,7 @@ mod tests {
         assert_eq!(profile["experimental"], true);
         assert_eq!(
             library_model(
-                Path::new("model.gguf"),
-                &json!({"backend": native_gguf::INKLING_BACKEND})
+                &json!({"backend": native_gguf::INKLING_BACKEND}), &Value::Null
             ),
             profile["model"].as_str()
         );

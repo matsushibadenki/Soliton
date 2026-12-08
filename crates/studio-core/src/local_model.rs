@@ -21,6 +21,23 @@ prefix=subprocess.check_output([str(py),'-c',"import sys; print(sys.prefix if sy
 assert prefix and Path(prefix).resolve()==env.resolve(), 'Strata .venv is not isolated'
 os.execv(str(py),[str(py),'-u','-c',wrapper,str(root),str(stage),str(data),sys.argv[1],sys.argv[2]])
 "#;
+pub(crate) fn shard_names(id: &str) -> Vec<String> {
+    if id == "GEMMA3-1B" { return Vec::new(); }
+    let n = match id {
+        "UD-Q4_K_XL" => 4,
+        "UD-Q5_K_XL" | "UD-Q6_K_XL" => 6,
+        _ => 2,
+    };
+    let prefix = if id.starts_with("UD-") {
+        format!("Qwen3.8-Flash-Next-{}", id)
+    } else {
+        format!("Qwen3.8-Flash-Next-GSQ-RCO-{}", id)
+    };
+    (1..=n)
+        .map(|i| format!("{prefix}-{i:05}-of-{n:05}.gguf"))
+        .collect()
+}
+
 fn candidate(path: &Path) -> Result<LocalInput, String> {
     let name = path
         .file_name()
@@ -35,6 +52,10 @@ fn candidate(path: &Path) -> Result<LocalInput, String> {
         && folder.join("config.json").is_file()
         && folder.join("model.safetensors").is_file()
     {
+        let (_, config) = preparation::read_config(&folder.join("config.json"))?;
+        if crate::capabilities::mlx_layout(&config) != Some("Gemma 3 1B IT") {
+            return Err("This SafeTensors layout has no Strata preparation profile".into());
+        }
         let names: Vec<String> = [
             "config.json",
             "model.safetensors",
@@ -56,19 +77,7 @@ fn candidate(path: &Path) -> Result<LocalInput, String> {
         });
     }
     for model in preparation::MODELS {
-        let n = match model.id {
-            "UD-Q4_K_XL" => 4,
-            "UD-Q5_K_XL" | "UD-Q6_K_XL" => 6,
-            _ => 2,
-        };
-        let prefix = if model.id.starts_with("UD-") {
-            format!("Qwen3.8-Flash-Next-{}", model.id)
-        } else {
-            format!("Qwen3.8-Flash-Next-GSQ-RCO-{}", model.id)
-        };
-        let names: Vec<_> = (1..=n)
-            .map(|i| format!("{prefix}-{i:05}-of-{n:05}.gguf"))
-            .collect();
+        let names = shard_names(model.id);
         if !names.iter().any(|n| n == name) {
             continue;
         }
@@ -362,7 +371,7 @@ mod tests {
     #[test]
     fn hf_neighbors_do_not_shadow_the_explicit_gguf_selection() {
         let (base, _s, external) = fixture();
-        fs::write(external.join("config.json"), "{}").unwrap();
+        fs::write(external.join("config.json"), r#"{"model_type":"gemma3_text","hidden_size":1152,"num_hidden_layers":26}"#).unwrap();
         let weights = external.join("model.safetensors");
         fs::write(&weights, "fixture").unwrap();
         let files = shards(&external);
@@ -373,6 +382,8 @@ mod tests {
         assert_eq!(candidate(&external).unwrap().model, "GEMMA3-1B");
         assert_eq!(candidate(&files[0]).unwrap().model, "Q2_0");
         assert!(candidate(&external.join("README.md")).is_err());
+        fs::write(external.join("config.json"), r#"{"model_type":"unrelated"}"#).unwrap();
+        assert!(candidate(&weights).is_err());
         fs::remove_dir_all(base).unwrap();
     }
     #[tokio::test]

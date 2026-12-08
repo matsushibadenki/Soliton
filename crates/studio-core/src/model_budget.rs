@@ -92,76 +92,96 @@ fn string(r: &mut impl Read) -> Option<String> {
     r.read_exact(&mut b).ok()?;
     String::from_utf8(b).ok()
 }
-/// Reads only bounded GGUF metadata, never tensors or the vocabulary array body.
-fn gemma_header(path: &Path) -> Option<(BTreeMap<String, u64>, u64)> {
+enum HeaderValue {
+    Number(u64),
+    Text(String),
+    Array { element: u32, count: u64 },
+}
+
+/// Stop as soon as the requested metadata is known. Never read tensor or vocabulary bodies.
+fn inspect_gguf<T>(
+    path: &Path,
+    mut visit: impl FnMut(String, HeaderValue) -> Option<T>,
+) -> Option<T> {
     if !std::fs::metadata(path).ok()?.is_file() {
         return None;
     }
-    let f = std::fs::File::open(path).ok()?;
-    if !f.metadata().ok()?.is_file() {
+    let file = std::fs::File::open(path).ok()?;
+    if !file.metadata().ok()?.is_file() {
         return None;
     }
-    let mut r = f.take(1024 * 1024);
+    let mut r = file.take(1 << 20);
     let mut magic = [0; 4];
     r.read_exact(&mut magic).ok()?;
     if &magic != b"GGUF" || u32le(&mut r)? != 3 {
         return None;
     }
     let _tensors = u64le(&mut r)?;
-    let n = u64le(&mut r)?;
-    if n > 4096 {
+    let count = u64le(&mut r)?;
+    if count > 4096 {
         return None;
     }
-    let mut nums = BTreeMap::new();
-    let mut arch = false;
-    for _ in 0..n {
+    for _ in 0..count {
         let key = string(&mut r)?;
         let ty = u32le(&mut r)?;
-        match ty {
-            4 => {
-                nums.insert(key, u32le(&mut r)? as u64);
-            }
-            10 => {
-                nums.insert(key, u64le(&mut r)?);
-            }
-            8 => {
-                let s = string(&mut r)?;
-                if key == "general.architecture" {
-                    arch = s == "gemma3";
-                }
-            }
+        let value = match ty {
+            4 => HeaderValue::Number(u32le(&mut r)? as u64),
+            10 => HeaderValue::Number(u64le(&mut r)?),
+            8 => HeaderValue::Text(string(&mut r)?),
             9 => {
-                let elem = u32le(&mut r)?;
-                let count = u64le(&mut r)?;
-                if key == "tokenizer.ggml.tokens"
-                    && elem == 8
-                    && count > 0
-                    && count <= 1_000_000
-                    && arch
-                {
-                    return Some((nums, count));
-                }
-                // Do not traverse arbitrary arrays or guess a partially parsed shape.
-                return None;
+                return visit(
+                    key,
+                    HeaderValue::Array {
+                        element: u32le(&mut r)?,
+                        count: u64le(&mut r)?,
+                    },
+                )
             }
-            0 | 1 | 7 => {
-                let mut x = [0; 1];
-                r.read_exact(&mut x).ok()?;
+            _ => {
+                let bytes = match ty {
+                    0 | 1 | 7 => 1,
+                    2 | 3 => 2,
+                    5 | 6 => 4,
+                    11 | 12 => 8,
+                    _ => return None,
+                };
+                r.read_exact(&mut [0; 8][..bytes]).ok()?;
+                continue;
             }
-            2 | 3 => {
-                let mut x = [0; 2];
-                r.read_exact(&mut x).ok()?;
-            }
-            5 | 6 => {
-                u32le(&mut r)?;
-            }
-            11 | 12 => {
-                u64le(&mut r)?;
-            }
-            _ => return None,
+        };
+        if let Some(result) = visit(key, value) {
+            return Some(result);
         }
     }
     None
+}
+
+pub(crate) fn gguf_architecture(path: &Path) -> Option<String> {
+    inspect_gguf(path, |key, value| match value {
+        HeaderValue::Text(arch) if key == "general.architecture" => Some(arch),
+        _ => None,
+    })
+}
+
+fn gemma_header(path: &Path) -> Option<(BTreeMap<String, u64>, u64)> {
+    let mut nums = BTreeMap::new();
+    let mut gemma = false;
+    let vocab = inspect_gguf(path, |key, value| {
+        match value {
+            HeaderValue::Number(n) => {
+                nums.insert(key, n);
+            }
+            HeaderValue::Text(arch) if key == "general.architecture" => gemma = arch == "gemma3",
+            HeaderValue::Array { element: 8, count }
+                if gemma && key == "tokenizer.ggml.tokens" && (1..=1_000_000).contains(&count) =>
+            {
+                return Some(count)
+            }
+            _ => (),
+        }
+        None
+    })?;
+    Some((nums, vocab))
 }
 pub fn gemma(path: &Path, context: u64) -> Budget {
     let calc = || -> Option<(u64, u64)> {

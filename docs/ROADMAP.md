@@ -583,6 +583,11 @@ Within individual backends, this performance order supersedes older performance 
 
 简体中文：通过30分钟重新认证后，3次在首段正文前取消的请求均未进入工作进程的解码阶段，后续对话保持隔离。认证共享 API 的三语言测试中，分支复用了99.64%的输入令牌，响应完成时间中位数由8.10秒降至0.381秒。
 
+### Model compatibility before download · 2026-12-08
+
+- 🟢 [Done] The desktop model library checks Hub repository and file URLs before downloading weights. Local selections use the same Rust assessment. Discovery consults the configured MLX LM or vLLM Metal loader for SafeTensors architectures, the Strata preparation layouts for dense weights and complete shard sets, and published identities for pinned GGUF profiles. Results are candidates. Startup still checks the local configuration and required qualification. Runnable user-defined Strata configurations also appear in the engine guide.
+- 🟢 [Done] On M4, checked the public metadata for SmolLM2-135M-Instruct against both installed loaders and matched the official LFM3-Omni Q4_K_M file to its pinned SHA-256 without fetching either model’s weights. Verified the candidate and unknown states in English, Japanese and Simplified Chinese, including replacing the URL during a pending check. [User guide](../README.md#engine-selection)
+
 ### Photon-apple general conversation · 2026-12-08
 
 - 🟢 [Done] Engine settings now filter the model and task menus by the selected engine and local runtime. In the packaged M4 app, the installed Strata profiles offered Qwen and Inkling. Photon offered only its packaged dispatch model, started successfully, and offered no model after selecting a missing interpreter. The library remains available for inspecting other model files. Browser coverage includes a saved configuration with missing weights and switching between engines.

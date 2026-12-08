@@ -21,7 +21,7 @@ pub struct Settings {
     pub realtime_evidence: String,
     pub context: u32,
 }
-fn digest_hex(bytes: &[u8]) -> String {
+pub(crate) fn digest_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 fn hash_file(path: &Path) -> Result<String, String> {
@@ -97,6 +97,7 @@ fn private_directory(root: &Path) -> Result<(), String> {
 }
 pub(crate) const REALTIME_RUNTIME_HASH: &str =
     "37858e5c943f41a247a3257a8bb8411ce0b29b4756e0b0430f12dbeac4c7c8d3";
+pub(crate) const MODEL_HASH: &str = "9f8d30e9d4fd7a9349d586e077988229b3ca0a0e4ad730897563d1eccc9893e2";
 const ORIGINAL_RUNTIME_HASH: &str =
     "3d573493c4ff356474c6a6e874fb5e38799af62f4c05682e07a7c78d8e60ea2e";
 
@@ -138,7 +139,7 @@ impl Settings {
         if !matches!(
             runtime_hash.as_str(),
             ORIGINAL_RUNTIME_HASH | REALTIME_RUNTIME_HASH
-        ) || model_hash != "9f8d30e9d4fd7a9349d586e077988229b3ca0a0e4ad730897563d1eccc9893e2"
+        ) || model_hash != MODEL_HASH
             || projector_hash != "720ff4fc09df0e026c4ec641d0c698bf27b5bcd50561944c88eda5e3dffe1839"
         {
             return Err("Unreviewed Omni runtime or model assets".into());
