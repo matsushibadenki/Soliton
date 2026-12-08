@@ -119,6 +119,7 @@ pub struct Tracker {
     pub answer: String,
     start: Instant,
     buffer: Vec<u8>,
+    events: EventStream,
     finished: bool,
     anthropic_input: Option<u64>,
     anthropic_cached: Option<u64>,
@@ -127,6 +128,118 @@ pub struct Tracker {
     admission_start: Option<Instant>,
     dispatch_start: Option<Instant>,
 }
+
+#[derive(Default)]
+struct EventStream {
+    line: Vec<u8>,
+    data: Vec<u8>,
+    has_data: bool,
+    saw_line: bool,
+    skip_lf: bool,
+    discard_line: bool,
+    discard_event: bool,
+}
+
+enum Frame {
+    Json(Value),
+    Done,
+    Invalid,
+    TooLarge,
+}
+
+impl EventStream {
+    fn feed(&mut self, mut bytes: &[u8], mut emit: impl FnMut(Frame)) {
+        while !bytes.is_empty() {
+            if std::mem::take(&mut self.skip_lf) && bytes[0] == b'\n' {
+                bytes = &bytes[1..];
+                continue;
+            }
+            let boundary = bytes.iter().position(|&b| b == b'\r' || b == b'\n');
+            let segment = &bytes[..boundary.unwrap_or(bytes.len())];
+            if !self.discard_line && segment.len() > TEXT_LIMIT - self.line.len() {
+                self.line.clear();
+                self.discard_line = true;
+                self.overflow(&mut emit);
+            }
+            let Some(end) = boundary else {
+                if !self.discard_line {
+                    self.line.extend_from_slice(segment);
+                }
+                break;
+            };
+            self.skip_lf = bytes[end] == b'\r';
+            bytes = &bytes[end + 1..];
+            if std::mem::take(&mut self.discard_line) {
+                self.saw_line = true;
+            } else if self.line.is_empty() {
+                self.process_line(segment, &mut emit);
+            } else {
+                let mut line = std::mem::take(&mut self.line);
+                line.extend_from_slice(segment);
+                self.process_line(&line, &mut emit);
+                line.clear();
+                self.line = line;
+            }
+        }
+    }
+
+    fn process_line(&mut self, line: &[u8], emit: &mut impl FnMut(Frame)) {
+        let line = if std::mem::replace(&mut self.saw_line, true) {
+            line
+        } else {
+            line.strip_prefix(b"\xef\xbb\xbf").unwrap_or(line)
+        };
+        if line.is_empty() {
+            self.flush(emit);
+        } else if !self.discard_event {
+            let value = match line.strip_prefix(b"data:") {
+                Some(value) => value.strip_prefix(b" ").unwrap_or(value),
+                None if line == b"data" => b"",
+                None => return,
+            };
+            if value.len().saturating_add(usize::from(self.has_data)) <= TEXT_LIMIT - self.data.len()
+            {
+                if self.has_data {
+                    self.data.push(b'\n');
+                }
+                self.data.extend_from_slice(value);
+                self.has_data = true;
+            } else {
+                self.overflow(emit);
+            }
+        }
+    }
+
+    fn overflow(&mut self, emit: &mut impl FnMut(Frame)) {
+        if !std::mem::replace(&mut self.discard_event, true) {
+            self.data.clear();
+            emit(Frame::TooLarge);
+        }
+    }
+
+    fn flush(&mut self, emit: &mut impl FnMut(Frame)) {
+        if !self.discard_event && !self.data.is_empty() {
+            emit(if self.data.trim_ascii() == b"[DONE]" {
+                Frame::Done
+            } else {
+                serde_json::from_slice(&self.data).map_or(Frame::Invalid, Frame::Json)
+            });
+        }
+        self.data.clear();
+        self.has_data = false;
+        self.discard_event = false;
+    }
+
+    fn finish(&mut self, mut emit: impl FnMut(Frame)) {
+        // A few local servers end with a complete data line and no blank line.
+        let line = std::mem::take(&mut self.line);
+        if !line.is_empty() {
+            self.process_line(&line, &mut emit);
+        }
+        self.flush(&mut emit);
+    }
+}
+
 fn number(v: &Value) -> Option<f64> {
     v.as_f64().filter(|n| n.is_finite() && *n >= 0.)
 }
@@ -168,6 +281,7 @@ impl Tracker {
             answer: String::new(),
             start: Instant::now(),
             buffer: Vec::new(),
+            events: EventStream::default(),
             finished: false,
             anthropic_input: None,
             anthropic_cached: None,
@@ -442,47 +556,28 @@ impl Tracker {
     }
     pub fn feed(&mut self, bytes: &[u8]) {
         self.info.metrics.elapsed_ms = Some(self.start.elapsed().as_millis() as u64);
-        self.buffer.extend_from_slice(bytes);
-        loop {
-            let lf = self
-                .buffer
-                .windows(2)
-                .position(|w| w == b"\n\n")
-                .map(|i| (i, 2));
-            let cr = self
-                .buffer
-                .windows(4)
-                .position(|w| w == b"\r\n\r\n")
-                .map(|i| (i, 4));
-            let Some((end, n)) = lf.into_iter().chain(cr).min_by_key(|p| p.0) else {
-                break;
-            };
-            let event: Vec<_> = self.buffer.drain(..end + n).collect();
-            let text = String::from_utf8_lossy(&event);
-            let data = text
-                .lines()
-                .filter_map(|l| l.strip_prefix("data:").map(str::trim_start))
-                .collect::<Vec<_>>()
-                .join("\n");
-            if data == "[DONE]" {
-                self.finished = true;
-            } else if !data.is_empty() {
-                match serde_json::from_str::<Value>(&data) {
-                    Ok(v) => self.value(&v),
-                    Err(_) => self.info.metrics.status = "error".into(),
-                }
+        let mut events = std::mem::take(&mut self.events);
+        events.feed(bytes, |frame| self.frame(frame));
+        self.events = events;
+    }
+    fn frame(&mut self, frame: Frame) {
+        match frame {
+            Frame::Json(value) => self.value(&value),
+            Frame::Done => self.finished = true,
+            Frame::Invalid => self.info.metrics.status = "error".into(),
+            Frame::TooLarge => {
+                self.info.truncated = true;
+                self.info.metrics.status = "error".into();
             }
-        }
-        if self.buffer.len() > TEXT_LIMIT {
-            self.buffer.clear();
-            self.info.truncated = true;
-            self.info.metrics.status = "error".into();
         }
     }
     pub fn finish(&mut self, fallback: &str, json: bool) {
         self.admission_finished();
-        if !json && fallback != "cancelled" && !self.buffer.is_empty() {
-            self.feed(b"\n\n");
+        if !json {
+            let mut events = std::mem::take(&mut self.events);
+            if fallback != "cancelled" {
+                events.finish(|frame| self.frame(frame));
+            }
         }
         if json {
             if let Ok(v) = serde_json::from_slice::<Value>(&self.buffer) {
@@ -727,6 +822,71 @@ mod tests {
         assert_eq!(t.info.metrics.usage.unwrap().completion, Some(2));
         assert_eq!(t.info.metrics.timings.unwrap().tokens_per_second, Some(3.7));
         assert_eq!(t.info.metrics.status, "completed");
+    }
+
+    #[test]
+    fn mixed_line_endings_and_multiline_data_work_at_every_chunk_width() {
+        let stream = concat!(
+            "\u{feff}: warmup\r\n\n",
+            "event: completion\n",
+            "data: {\"choices\":[\r",
+            "data: {\"delta\":{\"content\":\"Answer 答え 回答\"}}]}\r\n\r",
+            "data: {\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}\n\r\n",
+            "data:  [DONE]"
+        );
+        for width in 1..=stream.len() {
+            let mut tracker = Tracker::new("chat", "fixture");
+            for chunk in stream.as_bytes().chunks(width) {
+                tracker.feed(chunk);
+            }
+            tracker.finish("error", false);
+            assert_eq!(tracker.answer, "Answer 答え 回答", "chunk width {width}");
+            assert_eq!(tracker.info.metrics.usage.unwrap().prompt, Some(7));
+            assert_eq!(tracker.info.metrics.status, "completed");
+        }
+    }
+
+    #[test]
+    fn an_oversized_event_is_discarded_until_the_next_boundary() {
+        for oversized in [
+            format!("data: \"{}\"", "x".repeat(TEXT_LIMIT)),
+            format!(
+                "data: \"{}\ndata: {}\"",
+                "x".repeat(TEXT_LIMIT / 2),
+                "x".repeat(TEXT_LIMIT / 2)
+            ),
+        ] {
+            let stream = format!(
+                "{oversized}\ndata: {{\"choices\":[{{\"delta\":{{\"content\":\"discarded\"}}}}]}}\n\n\
+                data: {{\"choices\":[{{\"delta\":{{\"content\":\"kept\"}}}}]}}\n\n"
+            );
+            for width in [4096, stream.len()] {
+                let mut tracker = Tracker::new("chat", "fixture");
+                for chunk in stream.as_bytes().chunks(width) {
+                    tracker.feed(chunk);
+                }
+                tracker.finish("error", false);
+                assert_eq!(tracker.answer, "kept");
+                assert!(tracker.info.truncated);
+                assert_eq!(tracker.info.metrics.status, "error");
+            }
+        }
+    }
+
+    #[test]
+    fn cancellation_discards_unframed_content_and_invalid_utf8_is_rejected() {
+        let mut tracker = Tracker::new("chat", "fixture");
+        tracker.feed(b"data: {\"choices\":[{\"delta\":{\"content\":\"pending\"}}]}\r");
+        tracker.finish("cancelled", false);
+        assert!(tracker.answer.is_empty());
+        assert_eq!(tracker.info.metrics.status, "cancelled");
+
+        let mut tracker = Tracker::new("api", "fixture");
+        tracker.feed(b"data: {\"choices\":[{\"delta\":{\"content\":\"\xff\"}}]}\n\n");
+        tracker.feed(b"data: [DONE]\n\n");
+        tracker.finish("error", false);
+        assert!(tracker.answer.is_empty());
+        assert_eq!(tracker.info.metrics.status, "error");
     }
     #[test]
     fn cancelled_missing_and_error_results_never_invent_counts_or_speed() {
