@@ -20,6 +20,7 @@ use tokio::sync::oneshot;
 const ENGINE_ERROR_LIMIT: usize = 64 * 1024;
 const ENGINE_ERROR_WINDOW: Duration = Duration::from_secs(1);
 const MLX_BUSY_RETRY_INTERVAL: Duration = Duration::from_millis(25);
+const OMNI_SLOT_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 // The conversation and in-flight generation live here, rather than in a WebView.
 fn plain_chat_messages(messages: &[Message]) -> Value {
@@ -453,6 +454,22 @@ enum OmniDispatchState {
     Processing,
 }
 
+async fn omni_worker_running(studio: &Studio, port: u16, key: &str) -> bool {
+    let mut process = studio.process.lock().await;
+    process.port == port
+        && process.key == key
+        && process
+            .child
+            .as_mut()
+            .is_some_and(|child| !matches!(child.try_wait(), Ok(Some(_))))
+}
+
+async fn wait_for_omni_worker_exit(studio: &Studio, port: u16, key: &str) {
+    while omni_worker_running(studio, port, key).await {
+        tokio::time::sleep(OMNI_SLOT_POLL_INTERVAL).await;
+    }
+}
+
 async fn wait_for_omni_slot_idle(
     studio: &Studio,
     port: u16,
@@ -473,19 +490,7 @@ async fn wait_for_omni_slot_idle(
         }.into(),
     )
     .await;
-    loop {
-        {
-            let mut process = studio.process.lock().await;
-            if process.port != port
-                || process.key != key
-                || process
-                    .child
-                    .as_mut()
-                    .is_none_or(|child| matches!(child.try_wait(), Ok(Some(_))))
-            {
-                return;
-            }
-        }
+    while omni_worker_running(studio, port, key).await {
         if let Ok(response) = studio
             .client
             .get(format!("http://127.0.0.1:{port}/slots"))
@@ -512,7 +517,7 @@ async fn wait_for_omni_slot_idle(
                 }
             }
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        tokio::time::sleep(OMNI_SLOT_POLL_INTERVAL).await;
     }
 }
 
@@ -542,19 +547,27 @@ async fn recover_interrupted_omni_stream(
     if cancelled && !saw_content {
         // Keep post-disconnect tokens separate from the completed transcript.
         let mut discarded = inference::Tracker::new("chat", "");
-        loop {
-            match response.chunk().await {
-                Ok(Some(bytes)) => {
-                    discarded.feed(&bytes);
-                    if !discarded.answer.is_empty() {
-                        saw_content = true;
-                        break;
+        let drain = async {
+            loop {
+                match response.chunk().await {
+                    Ok(Some(bytes)) => {
+                        discarded.feed(&bytes);
+                        if !discarded.answer.is_empty() {
+                            return Some(true);
+                        }
                     }
+                    Ok(None) => return None,
+                    Err(_) => return Some(false),
                 }
-                Ok(None) => return,
-                Err(_) => break,
             }
-        }
+        };
+        let seen = tokio::select! {
+            biased;
+            _ = wait_for_omni_worker_exit(studio, port, key) => return,
+            seen = drain => seen,
+        };
+        let Some(seen) = seen else { return };
+        saw_content = seen;
     }
     drop(response);
     let state = if saw_content {
@@ -738,7 +751,12 @@ async fn dispatch_owned_chat(
             _ = reply.closed() => {
                 if is_omni {
                     let recovery = async {
-                        match upstream.await {
+                        let result = tokio::select! {
+                            biased;
+                            _ = wait_for_omni_worker_exit(&s, port, &key) => return,
+                            result = upstream => result,
+                        };
+                        match result {
                             Ok((response, _, _)) if response.status().is_success() => {
                                 recover_interrupted_omni_stream(&s, port, &key, response, false, true).await;
                             }

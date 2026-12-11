@@ -8,12 +8,19 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] The chat gateway limits the engine rejection buffer to 64 KiB and the read deadline to one second. MLX retries only a complete `503` with an explicit pre-generation busy code. A stalled or oversized rejection ends the chat without dispatching a duplicate, and the fallback message is available in English, Japanese and Simplified Chinese.
 - 🟢 [Done] After the Omni response begins, cancellation or transport loss finalizes and saves the turn while native slot recovery retains the inference guard. A failed Omni SSD slot operation also saves a terminal error. Loopback fixtures verified that conversation switching can proceed during recovery, late tokens stay out of both conversations, and an unconfirmed native slot remains held until recovery or engine exit.
+- 🟢 [Done] Omni cancellation before response headers also saves a terminal turn. An authenticated loopback test switched conversations while native headers were withheld. A replacement request received 409 until the old slot recovered. The next request returned `42`, and the cancelled conversation contained no late output.
+- 🟢 [Done] Waiting for cancelled Omni headers or the first content delta ends when the owned worker exits. In two independent loopback cases, stopping the worker released the inference guard while the simulated HTTP service still withheld headers or content. After an ambiguous transport failure, recovery still requires the slot to report busy and then idle while that worker is alive. The locked workspace passed 218 core and 17 desktop tests.
 - 🟢 [Done] On Apple Silicon, repeated the isolated qualified Gemma 2 / MLX-LM 0.32.2 test at 4,096 context. One-token overflow returned 422. Three disconnects at 512 of 3,935 prompt tokens each recorded four worker prefill calls and zero decode calls. The next conversations returned `42`, `43` and `44`, while the cancelled conversations retained their own saved histories. The locked workspace test suite passed 215 core and 17 desktop tests. [Real-model regression runner](../scripts/check-mlx-prefill-cancellation.py)
+- 🟢 [Done] Replayed the same qualified Gemma 2 test after the Omni header and worker-exit changes. All three MLX cancellations again recorded zero decode calls and preserved history isolation, and the one-token overflow still returned 422.
 - ⭕️ [Pending] Native Omni requalification for this change. The Omni recovery and SSD error paths were exercised with loopback fixtures.
 
 日本語：エラー本文に時間とサイズの上限を設けました。Omni は応答開始後に停止すると会話を先に確定し、ネイティブ側は安全に再利用できるまで処理枠を保持します。Gemma 2 の実モデルで生成前の停止と別会話への復帰を3回確認しました。
 
 简体中文：为错误响应体设置时间和大小限制。Omni 开始响应后若取消，会先保存该轮对话，并保留原生推理槽位直到可安全复用。通过 Gemma 2 实际模型验证了三次生成前取消及后续独立对话恢复。
+
+日本語：Omni はヘッダー到着前の停止も履歴に確定します。既存ワーカーが終了した場合は、古い接続からのヘッダーや本文を待ち続けず、推論枠を解放します。
+
+简体中文：Omni 在收到响应头之前取消时也会保存该轮状态。原工作进程退出后，即使旧连接尚未返回响应头或正文，也会释放推理槽位。
 
 ## Hugging Face transfer reliability · 2026-12-11
 

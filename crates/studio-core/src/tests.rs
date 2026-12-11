@@ -379,17 +379,22 @@ async fn check_cancelled_chat_before_headers(engine: engine::Engine) {
 
 #[tokio::test]
 async fn cancelled_omni_chat_holds_engine_until_native_stream_finishes() {
-    check_cancelled_omni_chat(false, false).await;
+    check_cancelled_omni_chat(false, false, false).await;
 }
 
 #[tokio::test]
 async fn cancelled_omni_chat_with_broken_stream_waits_for_idle_slot() {
-    check_cancelled_omni_chat(true, false).await;
+    check_cancelled_omni_chat(true, false, false).await;
 }
 
 #[tokio::test]
 async fn cancelled_omni_chat_discards_first_late_content_and_closes_native_stream() {
-    check_cancelled_omni_chat(false, true).await;
+    check_cancelled_omni_chat(false, true, false).await;
+}
+
+#[tokio::test]
+async fn cancelled_omni_chat_releases_a_stalled_body_after_engine_stop() {
+    check_cancelled_omni_chat(false, false, true).await;
 }
 
 #[tokio::test]
@@ -526,7 +531,7 @@ async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() 
     }
 }
 
-async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
+async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool, stop_engine: bool) {
     let storage =
         std::env::temp_dir().join(format!("omni-chat-cancel-{}.json", uuid::Uuid::new_v4()));
     let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
@@ -578,17 +583,17 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
                 }
             }),
         );
-    if break_stream || late_content {
+    {
         let mut process = studio.process.lock().await;
         process.key = "test".into();
         process.port = port;
-        process.child = Some(
-            Command::new("/bin/sleep")
-                .arg("10")
-                .kill_on_drop(true)
-                .spawn()
-                .unwrap(),
-        );
+        let mut command = Command::new("/bin/sleep");
+        command.arg("15").kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let child = command.spawn().unwrap();
+        process.group = child.id();
+        process.child = Some(child);
     }
     let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
     let inference = InferenceGuard::new(studio.clone()).await;
@@ -656,6 +661,17 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
         tokio::time::timeout(Duration::from_secs(3), upstream_tx.closed())
             .await
             .unwrap();
+    }
+    if stop_engine {
+        assert!(!upstream_tx.is_closed());
+        tokio::time::timeout(Duration::from_secs(3), studio.stop())
+            .await
+            .unwrap()
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(3), upstream_tx.closed())
+            .await
+            .unwrap();
+        assert_eq!(probes.load(Ordering::SeqCst), 0);
     }
     drop(upstream_tx);
     if break_stream || late_content {
@@ -788,6 +804,15 @@ async fn failed_omni_ssd_slot_setup_persists_the_error_without_releasing_the_slo
 
 #[tokio::test]
 async fn cancelling_omni_before_headers_saves_the_turn_while_keeping_the_native_slot() {
+    check_cancelling_omni_before_headers(false).await;
+}
+
+#[tokio::test]
+async fn cancelling_omni_before_headers_releases_the_slot_after_engine_stop() {
+    check_cancelling_omni_before_headers(true).await;
+}
+
+async fn check_cancelling_omni_before_headers(stop_engine: bool) {
     use axum::body::Bytes;
     use tokio::sync::Notify;
     use tokio_stream::{once, StreamExt};
@@ -835,13 +860,13 @@ async fn cancelling_omni_before_headers_saves_the_turn_while_keeping_the_native_
         let mut process = studio.process.lock().await;
         process.port = port;
         process.key = "omni-fixture".into();
-        process.child = Some(
-            Command::new("/bin/sleep")
-                .arg("15")
-                .kill_on_drop(true)
-                .spawn()
-                .unwrap(),
-        );
+        let mut command = Command::new("/bin/sleep");
+        command.arg("15").kill_on_drop(true);
+        #[cfg(unix)]
+        command.process_group(0);
+        let child = command.spawn().unwrap();
+        process.group = child.id();
+        process.child = Some(child);
     }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());
@@ -886,6 +911,29 @@ async fn cancelling_omni_before_headers_saves_the_turn_while_keeping_the_native_
     let rejected = send(&next, "Second").await.unwrap();
     assert_eq!(rejected.status(), StatusCode::CONFLICT);
     assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+    if stop_engine {
+        tokio::time::timeout(Duration::from_secs(3), studio.stop())
+            .await
+            .unwrap()
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while studio.active_requests.load(Ordering::SeqCst) != 0 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        // The mock HTTP service remains blocked before headers even after the worker exits.
+        assert_eq!(probes.load(Ordering::SeqCst), 0);
+        let offline = send(&next, "Second").await.unwrap();
+        assert_eq!(offline.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        gateway.abort();
+        native.abort();
+        tokio::fs::remove_file(storage).await.unwrap();
+        return;
+    }
 
     release_headers.notify_one();
     tokio::time::timeout(Duration::from_secs(3), async {
