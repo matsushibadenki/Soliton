@@ -4,6 +4,16 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] DMG packaging validates the staged engine bundle and emits a versioned runtime report beside the checksum. The local 0.1.12 package passed 66 native-file checks, relocated Python imports, image checksum verification and mounted app signature verification.
 
+## Three-axis PHOTON · 2026-12-11
+
+- 🟠 [Next] Add an experimental Soliton engine profile with time, resolution and evidence source as separate axes. Start with grounded revision questions. Encode the question and each selected source as independent PHOTON sequences, use cross-attention to choose an original span, and keep Rust in charge of request admission and engine lifecycle.
+- 🟠 [Next] Compare against the same PHOTON backbone and the same source texts appended to the prompt. Use held-out English, Japanese and Simplified Chinese cases. Measure full answer accuracy, lookup plus first-output and completion latency, and peak memory on the same host. Run a coarse-only ablation to test the contribution of finer features.
+- 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
+
+日本語：時間・解像度・根拠の出所を分ける PHOTON を試作します。同じ根拠をプロンプトに追記する方式と、三言語で精度・速度・メモリを比較します。
+
+简体中文：试验区分时间、分辨率与证据来源的 PHOTON。与把同一证据追加到提示中的方式比较三种语言下的准确率、速度和内存。
+
 ## Chat template compatibility · 2026-12-11
 
 - 🟢 [Done] A qualified MLX chat template can reject unsupported roles or turn order with HTTP 422 (`chat_template_rejected`). The gateway rejects the request before generation and keeps the verified tokenizer worker ready. Tokenizer file changes and unexpected template failures still invalidate the worker. Studio preserves the draft and displays guidance in English, Japanese and Simplified Chinese. The implementation takes inspiration from [Heretic's chat template tests](https://github.com/p-e-w/heretic/blob/cd315cbceb0232755a1e4402ac42a5ffb10398e1/tests/test_chat_template.py).
