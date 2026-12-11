@@ -175,13 +175,13 @@ def cases():
                 )
 
 
-def evaluate(*, reverse=False, allocations=False, samples=None):
+def evaluate(*, reverse=False, allocations=False, samples=None, learned_only=False):
     engine = Engine()
     temporal_patterns()
     samples = list(cases() if samples is None else samples)
     for _, case, _ in samples[:4]:
         request = prepare(json.dumps(case, ensure_ascii=False))
-        engine.answer(request, engine.encoder.sections(request), guarded=True)
+        engine.answer(request, engine.encoder.sections(request), guarded=not learned_only)
     rows = []
     indices = reversed(range(len(samples))) if reverse else range(len(samples))
     for index in indices:
@@ -193,7 +193,7 @@ def evaluate(*, reverse=False, allocations=False, samples=None):
         started = time.perf_counter_ns()
         request = prepare(payload)
         sections = engine.encoder.sections(request)
-        answer = engine.answer(request, sections, guarded=True)
+        answer = engine.answer(request, sections, guarded=not learned_only)
         elapsed = time.perf_counter_ns() - started
         row = {
             "case": index, "language": case["language"], "category": category, "expected": expected,
@@ -288,6 +288,37 @@ class PassageRevisionTests(unittest.TestCase):
             ],
         }))
         self.assertEqual(engine.answer(request, [], guarded=True), UNAVAILABLE["zh"])
+
+    def test_exact_name_distinguishes_case_while_meaning_uses_concepts(self):
+        engine = Engine.__new__(Engine)
+        sources = [
+            {"record": "A", "revision": 1, "text": "DataSync: enabled.\nRecord ID: 0042"},
+            {"record": "A", "revision": 3, "text": (
+                "datasync: enabled. ロギングとデータ同期を提供する。\nRecord ID: 7193"
+            )},
+        ]
+        for question, expected in (
+            ("フィールド名が `DataSync` の版の番号は何番ですか？", "0042"),
+            ("フィールド名が `DATASYNC` の版の番号は何番ですか？", "不明"),
+            ("フィールド名の意味としてロギングとデータの同期を説明するのは何番ですか？", "7193"),
+        ):
+            with self.subTest(question=question):
+                request = prepare(json.dumps({"language": "ja", "record": "A", "question": question,
+                                              "sources": sources}))
+                self.assertEqual(engine.answer(request, [], guarded=True), expected)
+
+    def test_native_rfc_identifier_is_not_an_obsoletes_reference(self):
+        engine = Engine.__new__(Engine)
+        for header, expected in (("Request for Comments: 9110\r\n", "9110"), ("", "Unknown")):
+            with self.subTest(expected=expected):
+                request = prepare(json.dumps({
+                    "record": "A", "question": "What is the current code?",
+                    "sources": [{"record": "A", "revision": 1, "text": (
+                        "\ufeff\r\nInternet Engineering Task Force (IETF)\r\n"
+                        + header + "Obsoletes: 7231\r\n\r\nHTTP Semantics"
+                    )}],
+                }))
+                self.assertEqual(engine.answer(request, [], guarded=True), expected)
 
 
 if __name__ == "__main__":

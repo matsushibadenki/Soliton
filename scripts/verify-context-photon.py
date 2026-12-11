@@ -127,13 +127,25 @@ def run(server, python):
                 {"record": "A", "revision": 7, "text": "Keyboard shortcuts open the menu.\nRecord ID: 0042"},
                 {"record": "A", "revision": 31, "text": "The page works in portrait or landscape.\nRecord ID: 7318"},
             ]
-            for language, question, sources in [
-                ("en", "Which digits should I quote for border clearance?", headingless_sources),
-                ("ja", "輸入の審査が通った荷物は何番で照会できますか？", headingless_sources),
-                ("zh", "进口审批通过的货，用哪串数字查询？", headingless_sources),
-                ("en", "Which identifier covers holding the phone upright or sideways?", semantic_sources),
-                ("ja", "スマホを縦に持っても横に寝かせても動く要件は何番ですか？", semantic_sources),
-                ("zh", "手机竖着或横着拿也能用的条款编号是多少？", semantic_sources),
+            rfc_sources = [
+                {"record": "A", "revision": 7, "text": (
+                    "Internet Engineering Task Force (IETF)\nRequest for Comments: 7231\n\nSemantics and Content"
+                )},
+                {"record": "A", "revision": 31, "text": (
+                    "\ufeff\n\nInternet Engineering Task Force (IETF)\nRequest for Comments: 9110\n"
+                    "STD: 97\nObsoletes: 7231\n\nHTTP Semantics"
+                )},
+            ]
+            for language, question, sources, expected in [
+                ("en", "Which digits should I quote for border clearance?", headingless_sources, "7318"),
+                ("ja", "輸入の審査が通った荷物は何番で照会できますか？", headingless_sources, "7318"),
+                ("zh", "进口审批通过的货，用哪串数字查询？", headingless_sources, "7318"),
+                ("en", "Which identifier covers holding the phone upright or sideways?", semantic_sources, "7318"),
+                ("ja", "スマホを縦に持っても横に寝かせても動く要件は何番ですか？", semantic_sources, "7318"),
+                ("zh", "手机竖着或横着拿也能用的条款编号是多少？", semantic_sources, "7318"),
+                ("en", "Which identifier uses the exact field name `STD`?", rfc_sources, "9110"),
+                ("ja", "フィールド名を `STD` と表記する版の番号は何番ですか？", rfc_sources, "9110"),
+                ("zh", "字段名拼写为 `STD` 的文档编号是多少？", rfc_sources, "9110"),
             ]:
                 content = json.dumps({"language": language, "record": "A", "question": question,
                                       "sources": sources}, ensure_ascii=False)
@@ -142,11 +154,11 @@ def run(server, python):
                 payload = {"conversationId": active, "messages": [{"role": "user", "content": content}],
                            "model": MODEL, "max_tokens": 16, "stream": True}
                 status, reply = SUPPORT["post"](api, "/studio/chat", payload)
-                assert status == 200 and reply["answer"] == "7318", (language, reply)
+                assert status == 200 and reply["answer"] == expected, (language, reply)
                 assert preview["inputTokens"] == reply["usage"]["prompt_tokens"]
                 preview_budget(api, budget)
                 print(f"{language}: Studio recovered the correct code from headingless prose")
-            assert len(api.api("/studio/state")["document"]["messages"]) == 42
+            assert len(api.api("/studio/state")["document"]["messages"]) == 48
             api.action("stop")
             assert api.api("/studio/state")["status"] == "offline"
             try:

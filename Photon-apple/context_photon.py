@@ -9,7 +9,10 @@ import unicodedata
 import mlx.core as mx
 import mlx.nn as nn
 
-from context_passages import LOOKUP_ALIASES, ORIENTATION_PAIR_EN, find_passage_codes
+from context_passages import (
+    FIELD_TOKEN, LOOKUP_ALIASES, ORIENTATION_PAIR_EN, QUOTED_FIELD, find_passage_codes,
+    literal_codes, literal_terms, native_ids,
+)
 from numeric_evidence import mentions_label
 from run import load
 from temporal_terms import (
@@ -180,12 +183,13 @@ def revision_scope(question, language):
 
 
 def source_answer(passage, language):
-    codes = CODE.findall(passage)
+    native = native_ids(passage)
+    codes = list(native) if native is not None else CODE.findall(passage)
     return codes[0] if len(codes) == 1 else UNAVAILABLE[language]
 
 
 def labelled_answer(passage, language):
-    codes = set(FIELD.findall(passage))
+    codes = set(FIELD.findall(passage)) | (native_ids(passage) or set())
     return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
 
 
@@ -306,9 +310,24 @@ class Engine:
             return UNAVAILABLE[language]
         implicit_scope = None
         if guarded:
-            scope = revision_scope(question, language)
+            terms = literal_terms(question, language)
+            scope_question = question
+            if terms:
+                scope_question, quotes = QUOTED_FIELD.subn(" ", question)
+                if not quotes:
+                    scope_question = FIELD_TOKEN.sub(lambda m: " " if m[0] in terms else m[0], question)
+            scope = revision_scope(scope_question, language)
             if scope is UNANSWERABLE_SCOPE:
                 return UNAVAILABLE[language]
+            if terms is not None:
+                if any(p.search(scope_question) for p in (NEGATION, CONDITIONAL)):
+                    return UNAVAILABLE[language]
+                eligible = [(roles, passage) for roles, passage in entries if scope is None or roles[scope]]
+                text = unicodedata.normalize("NFKC", question).casefold()
+                sections_named = list(named_sections(text, eligible))
+                evidence = [((), passage) for passage in sections_named] if sections_named else eligible
+                codes = literal_codes(terms, evidence, FIELD)
+                return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
             if scope is not None:
                 passage = next(passage for roles, passage in entries if roles[scope])
                 return source_answer(passage, language)

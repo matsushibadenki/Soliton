@@ -36,6 +36,12 @@ The passage matcher recognizes supported combinations of concepts even when the 
 
 对于支持的改写，匹配器会核对一组相关概念是否在正文中得到共同支持。如果两个版本都支持同一组概念，就返回「未知」。
 
+Questions about the spelling of English field names use a case-sensitive match and require a single identifier tied to every requested name. For example, ask which version uses the field names `requests` and `limits`, or quote a key such as `DataSync` in backticks. For RFCs, the opening `Request for Comments` field supplies the document's own four-digit number.
+
+英語のフィールド名の表記を尋ねた場合は、大文字・小文字を区別し、指定した名前すべてを一つの識別番号と照合します。RFCの文書番号は冒頭の `Request for Comments` 欄から読み取ります。
+
+查询英文字段名时，系统区分大小写，并要求所有指定名称指向同一个编号。RFC 文档使用开头的 `Request for Comments` 字段作为自身编号。
+
 Remaining questions with a recognized time cue can use the learned path. It encodes the question and two eligible sources independently and uses a cross-attention readout that can abstain. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources on the learned path, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
 
 Run the gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates their learned readouts and repeats the evaluation with the same revision rules applied to all three layouts. The source-reuse measurement exercises the learned path. The JSON report includes both measurement sweeps and each held-out result.
@@ -48,6 +54,8 @@ The public-document benchmark checks the original Markdown digests, extracts hea
 
 The cross-domain benchmark also uses WCAG 2.0 and 2.1 excerpts in all three languages. It verifies the download digests, removes headings and attaches the same kind of version label to each sentence. It includes comparative questions whose answer is shared by both versions. [Cross-domain results](../docs/evaluation/photon-semantic-revisions-20261212.json)
 
+The exact-field benchmark adds original RFC excerpts and case-sensitive field questions. Pass `--probe learned` to evaluate the frozen learned readout on questions beyond the guarded vocabulary, and `--probe guarded` to compare the current policy on the same inputs. The probe runs in-process. [Exact fields, native identifiers and learned probe](../docs/evaluation/photon-exact-fields-20261212.json)
+
 ```sh
 cargo build --locked -p studio-server
 python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
@@ -56,6 +64,8 @@ python Photon-apple/test_context_implicit.py --measure
 python Photon-apple/test_context_passages.py --measure
 python Photon-apple/benchmark_context_public.py /path/to/source-cache --fetch
 python Photon-apple/benchmark_context_semantic.py /path/to/source-cache --fetch
+python Photon-apple/benchmark_context_exact.py /path/to/source-cache --fetch
+python Photon-apple/benchmark_context_exact.py /path/to/source-cache --probe learned
 work=$(mktemp -d)
 python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
 ```

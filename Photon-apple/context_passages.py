@@ -84,6 +84,43 @@ PROSE_FIELD = re.compile(
     r"([0-9]{4})(?![0-9a-z_]|[.,/\-][0-9a-z])",
     re.I,
 )
+LITERAL_CUE = re.compile(
+    r"\b(?:exact (?:term|spelling)|case[- ]sensitive|field names?|literal (?:key|term)|spelling)\b"
+    r"|用語|表記|綴り|つづり|フィールド名|キー名|字段名|键名|拼写|术语|字面",
+    re.I,
+)
+MEANING_CUE = re.compile(r"\b(?:meaning|means?|equivalen\w*|synonyms?)\b|意味|同義|同等|言い換え|含义|意思|同义|语义", re.I)
+FIELD_TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\[\]|[.-][A-Za-z0-9_]+)*")
+QUOTED_FIELD = re.compile(r"""['`"「『“]([A-Za-z_][A-Za-z0-9_.\[\]-]*)['`"」』”]""")
+EN_FIELD_PAIR = re.compile(r"\b(?:field names?|keys?)\s+(?:named\s+)?([A-Za-z_][A-Za-z0-9_.-]*)"
+                           r"\s+and\s+([A-Za-z_][A-Za-z0-9_.-]*)", re.I)
+RFC_NUMBER = re.compile(r"^[ \t]*Request for Comments:[ \t]+([0-9]{4})(?=[ \t]*(?:\r?$)|[ \t]{2,})", re.M)
+HEADER_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
+
+
+def literal_terms(question, language):
+    """Return case-sensitive field names when the query asks about wording."""
+    wording = QUOTED_FIELD.sub(" ", question)
+    if not LITERAL_CUE.search(wording) or MEANING_CUE.search(wording):
+        return None
+    quoted = QUOTED_FIELD.findall(question)
+    if quoted:
+        return {term for term in quoted if FIELD_TOKEN.fullmatch(term)}
+    if language == "en":
+        pair = EN_FIELD_PAIR.search(question)
+        return set(pair.groups()) if pair else set()
+    return {term for term in FIELD_TOKEN.findall(question) if term.lower() not in ("id", "rfc")}
+
+
+def native_ids(passage):
+    """Read an RFC's opening metadata; None means the RFC layout was absent."""
+    opening = passage.lstrip("\ufeff \t\r\n")
+    if not opening.startswith(("Internet Engineering Task Force", "Network Working Group")):
+        return None
+    header = HEADER_BREAK.split(opening, maxsplit=1)[0]
+    if len(header) > 768:
+        return set()
+    return set(RFC_NUMBER.findall(header))
 
 
 def phrase_keys(text, language):
@@ -141,6 +178,33 @@ def span_codes(span, field):
     return {match[1] for pattern in (field, PROSE_FIELD) for match in pattern.finditer(span.strip())}
 
 
+def literal_codes(terms, entries, field):
+    """Require every requested spelling and an identifier that binds them together."""
+    if not terms:
+        return set()
+    selected = None
+    for _, passage in entries:
+        if not terms.issubset(FIELD_TOKEN.findall(passage)):
+            continue
+        if selected is not None:
+            return set()
+        selected = passage
+    if selected is None:
+        return set()
+
+    document_ids = native_ids(selected) or set()
+    covered = {}
+    for span in units(selected, field):
+        present = terms.intersection(FIELD_TOKEN.findall(span))
+        if present:
+            codes = span_codes(span, field) | document_ids
+            if len(codes) > 1:
+                return set()
+            for code in codes:
+                covered.setdefault(code, set()).update(present)
+    return {code for code, bound in covered.items() if bound == terms}
+
+
 def semantic_codes(question, entries, field):
     """Resolve a paraphrase with independently supported concepts and explicit ties."""
     available = {name for name, pattern in CONCEPTS.items() if pattern.search(question)}
@@ -156,13 +220,14 @@ def semantic_codes(question, entries, field):
     matched_revision = False
     result = set()
     for _, passage in entries:
+        document_ids = native_ids(passage) or set()
         evidence = False
         previous, previous_codes = 0, set()
         codes = set()
         for span in units(passage, field):
             text = unicodedata.normalize("NFKC", span.lstrip()).casefold()
             marks = sum(1 << index for index, pattern in enumerate(patterns) if pattern.search(text))
-            values = span_codes(span, field) if marks else set()
+            values = span_codes(span, field) | document_ids if marks else set()
             if marks == required or (
                 marks and (marks | previous) == required and FEATURE_REFERENCE.match(text)
                 and len(values) == 1 and values == previous_codes
@@ -197,6 +262,7 @@ def find_passage_codes(question, entries, language, field):
     misses = set()
     for index, (_, passage) in enumerate(entries):
         revision = 1 << index
+        document_ids = native_ids(passage) or ()
         for span in units(passage, field):
             if span in misses:
                 continue
@@ -222,6 +288,7 @@ def find_passage_codes(question, entries, language, field):
             revisions |= revision
             best[hits] = revisions, codes
             if revisions == revision and len(codes) < 2:
+                codes.update(document_ids)
                 span = span.strip()
                 for pattern in (field, PROSE_FIELD):
                     for match in pattern.finditer(span):
