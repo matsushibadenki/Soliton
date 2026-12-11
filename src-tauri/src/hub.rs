@@ -277,17 +277,28 @@ pub fn inventory(base: &Path) -> Vec<serde_json::Value> {
         .collect()
 }
 
-async fn verify_file(path: &Path, file: &VerifiedFile, cancel: &AtomicBool) -> Result<(), String> {
+#[derive(Clone, Copy)]
+struct FileIntegrity<'a> {
+    bytes: Option<u64>,
+    sha256: Option<&'a str>,
+}
+
+async fn file_mismatch(
+    path: &Path,
+    expected: FileIntegrity<'_>,
+    cancel: &AtomicBool,
+) -> Result<Option<&'static str>, String> {
     use sha2::{Digest, Sha256};
     let mut source = tokio::fs::File::open(path)
         .await
         .map_err(|e| e.to_string())?;
-    if source.metadata().await.map_err(|e| e.to_string())?.len() != file.bytes {
-        return Err(format!(
-            "File size does not match the verified model: {}",
-            file.name
-        ));
+    let metadata = source.metadata().await.map_err(|e| e.to_string())?;
+    if !metadata.is_file() || expected.bytes.is_some_and(|bytes| bytes != metadata.len()) {
+        return Ok(Some("File size does not match Hub metadata"));
     }
+    let Some(sha256) = expected.sha256 else {
+        return Ok(None);
+    };
     let mut buffer = vec![0; 1 << 20];
     let mut hash = Sha256::new();
     loop {
@@ -305,30 +316,24 @@ async fn verify_file(path: &Path, file: &VerifiedFile, cancel: &AtomicBool) -> R
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    if digest != file.sha256 {
-        return Err(format!(
-            "SHA-256 does not match the verified model: {}",
-            file.name
-        ));
-    }
-    Ok(())
+    Ok((!digest.eq_ignore_ascii_case(sha256)).then_some("SHA-256 does not match Hub metadata"))
 }
 
 async fn publish_file(
     partial: &Path,
     destination: &Path,
-    expected: Option<&VerifiedFile>,
+    expected: FileIntegrity<'_>,
     cancel: &AtomicBool,
 ) -> Result<(), String> {
-    if let Some(file) = expected {
-        if let Err(error) = verify_file(partial, file, cancel).await {
-            if !cancel.load(Ordering::SeqCst) {
-                tokio::fs::remove_file(partial)
-                    .await
-                    .map_err(|e| e.to_string())?;
-            }
-            return Err(error);
-        }
+    let mismatch = file_mismatch(partial, expected, cancel).await?;
+    if cancel.load(Ordering::SeqCst) {
+        return Err("Download paused; submit the same URL to resume".into());
+    }
+    if let Some(error) = mismatch {
+        tokio::fs::remove_file(partial)
+            .await
+            .map_err(|e| e.to_string())?;
+        return Err(format!("{error}: {}", destination.display()));
     }
     tokio::fs::hard_link(partial, destination)
         .await
@@ -336,6 +341,61 @@ async fn publish_file(
     tokio::fs::remove_file(partial)
         .await
         .map_err(|e| e.to_string())
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct TransferSpan {
+    start: u64,
+    end: Option<u64>,
+    total: Option<u64>,
+}
+
+fn transfer_span(
+    status: reqwest::StatusCode,
+    content_range: Option<&str>,
+    content_length: Option<u64>,
+    offset: u64,
+    expected_bytes: Option<u64>,
+) -> Result<TransferSpan, String> {
+    if status == reqwest::StatusCode::OK {
+        if expected_bytes
+            .zip(content_length)
+            .is_some_and(|(a, b)| a != b)
+        {
+            return Err("Response size does not match Hub metadata".into());
+        }
+        let total = expected_bytes.or(content_length);
+        return Ok(TransferSpan {
+            start: 0,
+            end: total,
+            total,
+        });
+    }
+    if status != reqwest::StatusCode::PARTIAL_CONTENT {
+        return Err(format!("File download failed: {}", status.as_u16()));
+    }
+    let parse = || {
+        let (range, total) = content_range?.strip_prefix("bytes ")?.split_once('/')?;
+        let (start, last) = range.split_once('-')?;
+        let start = start.parse::<u64>().ok()?;
+        let last = last.parse::<u64>().ok()?;
+        let end = last.checked_add(1)?;
+        let total = total.parse::<u64>().ok()?;
+        if start != offset
+            || end <= start
+            || end > total
+            || expected_bytes.is_some_and(|bytes| bytes != total)
+            || content_length.is_some_and(|len| len != end - start)
+        {
+            return None;
+        }
+        Some(TransferSpan {
+            start,
+            end: Some(end),
+            total: Some(total),
+        })
+    };
+    parse().ok_or_else(|| "Invalid resumed response; retry to resume".into())
 }
 
 async fn repository(input: &str, token: &str, inspect: bool) -> Result<Repository, String> {
@@ -556,11 +616,10 @@ async fn download_selection(
     if verified.is_some() || group.is_some() {
         files.reverse();
     }
-    let bundle_total = files
-        .iter()
-        .map(|f| f["size"].as_u64())
-        .sum::<Option<u64>>();
-    let mut finished = 0;
+    let bundle_total = files.iter().try_fold(0u64, |total, file| {
+        total.checked_add(file["size"].as_u64()?)
+    });
+    let mut finished = 0u64;
     let dir = base.join(&repo).join(&sha);
     let mut count = 0;
     for file in files {
@@ -573,12 +632,18 @@ async fn download_selection(
         }
         count += 1;
         let destination = dir.join(name);
-        let expected = verified.and_then(|model| model.files.iter().find(|f| f.name == name));
+        // A curated model has already matched this exact inventory above.
+        let expected = FileIntegrity {
+            bytes: file["size"].as_u64(),
+            sha256: file["lfs"]["sha256"].as_str(),
+        };
         if destination.exists() {
-            if let Some(file) = expected {
-                verify_file(&destination, file, cancel).await?;
+            if let Some(error) = file_mismatch(&destination, expected, cancel).await? {
+                return Err(format!(
+                    "{error}: {name}. Move the existing file aside before retrying."
+                ));
             }
-            finished += file["size"].as_u64().unwrap_or(0);
+            finished = finished.saturating_add(expected.bytes.unwrap_or(0));
             progress(finished, bundle_total);
             continue;
         }
@@ -589,16 +654,22 @@ async fn download_selection(
             .map_err(|e| e.to_string())?;
         let partial =
             destination.with_file_name(format!(".{}.soliton-part", filename.to_string_lossy()));
-        let mut offset = tokio::fs::metadata(&partial)
+        let offset = tokio::fs::metadata(&partial)
             .await
             .map(|m| m.len())
             .unwrap_or(0);
-        if offset > 0 && file["size"].as_u64() == Some(offset) {
+        if offset > 0 && expected.bytes == Some(offset) {
             publish_file(&partial, &destination, expected, cancel).await?;
-            finished += offset;
+            finished = finished.saturating_add(offset);
             progress(finished, bundle_total);
             continue;
         }
+        // A stale temporary file larger than the inventory cannot be resumed.
+        let offset = if expected.bytes.is_some_and(|bytes| offset > bytes) {
+            0
+        } else {
+            offset
+        };
         let request = auth(client.get(artifact_url(&repo, &sha, name)?), token);
         let response = if offset > 0 {
             request.header("Range", format!("bytes={offset}-"))
@@ -608,39 +679,29 @@ async fn download_selection(
         .send()
         .await
         .map_err(|_| "File request failed; retry to resume")?;
-        let status = response.status();
-        if status != reqwest::StatusCode::OK && status != reqwest::StatusCode::PARTIAL_CONTENT {
-            return Err(format!("File download failed: {}", status.as_u16()));
-        }
-        if status == reqwest::StatusCode::PARTIAL_CONTENT {
-            let expected = format!("bytes {offset}-");
-            if !response
+        let span = transfer_span(
+            response.status(),
+            response
                 .headers()
                 .get("content-range")
-                .and_then(|v| v.to_str().ok())
-                .is_some_and(|v| v.starts_with(&expected))
-            {
-                return Err("Invalid resumed response".into());
-            }
-        } else {
-            offset = 0;
-        }
-        let total = response.content_length().map(|n| n + offset);
+                .and_then(|v| v.to_str().ok()),
+            response.content_length(),
+            offset,
+            expected.bytes,
+        )?;
         let mut output = tokio::fs::OpenOptions::new()
             .create(true)
             .write(true)
-            .append(offset > 0)
-            .truncate(offset == 0)
+            .append(span.start > 0)
+            .truncate(span.start == 0)
             .open(&partial)
             .await
             .map_err(|e| e.to_string())?;
         let mut stream = response.bytes_stream();
-        let mut received = offset;
+        let mut received = span.start;
         let mut last_report = std::time::Instant::now();
-        progress(
-            finished + received,
-            bundle_total.or(total.map(|n| finished + n)),
-        );
+        let total = bundle_total.or(span.total.and_then(|n| finished.checked_add(n)));
+        progress(finished.saturating_add(received), total);
         loop {
             if cancel.load(Ordering::SeqCst) {
                 return Err("Download paused; submit the same URL to resume".into());
@@ -650,30 +711,25 @@ async fn download_selection(
                 break;
             };
             let chunk = chunk.map_err(|_| "Transfer interrupted; retry to resume")?;
+            let next = received
+                .checked_add(chunk.len() as u64)
+                .filter(|&end| span.end.is_none_or(|limit| end <= limit))
+                .ok_or("Response exceeds declared file range; retry to resume")?;
             output.write_all(&chunk).await.map_err(|e| e.to_string())?;
-            received += chunk.len() as u64;
+            received = next;
             if last_report.elapsed() >= std::time::Duration::from_millis(250) {
-                progress(
-                    finished + received,
-                    bundle_total.or(total.map(|n| finished + n)),
-                );
+                progress(finished.saturating_add(received), total);
                 last_report = std::time::Instant::now();
             }
         }
-        progress(
-            finished + received,
-            bundle_total.or(total.map(|n| finished + n)),
-        );
+        progress(finished.saturating_add(received), total);
         output.sync_all().await.map_err(|e| e.to_string())?;
         drop(output);
-        if total
-            .or(file["size"].as_u64())
-            .is_some_and(|n| n != received)
-        {
+        if span.end.is_some_and(|n| n != received) || span.total.is_some_and(|n| n != received) {
             return Err("Incomplete transfer; retry to resume".into());
         }
         publish_file(&partial, &destination, expected, cancel).await?;
-        finished += received;
+        finished = finished.saturating_add(received);
     }
     if count == 0 {
         return Err("No matching repository files".into());
@@ -732,15 +788,14 @@ mod tests {
         tokio::fs::create_dir(&root).await.unwrap();
         let partial = root.join(".example.soliton-part");
         let destination = root.join("example.gguf");
-        let asset = super::VerifiedFile {
-            name: "example.gguf".into(),
-            bytes: 3,
-            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
+        let asset = super::FileIntegrity {
+            bytes: Some(3),
+            sha256: Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
         };
         let cancel = std::sync::atomic::AtomicBool::new(false);
         tokio::fs::write(&partial, b"bad").await.unwrap();
         assert!(
-            super::publish_file(&partial, &destination, Some(&asset), &cancel)
+            super::publish_file(&partial, &destination, asset, &cancel)
                 .await
                 .is_err()
         );
@@ -749,17 +804,79 @@ mod tests {
         tokio::fs::write(&partial, b"abc").await.unwrap();
         cancel.store(true, std::sync::atomic::Ordering::SeqCst);
         assert!(
-            super::publish_file(&partial, &destination, Some(&asset), &cancel)
+            super::publish_file(&partial, &destination, asset, &cancel)
                 .await
                 .is_err()
         );
         assert!(partial.exists());
         cancel.store(false, std::sync::atomic::Ordering::SeqCst);
-        super::publish_file(&partial, &destination, Some(&asset), &cancel)
+        super::publish_file(&partial, &destination, asset, &cancel)
             .await
             .unwrap();
         assert_eq!(tokio::fs::read(&destination).await.unwrap(), b"abc");
         tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[test]
+    fn resumed_ranges_distinguish_a_segment_from_the_complete_file() {
+        use super::{transfer_span, TransferSpan};
+        use reqwest::StatusCode;
+
+        for (range, length, expected) in [
+            (
+                "bytes 100-299/400",
+                Some(200),
+                TransferSpan {
+                    start: 100,
+                    end: Some(300),
+                    total: Some(400),
+                },
+            ),
+            (
+                "bytes 100-399/400",
+                None,
+                TransferSpan {
+                    start: 100,
+                    end: Some(400),
+                    total: Some(400),
+                },
+            ),
+        ] {
+            assert_eq!(
+                transfer_span(
+                    StatusCode::PARTIAL_CONTENT,
+                    Some(range),
+                    length,
+                    100,
+                    Some(400)
+                ),
+                Ok(expected)
+            );
+        }
+        for (range, length) in [
+            (Some("bytes 100-399/401"), Some(300)),
+            (Some("bytes 99-399/400"), Some(301)),
+            (Some("bytes 100-400/400"), Some(301)),
+            (Some("bytes 100-399/400"), Some(299)),
+            (Some("bytes 100-18446744073709551615/400"), None),
+            (Some("bytes 100-99/400"), None),
+            (Some("bytes 100-399/*"), None),
+            (None, Some(300)),
+        ] {
+            assert!(
+                transfer_span(StatusCode::PARTIAL_CONTENT, range, length, 100, Some(400)).is_err(),
+                "{range:?}"
+            );
+        }
+        assert_eq!(
+            transfer_span(StatusCode::OK, None, Some(400), 100, Some(400)),
+            Ok(TransferSpan {
+                start: 0,
+                end: Some(400),
+                total: Some(400)
+            })
+        );
+        assert!(transfer_span(StatusCode::OK, None, Some(300), 100, Some(400)).is_err());
     }
 
     #[tokio::test]
@@ -879,6 +996,22 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(std::fs::read(&target).unwrap(), bytes);
+        // Overlong legacy partials restart cleanly instead of sending a range past EOF.
+        std::fs::rename(&target, &partial).unwrap();
+        let mut oversized = bytes.clone();
+        oversized.push(0);
+        std::fs::write(&partial, oversized).unwrap();
+        super::download(&root, url, "", &cancel, |_, _| {})
+            .await
+            .unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), bytes);
+        std::fs::write(&target, &bytes[..100]).unwrap();
+        assert!(super::download(&root, url, "", &cancel, |_, _| {})
+            .await
+            .unwrap_err()
+            .contains("File size does not match Hub metadata"));
+        assert_eq!(std::fs::read(&target).unwrap(), bytes[..100]);
+        std::fs::write(&target, &bytes).unwrap();
         super::download(
             &root,
             "https://huggingface.co/sshleifer/tiny-gpt2",
