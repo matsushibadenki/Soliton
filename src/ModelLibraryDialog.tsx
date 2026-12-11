@@ -22,12 +22,27 @@ type Compatibility = {
   architecture: string | null;
   loader: string;
   registry: "matched" | "noMatch" | "unavailable" | "notApplicable";
+  artifactIssue?: "missingSafetensorShards" | "packedInkling" | null;
 };
 const compatibilityText = {
   en: { check: "Check compatibility", candidate: "Candidate engines", unknown: "No engine match confirmed", unavailable: "Loader unavailable", noMatch: "Architecture not recognized", hint: "Metadata match. Local setup and launch qualification are checked separately." },
   ja: { check: "互換性を確認", candidate: "候補エンジン", unknown: "対応エンジンは未確認", unavailable: "ローダーを照合できません", noMatch: "この構成はローダーに未登録", hint: "モデルのメタデータから判定します。実行時にローカルの設定と資格情報を確認します。" },
   zh: { check: "检查兼容性", candidate: "候选引擎", unknown: "尚未确认匹配的引擎", unavailable: "无法检查加载器", noMatch: "此加载器无法识别该架构", hint: "根据模型元数据判断。启动时另行检查本地配置和验证记录。" },
 };
+const artifactIssueText = {
+  en: {
+    missingSafetensorShards: "SafeTensors shards are missing from this selection",
+    packedInkling: "Packed Inkling weights require conversion",
+  },
+  ja: {
+    missingSafetensorShards: "選択した範囲に SafeTensors の分割ファイルが不足しています",
+    packedInkling: "Inkling の圧縮重みは変換が必要です",
+  },
+  zh: {
+    missingSafetensorShards: "所选文件缺少部分 SafeTensors 分片",
+    packedInkling: "Inkling 压缩权重需要转换",
+  },
+} satisfies Record<Language, Record<NonNullable<Compatibility["artifactIssue"]>, string>>;
 function CompatibilityResult({ value, language }: { value: Compatibility; language: Language }) {
   const t = compatibilityText[language];
   return <div role="status" className="model-compatibility">
@@ -36,6 +51,7 @@ function CompatibilityResult({ value, language }: { value: Compatibility; langua
     <small>{[...value.formats, value.architecture].filter(Boolean).join(" · ")}</small>
     {value.registry === "unavailable" && <small>{value.loader} · {t.unavailable}</small>}
     {value.registry === "noMatch" && <small>{value.loader} · {t.noMatch}</small>}
+    {value.artifactIssue && <small>{artifactIssueText[language][value.artifactIssue]}</small>}
     <span tabIndex={0} title={t.hint} aria-label={t.hint}><Info size={14} /></span>
   </div>;
 }

@@ -164,13 +164,17 @@ fn matches_quantization(name: &str, quantization: &str) -> bool {
 }
 
 fn shard_group(name: &str) -> Option<(&str, u32, u32)> {
-    let (left, total) = name.strip_suffix(".gguf")?.rsplit_once("-of-")?;
-    let (prefix, index) = left.rsplit_once('-')?;
-    if index.len() != 5 || total.len() != 5 {
-        return None;
-    }
-    let (index, total) = (index.parse().ok()?, total.parse().ok()?);
-    (index > 0 && index <= total && total > 1).then_some((prefix, index, total))
+    studio_core::model_compatibility::numbered_shard(name, ".gguf")
+        .filter(|&(_, _, total)| total > 1)
+}
+
+fn selected_file(name: &str, selected: Option<&str>) -> bool {
+    selected.is_none_or(|selected| {
+        name == selected
+            || shard_group(selected).is_some_and(|(prefix, _, total)| {
+                shard_group(name).is_some_and(|(p, _, n)| p == prefix && n == total)
+            })
+    })
 }
 
 pub async fn choices(
@@ -465,7 +469,7 @@ pub async fn inspect(
     }
     for file in files {
         let name = file["rfilename"].as_str().ok_or("Missing filename")?;
-        if selected.as_deref().is_none_or(|s| s == name) {
+        if selected_file(name, selected.as_deref()) {
             let same_dir = name.rsplit_once('/').map(|(p, _)| p) == parent;
             artifacts.add_file(name, file["lfs"]["sha256"].as_str(), same_dir);
         }
@@ -527,10 +531,7 @@ async fn download_selection(
             if let Some(model) = verified {
                 return model.files.iter().any(|f| f.name == name);
             }
-            if let Some((prefix, _, total)) = group {
-                return shard_group(name).is_some_and(|(p, _, n)| p == prefix && n == total);
-            }
-            selected.as_deref().is_none_or(|selected| selected == name)
+            selected_file(name, selected.as_deref())
         })
         .collect::<Vec<_>>();
     if group.is_some_and(|(_, _, count)| files.len() != count as usize) {
@@ -701,7 +702,7 @@ mod tests {
 
     #[test]
     fn quantization_matches_complete_names_and_gguf_shards() {
-        use super::{matches_quantization, shard_group};
+        use super::{matches_quantization, selected_file, shard_group};
         assert!(matches_quantization(
             "nested/model-AD-IQ3_S.gguf",
             "ad-iq3-s"
@@ -717,6 +718,11 @@ mod tests {
             Some(("nested/model-Q4_K_M", 2, 3))
         );
         assert!(shard_group("model-00004-of-00003.gguf").is_none());
+        let selected = Some("nested/model-Q4_K_M-00001-of-00003.gguf");
+        assert!(selected_file("nested/model-Q4_K_M-00002-of-00003.gguf", selected));
+        assert!(!selected_file("other/model-Q4_K_M-00002-of-00003.gguf", selected));
+        assert!(!selected_file("nested/model-Q4_K_M-00002-of-00002.gguf", selected));
+        assert!(!selected_file("model-00002-of-00002.safetensors", Some("model-00001-of-00002.safetensors")));
     }
 
     #[tokio::test]
@@ -822,6 +828,16 @@ mod tests {
             "{omni}"
         );
         println!("{omni}");
+        let majorana = super::inspect(
+            "https://huggingface.co/SyzygyResearch/Majorana-1/tree/286650951c520d657809d1893a1bcf5b47047413",
+            "",
+            &settings,
+        ).await.unwrap();
+        assert_eq!(majorana["architecture"], "inkling2_loop");
+        assert_eq!(majorana["artifactIssue"], "packedInkling");
+        assert_eq!(majorana["registry"], "notApplicable");
+        assert_eq!(majorana["candidates"], serde_json::json!([]));
+        println!("{majorana}");
         if let Ok(python) = std::env::var("SOLITON_TEST_METAL_PYTHON") {
             settings.vllm.backend = "vllm_metal".into();
             settings.vllm.python = python;
