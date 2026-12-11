@@ -46,6 +46,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Chat responsiveness during token admission · 2026-12-11
 
+- 🟢 [Done] The shared compatibility API receives the bounded request body before acquiring the engine lifecycle lock. Engine stop can complete while the client is still sending its prompt. On Apple Silicon with Gemma 2 / MLX, a complete request returned `42`, engine stop reached offline during a separate partial request, and that request returned HTTP 503 once the client finished uploading.
+  - 日本語：互換 API の本文を受信している間もエンジンを停止できます。Gemma 2 の実機で通常応答と受信途中の停止を確認しました。
+  - 简体中文：兼容 API 接收请求正文期间仍可停止引擎。已使用 Gemma 2 实际模型验证正常回复和上传途中停止。
 - 🟢 [Done] A disconnected token preview leaves the engine lifecycle queue while waiting for its turn. An admitted preview still finishes the exchange and cleans up temporary media. In a delayed-engine fixture, two cancelled drafts previously reached the backend ahead of the current draft. The backend now receives only the current draft.
   - 日本語：順番待ち中に取り消した事前計数を除外し、現在の下書きだけを計数します。開始済みの処理は片付けまで行います。
   - 简体中文：等待期间取消的预览会退出队列。在回归测试中，后端只收到当前草稿。已开始的预览会完成清理。

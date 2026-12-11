@@ -214,6 +214,44 @@ async fn disconnected_previews_leave_the_engine_queue_before_counting() {
     backend.abort();
 }
 
+#[cfg(unix)]
+#[tokio::test]
+async fn incomplete_api_body_does_not_block_engine_stop() {
+    use crate::routes::proxy::proxy;
+    use axum::{body::Bytes, extract::State, http::Request};
+    use tokio_stream::wrappers::ReceiverStream;
+
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    {
+        let mut command = Command::new("/bin/sleep");
+        command.arg("30").kill_on_drop(true).process_group(0);
+        let child = command.spawn().unwrap();
+        let mut process = studio.process.lock().await;
+        process.group = child.id();
+        process.child = Some(child);
+    }
+    let (upload, chunks) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(2);
+    upload.send(Ok(Bytes::from_static(b"{"))).await.unwrap();
+    let request = Request::post("/v1/chat/completions")
+        .header("x-studio-token", &studio.token)
+        .header("content-type", "application/json")
+        .body(Body::from_stream(ReceiverStream::new(chunks)))
+        .unwrap();
+    let mut pending = Box::pin(proxy(State(studio.clone()), request));
+    assert!(futures_util::poll!(pending.as_mut()).is_pending());
+
+    tokio::time::timeout(Duration::from_secs(2), studio.stop())
+        .await
+        .expect("engine stop must not wait for API request content")
+        .unwrap();
+    assert!(studio.process.lock().await.child.is_none());
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
+
+    upload.send(Ok(Bytes::from_static(b"}"))).await.unwrap();
+    drop(upload);
+    assert_eq!(pending.await.status(), StatusCode::SERVICE_UNAVAILABLE);
+}
+
 #[tokio::test]
 async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_content() {
     use axum::body::Bytes;

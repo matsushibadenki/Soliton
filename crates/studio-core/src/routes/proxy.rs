@@ -252,6 +252,16 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
     };
 
     trace.tracker.begin_gateway(received);
+    // A request whose body is still arriving has not entered engine admission.
+    let mut body = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
+        Ok(b) => b,
+        Err(_) => {
+            return trace.reject(error(
+                StatusCode::PAYLOAD_TOO_LARGE,
+                "Request exceeds 16 MiB",
+            ))
+        }
+    };
     let waiting = std::time::Instant::now();
     let lifecycle = s.lifecycle.lock().await;
     trace
@@ -289,15 +299,6 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             native == Some(native_gguf::Profile::Inkling)
                 && p.memory.as_ref().is_some_and(|m| m["runtimeRelease"] == "b12600"),
         )
-    };
-    let mut body = match axum::body::to_bytes(body, 16 * 1024 * 1024).await {
-        Ok(b) => b,
-        Err(_) => {
-            return trace.reject(error(
-                StatusCode::PAYLOAD_TOO_LARGE,
-                "Request exceeds 16 MiB",
-            ))
-        }
     };
     trace.tracker.admission_started();
     let mut output_validation = None;
