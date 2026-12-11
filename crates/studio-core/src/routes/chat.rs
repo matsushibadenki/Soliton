@@ -235,7 +235,7 @@ pub(crate) async fn chat(
             p.memory.as_ref().and_then(|m| m["strataTextContext"].as_u64()),
         )
     };
-    let settings = s.settings.read().await;
+    let settings = s.settings.read().await.clone();
     if settings.engine == engine::Engine::VllmApple {
         body["model"] = json!(if settings.vllm.backend == "mlx_lm" {
             "default_model"
@@ -273,17 +273,14 @@ pub(crate) async fn chat(
     let engine_label = settings.engine.label().to_string();
     let is_managed_mlx =
         settings.engine == engine::Engine::VllmApple && settings.vllm.backend == "mlx_lm";
-    drop(settings);
     let mut tracker = inference::Tracker::new("chat", body["model"].as_str().unwrap_or(""));
     tracker.info.metrics.engine = Some(engine_label);
     tracker.begin_gateway(received);
     let gateway = tracker.info.metrics.gateway.as_mut().unwrap();
     gateway.engine_session = engine_session;
     gateway.lifecycle_wait_ms = Some(lifecycle_wait_ms);
-    let inference;
-    let conversation;
-    {
-        let mut d = s.document.write().await;
+    let (conversation, revision, pending) = {
+        let d = s.document.read().await;
         if body["conversationId"]
             .as_str()
             .is_some_and(|id| id != d.conversations.active_id)
@@ -299,108 +296,122 @@ pub(crate) async fn chat(
         if d.messages.len() >= 1000 {
             return error(StatusCode::BAD_REQUEST, "Start a new conversation");
         }
-        let pending = d.prompt_with(user.clone());
-        tracker.admission_started();
-        if is_omni {
-            let messages = match omni_runtime::messages(&pending, &omni_settings) {
-                Ok(v) => v,
-                Err(e) => return error(StatusCode::UNPROCESSABLE_ENTITY, e),
+        (
+            d.conversations.active_id.clone(),
+            d.messages_revision,
+            d.prompt_with(user.clone()),
+        )
+    };
+    tracker.admission_started();
+    if is_omni {
+        let messages = match omni_runtime::messages(&pending, &omni_settings) {
+            Ok(v) => v,
+            Err(e) => return error(StatusCode::UNPROCESSABLE_ENTITY, e),
+        };
+        body["messages"] = json!(messages);
+        if let Err(e) = s.check_omni(port, &key, &body, omni_settings.context).await {
+            tracker.reject();
+            s.record_request(tracker.info.metrics.clone()).await;
+            return e.response();
+        }
+    } else {
+        if !inkling_vision && pending.iter().any(|m| !m.attachments.is_empty()) {
+            return error(
+                StatusCode::UNPROCESSABLE_ENTITY,
+                "Conversation contains Omni media; use Omni or a new conversation",
+            );
+        }
+        body["messages"] = if photon_general {
+            let Some(output) = body.get("max_tokens").map_or(Some(256), Value::as_u64).filter(|n| *n > 0) else {
+                return error(StatusCode::BAD_REQUEST, "Positive output budget required");
             };
-            body["messages"] = json!(messages);
-            if let Err(e) = s.check_omni(port, &key, &body, omni_settings.context).await {
+            match photon_chat_budget(&s, port, &key, &pending, output).await {
+                Ok(count) if count["fits"] == true => plain_chat_messages(&pending),
+                Ok(_) => return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "context_length_exceeded",
+                    "The conversation and output budget exceed this model's context."),
+                Err(response) => return response,
+            }
+        } else if is_photon {
+            let requested = body.get("max_tokens").map_or(Some(64), Value::as_u64);
+            let Some(requested) = requested.filter(|n| *n > 0) else {
+                return error(StatusCode::BAD_REQUEST, "Positive output budget required");
+            };
+            let window = crate::photon::ChatWindow::new(&pending, requested);
+            if !window.fits() {
                 tracker.reject();
                 s.record_request(tracker.info.metrics.clone()).await;
-                return e.response();
+                return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "photon_input_too_long",
+                    "The current message and system instructions exceed the Photon context. Shorten the text or attachment.");
+            }
+            body["max_tokens"] = json!(window.output);
+            window.messages(&pending)
+        } else if inkling_vision {
+            match native_gguf::messages(&pending, &omni_settings.media_root) {
+                Ok(rendered) => rendered,
+                Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
             }
         } else {
-            if !inkling_vision && pending.iter().any(|m| !m.attachments.is_empty()) {
-                return error(
-                    StatusCode::UNPROCESSABLE_ENTITY,
-                    "Conversation contains Omni media; use Omni or a new conversation",
-                );
+            plain_chat_messages(&pending)
+        };
+        if let Some(profile) = native {
+            if s.active_requests.load(Ordering::SeqCst) != 0 {
+                return generation_in_progress("Native GGUF inference is busy");
             }
-            body["messages"] = if photon_general {
-                let Some(output) = body.get("max_tokens").map_or(Some(256), Value::as_u64).filter(|n| *n > 0) else {
-                    return error(StatusCode::BAD_REQUEST, "Positive output budget required");
-                };
-                match photon_chat_budget(&s, port, &key, &pending, output).await {
-                    Ok(count) if count["fits"] == true => plain_chat_messages(&pending),
-                    Ok(_) => return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "context_length_exceeded",
-                        "The conversation and output budget exceed this model's context."),
-                    Err(response) => return response,
-                }
-            } else if is_photon {
-                let requested = body.get("max_tokens").map_or(Some(64), Value::as_u64);
-                let Some(requested) = requested.filter(|n| *n > 0) else {
-                    return error(StatusCode::BAD_REQUEST, "Positive output budget required");
-                };
-                let window = crate::photon::ChatWindow::new(&pending, requested);
-                if !window.fits() {
-                    tracker.reject();
-                    s.record_request(tracker.info.metrics.clone()).await;
-                    return coded_error(StatusCode::UNPROCESSABLE_ENTITY, "photon_input_too_long",
-                        "The current message and system instructions exceed the Photon context. Shorten the text or attachment.");
-                }
-                body["max_tokens"] = json!(window.output);
-                window.messages(&pending)
-            } else if inkling_vision {
-                match native_gguf::messages(&pending, &omni_settings.media_root) {
-                    Ok(rendered) => rendered,
-                    Err(reason) => return error(StatusCode::UNPROCESSABLE_ENTITY, reason),
-                }
-            } else {
-                plain_chat_messages(&pending)
-            };
-            if let Some(profile) = native {
-                if s.active_requests.load(Ordering::SeqCst) != 0 {
-                    return generation_in_progress("Native GGUF inference is busy");
-                }
-                body.as_object_mut().unwrap().remove("conversationId");
-                body["model"] = json!(profile.alias());
-                body["stream_options"] = json!({"include_usage":true});
-                if let Err(response) =
-                    native_gguf::admit(profile, &s.client, port, &key, &mut body, inkling_vision).await
-                {
-                    tracker.reject();
-                    s.record_request(tracker.info.metrics.clone()).await;
-                    return response;
-                }
-            }
-            if let Some(context) = strata_text_context {
-                body["stream_options"] = json!({"include_usage":true});
-                if let Err(response) =
-                    native_gguf::admit_gemma3_text(&s.client, port, &key, &body, context).await
-                {
-                    tracker.reject();
-                    s.record_request(tracker.info.metrics.clone()).await;
-                    return response;
-                }
-            }
-            if is_prefix {
-                body.as_object_mut().unwrap().remove("conversationId");
-                if s.active_requests.load(Ordering::SeqCst) != 0 {
-                    return generation_in_progress("MLX SSD inference is busy");
-                }
-                if let Err(response) = s.check_prefix(port, &key, &body).await {
-                    tracker.reject();
-                    s.record_request(tracker.info.metrics.clone()).await;
-                    return response;
-                }
-            }
-            if let Err(rejection) = s
-                .token_counter
-                .lock()
-                .await
-                .check(&s.settings.read().await.clone(), &body)
-                .await
+            body.as_object_mut().unwrap().remove("conversationId");
+            body["model"] = json!(profile.alias());
+            body["stream_options"] = json!({"include_usage":true});
+            if let Err(response) =
+                native_gguf::admit(profile, &s.client, port, &key, &mut body, inkling_vision).await
             {
                 tracker.reject();
                 s.record_request(tracker.info.metrics.clone()).await;
-                return rejection.response();
+                return response;
             }
         }
-        conversation = d.conversations.active_id.clone();
-        inference = InferenceGuard::new(s.clone()).await;
+        if let Some(context) = strata_text_context {
+            body["stream_options"] = json!({"include_usage":true});
+            if let Err(response) =
+                native_gguf::admit_gemma3_text(&s.client, port, &key, &body, context).await
+            {
+                tracker.reject();
+                s.record_request(tracker.info.metrics.clone()).await;
+                return response;
+            }
+        }
+        if is_prefix {
+            body.as_object_mut().unwrap().remove("conversationId");
+            if s.active_requests.load(Ordering::SeqCst) != 0 {
+                return generation_in_progress("MLX SSD inference is busy");
+            }
+            if let Err(response) = s.check_prefix(port, &key, &body).await {
+                tracker.reject();
+                s.record_request(tracker.info.metrics.clone()).await;
+                return response;
+            }
+        }
+        if let Err(rejection) = s
+            .token_counter
+            .lock()
+            .await
+            .check(&settings, &body)
+            .await
+        {
+            tracker.reject();
+            s.record_request(tracker.info.metrics.clone()).await;
+            return rejection.response();
+        }
+    }
+    let inference = {
+        let mut d = s.document.write().await;
+        // The engine lifecycle is held during admission, but the user may
+        // switch or edit the active conversation while the tokenizer runs.
+        if d.conversations.active_id != conversation || d.messages_revision != revision {
+            return conversation_changed();
+        }
+        if d.generating {
+            return generation_in_progress("A conversation is already generating");
+        }
+        let inference = InferenceGuard::new(s.clone()).await;
         d.generating = true;
         d.conversations.touch();
         let mut user = user;
@@ -413,7 +424,8 @@ pub(crate) async fn chat(
             content: String::new(),
             inference: Some(tracker.info.clone()),
         });
-    }
+        inference
+    };
     body.as_object_mut().unwrap().remove("conversationId");
     drop(lifecycle);
     if is_omni {

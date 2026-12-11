@@ -32,6 +32,130 @@ async fn cancelled_inference_admission_does_not_leave_engine_busy() {
 }
 
 #[tokio::test]
+async fn pending_token_admission_keeps_state_available_and_rejects_changed_history() {
+    use tokio::sync::Semaphore;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let engine_port = listener.local_addr().unwrap().port();
+    let release_count = Arc::new(Semaphore::new(0));
+    let (counted, mut counts) = tokio::sync::mpsc::unbounded_channel();
+    let dispatched = Arc::new(AtomicUsize::new(0));
+    let backend = Router::new()
+        .route("/health", get(|| async { Json(json!({"status":"ok"})) }))
+        .route("/v1/chat/completions/input_tokens", post({
+            let release_count = release_count.clone();
+            move |Json(body): Json<Value>| async move {
+                counted.send(body["messages"].clone()).unwrap();
+                release_count.acquire().await.unwrap().forget();
+                Json(json!({"input_tokens":20}))
+            }
+        }))
+        .route("/v1/chat/completions", post({
+            let dispatched = dispatched.clone();
+            move || async move {
+                dispatched.fetch_add(1, Ordering::SeqCst);
+                (
+                    [("content-type", "text/event-stream")],
+                    "data: {\"choices\":[{\"delta\":{\"content\":\"42\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
+                )
+            }
+        }));
+    let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let current_chat = {
+        let mut doc = studio.document.write().await;
+        doc.messages_mut().push(Message {
+            role: "user".into(),
+            content: "Earlier turn".into(),
+            attachments: vec![],
+            inference: None,
+        });
+        doc.conversations.active_id.clone()
+    };
+    {
+        let mut engine = studio.process.lock().await;
+        engine.port = engine_port;
+        engine.memory = Some(json!({"strataTextContext":512}));
+        engine.child = Some(
+            Command::new("/bin/sleep")
+                .arg("30")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let gateway = router(studio.clone());
+    let gateway = tokio::spawn(async move { axum::serve(listener, gateway).await.unwrap() });
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .build()
+        .unwrap();
+    let send_chat = |prompt: &str| {
+        client
+            .post(format!("{origin}/studio/chat"))
+            .header("x-studio-token", &studio.token)
+            .json(
+                &json!({"conversationId":current_chat,"messages":[{"role":"user","content":prompt}],
+                "max_tokens":8,"stream":true}),
+            )
+            .send()
+    };
+    let changing = tokio::spawn(send_chat("Discard this draft"));
+    let observed = tokio::time::timeout(Duration::from_secs(2), counts.recv())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(observed[0]["content"], "Earlier turn");
+    let before = client
+        .get(format!("{origin}/studio/state"))
+        .header("x-studio-token", &studio.token)
+        .send()
+        .await
+        .unwrap()
+        .json::<Value>()
+        .await
+        .unwrap();
+    assert_eq!(before["document"]["generating"], false);
+    assert_eq!(before["document"]["messages"].as_array().unwrap().len(), 1);
+    for action in [
+        json!({"action":"newConversation"}),
+        json!({"action":"switchConversation","id":current_chat}),
+    ] {
+        let response = client
+            .post(format!("{origin}/studio/action"))
+            .header("x-studio-token", &studio.token)
+            .json(&action)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+    }
+    release_count.add_permits(1);
+    let rejected = changing.await.unwrap().unwrap();
+    assert_eq!(rejected.status(), StatusCode::CONFLICT);
+    assert_eq!(
+        rejected.json::<Value>().await.unwrap()["error"]["code"],
+        "conversation_changed"
+    );
+    assert_eq!(dispatched.load(Ordering::SeqCst), 0);
+    assert_eq!(studio.document.read().await.messages.len(), 1);
+
+    release_count.add_permits(1);
+    let accepted = send_chat("Keep this draft").await.unwrap();
+    assert_eq!(accepted.status(), StatusCode::OK);
+    assert!(accepted.text().await.unwrap().contains("\"42\""));
+    let doc = studio.document.read().await;
+    assert_eq!(dispatched.load(Ordering::SeqCst), 1);
+    assert_eq!(doc.messages[1].content, "Keep this draft");
+    assert_eq!(doc.messages[2].content, "42");
+    assert!(!doc.generating);
+    gateway.abort();
+    backend.abort();
+}
+
+#[tokio::test]
 async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_content() {
     use axum::body::Bytes;
     use tokio_stream::{wrappers::ReceiverStream, StreamExt};
