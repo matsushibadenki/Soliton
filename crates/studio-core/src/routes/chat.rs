@@ -519,18 +519,50 @@ async fn wait_for_omni_slot_idle(
 async fn fail_omni_ssd_dispatch(
     studio: Arc<Studio>,
     guard: InferenceGuard,
-    mut tracker: inference::Tracker,
+    tracker: inference::Tracker,
     port: u16,
     key: String,
 ) -> Response {
-    tracker.finish("error", false);
-    studio.document.write().await.generating = false;
-    studio.record_request(tracker.info.metrics.clone()).await;
+    finish_chat(&studio, tracker, "error").await;
     tokio::spawn(async move {
         let _guard = guard;
         wait_for_omni_slot_idle(&studio, port, &key, OmniDispatchState::Unconfirmed).await;
     });
     error(StatusCode::BAD_GATEWAY, "Omni SSD slot operation failed")
+}
+
+async fn recover_interrupted_omni_stream(
+    studio: &Studio,
+    port: u16,
+    key: &str,
+    mut response: reqwest::Response,
+    mut saw_content: bool,
+    cancelled: bool,
+) {
+    if cancelled && !saw_content {
+        // Keep post-disconnect tokens separate from the completed transcript.
+        let mut discarded = inference::Tracker::new("chat", "");
+        loop {
+            match response.chunk().await {
+                Ok(Some(bytes)) => {
+                    discarded.feed(&bytes);
+                    if !discarded.answer.is_empty() {
+                        saw_content = true;
+                        break;
+                    }
+                }
+                Ok(None) => return,
+                Err(_) => break,
+            }
+        }
+    }
+    drop(response);
+    let state = if saw_content {
+        OmniDispatchState::Processing
+    } else {
+        OmniDispatchState::Unconfirmed
+    };
+    wait_for_omni_slot_idle(studio, port, key, state).await;
 }
 
 pub(crate) async fn dispatch_chat(
@@ -710,7 +742,13 @@ async fn dispatch_owned_chat(
             return Some(match other {
                 Ok((r, Some(bytes))) => (r.status(), bytes).into_response(),
                 Ok((r, None)) => {
-                    error(r.status(), "Engine returned an incomplete or oversized error response")
+                    let settings = s.settings.read().await;
+                    let message = match settings.language.as_str() {
+                        "ja" => "推論エンジンのエラー応答が途中で途切れたか、サイズの上限を超えました。",
+                        "zh" => "推理引擎的错误响应不完整，或超出了大小限制。",
+                        _ => "Engine returned an incomplete or oversized error response",
+                    };
+                    error(r.status(), message)
                 }
                 Err(e) => {
                     if is_omni && !e.is_connect() && !e.is_builder() {
@@ -764,40 +802,18 @@ async fn dispatch_owned_chat(
                 }
             }
         }
-        let mut saw_content = !tracker.answer.is_empty();
-        if is_omni && fallback == "cancelled" {
-            // Stop the native request as soon as a content delta confirms it started.
-            // Keep any post-disconnect tokens separate from the conversation.
-            let mut discarded = inference::Tracker::new("chat", "");
-            if !saw_content {
-                loop {
-                    match response.chunk().await {
-                        Ok(Some(bytes)) => {
-                            discarded.feed(&bytes);
-                            if !discarded.answer.is_empty() {
-                                break;
-                            }
-                        }
-                        Ok(None) => break,
-                        Err(_) => {
-                            transport_lost = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            saw_content |= !discarded.answer.is_empty();
-            transport_lost |= saw_content;
+        let cancelled = fallback == "cancelled";
+        if is_omni && (transport_lost || cancelled) {
+            let saw_content = !tracker.answer.is_empty();
+            drop(tx);
+            // Slot recovery keeps the inference guard, independently of the finished turn.
+            tokio::join!(
+                finish_chat(&s, tracker, fallback),
+                recover_interrupted_omni_stream(&s, port, &key, response, saw_content, cancelled),
+            );
+            return;
         }
         drop(response);
-        if is_omni && transport_lost {
-            let state = if saw_content {
-                OmniDispatchState::Processing
-            } else {
-                OmniDispatchState::Unconfirmed
-            };
-            wait_for_omni_slot_idle(&s, port, &key, state).await;
-        }
         if fallback != "cancelled"
             && !transport_lost
             && tracker.info.metrics.finish_reason.as_deref() == Some("stop")

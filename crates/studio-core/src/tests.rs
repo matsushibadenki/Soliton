@@ -446,9 +446,10 @@ async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() 
     use axum::body::Bytes;
     use tokio_stream::{once, StreamExt};
 
-    for (status, mlx) in [
-        (StatusCode::SERVICE_UNAVAILABLE, true),
-        (StatusCode::BAD_REQUEST, false),
+    for (status, mlx, language, expected) in [
+        (StatusCode::SERVICE_UNAVAILABLE, true, "en", "incomplete or oversized"),
+        (StatusCode::BAD_REQUEST, false, "ja", "サイズの上限"),
+        (StatusCode::BAD_REQUEST, false, "zh", "大小限制"),
     ] {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
@@ -474,6 +475,7 @@ async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() 
         let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
 
         let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+        studio.settings.write().await.language = language.into();
         let mut tracker = inference::Tracker::new("chat", "fixture");
         tracker.begin_gateway(std::time::Instant::now());
         {
@@ -510,7 +512,7 @@ async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() 
             serde_json::from_slice::<Value>(&bytes).unwrap()["error"]["message"]
                 .as_str()
                 .unwrap()
-                .contains("incomplete or oversized")
+                .contains(expected)
         );
         assert_eq!(dispatched.load(Ordering::SeqCst), 1);
         assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
@@ -525,8 +527,22 @@ async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() 
 }
 
 async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
-    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
-    studio.document.write().await.generating = true;
+    let storage =
+        std::env::temp_dir().join(format!("omni-chat-cancel-{}.json", uuid::Uuid::new_v4()));
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
+    let mut tracker = inference::Tracker::new("chat", "test");
+    tracker.begin_gateway(std::time::Instant::now());
+    let original = {
+        let mut doc = studio.document.write().await;
+        doc.generating = true;
+        doc.messages_mut().push(Message {
+            role: "assistant".into(),
+            content: String::new(),
+            attachments: vec![],
+            inference: Some(tracker.info.clone()),
+        });
+        doc.conversations.active_id.clone()
+    };
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
     let (upstream_tx, upstream_rx) =
@@ -576,8 +592,6 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
     }
     let server = tokio::spawn(async move { axum::serve(listener, upstream).await.unwrap() });
     let inference = InferenceGuard::new(studio.clone()).await;
-    let mut tracker = inference::Tracker::new("chat", "test");
-    tracker.begin_gateway(std::time::Instant::now());
     let reply = dispatch_chat(
         studio.clone(),
         inference,
@@ -606,7 +620,26 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
             .await
             .is_err()
     );
-    assert!(studio.document.read().await.generating);
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while !storage.is_file() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+    let saved: Value = serde_json::from_slice(&tokio::fs::read(&storage).await.unwrap()).unwrap();
+    assert_eq!(saved["document"]["generating"], false);
+    assert_eq!(
+        saved["document"]["messages"][0]["inference"]["metrics"]["status"],
+        "cancelled"
+    );
+    let next = {
+        let mut doc = studio.document.write().await;
+        conversations::change(&mut doc, "newConversation", "").unwrap();
+        doc.conversations.active_id.clone()
+    };
+    assert_ne!(next, original);
     if break_stream {
         upstream_tx
             .send(Err(std::io::Error::other("broken upstream")))
@@ -639,12 +672,118 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
     tokio::time::timeout(Duration::from_secs(3), wait_until_released())
         .await
         .unwrap();
-    assert!(!studio.document.read().await.generating);
+    {
+        let mut doc = studio.document.write().await;
+        assert!(!doc.generating);
+        assert_eq!(doc.conversations.active_id, next);
+        assert!(doc.messages.is_empty());
+        conversations::change(&mut doc, "switchConversation", &original).unwrap();
+        assert!(doc.messages[0].content.is_empty());
+        assert_eq!(
+            doc.messages[0].inference.as_ref().unwrap().metrics.status,
+            "cancelled"
+        );
+    }
     assert_eq!(
         studio.requests.lock().await.back().unwrap().status,
         "cancelled"
     );
+    tokio::fs::remove_file(storage).await.unwrap();
     server.abort();
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn failed_omni_ssd_slot_setup_persists_the_error_without_releasing_the_slot() {
+    use std::os::unix::fs::DirBuilderExt;
+
+    let root = std::env::temp_dir().join(format!("omni-ssd-error-{}", uuid::Uuid::new_v4()));
+    std::fs::DirBuilder::new()
+        .mode(0o700)
+        .create(&root)
+        .unwrap();
+    let storage = root.join("state.json");
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let backend = Router::new()
+        .route(
+            "/slots/0",
+            post(|| async { StatusCode::INTERNAL_SERVER_ERROR }),
+        )
+        .route(
+            "/slots",
+            get(|| async { Json(json!([{"id":0,"is_processing":false}])) }),
+        );
+    let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+    let key = "omni-ssd-fixture";
+    let tracker = inference::Tracker::new("chat", "fixture");
+    let conversation = {
+        let mut doc = studio.document.write().await;
+        doc.generating = true;
+        doc.messages_mut().push(Message {
+            role: "assistant".into(),
+            content: String::new(),
+            attachments: vec![],
+            inference: Some(tracker.info.clone()),
+        });
+        doc.conversations.active_id.clone()
+    };
+    {
+        let mut process = studio.process.lock().await;
+        let mut command = Command::new("/bin/sleep");
+        let cache = omni_ssd::Cache::configure(&mut command, &root, key).unwrap();
+        process.omni_ssd = Some(Arc::new(cache));
+        process.port = port;
+        process.key = key.into();
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let guard = InferenceGuard::new(studio.clone()).await;
+    let response = tokio::time::timeout(
+        Duration::from_secs(3),
+        dispatch_chat(
+            studio.clone(),
+            guard,
+            tracker,
+            port,
+            key.into(),
+            json!({"_ssdConversation":conversation,"messages":[{"role":"user","content":"test"}]}),
+            true,
+            false,
+        ),
+    )
+    .await
+    .unwrap();
+    assert_eq!(response.status(), StatusCode::BAD_GATEWAY);
+    let saved: Value = serde_json::from_slice(&tokio::fs::read(&storage).await.unwrap()).unwrap();
+    assert_eq!(saved["document"]["generating"], false);
+    assert_eq!(
+        saved["document"]["messages"][0]["inference"]["metrics"]["status"],
+        "error"
+    );
+    assert!(!studio.document.read().await.generating);
+    assert_eq!(studio.requests.lock().await.back().unwrap().status, "error");
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+    {
+        let mut process = studio.process.lock().await;
+        process.child.take();
+        process.omni_ssd.take();
+    }
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while studio.active_requests.load(Ordering::SeqCst) != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    backend.abort();
+    tokio::fs::remove_dir_all(root).await.unwrap();
 }
 
 #[tokio::test]
