@@ -15,6 +15,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Inference error and cancellation recovery · 2026-12-11
 
+- 🟢 [Done] Cancelling qualified MLX token admission preserves the tokenizer worker and any partial frame. The next request validates and discards the cancelled exchange before counting its own prompt. Invalid or stalled exchanges still fail closed. On Apple Silicon with Gemma 2, a Studio disconnect during token admission previously caused the next preview to return HTTP 503. The updated server returned HTTP 200 after separate Studio and OpenAI-compatible API disconnects, then answered `42` with the same engine session and tokenizer PID.
+  - 日本語：MLX の計数途中で切断してもワーカーを再利用します。実モデルで Studio と OpenAI 互換 API の両方を確認しました。
+  - 简体中文：MLX 计数途中断开连接后可复用同一工作进程。已用实际模型验证 Studio 与 OpenAI 兼容 API。
 - 🟢 [Done] The chat gateway limits the engine rejection buffer to 64 KiB and the read deadline to one second. MLX retries only a complete `503` with an explicit pre-generation busy code. A stalled or oversized rejection ends the chat without dispatching a duplicate, and the fallback message is available in English, Japanese and Simplified Chinese.
 - 🟢 [Done] After the Omni response begins, cancellation or transport loss finalizes and saves the turn while native slot recovery retains the inference guard. A failed Omni SSD slot operation also saves a terminal error. Loopback fixtures verified that conversation switching can proceed during recovery, late tokens stay out of both conversations, and an unconfirmed native slot remains held until recovery or engine exit.
 - 🟢 [Done] Omni cancellation before response headers also saves a terminal turn. An authenticated loopback test switched conversations while native headers were withheld. A replacement request received 409 until the old slot recovered. The next request returned `42`, and the cancelled conversation contained no late output.

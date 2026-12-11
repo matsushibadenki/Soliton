@@ -8,6 +8,7 @@ use std::{path::Path, process::Stdio, time::Duration};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::{Child, ChildStdin, ChildStdout, Command},
+    time::Instant,
 };
 
 #[derive(Debug)]
@@ -124,6 +125,14 @@ struct Worker {
     stdin: ChildStdin,
     stdout: BufReader<ChildStdout>,
     next_id: u64,
+    pending: Option<PendingCount>,
+}
+struct PendingCount {
+    input: Vec<u8>,
+    written: usize,
+    reply: Vec<u8>,
+    is_chat: bool,
+    deadline: Instant,
 }
 enum CountReply {
     Tokens(u64),
@@ -131,7 +140,7 @@ enum CountReply {
 }
 impl Drop for Worker {
     fn drop(&mut self) {
-        // Covers cancellation mid-frame and application teardown as well as failures.
+        // Covers application teardown as well as faults during process cleanup.
         if matches!(self.child.try_wait(), Ok(None)) {
             #[cfg(unix)]
             if let Some(id) = self.child.id() {
@@ -174,9 +183,15 @@ impl Worker {
             stdout: BufReader::new(child.stdout.take().unwrap()),
             child,
             next_id: 0,
+            pending: None,
         })
     }
     async fn exchange(&mut self, body: &Value) -> Result<CountReply, Rejection> {
+        // A disconnected caller may have left a partial request or reply in the
+        // pipes. Settle that frame before assigning an ID to the next caller.
+        if self.pending.is_some() {
+            self.finish_pending().await?;
+        }
         self.next_id = self.next_id.checked_add(1).ok_or_else(unavailable)?;
         let mut input = serde_json::to_vec(&json!({"id":self.next_id,"request":body}))
             .map_err(|_| invalid())?;
@@ -184,12 +199,37 @@ impl Worker {
         if input.len() > 2 * 1024 * 1024 {
             return Err(invalid());
         }
-        self.stdin
-            .write_all(&input)
+        self.pending = Some(PendingCount {
+            input,
+            written: 0,
+            reply: Vec::new(),
+            is_chat: body.get("messages").is_some(),
+            deadline: Instant::now() + Duration::from_secs(30),
+        });
+        self.finish_pending().await
+    }
+    async fn finish_pending(&mut self) -> Result<CountReply, Rejection> {
+        let deadline = self.pending.as_ref().unwrap().deadline;
+        let reply = tokio::time::timeout_at(deadline, self.read_reply())
             .await
             .map_err(|_| unavailable())?;
+        self.pending = None;
+        reply
+    }
+    async fn read_reply(&mut self) -> Result<CountReply, Rejection> {
+        let frame = self.pending.as_mut().unwrap();
+        // `write` and `fill_buf` are cancellation safe. Record progress before
+        // the next await, including partial reads without a newline.
+        while frame.written < frame.input.len() {
+            let n = self.stdin.write(&frame.input[frame.written..]).await.map_err(|_| unavailable())?;
+            if n == 0 {
+                return Err(unavailable());
+            }
+            frame.written += n;
+        }
+        frame.input = Vec::new();
+        frame.written = 0;
         self.stdin.flush().await.map_err(|_| unavailable())?;
-        let mut out = Vec::new();
         loop {
             let buffer = self.stdout.fill_buf().await.map_err(|_| unavailable())?;
             if buffer.is_empty() {
@@ -197,23 +237,23 @@ impl Worker {
             }
             let newline = buffer.iter().position(|b| *b == b'\n');
             let n = newline.map_or(buffer.len(), |i| i + 1);
-            if out.len() + n > 4096 {
+            if frame.reply.len() + n > 4096 {
                 return Err(unavailable());
             }
-            out.extend_from_slice(&buffer[..n]);
+            frame.reply.extend_from_slice(&buffer[..n]);
             self.stdout.consume(n);
             if newline.is_some() {
                 break;
             }
         }
-        let result: Value = serde_json::from_slice(&out).map_err(|_| unavailable())?;
+        let result: Value = serde_json::from_slice(&frame.reply).map_err(|_| unavailable())?;
         if result["id"].as_u64() != Some(self.next_id) {
             return Err(unavailable());
         }
         match (result.get("prompt_tokens"), result.get("error")) {
             (Some(count), None) => count.as_u64().map(CountReply::Tokens).ok_or_else(unavailable),
             (None, Some(error))
-                if error.as_str() == Some("chat_template_rejected") && body.get("messages").is_some() =>
+                if error.as_str() == Some("chat_template_rejected") && frame.is_chat =>
             {
                 Ok(CountReply::TemplateRejected)
             }
@@ -281,8 +321,8 @@ impl Counter {
             }
         }
     }
-    // Caller holds the Studio lifecycle lock. Taking the worker out of its slot
-    // makes a cancelled request destroy it rather than reuse a partial frame.
+    // Caller holds the Studio lifecycle lock. An interrupted exchange keeps
+    // its frame in the worker so another caller can settle it or stop it.
     pub async fn check(&mut self, settings: &Settings, body: &Value) -> Result<(), Rejection> {
         if settings.engine != Engine::VllmApple
             || settings.vllm.backend != "mlx_lm"
@@ -309,25 +349,24 @@ impl Counter {
         if serde_json::to_vec(body).map_err(|_| invalid())?.len() + 64 > 2 * 1024 * 1024 {
             return Err(invalid());
         }
-        self.invalidated = true;
-        let mut worker = match self.worker.take() {
-            Some(w) if w.settings == settings.vllm => w,
-            Some(mut w) => {
-                w.stop().await.map_err(|_| unavailable())?;
-                Worker::spawn(&settings.vllm)?
+        if !self.worker.as_ref().is_some_and(|worker| worker.settings == settings.vllm) {
+            self.invalidated = true;
+            if let Some(mut worker) = self.worker.take() {
+                worker.stop().await.map_err(|_| unavailable())?;
             }
-            None => Worker::spawn(&settings.vllm)?,
-        };
-        let result = tokio::time::timeout(Duration::from_secs(30), worker.exchange(body)).await;
-        let reply = match result {
-            Ok(Ok(reply)) => reply,
-            _ => {
-                let _ = worker.stop().await;
+            self.worker = Some(Worker::spawn(&settings.vllm)?);
+            self.invalidated = false;
+        }
+        let reply = match self.worker.as_mut().unwrap().exchange(body).await {
+            Ok(reply) => reply,
+            Err(_) => {
+                self.invalidated = true;
+                if let Some(mut worker) = self.worker.take() {
+                    let _ = worker.stop().await;
+                }
                 return Err(unavailable());
             }
         };
-        self.worker = Some(worker);
-        self.invalidated = false;
         match reply {
             CountReply::Tokens(count) => Ok(count),
             CountReply::TemplateRejected => Err(template_rejected()),
@@ -439,13 +478,55 @@ for line in sys.stdin:
     }
     #[cfg(unix)]
     #[tokio::test]
-    async fn cancellation_bad_frames_and_dead_workers_require_restart() {
+    async fn cancelled_count_settles_its_partial_reply_before_the_next_request() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("soliton-counter-cancel-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let python = dir.join("python");
+        std::fs::write(&python, r#"#!/usr/bin/python3
+import json, sys, time
+from pathlib import Path
+
+release = Path(sys.argv[0]).with_name("release")
+for line in sys.stdin:
+    frame = json.loads(line)
+    response = json.dumps({"id": frame["id"], "prompt_tokens": 10 + frame["id"]})
+    if frame["id"] == 2:
+        sys.stdout.write(response[:8])
+        sys.stdout.flush()
+        while not release.exists():
+            time.sleep(0.01)
+        response = response[8:]
+    print(response, flush=True)
+"#).unwrap();
+        std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let mut settings = Settings::default();
+        settings.engine = Engine::VllmApple;
+        settings.vllm.evidence = "/fixture/evidence".into();
+        settings.vllm.executable = dir.join("server").to_string_lossy().into();
+        let request = json!({"messages":[{"role":"user","content":"hello"}],"max_tokens":64});
+        let mut counter = Counter::default();
+        assert_eq!(counter.count_chat(&settings, &request).await.unwrap(), 11);
+        let pid = counter.worker.as_ref().unwrap().child.id();
+        assert!(tokio::time::timeout(Duration::from_millis(500), counter.count_chat(&settings, &request)).await.is_err());
+        let pending = counter.worker.as_ref().unwrap().pending.as_ref().unwrap();
+        assert_eq!(pending.reply.len(), 8);
+        assert!(!counter.invalidated);
+        std::fs::write(dir.join("release"), b"").unwrap();
+        assert_eq!(counter.count_chat(&settings, &request).await.unwrap(), 13);
+        assert_eq!(counter.worker.as_ref().unwrap().child.id(), pid);
+        counter.stop().await.unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn bad_frames_and_dead_workers_require_restart() {
         use std::os::unix::fs::PermissionsExt;
         let dir =
             std::env::temp_dir().join(format!("soliton-counter-faults-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let python = dir.join("python");
-        let good="#!/usr/bin/python3\nimport sys,json,time\nfor line in sys.stdin:\n v=json.loads(line)\n if v['id']>1: time.sleep(10)\n print(json.dumps({'id':v['id'],'prompt_tokens':10}),flush=True)\n";
+        let good="#!/usr/bin/python3\nimport sys,json\nfor line in sys.stdin:\n v=json.loads(line)\n print(json.dumps({'id':v['id'],'prompt_tokens':10}),flush=True)\n";
         std::fs::write(&python, good).unwrap();
         std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
         let mut settings = Settings::default();
@@ -456,29 +537,13 @@ for line in sys.stdin:
         let mut c = Counter::default();
         c.check(&settings, &request).await.unwrap();
         let pid = c.worker.as_ref().unwrap().child.id().unwrap();
-        assert!(
-            tokio::time::timeout(Duration::from_millis(100), c.check(&settings, &request))
-                .await
-                .is_err()
-        );
-        assert!(c.worker.is_none());
-        assert!(c.invalidated);
-        for _ in 0..100 {
-            if unsafe { libc::kill(pid as i32, 0) } == -1 {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-        assert_eq!(unsafe { libc::kill(pid as i32, 0) }, -1);
-        assert!(c.check(&settings, &request).await.is_err());
-        c.stop().await.unwrap();
-        c.check(&settings, &request).await.unwrap();
-        let pid = c.worker.as_ref().unwrap().child.id().unwrap();
         unsafe {
             libc::kill(pid as i32, libc::SIGKILL);
         }
         assert!(c.check(&settings, &request).await.is_err());
         assert!(c.invalidated);
+        assert!(c.worker.is_none());
+        assert!(c.check(&settings, &request).await.is_err());
         c.stop().await.unwrap();
         for output in [
             "{\"id\":999,\"prompt_tokens\":10}",
