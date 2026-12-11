@@ -634,6 +634,10 @@ async fn dispatch_owned_chat(
     is_managed_mlx: bool,
     reply: &mut oneshot::Sender<Response>,
 ) -> Option<Response> {
+    if reply.is_closed() {
+        finish_chat(&s, tracker, "cancelled").await;
+        return None;
+    }
     let conversation = body
         .as_object_mut()
         .and_then(|body| body.remove("_ssdConversation"));
@@ -680,68 +684,88 @@ async fn dispatch_owned_chat(
             }
         }
     }
-    tracker.dispatched();
-    let send = || {
-        s.client
-            .post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
-            .bearer_auth(&key)
-            .json(&body)
-            .send()
-    };
-    let upstream = async {
-        let mut retry_deadline = None;
-        loop {
-            let mut response = send().await?;
-            tracker.upstream_headers_received();
-            let status = response.status();
-            if status.is_success() {
-                return Ok::<_, reqwest::Error>((response, None));
-            }
-            let busy_status = is_managed_mlx && status == StatusCode::SERVICE_UNAVAILABLE;
-            let read_deadline = tokio::time::Instant::now() + ENGINE_ERROR_WINDOW;
-            let deadline = if busy_status {
-                *retry_deadline.get_or_insert(read_deadline)
-            } else {
-                read_deadline
-            };
-            let bytes = tokio::time::timeout_at(deadline, read_engine_rejection(&mut response))
-                .await
-                .ok()
-                .flatten();
-            // Only a complete, explicit pre-generation refusal may be retried.
-            let retry = busy_status && bytes.as_deref().is_some_and(|bytes| {
-                serde_json::from_slice::<Value>(bytes).is_ok_and(|body| {
-                    matches!(body["error"]["code"].as_str(), Some("server_busy" | "engine_busy"))
-                })
-            });
-            let next = tokio::time::Instant::now() + MLX_BUSY_RETRY_INTERVAL;
-            if !retry || next >= deadline {
-                return Ok((response, bytes));
-            }
-            tokio::time::sleep_until(next).await;
-        }
-    };
-    let upstream = if is_omni {
-        // Preserve the native slot handoff even if the caller has disconnected.
-        Some(upstream.await)
-    } else {
-        tokio::select! {
-            biased;
-            _ = reply.closed() => None,
-            result = upstream => Some(result),
-        }
-    };
-    let Some(upstream) = upstream else {
+    if reply.is_closed() {
         finish_chat(&s, tracker, "cancelled").await;
         return None;
+    }
+    tracker.dispatched();
+    let upstream = {
+        let send = || {
+            s.client
+                .post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
+                .bearer_auth(&key)
+                .json(&body)
+                .send()
+        };
+        let mut upstream = std::pin::pin!(async {
+            let mut retry_deadline = None;
+            loop {
+                let mut response = send().await?;
+                let headers_at = std::time::Instant::now();
+                let status = response.status();
+                if status.is_success() {
+                    return Ok::<_, reqwest::Error>((response, None, headers_at));
+                }
+                let busy_status = is_managed_mlx && status == StatusCode::SERVICE_UNAVAILABLE;
+                let read_deadline = tokio::time::Instant::now() + ENGINE_ERROR_WINDOW;
+                let deadline = if busy_status {
+                    *retry_deadline.get_or_insert(read_deadline)
+                } else {
+                    read_deadline
+                };
+                let bytes = tokio::time::timeout_at(deadline, read_engine_rejection(&mut response))
+                    .await
+                    .ok()
+                    .flatten();
+                // Only a complete, explicit pre-generation refusal may be retried.
+                let retry = busy_status && bytes.as_deref().is_some_and(|bytes| {
+                    serde_json::from_slice::<Value>(bytes).is_ok_and(|body| {
+                        matches!(body["error"]["code"].as_str(), Some("server_busy" | "engine_busy"))
+                    })
+                });
+                let next = tokio::time::Instant::now() + MLX_BUSY_RETRY_INTERVAL;
+                if !retry || next >= deadline {
+                    return Ok((response, bytes, headers_at));
+                }
+                tokio::time::sleep_until(next).await;
+            }
+        });
+        tokio::select! {
+            biased;
+            // Poll the dispatch before handling a simultaneous disconnect. A
+            // completion that already reached Omni may still be queued natively.
+            result = &mut upstream => result,
+            _ = reply.closed() => {
+                if is_omni {
+                    let recovery = async {
+                        match upstream.await {
+                            Ok((response, _, _)) if response.status().is_success() => {
+                                recover_interrupted_omni_stream(&s, port, &key, response, false, true).await;
+                            }
+                            Err(error) if !error.is_connect() && !error.is_builder() => {
+                                wait_for_omni_slot_idle(&s, port, &key, OmniDispatchState::Unconfirmed).await;
+                            }
+                            _ => {}
+                        }
+                    };
+                    tokio::join!(finish_chat(&s, tracker, "cancelled"), recovery);
+                } else {
+                    finish_chat(&s, tracker, "cancelled").await;
+                }
+                return None;
+            }
+        }
     };
+    if let Ok((_, _, headers_at)) = &upstream {
+        tracker.upstream_headers_received_at(*headers_at);
+    }
     let mut response = match upstream {
-        Ok((r, _)) if r.status().is_success() => r,
+        Ok((r, _, _)) if r.status().is_success() => r,
         other => {
             finish_chat(&s, tracker, "error").await;
             return Some(match other {
-                Ok((r, Some(bytes))) => (r.status(), bytes).into_response(),
-                Ok((r, None)) => {
+                Ok((r, Some(bytes), _)) => (r.status(), bytes).into_response(),
+                Ok((r, None, _)) => {
                     let settings = s.settings.read().await;
                     let message = match settings.language.as_str() {
                         "ja" => "推論エンジンのエラー応答が途中で途切れたか、サイズの上限を超えました。",

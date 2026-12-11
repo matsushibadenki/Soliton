@@ -329,8 +329,11 @@ impl Tracker {
         }
     }
     pub fn upstream_headers_received(&mut self) {
+        self.upstream_headers_received_at(Instant::now());
+    }
+    pub(crate) fn upstream_headers_received_at(&mut self, received: Instant) {
         if let (Some(start), Some(g)) = (self.dispatch_start, &mut self.info.metrics.gateway) {
-            g.upstream_headers_ms = Some(start.elapsed().as_secs_f64() * 1000.0);
+            g.upstream_headers_ms = Some(received.saturating_duration_since(start).as_secs_f64() * 1000.0);
         }
     }
     pub fn value(&mut self, v: &Value) {

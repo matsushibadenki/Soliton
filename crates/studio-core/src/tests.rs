@@ -787,6 +787,139 @@ async fn failed_omni_ssd_slot_setup_persists_the_error_without_releasing_the_slo
 }
 
 #[tokio::test]
+async fn cancelling_omni_before_headers_saves_the_turn_while_keeping_the_native_slot() {
+    use axum::body::Bytes;
+    use tokio::sync::Notify;
+    use tokio_stream::{once, StreamExt};
+
+    let storage = std::env::temp_dir().join(format!("omni-queued-{}.json", uuid::Uuid::new_v4()));
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
+    {
+        let mut settings = studio.settings.write().await;
+        settings.engine = engine::Engine::Lfm3Omni;
+        settings.omni.context = 4096;
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let submitted = Arc::new(Notify::new());
+    let release_headers = Arc::new(Notify::new());
+    let probes = Arc::new(AtomicUsize::new(0));
+    let calls = Arc::new(AtomicUsize::new(0));
+    let busy = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let native = Router::new()
+        .route("/v1/chat/completions/input_tokens", post(|| async { Json(json!({"input_tokens":20})) }))
+        .route("/v1/chat/completions", post({
+            let (submitted, release_headers, calls) = (submitted.clone(), release_headers.clone(), calls.clone());
+            move || async move {
+                if calls.fetch_add(1, Ordering::SeqCst) == 0 {
+                    submitted.notify_one();
+                    release_headers.notified().await;
+                    let frame = Bytes::from_static(b"data: {\"choices\":[{\"delta\":{\"content\":\"discarded\"}}]}\n\n");
+                    let stream = once(Ok::<_, std::io::Error>(frame)).chain(futures_util::stream::pending());
+                    Body::from_stream(stream)
+                } else {
+                    Body::from("data: {\"choices\":[{\"delta\":{\"content\":\"42\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
+                }
+            }
+        }))
+        .route("/slots", get({
+            let (busy, probes) = (busy.clone(), probes.clone());
+            move || async move {
+                let busy = busy.load(Ordering::SeqCst);
+                probes.fetch_add(1, Ordering::SeqCst);
+                Json(json!([{"id":0,"is_processing":busy}]))
+            }
+        }));
+    let native = tokio::spawn(async move { axum::serve(listener, native).await.unwrap() });
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.key = "omni-fixture".into();
+        process.child = Some(
+            Command::new("/bin/sleep")
+                .arg("15")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let gateway = router(studio.clone());
+    let gateway = tokio::spawn(async move { axum::serve(listener, gateway).await.unwrap() });
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(3))
+        .build()
+        .unwrap();
+    let send = |conversation: &str, text: &str| {
+        client.post(format!("{origin}/studio/chat"))
+            .header("x-studio-token", &studio.token)
+            .json(&json!({"conversationId":conversation,"messages":[{"role":"user","content":text}],"max_tokens":8}))
+            .send()
+    };
+    let original = studio.document.read().await.conversations.active_id.clone();
+    let first = tokio::spawn(send(&original, "First"));
+    tokio::time::timeout(Duration::from_secs(3), submitted.notified())
+        .await
+        .unwrap();
+    first.abort();
+    assert!(first.await.unwrap_err().is_cancelled());
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while !storage.is_file() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let saved: Value = serde_json::from_slice(&tokio::fs::read(&storage).await.unwrap()).unwrap();
+    assert_eq!(saved["document"]["generating"], false);
+    assert_eq!(
+        saved["document"]["messages"][1]["inference"]["metrics"]["status"],
+        "cancelled"
+    );
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+    let next = {
+        let mut doc = studio.document.write().await;
+        conversations::change(&mut doc, "newConversation", "").unwrap();
+        doc.conversations.active_id.clone()
+    };
+    let rejected = send(&next, "Second").await.unwrap();
+    assert_eq!(rejected.status(), StatusCode::CONFLICT);
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+
+    release_headers.notify_one();
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while probes.load(Ordering::SeqCst) == 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+        busy.store(false, Ordering::SeqCst);
+        while studio.active_requests.load(Ordering::SeqCst) != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let response = send(&next, "Second").await.unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert!(response.text().await.unwrap().contains("\"42\""));
+    {
+        let mut doc = studio.document.write().await;
+        assert_eq!(doc.messages[1].content, "42");
+        conversations::change(&mut doc, "switchConversation", &original).unwrap();
+        assert_eq!(doc.messages[0].content, "First");
+        assert!(doc.messages[1].content.is_empty());
+        assert_eq!(
+            doc.messages[1].inference.as_ref().unwrap().metrics.status,
+            "cancelled"
+        );
+    }
+    gateway.abort();
+    native.abort();
+    tokio::fs::remove_file(storage).await.unwrap();
+}
+
+#[tokio::test]
 async fn interrupted_omni_dispatch_before_headers_keeps_queued_slot_owned() {
     use tokio::io::{AsyncBufReadExt, BufReader};
     let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
