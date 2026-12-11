@@ -4,6 +4,15 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] DMG packaging validates the staged engine bundle and emits a versioned runtime report beside the checksum. The local 0.1.12 package passed 66 native-file checks, relocated Python imports, image checksum verification and mounted app signature verification.
 
+## Chat responsiveness during token admission · 2026-12-11
+
+- 🟢 [Done] The gateway takes a history snapshot before asking the engine to count tokens. The conversation stays available for state reads and switches while counting. Before dispatch, the gateway verifies the conversation ID and history revision. A delayed-count fixture read state and switched away and back before the count returned. The stale send returned HTTP 409 without dispatching or appending the draft. Resubmission completed normally.
+- 🟢 [Done] Strata / Gemma 3 1B IT returned the expected code in English, Japanese and Simplified Chinese, with matching preview and generation input counts. Exceeding context by one reserved token returned HTTP 422 in all three cases and left each transcript empty. The locked workspace suite passed 213 core and 13 desktop tests.
+
+日本語：計数待ちの間も会話の閲覧と切り替えができます。途中で履歴が変わった送信は推論開始前に拒否します。Strata 実機で三言語の事前計数と利用量の一致、および上限超過の拒否を確認しました。
+
+简体中文：等待令牌计数时仍可查看和切换对话。若期间对话记录发生变化，网关会在开始推理前拒绝该请求。已用 Strata 实际模型验证三种语言的计数一致及超限拒绝。
+
 ## Shared inference and Photon numeric readback · 2026-12-08
 
 - 🟢 [Done] The Rust gateway and chat client reconstruct complete SSE events across mixed LF, CRLF and CR line endings, multiline data fields and split UTF-8. Chat forwards raw bytes, updates the transcript on complete frames and appends new answer text. The gateway bounds oversized input and recovers at the next event boundary. On Apple Silicon, a release-mode parser microbenchmark with 256 coalesced synthetic events took a median of 980 µs before and 131 µs after, across seven order-alternated samples. This measures host parsing time.
@@ -600,6 +609,7 @@ Within individual backends, this performance order supersedes older performance 
 - 🟢 [Done] Engine settings show the launch model and send its identity with the start request. On M4, Strata loaded `qwen3.8-flash-next-q2_0` and returned a chat response. Photon rejected a Qwen start with HTTP 400 and stayed offline. Two starts of the bundled reading checkpoint reported `photon-long-reading-fp16`; a worker that exited before readiness returned its exit status. The UI smoke test covers reopening settings with Qwen selected and rejecting a stale cross-window start with HTTP 409.
 - 🟢 [Done] The desktop model library checks Hub repository and file URLs before downloading weights. Local selections use the same Rust assessment. Discovery consults the configured MLX LM or vLLM Metal loader for SafeTensors architectures, the Strata preparation layouts for dense weights and complete shard sets, and published identities for pinned GGUF profiles. Results are candidates. Startup still checks the local configuration and required qualification. Runnable user-defined Strata configurations also appear in the engine guide.
 - 🟢 [Done] On M4, checked the public metadata for SmolLM2-135M-Instruct against both installed loaders and matched the official LFM3-Omni Q4_K_M file to its pinned SHA-256 without fetching either model’s weights. Verified the candidate and unknown states in English, Japanese and Simplified Chinese, including replacing the URL during a pending check. [User guide](../README.md#engine-selection)
+- 🟢 [Done] Compatibility skips the transformer loader probe for incomplete numbered SafeTensors shards. Local checks include matching siblings beside the configuration. A Hub GGUF shard URL checks the same group it would download. Playwright checked the missing-shard and packed-Inkling messages in English, Japanese and Simplified Chinese at 720 and 1,440 px. Live Hub metadata checks also matched SmolLM2 and the pinned LFM3-Omni GGUF without fetching weights.
 
 ### Standalone PHOTON and Transformer on Apple Silicon Metal · 2026-12-08
 
@@ -1223,13 +1233,14 @@ Each range spans the medians from the two run orders. Gemma reused a median 3,87
 ## Majorana-1 — planned 2026-12-08
 
 - 🟢 [Done] Reviewed the publisher's model card and file list at revision `286650951c520d657809d1893a1bcf5b47047413`. Majorana-1 uses Inkling 2 Mini's `inkling2_loop` architecture and distributes 5.59 GB of packed text weights. The reference procedure materializes a vLLM checkpoint on CUDA. The BF16 vision tower and optional multi-token prediction (MTP) drafter come from the base checkpoint. [Pinned model card](https://huggingface.co/SyzygyResearch/Majorana-1/blob/286650951c520d657809d1893a1bcf5b47047413/README.md)
-- 🟠 [Next] Screen local compatibility before downloading weights. Pin and inspect the decoder, manifest, tensor layout and chat template. Establish text-only generation on a compatible CUDA/vLLM host as the reference. Evaluate whether an Apple Silicon backend can read the packed format or a verified conversion can fit on the M4 / 32 GiB development Mac. Budget download and conversion disk space, resident weights, KV cache, and peak workspace separately. If a local candidate fits, compare English, Japanese and Simplified Chinese answer quality, exact token counts, time to first token, decode throughput and peak memory in matched runs.
+- 🟢 [Done] Inspected the pinned manifest, configuration and decoder source. The published layout is `inkling_packed_v1`. The decoder writes a materialized SafeTensors checkpoint and index. A live Hub compatibility check now identifies the packed layout and reports that conversion is required, with no candidate assigned to the published files. The check fetched metadata only. [Manifest](https://huggingface.co/SyzygyResearch/Majorana-1/blob/286650951c520d657809d1893a1bcf5b47047413/MANIFEST.json) · [Decoder](https://huggingface.co/SyzygyResearch/Majorana-1/blob/286650951c520d657809d1893a1bcf5b47047413/decode.py)
+- 🟠 [Next] Establish text-only generation on a compatible CUDA/vLLM host as the reference. Evaluate whether an Apple Silicon backend can read the packed format or a verified conversion can fit on the M4 / 32 GiB development Mac. Budget download and conversion disk space, resident weights, KV cache, and peak workspace separately. If a local candidate fits, compare English, Japanese and Simplified Chinese answer quality, exact token counts, time to first token, decode throughput and peak memory in matched runs.
 - 🔴 [Later] Qualify image input and MTP separately with the matching base-model components. Integrate model discovery and managed launch after the text checks pass.
 - ⭕️ [Pending] Full download, reference execution and Apple Silicon qualification. Local support depends on verifying the selected runtime and artifacts on the target hardware.
 
-日本語：Majorana-1 を対応予定に追加。CUDA/vLLM のテキスト推論を基準に、Apple Silicon で圧縮形式を扱えるか、変換版が収まるかを調べます。英語・日本語・簡体中文の回答品質、速度、ピークメモリを比較し、画像入力と MTP は別工程で検証します。
+日本語：配布中の圧縮形式をダウンロード前に識別し、変換が必要と表示します。CUDA/vLLM のテキスト推論を基準に、Apple Silicon で圧縮形式を扱えるか、変換版が収まるかを調べます。画像入力と MTP は別工程で検証します。
 
-简体中文：将 Majorana-1 列入支持计划。先在 CUDA/vLLM 上建立纯文本推理基线，再评估 Apple Silicon 对压缩格式的兼容性和转换后的内存占用。比较英文、日文和简体中文的回答质量、速度及峰值内存，另行验证图像输入和 MTP。
+简体中文：下载前可识别发布的压缩格式并提示需要转换。先在 CUDA/vLLM 上建立纯文本推理基线，再评估 Apple Silicon 对压缩格式的兼容性和转换后的内存占用。图像输入和 MTP 单独验证。
 
 ## Gemma 4 31B ARA-heretic GGUF — planned 2026-11-10
 
