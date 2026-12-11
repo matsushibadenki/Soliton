@@ -601,15 +601,16 @@ impl Tracker {
             self.info.metrics.status = "error".into();
         }
     }
+    pub(crate) fn finish_event_stream(&mut self) {
+        let mut events = std::mem::take(&mut self.events);
+        events.finish(|frame| {
+            self.frame(frame);
+        });
+    }
     pub fn finish(&mut self, fallback: &str, json: bool) {
         self.admission_finished();
-        if !json {
-            let mut events = std::mem::take(&mut self.events);
-            if fallback != "cancelled" {
-                events.finish(|frame| {
-                    self.frame(frame);
-                });
-            }
+        if !json && fallback != "cancelled" {
+            self.finish_event_stream();
         }
         if json {
             if let Ok(v) = serde_json::from_slice::<Value>(&self.buffer) {
@@ -890,6 +891,17 @@ mod tests {
             assert_eq!(tracker.answer, "42");
             assert_eq!(tracker.info.metrics.status, "completed");
         }
+    }
+
+    #[test]
+    fn clean_eof_checks_a_trailing_event_before_publishing_completion() {
+        let mut tracker = Tracker::new("chat", "fixture");
+        tracker.feed(b"data: {\"choices\":[{\"finish_reason\":\"stop\"}]}\n\ndata: {\"choices\":[");
+        assert_eq!(tracker.info.metrics.status, "running");
+        tracker.finish_event_stream();
+        assert_eq!(tracker.info.metrics.status, "error");
+        tracker.finish("error", false);
+        assert_eq!(tracker.info.metrics.status, "error");
     }
 
     #[test]

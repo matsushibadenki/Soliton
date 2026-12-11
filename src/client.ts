@@ -94,7 +94,10 @@ export async function streamChat(
   onDelta: (text: string) => void,
 ) {
   const r = await request("/studio/chat", body, signal);
-  if (!r.body) throw new Error("Empty response");
+  const interrupted = () => new StudioResponseError(
+    { code: "inference_interrupted" }, "The response was interrupted.",
+  );
+  if (!r.body) throw interrupted();
   onAccepted();
   const reader = r.body.getReader();
   const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -103,6 +106,7 @@ export async function streamChat(
   let skipLf = false;
   const dataLines: string[] = [];
   let done = false;
+  let sawFinishReason = false;
   function dispatchFrame() {
     if (!dataLines.length) return;
     const data = (dataLines.length === 1 ? dataLines[0] : dataLines.join("\n")).trim();
@@ -112,8 +116,11 @@ export async function streamChat(
     } else if (data) {
       const frame = JSON.parse(data);
       if (frame.error) throw new StudioResponseError(frame.error, "Studio stream failed");
-      const delta = frame.choices?.[0]?.delta?.content;
+      const choice = frame.choices?.[0];
+      const delta = choice?.delta?.content;
       if (delta) onDelta(delta);
+      if (choice?.finish_reason === "error") throw interrupted();
+      sawFinishReason ||= typeof choice?.finish_reason === "string" && choice.finish_reason.length > 0;
     }
   }
   function parseLine(line: string) {
@@ -143,9 +150,14 @@ export async function streamChat(
       if (chunk.done) {
         if (!done && partialLine) parseLine(partialLine);
         if (!done) dispatchFrame();
+        if (!done && !sawFinishReason) throw interrupted();
         break;
       }
     }
+  } catch (error) {
+    signal.throwIfAborted();
+    if (error instanceof StudioResponseError) throw error;
+    throw interrupted();
   } finally {
     await reader.cancel().catch(() => {});
     reader.releaseLock();

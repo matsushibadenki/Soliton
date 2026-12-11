@@ -15,6 +15,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Inference error and cancellation recovery · 2026-12-11
 
+- 🟢 [Done] Studio shows a localized interruption message when an accepted chat stream ends without a terminal event or finish reason, or when reading the response body fails. An explicit Stop still follows the normal cancellation path. The gateway validates a trailing SSE event on clean EOF before deciding whether to save an Omni SSD snapshot. Node and Chrome tests cover interruption, normal completion and English, Japanese and Simplified Chinese guidance.
+  - 日本語：完了を確認できずに応答が途切れたとき、Studio が中断を案内します。通常の停止操作はキャンセルとして扱います。
+  - 简体中文：回复在完成前中断时，Studio 会显示本地化提示。主动停止仍按取消处理。
 - 🟢 [Done] A broken response transport before the SSE terminator marks the turn and request log as failed, even if a finish reason arrived. Studio retains text from complete events and discards pending data lines. OpenAI `[DONE]` and Anthropic `message_stop` seal the tracked result against later events. Clean EOF with a finish reason remains compatible. Malformed streams cannot be committed as Omni SSD snapshots. Verified with a loopback stream that breaks after its finish reason and a partial event.
   - 日本語：ストリームの終了通知前に通信が切れた場合はエラーとして保存し、受信済みの完全なイベントだけを履歴に残します。
   - 简体中文：流在结束事件前断开时会记录为错误，并保留已完整接收的事件。

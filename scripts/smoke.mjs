@@ -212,15 +212,19 @@ try {
 
   let errorCode;
   await page.route("**/studio/chat", (route) => {
+    if (errorCode === "inference_interrupted") {
+      const frame = JSON.stringify({ choices: [{ delta: { content: "Partial response" } }] });
+      return route.fulfill({ contentType: "text/event-stream", body: `data: ${frame}\n\n` });
+    }
     const body = JSON.stringify({ error: { code: errorCode, message: "Changed server wording" } });
     return expectedChatErrorStatus
       ? route.fulfill({ status: expectedChatErrorStatus, contentType: "application/json", body })
       : route.fulfill({ contentType: "text/event-stream", body: `data: ${body}\n\n` });
   });
-  for (const [locale, overflow, unavailable, template, changed, generating] of [
-    ["English", /Lower the output token limit/, /restart the inference engine/, /Start a new conversation or choose a compatible model/, /Review the current conversation/, /Wait for the current generation/],
-    ["日本語", /出力トークン上限を下げる/, /推論エンジンを停止して起動し直して/, /新しい会話を始めるか、対応するモデル/, /現在の会話を確認してから/, /処理が終わってから/],
-    ["简体中文", /降低输出令牌上限/, /重新启动推理引擎/, /开始新对话或选择兼容的模型/, /确认当前对话后/, /请等待当前生成/],
+  for (const [locale, overflow, unavailable, interrupted, template, changed, generating] of [
+    ["English", /Lower the output token limit/, /restart the inference engine/, /The response was interrupted/, /Start a new conversation or choose a compatible model/, /Review the current conversation/, /Wait for the current generation/],
+    ["日本語", /出力トークン上限を下げる/, /推論エンジンを停止して起動し直して/, /応答が途中で中断/, /新しい会話を始めるか、対応するモデル/, /現在の会話を確認してから/, /処理が終わってから/],
+    ["简体中文", /降低输出令牌上限/, /重新启动推理引擎/, /回复中途断开/, /开始新对话或选择兼容的模型/, /确认当前对话后/, /请等待当前生成/],
   ]) {
     await language(page, locale);
     await closePreferences(page);
@@ -228,6 +232,7 @@ try {
     for (const [code, guidance, status] of [
       ["context_length_exceeded", overflow, 0],
       ["tokenization_unavailable", unavailable, 0],
+      ["inference_interrupted", interrupted, 0],
       ["chat_template_rejected", template, 422],
       ["conversation_changed", changed, 409],
       ["generation_in_progress", generating, 409],

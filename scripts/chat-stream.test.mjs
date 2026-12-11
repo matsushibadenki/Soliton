@@ -5,7 +5,7 @@ globalThis.window = {};
 const { connect, streamChat, StudioResponseError } =
   await import("../src/client.ts");
 
-function useStream(t, bytes, chunkWidth) {
+function useStream(t, bytes, chunkWidth, readFailure = false) {
   t.mock.method(globalThis, "fetch", async (path) => {
     if (path === "/studio/session") return Response.json({ token: "fixture" });
     assert.equal(path, "/studio/chat");
@@ -15,7 +15,8 @@ function useStream(t, bytes, chunkWidth) {
       new ReadableStream({
         pull(controller) {
           if (offset >= bytes.length) {
-            controller.close();
+            if (readFailure) controller.error(new TypeError("Response body disconnected"));
+            else controller.close();
             return;
           }
           controller.enqueue(bytes.subarray(offset, offset + width));
@@ -69,5 +70,42 @@ test("chat preserves structured backend errors in multiline frames", async (t) =
     ),
     (error) =>
       error instanceof StudioResponseError && error.code === "engine_busy",
+  );
+});
+
+for (const readFailure of [false, true]) {
+  test(readFailure ? "chat reports a body failure after a finish reason" : "chat reports EOF without completion", async (t) => {
+    const choice = { delta: { content: "42" }, ...(readFailure ? { finish_reason: "stop" } : {}) };
+    const bytes = new TextEncoder().encode(`data: ${JSON.stringify({ choices: [choice] })}\n\n`);
+    useStream(t, bytes, () => bytes.length, readFailure);
+    await connect();
+    const deltas = [];
+    await assert.rejects(
+      streamChat({}, new AbortController().signal, () => {}, (delta) => deltas.push(delta)),
+      (error) => error instanceof StudioResponseError && error.code === "inference_interrupted",
+    );
+    assert.deepEqual(deltas, ["42"]);
+  });
+}
+
+test("chat accepts a finish reason on clean EOF without a DONE marker", async (t) => {
+  const bytes = new TextEncoder().encode(
+    'data: {"choices":[{"delta":{"content":"42"},"finish_reason":"length"}]}',
+  );
+  useStream(t, bytes, () => 2);
+  await connect();
+  const deltas = [];
+  await streamChat({}, new AbortController().signal, () => {}, (delta) => deltas.push(delta));
+  assert.deepEqual(deltas, ["42"]);
+});
+
+test("an explicit caller cancellation remains an AbortError", async (t) => {
+  const bytes = new TextEncoder().encode('data: {"choices":[{"delta":{"content":"42"}}]}\n\n');
+  useStream(t, bytes, () => bytes.length);
+  await connect();
+  const controller = new AbortController();
+  await assert.rejects(
+    streamChat({}, controller.signal, () => {}, () => controller.abort()),
+    { name: "AbortError" },
   );
 });

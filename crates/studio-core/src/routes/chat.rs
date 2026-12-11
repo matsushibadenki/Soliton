@@ -866,7 +866,10 @@ async fn dispatch_owned_chat(
                         break;
                     }
                 }
-                Ok(None) => break,
+                Ok(None) => {
+                    tracker.finish_event_stream();
+                    break;
+                }
                 Err(e) => {
                     transport_lost = true;
                     tracker.transport_failed();
