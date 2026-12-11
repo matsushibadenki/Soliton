@@ -24,20 +24,23 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 }
 ```
 
-The OpenAI-compatible model ID is `photon-context-experimental`. The lowest and highest submitted revision numbers identify the first and current versions. An explicit request for one endpoint copies its unique four-digit code directly from the selected source. Requests for competing endpoints or an intermediate revision, and sources with missing or multiple codes, return `Unknown`, `不明` or `未知`. Unrecognized phrasing goes through a learned readout and can still select the wrong revision.
+The OpenAI-compatible model ID is `photon-context-experimental`. The lowest and highest submitted revision numbers identify the first and current versions. An explicit request for one endpoint copies its unique four-digit code directly from the selected source. For indirect questions, the profile can match a document heading named in the question, reconstruct an intake document from the first version, or look up the live record in the current version. Indirect answers copy a unique four-digit value from a recognized identifier field, such as `Record ID: 0042` or `| Registration code | 0042 |`. Markdown headings, bracketed headings and headings such as `Document: Dispatch Summary` mark named sections. Requests without enough evidence, including conflicting or missing identifier fields, return `Unknown`, `不明` or `未知`.
 
-日本語では、初回または現行を明示すると該当する版から番号を直接照合します。両方の版や途中の版を指定した場合、番号が欠けている場合や候補が複数ある場合は「不明」を返します。
+日本語では、初回または現行を明示すると該当する版から番号を直接照合します。時点の指定がなくても、質問にある固有の文書見出しや、受付票の復元・台帳の呼び出しといった用途から版を選び、`識別番号：0042` などの欄を読み取ります。版や番号を一意に確認できない場合は「不明」を返します。
 
-简体中文提问明确指向首次或当前版本时，直接从对应版本读取编号。请求两个版本或中间版本，或所选版本没有唯一的四位编号时，返回「未知」。
+简体中文提问明确指向首次或当前版本时，直接从对应版本读取编号。未指定时间时，可以根据问题中提到的文档标题、复原受理单或调出记录等用途选择版本，并从 `记录编号：0042` 等字段读取编号。无法唯一确认版本或编号时，返回「未知」。
 
-The learned path preserves independent PHOTON representations for the question and two eligible sources. It uses the bundled byte-level checkpoint, a trained cross-attention readout, the shared multilingual scope recognizer and exact source-span copying. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources on the learned path, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
+Remaining questions with a recognized time cue can use the learned path. It encodes the question and two eligible sources independently and uses a cross-attention readout that can abstain. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources on the learned path, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
 
 Run the gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates their learned readouts and repeats the evaluation with the same revision rules applied to all three layouts. The source-reuse measurement exercises the learned path. The JSON report includes both measurement sweeps and each held-out result.
+
+The indirect-question benchmark accepts `--reverse` for a second order of execution and `--clean` to mask digits in unrelated notes while keeping the question, revisions and identifiers fixed. [Recorded comparison](../docs/evaluation/photon-indirect-revisions-20261212.json)
 
 ```sh
 cargo build --locked -p studio-server
 python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
 python Photon-apple/test_context_photon.py --measure
+python Photon-apple/test_context_implicit.py --measure
 work=$(mktemp -d)
 python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
 ```

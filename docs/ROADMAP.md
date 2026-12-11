@@ -11,7 +11,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 - 🟢 [Done] Authenticated Soliton chat and the shared API returned both the first and current codes in English, Japanese and Simplified Chinese with the cache on and off. Preview and actual input counts matched and a one-byte reservation overflow returned HTTP 422. Chrome exercised the model selector at 720 and 1,440 px and ran a real Japanese answer through the composer.
 - 🟢 [Done] Resolve explicitly requested first and current revisions by metadata and copy the sole four-digit code without encoding. Recognized ambiguous and intermediate revision requests return a localized unknown. On Apple M4, the new regression suite improved from 20/39 to 39/39, and the original 72-case suite improved from 60/72 to 72/72. The learned-only replay matched all 72 previous answers. [Accuracy, timing and memory](evaluation/photon-revision-scope-20261212.json)
 - 🟢 [Done] Verified the revised answers and abstentions in all three languages through authenticated Studio and the shared API. Preview counts, output truncation and context overflow checks passed with source reuse enabled and disabled.
-- 🟠 [Next] Evaluate the learned fallback on independently authored phrasing and larger, less structured records. Repeat end-to-end latency and memory measurements across sessions, separating explicit resolution from learned inference.
+- 🟢 [Done] Resolve indirect identifier questions by named evidence sections and the established intake-reconstruction and live-lookup intents. Copy verified identifier fields and abstain on ambiguous or missing evidence. Across 72 long, mixed-format cases on Apple M4, exact results improved from 36/72 to 72/72. In the matched set with unrelated digits masked, they improved from 25/72 to 72/72. Verified both indirect paths in all three languages through authenticated Studio and the shared API. [Per-language accuracy, latency and memory](evaluation/photon-indirect-revisions-20261212.json)
+- 🟠 [Next] Evaluate broader paraphrases, records with unnamed sections and additional identifier layouts. Measure end-to-end latency over multiple sessions and report the learned fallback separately from direct evidence retrieval.
 - ⭕️ [Pending] Native DMG installation and other Apple Silicon hardware checks for this profile.
 - 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
 
@@ -19,9 +20,13 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 初回または現行を明示した質問は、該当する版から番号を直接照合できるようになりました。曖昧な質問も含む新規39件では20件から39件、従来の72件では60件から72件に改善しました。
 
+時点を明示しない質問では、文書名や受付票の復元・台帳の照会といった用途から版を選べるようになりました。日付や設備番号が混在する長文72件では、正しい番号または「不明」を返した件数が36件から72件に改善しました。
+
 简体中文：三轴 PHOTON 已作为实验配置接入。使用同一时间判定规则时，72 个案例中，追加证据的对照组答对 62 个，独立证据组答对 60 个。独立证据组日语 24 题全对，本次试验中三种语言的 MLX 峰值内存均较低。
 
 明确请求首次或当前版本时，直接从对应版本读取编号。包含歧义问题的 39 个新案例从答对 20 个提升至 39 个，原有 72 个案例从答对 60 个提升至 72 个。
+
+未明确时间的提问可以根据文档标题、复原受理单或调出记录等用途选择版本。在混有日期和设备编号的 72 个长文案例中，正确返回编号或「未知」的案例从 36 个增至 72 个。
 
 ## Chat template compatibility · 2026-12-11
 

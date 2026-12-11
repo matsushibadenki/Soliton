@@ -9,9 +9,11 @@ import unicodedata
 import mlx.core as mx
 import mlx.nn as nn
 
+from numeric_evidence import mentions_label
 from run import load
 from temporal_terms import (
-    LANGUAGES, NEGATED_PREFIX, NEGATED_SUFFIX_JA, ROLES, UNRESOLVED, classify, compile_terms,
+    CONDITIONAL, LANGUAGES, LOOKUP, NEGATED_PREFIX, NEGATED_SUFFIX_JA, NEGATION, ROLES,
+    UNRESOLVED, classify, compile_terms, lookup_clause, purpose_question,
 )
 
 MODEL = "photon-context-experimental"
@@ -54,6 +56,20 @@ NEGATED_LOOKUP_EN = re.compile(
     r"\b(?:not|never)\s+(?:read|give(?:\s+me)?|use|copy|report|return|look up)\s+(?:the\s+)?$"
 )
 NEGATED_REVISION_JA = re.compile(r"^(?:の)?(?:改訂|版)(?:の)?(?:番号|コード)?(?:ではな[いく]|じゃな[いく]|以外)")
+HEADING = re.compile(
+    r"^[ \t]*(?:(?:#{1,6}[ \t]+|(?:document|section|文書名|資料名|文档名|附件名)[:：][ \t]*)"
+    r"([^\n\r]+?)|\[([^\[\]\n\r]+)\]|【([^【】\n\r]+)】)[ \t]*\r?$",
+    re.I | re.M,
+)
+FIELD = re.compile(
+    r"(?:\b(?:record|reference|registration|intake|tracking|lookup|assigned)\s+(?:id|number|identifier|code|no\.)"
+    r"|(?:^|\|)[ \t]*(?:[-*][ \t]+)?(?:(?:code|identifier|id)\b|番号|编号)"
+    r"|(?:識別|照会|管理|追跡|受付|登録|参照|記録|割り当て)番号"
+    r"|(?:记录|登记|识别|受理|查询|分配的)编号|(?:登记|识别|查询)码|登记号)"
+    r"[ \t]*(?:(?:[:：=|]|\bis\b|は|为|是)[ \t]*|\t+)?"
+    r"([0-9]{4})(?![0-9a-z_]|[.,/\-][0-9a-z])",
+    re.I | re.M,
+)
 
 
 def prepare(content, default_language="en"):
@@ -166,6 +182,46 @@ def source_answer(passage, language):
     return codes[0] if len(codes) == 1 else UNAVAILABLE[language]
 
 
+def labelled_answer(passage, language):
+    codes = set(FIELD.findall(passage))
+    return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
+
+
+def named_sections(question, entries):
+    """Find explicitly named sections while keeping each revision independent."""
+    for _, passage in entries:
+        start = None
+        for heading in HEADING.finditer(passage):
+            if start is not None:
+                yield passage[start:heading.start()]
+            name = next(label for label in heading.groups() if label is not None).strip()
+            start = heading.end() if len(name) >= 2 and mentions_label(question, name) else None
+        if start is not None:
+            yield passage[start:]
+
+
+def implicit_answer(question, entries, language):
+    """Use a matching document section or the purpose of an identifier lookup."""
+    clause = lookup_clause(unicodedata.normalize("NFKC", question).casefold())
+    if not LOOKUP.search(clause) or any(p.search(clause) for p in (NEGATION, CONDITIONAL)):
+        return UNAVAILABLE[language]
+    matches = list(named_sections(clause, entries))
+    if matches:
+        return labelled_answer(matches[0], language) if len(matches) == 1 else UNAVAILABLE[language]
+    purpose = purpose_question(question, indirect=True, screen=True, language=language)
+    if purpose is not None:
+        scope = ROLES[purpose][1]
+        passage = next(passage for roles, passage in entries if roles[scope])
+        return labelled_answer(passage, language)
+    # Only a remaining independent time cue can qualify the learned readout.
+    # The caller keeps its abstention output and checks the selected source.
+    cue = classify(clause, *temporal_patterns(), guarded=True, scoped=True)
+    role = ROLES.get(cue)
+    if role is None or LANGUAGES[role[0]] != language:
+        return UNAVAILABLE[language]
+    return role[1]
+
+
 class Encoder:
     def __init__(self):
         self.model, encoded_ids = load(BASE)
@@ -241,6 +297,7 @@ class Engine:
         question, entries, language = request
         if not entries:
             return UNAVAILABLE[language]
+        implicit_scope = None
         if guarded:
             scope = revision_scope(question, language)
             if scope is UNANSWERABLE_SCOPE:
@@ -248,6 +305,10 @@ class Engine:
             if scope is not None:
                 passage = next(passage for roles, passage in entries if roles[scope])
                 return source_answer(passage, language)
+            result = implicit_answer(question, entries, language)
+            if isinstance(result, str):
+                return result
+            implicit_scope = result
         cache_key = None
         if reuse and self.kind == "separate":
             # Same model and byte-identical, separately encoded sources only.
@@ -263,15 +324,14 @@ class Engine:
         else:
             query, sources, roles = self.encoder.features(request, sections, self.kind)
         logits = self.readout(query[None], sources[None], roles[None])
-        if guarded:
-            cue = classify(question, *temporal_patterns(), guarded=True, scoped=True)
-            role = ROLES.get(cue)
-            if role is not None and LANGUAGES[role[0]] == language:
-                mask = mx.concatenate((mx.array([True]), roles[:, role[1]] > 0))
-                logits = mx.where(mask, logits, -1e9)
+        if implicit_scope is not None:
+            mask = mx.concatenate((mx.array([True]), roles[:, implicit_scope] > 0))
+            logits = mx.where(mask, logits, -1e9)
         selected = mx.argmax(logits, axis=-1).item()
         if cache_key is not None:
             self.cached_sources = cache_key, sources
         if selected:
+            if guarded:
+                return labelled_answer(entries[selected - 1][1], language)
             return source_answer(entries[selected - 1][1], language)
         return UNAVAILABLE[language]

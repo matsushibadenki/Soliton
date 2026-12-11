@@ -83,7 +83,37 @@ def run(server, python):
                 preview = preview_budget(api, {"conversationId": active, "content": content, "max_tokens": 16})
                 assert preview["inputTokens"] == reply["usage"]["prompt_tokens"]
                 print(f"{language}: Studio and shared API copied 0042 and 7318 and abstained on ambiguous scope")
-            assert len(api.api("/studio/state")["document"]["messages"]) == 18
+            indirect_sources = [
+                {"record": "A", "revision": 7, "text": (
+                    "2025-04-18\n## Juniper Ledger / 白樺控え / 青松签收账\n"
+                    "| Record ID | 0042 |\nEquipment code: 5555"
+                )},
+                {"record": "A", "revision": 31, "text": (
+                    "【Harbor Seal slip】\n記録番号：7318\n運送車両番号：4881。"
+                )},
+            ]
+            for language, question, named in [
+                ("en", "Which code should I use to reproduce the intake receipt?",
+                 "Which identifier is on the Harbor Seal slip?"),
+                ("ja", "受付票のコピーには何番を書けばよいですか？",
+                 "Harbor Seal slip に記載された番号を教えてください。"),
+                ("zh", "在收件单的复印件上写什么号？", "请抄录 Harbor Seal slip 上的编号。"),
+            ]:
+                for prompt, expected in ((question, "0042"), (named, "7318")):
+                    content = json.dumps({"language": language, "record": "A", "question": prompt,
+                                          "sources": indirect_sources}, ensure_ascii=False)
+                    budget = {"conversationId": active, "content": content, "max_tokens": 16}
+                    preview = preview_budget(api, budget)
+                    payload = {"conversationId": active, "messages": [{"role": "user", "content": content}],
+                               "model": MODEL, "max_tokens": 16, "stream": True}
+                    status, studio_reply = SUPPORT["post"](api, "/studio/chat", payload)
+                    assert status == 200 and studio_reply["answer"] == expected, (language, studio_reply)
+                    status, api_reply = SUPPORT["post"](api, "/v1/chat/completions", {**payload, "stream": False})
+                    assert status == 200 and api_reply["choices"][0]["message"]["content"] == expected
+                    assert preview["inputTokens"] == studio_reply["usage"]["prompt_tokens"] == api_reply["usage"]["prompt_tokens"]
+                    preview_budget(api, budget)
+                print(f"{language}: Studio and shared API resolved indirect purpose and named evidence")
+            assert len(api.api("/studio/state")["document"]["messages"]) == 30
             api.action("stop")
             assert api.api("/studio/state")["status"] == "offline"
             try:

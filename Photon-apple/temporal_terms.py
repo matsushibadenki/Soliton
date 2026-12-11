@@ -249,7 +249,7 @@ ROLES = {
 # Exclude negation conservatively; this guard does not infer its scope.
 NEGATION = re.compile(
     r"\b(?:not|no|never|without|except|neither|nor|instead|rather)\b|n['’]t\b"
-    r"|ない|なく|なかっ|ぬ|ません|除[くい]|以外|違[うい]|不|没|未|勿|别|而非|并非|並非",
+    r"|ない|なく|なかっ|ぬ|ません|除[くい]|以外|違[うい]|不|没|未|勿|(?<![识区分特])别|而非|并非|並非",
     re.I,
 )
 
@@ -286,7 +286,7 @@ PURPOSE = {
     ),
     "zh": (
         re.compile(
-            r"(?:复原|还原|重建|重现|照录|复刻)(?:当时|那张|这张|一张|一份)?(?:收到|收件|受理|入库|接收|登记|进件)(?:时)?(?:填写的|填的|签发的|签收的)?(?:那张|这张|一张|一份)?(?:单子?|登记表|表|卡|凭条|回执)"
+            r"(?:复原|还原|重建|重现|照录|复刻)(?:当时|那张|这张|一张|一份)?(?:收到|收件|受理|入库|接收|签收|登记|进件)(?:时)?(?:填写的|填的|签发的|签收的)?(?:那张|这张|一张|一份)?(?:单子?|登记表|表|卡|凭条|回执)"
         ),
         re.compile(
             r"(?:调出|查找|查出|检索|打开|定位)(?:这条|该条|这份|对应的|对应|这一条|该|系统中的|库里的|一条|那条)*(?:记录|条目|档案)"
@@ -386,14 +386,19 @@ CONDITIONAL = re.compile(
 )
 
 
-def purpose_question(q, *, indirect=False, screen=False):
+def lookup_clause(text):
+    # Keep a lookup separate from an earlier, unrelated description.
+    return re.split(r"[.!?。！？;；]", text.rstrip(" .!?。！？;；"))[-1]
+
+
+def purpose_question(q, *, indirect=False, screen=False, language=None):
     text = unicodedata.normalize("NFKC", q).casefold()
     if UNRESOLVED.search(text) or NEGATION.search(text) or CONDITIONAL.search(text):
         return None
-    lang = language_of(q)
+    lang = language or language_of(q)
     # Require the purpose and the ID request in the same sentence. An
     # earlier statement of work is not the purpose of a later generic note.
-    text = re.split(r"[.!?。！？;；]", text.rstrip(" .!?。！？;；"))[-1]
+    text = lookup_clause(text)
     if not LOOKUP.search(text):
         return None
     restore, lookup = PURPOSE[lang]
