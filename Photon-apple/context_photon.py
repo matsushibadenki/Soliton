@@ -9,6 +9,7 @@ import unicodedata
 import mlx.core as mx
 import mlx.nn as nn
 
+from context_passages import LOOKUP_ALIASES, find_passage_codes
 from numeric_evidence import mentions_label
 from run import load
 from temporal_terms import (
@@ -203,7 +204,9 @@ def named_sections(question, entries):
 def implicit_answer(question, entries, language):
     """Use a matching document section or the purpose of an identifier lookup."""
     clause = lookup_clause(unicodedata.normalize("NFKC", question).casefold())
-    if not LOOKUP.search(clause) or any(p.search(clause) for p in (NEGATION, CONDITIONAL)):
+    if not (LOOKUP.search(clause) or LOOKUP_ALIASES.search(clause)) or any(
+        p.search(clause) for p in (NEGATION, CONDITIONAL)
+    ):
         return UNAVAILABLE[language]
     matches = list(named_sections(clause, entries))
     if matches:
@@ -213,6 +216,9 @@ def implicit_answer(question, entries, language):
         scope = ROLES[purpose][1]
         passage = next(passage for roles, passage in entries if roles[scope])
         return labelled_answer(passage, language)
+    codes = find_passage_codes(clause, entries, language, FIELD)
+    if codes is not None:
+        return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
     # Only a remaining independent time cue can qualify the learned readout.
     # The caller keeps its abstention output and checks the selected source.
     cue = classify(clause, *temporal_patterns(), guarded=True, scoped=True)

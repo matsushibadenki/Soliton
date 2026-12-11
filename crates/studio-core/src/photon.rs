@@ -128,7 +128,7 @@ pub(crate) fn context_available(settings: &crate::Settings) -> bool {
     cfg!(all(target_os = "macos", target_arch = "aarch64"))
         && !settings.photon_cpu
         && reader_files_present(&root)
-        && ["context_worker.py", "context_photon.py", "temporal_terms.py", "record_ack.py",
+        && ["context_worker.py", "context_photon.py", "context_passages.py", "temporal_terms.py", "record_ack.py",
             "checkpoints/context-readout.safetensors", "checkpoints/paper-subword/temporal-terms.json"]
             .iter().all(|file| root.join(file).is_file())
 }
