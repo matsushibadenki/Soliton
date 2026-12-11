@@ -63,9 +63,11 @@ pub(crate) async fn chat_budget(
     if !authorized(&headers, &studio) {
         return error(StatusCode::UNAUTHORIZED, "Studio token required");
     }
-    // Finish a tokenizer exchange even if the preview client disconnects.
+    // Let a disconnected preview leave the queue before it acquires the engine.
+    // Once admitted, finish the exchange and any media cleanup even on disconnect.
+    let lifecycle = studio.lifecycle.clone().lock_owned().await;
     tokio::spawn(async move {
-        let _lifecycle = studio.lifecycle.lock().await;
+        let _lifecycle = lifecycle;
         let settings = studio.settings.read().await.clone();
         let (port, key, native, inkling_vision, strata_text_context) = {
             let mut process = studio.process.lock().await;

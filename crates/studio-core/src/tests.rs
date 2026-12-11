@@ -156,6 +156,65 @@ async fn pending_token_admission_keeps_state_available_and_rejects_changed_histo
 }
 
 #[tokio::test]
+async fn disconnected_previews_leave_the_engine_queue_before_counting() {
+    use crate::routes::chat::chat_budget;
+    use axum::extract::State;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (drafts, mut received) = tokio::sync::mpsc::unbounded_channel();
+    let backend = Router::new().route(
+        "/v1/chat/completions/input_tokens",
+        post(move |Json(body): Json<Value>| async move {
+            drafts.send(body["messages"][0]["content"].clone()).unwrap();
+            Json(json!({"input_tokens":20}))
+        }),
+    );
+    let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let conversation = studio.document.read().await.conversations.active_id.clone();
+    {
+        let mut engine = studio.process.lock().await;
+        engine.port = port;
+        engine.memory = Some(json!({"strataTextContext":512}));
+        engine.child = Some(
+            Command::new("/bin/sleep")
+                .arg("30")
+                .kill_on_drop(true)
+                .spawn()
+                .unwrap(),
+        );
+    }
+    let mut headers = HeaderMap::new();
+    headers.insert("x-studio-token", studio.token.parse().unwrap());
+    let preview = |draft: &str| {
+        chat_budget(
+            State(studio.clone()),
+            headers.clone(),
+            Json(json!({"conversationId":conversation, "content":draft, "max_tokens":8})),
+        )
+    };
+
+    let lifecycle = studio.lifecycle.lock().await;
+    for draft in ["Old draft", "Superseded draft"] {
+        let mut cancelled = Box::pin(preview(draft));
+        assert!(futures_util::poll!(cancelled.as_mut()).is_pending());
+        tokio::task::yield_now().await;
+    }
+    let mut latest = Box::pin(preview("Current draft"));
+    assert!(futures_util::poll!(latest.as_mut()).is_pending());
+    drop(lifecycle);
+
+    let response = tokio::time::timeout(Duration::from_secs(2), latest)
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(received.try_recv().unwrap(), "Current draft");
+    assert!(received.try_recv().is_err());
+    backend.abort();
+}
+
+#[tokio::test]
 async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_content() {
     use axum::body::Bytes;
     use tokio_stream::{wrappers::ReceiverStream, StreamExt};

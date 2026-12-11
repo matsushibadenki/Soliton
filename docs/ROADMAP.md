@@ -46,6 +46,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Chat responsiveness during token admission · 2026-12-11
 
+- 🟢 [Done] A disconnected token preview leaves the engine lifecycle queue while waiting for its turn. An admitted preview still finishes the exchange and cleans up temporary media. In a delayed-engine fixture, two cancelled drafts previously reached the backend ahead of the current draft. The backend now receives only the current draft.
+  - 日本語：順番待ち中に取り消した事前計数を除外し、現在の下書きだけを計数します。開始済みの処理は片付けまで行います。
+  - 简体中文：等待期间取消的预览会退出队列。在回归测试中，后端只收到当前草稿。已开始的预览会完成清理。
 - 🟢 [Done] The gateway takes a history snapshot before asking the engine to count tokens. The conversation stays available for state reads and switches while counting. Before dispatch, the gateway verifies the conversation ID and history revision. A delayed-count fixture read state and switched away and back before the count returned. The stale send returned HTTP 409 without dispatching or appending the draft. Resubmission completed normally.
 - 🟢 [Done] Strata / Gemma 3 1B IT returned the expected code in English, Japanese and Simplified Chinese, with matching preview and generation input counts. Exceeding context by one reserved token returned HTTP 422 in all three cases and left each transcript empty. The locked workspace suite passed 213 core and 13 desktop tests.
 
