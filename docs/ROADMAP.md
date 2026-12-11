@@ -4,6 +4,15 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] DMG packaging validates the staged engine bundle and emits a versioned runtime report beside the checksum. The local 0.1.12 package passed 66 native-file checks, relocated Python imports, image checksum verification and mounted app signature verification.
 
+## Chat template compatibility · 2026-12-11
+
+- 🟢 [Done] A qualified MLX chat template can reject unsupported roles or turn order with HTTP 422 (`chat_template_rejected`). The gateway rejects the request before generation and keeps the verified tokenizer worker ready. Tokenizer file changes and unexpected template failures still invalidate the worker. Studio preserves the draft and displays guidance in English, Japanese and Simplified Chinese. The implementation takes inspiration from [Heretic's chat template tests](https://github.com/p-e-w/heretic/blob/cd315cbceb0232755a1e4402ac42a5ffb10398e1/tests/test_chat_template.py).
+- 🟢 [Done] On Apple Silicon with Gemma 2 / MLX, the token budget preview, Studio chat and OpenAI-compatible chat all returned 422 for an unsupported system role. The same tokenizer worker and engine session then produced `42` in a new conversation. Chrome verified localized guidance and draft retention in all three languages.
+
+日本語：MLX のチャットテンプレートが会話形式を拒否した場合は HTTP 422 を返します。Studio は下書きを保持し、実機では同じワーカーで新しい会話に応答できました。
+
+简体中文：MLX 聊天模板拒绝当前对话格式时返回 HTTP 422。Studio 会保留草稿。实机验证了同一工作进程可继续响应新对话。
+
 ## Inference error and cancellation recovery · 2026-12-11
 
 - 🟢 [Done] The chat gateway limits the engine rejection buffer to 64 KiB and the read deadline to one second. MLX retries only a complete `503` with an explicit pre-generation busy code. A stalled or oversized rejection ends the chat without dispatching a duplicate, and the fallback message is available in English, Japanese and Simplified Chinese.

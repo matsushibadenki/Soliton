@@ -10,10 +10,10 @@ const browser = await chromium.launch({
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
 const errors = [];
-let expectChatConflict = false;
+let expectedChatErrorStatus = 0;
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (message) => {
-  if (message.type() === "error" && !(expectChatConflict && message.text().includes("409"))) errors.push(message.text());
+  if (message.type() === "error" && !(expectedChatErrorStatus && message.text().includes(String(expectedChatErrorStatus)))) errors.push(message.text());
 });
 const folder = await mkdtemp(join(tmpdir(), "soliton-prompt-folder-"));
 try {
@@ -213,34 +213,35 @@ try {
   let errorCode;
   await page.route("**/studio/chat", (route) => {
     const body = JSON.stringify({ error: { code: errorCode, message: "Changed server wording" } });
-    return expectChatConflict
-      ? route.fulfill({ status: 409, contentType: "application/json", body })
+    return expectedChatErrorStatus
+      ? route.fulfill({ status: expectedChatErrorStatus, contentType: "application/json", body })
       : route.fulfill({ contentType: "text/event-stream", body: `data: ${body}\n\n` });
   });
-  for (const [locale, overflow, unavailable, changed, generating] of [
-    ["English", /Lower the output token limit/, /restart the inference engine/, /Review the current conversation/, /Wait for the current generation/],
-    ["日本語", /出力トークン上限を下げる/, /推論エンジンを停止して起動し直して/, /現在の会話を確認してから/, /処理が終わってから/],
-    ["简体中文", /降低输出令牌上限/, /重新启动推理引擎/, /确认当前对话后/, /请等待当前生成/],
+  for (const [locale, overflow, unavailable, template, changed, generating] of [
+    ["English", /Lower the output token limit/, /restart the inference engine/, /Start a new conversation or choose a compatible model/, /Review the current conversation/, /Wait for the current generation/],
+    ["日本語", /出力トークン上限を下げる/, /推論エンジンを停止して起動し直して/, /新しい会話を始めるか、対応するモデル/, /現在の会話を確認してから/, /処理が終わってから/],
+    ["简体中文", /降低输出令牌上限/, /重新启动推理引擎/, /开始新对话或选择兼容的模型/, /确认当前对话后/, /请等待当前生成/],
   ]) {
     await language(page, locale);
     await closePreferences(page);
     const composer = page.locator(".composer textarea");
-    for (const [code, guidance, conflict] of [
-      ["context_length_exceeded", overflow, false],
-      ["tokenization_unavailable", unavailable, false],
-      ["conversation_changed", changed, true],
-      ["generation_in_progress", generating, true],
+    for (const [code, guidance, status] of [
+      ["context_length_exceeded", overflow, 0],
+      ["tokenization_unavailable", unavailable, 0],
+      ["chat_template_rejected", template, 422],
+      ["conversation_changed", changed, 409],
+      ["generation_in_progress", generating, 409],
     ]) {
       errorCode = code;
-      expectChatConflict = conflict;
+      expectedChatErrorStatus = status;
       await composer.fill("Retry fixture");
       await composer.press("Meta+Enter");
       await page.getByRole("alert").filter({ hasText: guidance }).waitFor();
       await page.waitForFunction(() => document.querySelectorAll(".message.user").length === 2);
-      assert.equal(await composer.inputValue(), conflict ? "Retry fixture" : "");
+      assert.equal(await composer.inputValue(), status ? "Retry fixture" : "");
     }
   }
-  expectChatConflict = false;
+  expectedChatErrorStatus = 0;
   await page.locator(".composer textarea").fill("");
   await page.unroute("**/studio/chat");
   await language(page, "English");

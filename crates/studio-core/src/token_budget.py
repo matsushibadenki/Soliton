@@ -169,6 +169,8 @@ def count(request):
 
 
 if "--soliton-token-counter" in sys.argv:
+    from jinja2.exceptions import TemplateError
+
     while True:
         line = sys.stdin.buffer.readline(2 * 1024 * 1024 + 1)
         if not line:
@@ -176,7 +178,16 @@ if "--soliton-token-counter" in sys.argv:
         if len(line) > 2 * 1024 * 1024 or not line.endswith(b"\n"):
             raise RuntimeError("invalid frame")
         frame = json.loads(line)
-        result = {"id": frame["id"], "prompt_tokens": count(frame["request"])}
+        try:
+            result = {"id": frame["id"], "prompt_tokens": count(frame["request"])}
+        except TemplateError as exc:
+            # Chat templates explicitly raise this base exception for unsupported
+            # conversation roles or order. Syntax/runtime faults remain fatal.
+            if type(exc) is not TemplateError or "messages" not in frame["request"]:
+                raise
+            if stamp() != before:
+                raise RuntimeError("tokenizer files changed during count") from None
+            result = {"id": frame["id"], "error": "chat_template_rejected"}
         print(json.dumps(result), flush=True)
         del frame, result, line
 else:

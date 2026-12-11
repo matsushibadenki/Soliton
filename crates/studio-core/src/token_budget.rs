@@ -38,6 +38,12 @@ fn unavailable() -> Rejection {
         message: "Local token counting failed; inference was not started. Stop and restart the engine before retrying",
     }
 }
+fn template_rejected() -> Rejection {
+    Rejection {
+        code: "chat_template_rejected",
+        message: "This model cannot format the conversation. Start a new conversation or choose a compatible model.",
+    }
+}
 fn request_budget(body: &Value) -> Result<u64, Rejection> {
     let output = body["max_tokens"]
         .as_u64()
@@ -119,6 +125,10 @@ struct Worker {
     stdout: BufReader<ChildStdout>,
     next_id: u64,
 }
+enum CountReply {
+    Tokens(u64),
+    TemplateRejected,
+}
 impl Drop for Worker {
     fn drop(&mut self) {
         // Covers cancellation mid-frame and application teardown as well as failures.
@@ -166,7 +176,7 @@ impl Worker {
             next_id: 0,
         })
     }
-    async fn exchange(&mut self, body: &Value) -> Result<u64, Rejection> {
+    async fn exchange(&mut self, body: &Value) -> Result<CountReply, Rejection> {
         self.next_id = self.next_id.checked_add(1).ok_or_else(unavailable)?;
         let mut input = serde_json::to_vec(&json!({"id":self.next_id,"request":body}))
             .map_err(|_| invalid())?;
@@ -200,7 +210,15 @@ impl Worker {
         if result["id"].as_u64() != Some(self.next_id) {
             return Err(unavailable());
         }
-        result["prompt_tokens"].as_u64().ok_or_else(unavailable)
+        match (result.get("prompt_tokens"), result.get("error")) {
+            (Some(count), None) => count.as_u64().map(CountReply::Tokens).ok_or_else(unavailable),
+            (None, Some(error))
+                if error.as_str() == Some("chat_template_rejected") && body.get("messages").is_some() =>
+            {
+                Ok(CountReply::TemplateRejected)
+            }
+            _ => Err(unavailable()),
+        }
     }
     async fn stop(&mut self) -> Result<(), String> {
         if matches!(self.child.try_wait(), Ok(None)) {
@@ -301,8 +319,8 @@ impl Counter {
             None => Worker::spawn(&settings.vllm)?,
         };
         let result = tokio::time::timeout(Duration::from_secs(30), worker.exchange(body)).await;
-        let count = match result {
-            Ok(Ok(count)) => count,
+        let reply = match result {
+            Ok(Ok(reply)) => reply,
             _ => {
                 let _ = worker.stop().await;
                 return Err(unavailable());
@@ -310,7 +328,10 @@ impl Counter {
         };
         self.worker = Some(worker);
         self.invalidated = false;
-        Ok(count)
+        match reply {
+            CountReply::Tokens(count) => Ok(count),
+            CountReply::TemplateRejected => Err(template_rejected()),
+        }
     }
 }
 #[cfg(test)]
@@ -368,7 +389,17 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("soliton-counter-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(&dir).unwrap();
         let python = dir.join("python");
-        std::fs::write(&python,"#!/usr/bin/python3\nimport sys,json\nfor line in sys.stdin:\n v=json.loads(line)\n print(json.dumps({'id':v['id'],'prompt_tokens':10}),flush=True)\n").unwrap();
+        std::fs::write(&python, r#"#!/usr/bin/python3
+import json, sys
+for line in sys.stdin:
+    frame = json.loads(line)
+    result = {"id": frame["id"]}
+    if any(m["role"] == "system" for m in frame["request"].get("messages", [])):
+        result["error"] = "chat_template_rejected"
+    else:
+        result["prompt_tokens"] = 10
+    print(json.dumps(result), flush=True)
+"#).unwrap();
         std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
         let mut settings = Settings::default();
         settings.engine = Engine::VllmApple;
@@ -378,6 +409,10 @@ mod tests {
         let mut counter = Counter::default();
         counter.check(&settings, &request).await.unwrap();
         let pid = counter.worker.as_ref().unwrap().child.id().unwrap();
+        let unsupported = json!({"messages":[{"role":"system","content":"Use a short title."},
+            {"role":"user","content":"hello"}],"max_tokens":64});
+        assert_eq!(counter.check(&settings, &unsupported).await.unwrap_err().code, "chat_template_rejected");
+        assert!(!counter.invalidated);
         counter.check(&settings, &request).await.unwrap();
         assert_eq!(counter.worker.as_ref().unwrap().child.id(), Some(pid));
         let mut overflow = request.clone();
@@ -447,6 +482,7 @@ mod tests {
         c.stop().await.unwrap();
         for output in [
             "{\"id\":999,\"prompt_tokens\":10}",
+            "{\"id\":1,\"prompt_tokens\":10,\"error\":\"chat_template_rejected\"}",
             "x".repeat(5000).as_str(),
         ] {
             std::fs::write(&python,format!("#!/usr/bin/python3\nimport sys\nfor line in sys.stdin: print({:?},flush=True)\n",output)).unwrap();

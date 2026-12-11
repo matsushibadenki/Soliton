@@ -11,6 +11,18 @@ SCRIPT = pathlib.Path(__file__).resolve().parents[1] / "crates/studio-core/src/t
 BOOTSTRAP = """
 import sys, types
 from pathlib import Path
+
+class TemplateError(Exception):
+    pass
+
+class UndefinedError(TemplateError):
+    pass
+
+jinja = types.ModuleType('jinja2')
+jinja.exceptions = types.ModuleType('jinja2.exceptions')
+jinja.exceptions.TemplateError = TemplateError
+sys.modules.update({'jinja2': jinja, 'jinja2.exceptions': jinja.exceptions})
+
 class Tokenizer:
     @classmethod
     def from_pretrained(cls, *args, **kw):
@@ -21,6 +33,10 @@ class Tokenizer:
         return len(self.apply_chat_template(messages, return_dict=False, add_generation_prompt=True, **kw))
     def apply_chat_template(self, messages, **kw):
         assert kw['return_dict'] is False and kw['add_generation_prompt'] is True
+        if any(m['role'] == 'system' for m in messages):
+            raise TemplateError("Unsupported chat layout")
+        if any(m['content'] is None for m in messages):
+            raise UndefinedError("Template runtime fault")
         key = (repr(messages), kw.get('enable_thinking'))
         assert key not in self.seen, 'unexpected repeated tokenization'
         self.seen.add(key)
@@ -35,6 +51,41 @@ exec(source.replace("tokenizer = qualified_tokenizer(Path(sys.argv[1]))",
 """
 
 class CounterProtocol(unittest.TestCase):
+    def test_template_rejection_preserves_the_loaded_tokenizer(self):
+        with tempfile.TemporaryDirectory(prefix="soliton-template-test-") as tmp:
+            process = subprocess.Popen(
+                [sys.executable, "-I", "-u", "-c", BOOTSTRAP, tmp, "--soliton-token-counter", str(SCRIPT)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            )
+            try:
+                frames = [
+                    ([
+                        {"role": "system", "content": "Answer concisely."},
+                        {"role": "user", "content": "確認"},
+                    ], {"id": 1, "error": "chat_template_rejected"}),
+                    ([{"role": "user", "content": "确认"}], {"id": 2, "prompt_tokens": 2}),
+                ]
+                frames.append(([{"role": "user", "content": None}], None))
+                for ident, (messages, expected) in enumerate(frames, start=1):
+                    frame = {"id": ident, "request": {"messages": messages, "max_tokens": 16}}
+                    process.stdin.write((json.dumps(frame) + "\n").encode())
+                    process.stdin.flush()
+                    self.assertTrue(select.select([process.stdout], [], [], 5)[0])
+                    line = process.stdout.readline()
+                    if expected is None:
+                        self.assertEqual(line, b"")
+                        self.assertNotEqual(process.wait(timeout=5), 0)
+                        self.assertIn(b"UndefinedError", process.stderr.read())
+                    else:
+                        self.assertEqual(json.loads(line), expected)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait()
+                process.stdin.close()
+                process.stdout.close()
+                process.stderr.close()
+
     def test_reuse_metadata_change_and_eof(self):
         with tempfile.TemporaryDirectory(prefix="soliton-token-test-") as tmp:
             model = pathlib.Path(tmp)

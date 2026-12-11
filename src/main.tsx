@@ -289,6 +289,7 @@ function App() {
     photon_input_too_long: chatBudgetWords[language].shorten,
     context_length_exceeded: words[language].contextBudgetExceeded,
     tokenization_unavailable: words[language].tokenizationUnavailable,
+    chat_template_rejected: words[language].chatTemplateRejected,
     conversation_changed: words[language].conversationChanged,
     generation_in_progress: words[language].generationInProgress,
     model_selection_changed: words[language].modelSelectionChanged,
