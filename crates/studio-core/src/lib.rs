@@ -128,7 +128,10 @@ impl LaunchSelection {
             engine::Engine::MlxPrefix => &settings.prefix_cache.model,
             engine::Engine::Lfm3Omni => &settings.omni.model,
             engine::Engine::Photon => {
-                if self.model != photon::MODEL && !PathBuf::from(&self.model).is_absolute() { return Err(PHOTON_MODEL_UNSUPPORTED.into()); }
+                if !matches!(self.model.as_str(), photon::MODEL | photon::CONTEXT_MODEL)
+                    && !PathBuf::from(&self.model).is_absolute() {
+                    return Err(PHOTON_MODEL_UNSUPPORTED.into());
+                }
                 photon::selected(settings)
             }
         };

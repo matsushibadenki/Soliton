@@ -5,7 +5,7 @@ export type Profile = {
   model: string;
   task: "text" | "media" | "voice" | "dispatch";
   engine: string;
-  setup: "strata" | "strataConfig" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon" | "photonChat";
+  setup: "strata" | "strataConfig" | "shards" | "mlx" | "ssd" | "vllmMetal" | "media" | "voice" | "inkling" | "rwkv7" | "photon" | "photonChat" | "photonContext";
   experimental?: boolean;
   running?: boolean;
   selected?: boolean;
@@ -21,6 +21,7 @@ const labels = {
   en: {
     strataConfig: "Uses your local Strata configuration.",
     photonChat: "Uses the selected local chat model and its own tokenizer.",
+    photonContext: "Reads four-digit codes from JSON revision records on MLX.",
     photon: "Reads dispatch destinations and extracts reported percentages and durations in seconds. Use /field Owner to look up a labeled value. Choose a Python environment for MLX or CPU (PyTorch and SafeTensors).",
     experimental: "Experimental",
     running: "Running",
@@ -54,6 +55,7 @@ const labels = {
   ja: {
     strataConfig: "指定したStrata構成を使用します。",
     photonChat: "選択したローカル会話モデルとそのトークナイザーを使用します。",
+    photonContext: "改訂履歴の JSON から4桁の番号を MLX で照合します。",
     photon: "配送先の読解と、報告書に記載された割合・秒数の抽出に対応します。「/field 担当者」で項目の値も検索できます。MLX用またはCPU用（PyTorch・SafeTensors）のPythonを選択してください。",
     experimental: "実験機能",
     running: "実行中",
@@ -86,6 +88,7 @@ const labels = {
   zh: {
     strataConfig: "使用指定的 Strata 配置。",
     photonChat: "使用所选本地对话模型及其分词器。",
+    photonContext: "在 MLX 上从 JSON 版本记录中查找四位编号。",
     photon: "可读取配送目的地，并提取报告中记录的百分比和秒数。输入“/field 负责人”可查询字段值。请选择 MLX 或 CPU（PyTorch、SafeTensors）的 Python 环境。",
     experimental: "实验功能",
     running: "运行中",

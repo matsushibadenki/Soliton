@@ -250,6 +250,13 @@ impl crate::Studio {
                 }
                 if reader {
                     include("photon", crate::photon::MODEL);
+                    if crate::photon::context_available(&settings) {
+                        configured.push(json!({"model":crate::photon::CONTEXT_MODEL,
+                            "selected":settings.photon_model == crate::photon::CONTEXT_MODEL,
+                            "task":"text","engine":"Soliton / PHOTON", "setup":"photonContext",
+                            "experimental":true, "context":crate::photon::CONTEXT, "output":null,
+                            "runtime":true,"version":null,"evidence":null}));
+                    }
                 }
             }
             Engine::VllmApple => {

@@ -6,7 +6,7 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Three-axis PHOTON · 2026-12-11
 
-- 🟠 [Next] Add an experimental Soliton engine profile with time, resolution and evidence source as separate axes. Start with grounded revision questions. Encode the question and each selected source as independent PHOTON sequences, use cross-attention to choose an original span, and keep Rust in charge of request admission and engine lifecycle.
+- 🟢 [Done] Added the explicit `photon-context-experimental` Soliton profile for MLX. It encodes the question and each selected source as independent PHOTON sequences, uses cross-attention to choose a four-digit span, and applies the existing multilingual recognizer to explicit revision questions. The shared gateway handles admission, preview and worker lifecycle. Exact source reuse is an opt-in experiment. [Setup and request format](../Photon-apple/README.md#three-axis-photon-in-soliton)
 - 🟠 [Next] Compare against the same PHOTON backbone and the same source texts appended to the prompt. Use held-out English, Japanese and Simplified Chinese cases. Measure full answer accuracy, lookup plus first-output and completion latency, and peak memory on the same host. Run a coarse-only ablation to test the contribution of finer features.
 - 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
 

@@ -6,6 +6,37 @@ Apple Silicon 向けに、PHOTON 論文の二段階の言語モデルを MLX で
 
 **简体中文** — 这是面向 Apple Silicon 的两层 PHOTON 独立实现。可以本地训练、保存权重，并用同一检查点进行分层生成或递归生成。下文分别记录了随机初始化模型的测速和小型检查点训练后的质量比较。
 
+## Three-axis PHOTON in Soliton
+
+- **English** — In Engine Settings, select Photon-apple with an MLX Python interpreter, then select **Three-axis PHOTON · Experimental**. Paste one JSON request as the user message. The profile reads a single four-digit code from the first or current revision of the requested record.
+- **日本語** — エンジン設定で Photon-apple と MLX 用 Python を選び、モデルを **三次元 PHOTON・実験機能** に切り替えます。下の形式の JSON をメッセージとして送信すると、指定した記録の初回または現行の改訂から4桁の番号を照合します。
+- **简体中文** — 在引擎设置中选择 Photon-apple 和 MLX Python，再选择 **三维 PHOTON · 实验功能**。发送下面格式的 JSON，从指定记录的首次或当前版本中查找四位编号。
+
+```json
+{
+  "language": "ja",
+  "record": "A",
+  "question": "最初に登録された番号は？",
+  "sources": [
+    {"record": "A", "revision": 7, "text": "割り当て番号は0042です。"},
+    {"record": "A", "revision": 31, "text": "割り当て番号は7318です。"}
+  ]
+}
+```
+
+The OpenAI-compatible model ID is `photon-context-experimental`. The lowest and highest revision numbers identify the first and current records. Each request supplies its own sources. A source must contain one unambiguous four-digit span to yield a code. The profile copies that span and otherwise returns `Unknown`, `不明` or `未知`. The learned choice can select the wrong revision, so verify consequential results against the source.
+
+The prototype preserves independent PHOTON representations for the question and two eligible sources. It uses the bundled byte-level checkpoint, a trained cross-attention readout and exact source-span copying. When the existing multilingual scope recognizer finds an explicit time cue, the readout considers that revision and can abstain. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
+
+Run the real gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates each with and without the same existing scope recognizer. The JSON report includes both measurement sweeps and each held-out result.
+
+```sh
+cargo build --locked -p studio-server
+python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
+work=$(mktemp -d)
+python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
+```
+
 ## Standalone PHOTON on Apple Silicon Metal
 
 **日本語** — 小型PHOTONをMetalで学習し、重みを同梱しました。直前の16バイトから予測した各チャンクの表現を、そのチャンクの生成に使います。既存の重みは保存時の方式で読み込みます。この実験用モデルは次のバイトを予測するモデルです。一般会話には下の「General chat in Soliton」を使えます。

@@ -5,6 +5,7 @@ use tokio::process::Command;
 pub(crate) const READER_HASH: &str = "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1";
 pub(crate) const READER_BYTES: u64 = 476441;
 pub(crate) const MODEL: &str = "photon-long-reading-fp16";
+pub(crate) const CONTEXT_MODEL: &str = "photon-context-experimental";
 
 pub(crate) fn runtime(settings: &crate::Settings) -> &'static str {
     if settings.photon_cpu { "cpu" } else { "mlx" }
@@ -85,6 +86,17 @@ pub(crate) fn command(
     let root = resources();
     let mut cmd = Command::new(interpreter(settings).ok_or("Select an installed Python interpreter for the chosen Photon runtime")?);
     cmd.env("SOLITON_PHOTON_RUNTIME", runtime(settings));
+    if selected(settings) == CONTEXT_MODEL {
+        if !context_available(settings) {
+            return Err("The experimental Photon evidence profile requires MLX and its bundled readout".into());
+        }
+        cmd.args(["-B", "-u"])
+            .arg(root.join("context_worker.py"))
+            .arg(port.to_string())
+            .arg(language)
+            .env("SOLITON_PHOTON_KEY", key);
+        return Ok(cmd);
+    }
     if selected(settings) != MODEL {
         let folder = Path::new(selected(settings));
         if !folder.is_absolute() || !folder.join("config.json").is_file() {
@@ -109,6 +121,16 @@ pub(crate) fn command(
 fn reader_files_present(root: &Path) -> bool {
     ["studio_worker.py", "photon.py", "run.py", "document_reading.py", "numeric_evidence.py",
      "checkpoints/long-reading-fp16.safetensors"].iter().all(|file| root.join(file).is_file())
+}
+
+pub(crate) fn context_available(settings: &crate::Settings) -> bool {
+    let root = resources();
+    cfg!(all(target_os = "macos", target_arch = "aarch64"))
+        && !settings.photon_cpu
+        && reader_files_present(&root)
+        && ["context_worker.py", "context_photon.py", "temporal_terms.py", "record_ack.py",
+            "checkpoints/context-readout.safetensors", "checkpoints/paper-subword/temporal-terms.json"]
+            .iter().all(|file| root.join(file).is_file())
 }
 
 pub(crate) async fn reader_available(settings: &crate::Settings) -> bool {

@@ -1,0 +1,209 @@
+"""Experimental PHOTON readout over separately encoded question and source passages."""
+import hashlib
+import json
+from functools import lru_cache
+from pathlib import Path
+import re
+
+import mlx.core as mx
+import mlx.nn as nn
+
+from run import load
+from temporal_terms import LANGUAGES, ROLES, classify, compile_terms
+
+MODEL = "photon-context-experimental"
+CONTEXT = 8192
+HERE = Path(__file__).resolve().parent
+BASE = HERE / "checkpoints/long-reading-fp16.safetensors"
+WEIGHTS = HERE / "checkpoints/context-readout.safetensors"
+TERMS = HERE / "checkpoints/paper-subword/temporal-terms.json"
+KINDS = ("inline", "coarse", "separate")
+UNAVAILABLE = {"en": "Unknown", "ja": "不明", "zh": "未知"}
+CODE = re.compile(r"(?<![0-9])[0-9]{4}(?![0-9])")
+
+
+def prepare(content, default_language="en"):
+    """Select at most two revisions from the submitted evidence, without reading their codes."""
+    try:
+        case = json.loads(content)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Use a JSON question, record and sources") from error
+    if not isinstance(case, dict) or not isinstance(case.get("sources"), list):
+        raise ValueError("Use a JSON question, record and sources")
+
+    def text(value, limit):
+        if not isinstance(value, str) or not value.strip() or len(value.encode()) > limit:
+            raise ValueError("Invalid or oversized text field")
+        return value
+
+    question = text(case.get("question"), 512)
+    record = text(case.get("record"), 120)
+    language = case.get("language", default_language)
+    if not isinstance(language, str) or language not in UNAVAILABLE:
+        raise ValueError("Use language en, ja or zh")
+    if len(case["sources"]) > 32:
+        raise ValueError("Use at most 32 sources")
+    candidates = {}
+    for source in case["sources"]:
+        if not isinstance(source, dict):
+            raise ValueError("Invalid source")
+        version = source.get("revision")
+        if type(version) is not int or not 0 < version <= 2**31 - 1:
+            raise ValueError("Source revision must be a positive integer")
+        source_record = text(source.get("record"), 120)
+        passage = text(source.get("text"), 2048)
+        if source_record == record:
+            if version in candidates:
+                raise ValueError("Repeated revision for the requested record")
+            candidates[version] = passage
+
+    entries = []
+    if candidates:
+        first, last = min(candidates), max(candidates)
+        for version, passage in candidates.items():
+            if version in (first, last):
+                entries.append(((int(version == first), int(version == last)), passage))
+    return question, entries, language
+
+
+class Readout(nn.Module):
+    """Read from candidate revisions and choose a source or abstain."""
+
+    def __init__(self, width):
+        super().__init__()
+        self.query = nn.Linear(width * 2, width)
+        self.key = nn.Linear(width * 2 + 2, width)
+        self.value = nn.Linear(width * 2 + 2, width)
+        self.abstain = nn.Linear(width, 1)
+        self.scale = width ** -0.5
+
+    def __call__(self, query, sources, roles):
+        query = nn.gelu(self.query(query))
+        sources = mx.concatenate((sources, roles), axis=-1)
+        valid = roles.sum(axis=-1) > 0
+        keys = nn.gelu(self.key(sources))
+
+        def scores(state):
+            dots = mx.sum(keys * state[:, None], axis=-1) * self.scale
+            return mx.concatenate((self.abstain(state), mx.where(valid, dots, -1e9)), axis=-1)
+
+        attention = mx.softmax(scores(query), axis=-1)[:, 1:]
+        enhanced = query + mx.sum(attention[..., None] * self.value(sources), axis=1)
+        return scores(enhanced)
+
+
+def checkpoint_digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@lru_cache(maxsize=1)
+def temporal_patterns():
+    table = json.loads(TERMS.read_bytes())
+    return table["tables"], table["margin"], compile_terms(table["tables"])
+
+
+class Encoder:
+    def __init__(self):
+        self.model, encoded_ids = load(BASE)
+        if encoded_ids or self.model.config.vocab != 256:
+            raise ValueError("Expected a byte-level PHOTON checkpoint")
+        mx.eval(self.model.parameters())
+        self.width = self.model.config.width
+        self.chunk = self.model.config.chunk
+        self.block = self.chunk**2
+
+    def sections(self, request):
+        question, entries, _ = request
+        texts = [f"Question: {question}\n"]
+        for (first, last), passage in entries:
+            position = "first and current" if first and last else "first" if first else "current"
+            texts.append(f"Revision: {position}\n{passage}\n")
+        return [value + b" " * (-len(value) % self.block) for value in map(str.encode, texts)]
+
+    def encode(self, sections, kind):
+        if kind == "inline":
+            # Plain prompt append. All evidence is processed by the same causal stack.
+            ids = mx.array([list(b"".join(sections))])
+        else:
+            # Batch independent sequences. Source positions and state are private to their rows.
+            size = max(map(len, sections))
+            ids = mx.array([list(section.ljust(size, b" ")) for section in sections])
+        lower = self.model.encode_lower(ids)
+        upper = self.model.encode_upper(lower)
+        pooled = []
+        position = 0
+        for row, section in enumerate(sections):
+            start, index = (position, 0) if kind == "inline" else (0, row)
+            end = start + len(section)
+            coarse = upper[index, start // self.block:end // self.block].astype(mx.float32).mean(axis=0)
+            fine = lower[index, start // self.chunk:end // self.chunk].astype(mx.float32).mean(axis=0)
+            if kind == "coarse" and row:
+                fine = mx.zeros_like(fine)
+            pooled.append(mx.concatenate((fine, coarse)))
+            position += len(section)
+        while len(pooled) < 3:
+            pooled.append(mx.zeros_like(pooled[0]))
+        return pooled[0], mx.stack(pooled[1:])
+
+    def features(self, request, sections, kind):
+        query, sources = self.encode(sections, kind)
+        return query, sources, self.roles(request)
+
+    def roles(self, request):
+        roles = [role for role, _ in request[1]]
+        return mx.array(roles + [(0, 0)] * (2 - len(roles)), dtype=mx.float32)
+
+
+class Engine:
+    def __init__(self, weights=WEIGHTS, kind="separate"):
+        if kind not in KINDS:
+            raise ValueError("Invalid PHOTON evidence layout")
+        self.encoder = Encoder()
+        self.readout = Readout(self.encoder.width)
+        tensors, metadata = mx.load(str(weights), return_metadata=True)
+        if metadata.get("format") != "soliton-photon-evidence-v1" or metadata.get("kind") != kind:
+            raise ValueError("Incompatible evidence readout")
+        if metadata.get("base_sha256") != checkpoint_digest(BASE):
+            raise ValueError("Evidence readout belongs to a different PHOTON checkpoint")
+        self.readout.load_weights(list(tensors.items()), strict=True)
+        mx.eval(self.readout.parameters())
+        self.kind = kind
+        self.cached_sources = None
+
+    def count(self, sections):
+        return sum(map(len, sections))
+
+    def answer(self, request, sections, *, reuse=False, guarded=False):
+        if not request[1]:
+            return UNAVAILABLE[request[2]]
+        cache_key = None
+        if reuse and self.kind == "separate":
+            # Same model and byte-identical, separately encoded sources only.
+            # The worker retains one pair of feature vectors and no source text.
+            key = tuple(hashlib.sha256(section).digest() for section in sections[1:])
+            if self.cached_sources is not None and self.cached_sources[0] == key:
+                query, _ = self.encoder.encode(sections[:1], self.kind)
+                sources = self.cached_sources[1]
+            else:
+                query, sources = self.encoder.encode(sections, self.kind)
+                cache_key = key
+            roles = self.encoder.roles(request)
+        else:
+            query, sources, roles = self.encoder.features(request, sections, self.kind)
+        logits = self.readout(query[None], sources[None], roles[None])
+        if guarded:
+            # Reuse the existing multilingual scope recognizer. An explicit cue
+            # excludes the opposite revision; the readout can still abstain.
+            cue = classify(request[0], *temporal_patterns(), guarded=True, scoped=True)
+            role = ROLES.get(cue)
+            if role is not None and LANGUAGES[role[0]] == request[2]:
+                mask = mx.concatenate((mx.array([True]), roles[:, role[1]] > 0))
+                logits = mx.where(mask, logits, -1e9)
+        selected = mx.argmax(logits, axis=-1).item()
+        if cache_key is not None:
+            self.cached_sources = cache_key, sources
+        if selected:
+            codes = CODE.findall(request[1][selected - 1][1])
+            if len(codes) == 1:
+                return codes[0]
+        return UNAVAILABLE[request[2]]

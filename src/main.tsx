@@ -957,7 +957,8 @@ function App() {
     vllmApple: "vLLM-Apple",
     mlxPrefix: "MLX SSD",
     lfm3Omni: "LFM3-Omni",
-    photon: selected.photonCpu ? "Photon / CPU" : selected.photonModel ? "Photon / MLX LM" : `Photon-apple · ${t.dispatchReading}`,
+    photon: selected.photonModel === "photon-context-experimental" ? "Soliton / PHOTON" :
+      selected.photonCpu ? "Photon / CPU" : selected.photonModel ? "Photon / MLX LM" : `Photon-apple · ${t.dispatchReading}`,
   })[selected.engine];
   const photonModel = snapshot?.engineCapabilities?.find(profile => profile.setup === "photon")?.model ?? "";
   const configuredModel = (selected: Settings) => ({
@@ -1139,7 +1140,7 @@ function App() {
       mlxPrefix: settings.prefixCache.model,
       lfm3Omni: settings.omni.model,
     }[settings.engine];
-    const photonOptions = selectableProfiles.filter(p => p.setup === "photon" || p.setup === "photonChat");
+    const photonOptions = selectableProfiles.filter(p => p.setup === "photon" || p.setup === "photonChat" || p.setup === "photonContext");
     const selectedProfile = settings.engine === "photon" ? photonOptions.find(p => p.model === launchModel)?.model : settings.engine === "strata"
       ? selectableProfiles.find(p => p.selected)?.model
       : selectableProfiles[0]?.model;
@@ -1281,7 +1282,9 @@ function App() {
                 }}>
                 <option value="" disabled>{t.selectConfig}</option>
                 {photonOptions.map(p => <option key={p.model} value={p.model} title={p.model}>
-                  {p.setup === "photon" ? t.dispatchReading : t.photonChat + (settings.photonCpu ? " (CPU)" : " (MLX LM)")} · {p.model.split("/").at(-1)}
+                  {p.setup === "photonContext" ? t.photonContext : p.setup === "photon"
+                    ? `${t.dispatchReading} · ${p.model}`
+                    : `${t.photonChat} (${settings.photonCpu ? "CPU" : "MLX LM"}) · ${p.model.split("/").at(-1)}`}
                 </option>)}
               </select>
             </label>}
