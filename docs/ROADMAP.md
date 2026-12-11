@@ -7,12 +7,15 @@ Release policy: at a completed, validated milestone, increment the patch version
 ## Three-axis PHOTON · 2026-12-11
 
 - 🟢 [Done] Added the explicit `photon-context-experimental` Soliton profile for MLX. It encodes the question and each selected source as independent PHOTON sequences, uses cross-attention to choose a four-digit span, and applies the existing multilingual recognizer to explicit revision questions. The shared gateway handles admission, preview and worker lifecycle. Exact source reuse is an opt-in experiment. [Setup and request format](../Photon-apple/README.md#three-axis-photon-in-soliton)
-- 🟠 [Next] Compare against the same PHOTON backbone and the same source texts appended to the prompt. Use held-out English, Japanese and Simplified Chinese cases. Measure full answer accuracy, lookup plus first-output and completion latency, and peak memory on the same host. Run a coarse-only ablation to test the contribution of finer features.
+- 🟢 [Done] Compared the same frozen PHOTON backbone and the same selected evidence across inline, separate fine/coarse, and separate coarse-only layouts on Apple M4. Each readout trained on 144 examples. On 72 held-out revision and missing-evidence questions, unguarded exact scores were 45/72, 43/72 and 36/72 respectively. Applying the same existing scope recognizer raised the scores to 62/72, 60/72 and 60/72. The safeguarded separate profile used a lower sampled MLX peak in each language on this run. Follow-up cache reuse preserved all 63 paired answers, and timings varied between runs. [Case-level accuracy, timing and memory](evaluation/photon-three-axis-20261211.json)
+- 🟢 [Done] Authenticated Soliton chat and the shared API returned both the first and current codes in English, Japanese and Simplified Chinese with the cache on and off. Preview and actual input counts matched and a one-byte reservation overflow returned HTTP 422. Chrome exercised the model selector at 720 and 1,440 px and ran a real Japanese answer through the composer.
+- 🟠 [Next] Improve revision selection on independently authored questions and larger records, and repeat latency and memory comparisons across multiple sessions. The first trial supports an explicit research profile.
+- ⭕️ [Pending] Native DMG installation and other Apple Silicon hardware checks for this profile.
 - 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
 
-日本語：時間・解像度・根拠の出所を分ける PHOTON を試作します。同じ根拠をプロンプトに追記する方式と、三言語で精度・速度・メモリを比較します。
+日本語：時間・解像度・根拠の出所を分けた PHOTON を試作しました。共通の時点判定を適用した72件では、プロンプト追記が62件、独立方式が60件正解しました。独立方式は日本語で24件中24件正解し、この試行では三言語で MLX のピークメモリが下がりました。
 
-简体中文：试验区分时间、分辨率与证据来源的 PHOTON。与把同一证据追加到提示中的方式比较三种语言下的准确率、速度和内存。
+简体中文：三轴 PHOTON 已作为实验配置接入。使用同一时间判定规则时，72 个案例中，追加证据的对照组答对 62 个，独立证据组答对 60 个。独立证据组日语 24 题全对，本次试验中三种语言的 MLX 峰值内存均较低。
 
 ## Chat template compatibility · 2026-12-11
 
