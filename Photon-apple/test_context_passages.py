@@ -265,6 +265,30 @@ class PassageRevisionTests(unittest.TestCase):
             with self.subTest(question=case["question"]):
                 self.assertIsNone(revision_scope(case["question"], case["language"]))
 
+    def test_equivalent_passages_tie_without_literal_preference(self):
+        engine = Engine.__new__(Engine)
+        request = prepare(json.dumps({
+            "language": "ja", "record": "A", "question": "ロギングとデータ同期についての識別番号は何番？",
+            "sources": [
+                {"record": "A", "revision": 2, "text": "ロギングとデータの同期を行う。\nRecord ID: 0042"},
+                {"record": "A", "revision": 3, "text": "ロギングやデータ同期を行う。\nRecord ID: 0719"},
+            ],
+        }))
+        self.assertEqual(engine.answer(request, [], guarded=True), UNAVAILABLE["ja"])
+
+    def test_feature_reference_cannot_join_different_identifiers(self):
+        engine = Engine.__new__(Engine)
+        request = prepare(json.dumps({
+            "language": "zh", "record": "A", "question": "Pod 级资源设置是 alpha 阶段的说明，用哪个编号？",
+            "sources": [
+                {"record": "A", "revision": 2, "text": (
+                    "Pod 级别支持资源请求。\nRecord ID: 0042\n\n此特性处于 Alpha 阶段。\nRecord ID: 0719"
+                )},
+                {"record": "A", "revision": 3, "text": "Pod 级别支持资源请求。\nRecord ID: 0055"},
+            ],
+        }))
+        self.assertEqual(engine.answer(request, [], guarded=True), UNAVAILABLE["zh"])
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

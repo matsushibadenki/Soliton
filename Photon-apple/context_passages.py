@@ -3,6 +3,7 @@ from itertools import pairwise
 import re
 import unicodedata
 
+ORIENTATION_PAIR_EN = re.compile(r"\b(?:portrait or landscape|upright or sideways)\b")
 
 # Whole task concepts tie paraphrases to the same evidence without treating
 # generic words such as "check", "cargo", or "record" as a match.
@@ -15,11 +16,50 @@ TOPICS = tuple(map(re.compile, (
     r"|返送|送り返す|退运|返程货件|寄回去|退回的货",
 )))
 
+# A query needs a supported combination, so common words such as "example",
+# "feature" and "release" never select a revision by themselves.
+CONCEPTS = {
+    name: re.compile(pattern) for name, pattern in {
+        "sidecar": r"\bsidecars?\b|side process|サイドカー|边车|辅助(?:容器|进程)|"
+                   r"init\s*容器.{0,70}restartpolicy.{0,16}always|init container.{0,70}restartpolicy.{0,16}always",
+        "init_container": r"\binitcontainers\b|\binit containers?\b|init コンテナ|初始化容器",
+        "example": r"\bexample\b|例(?:えば|示|に)|(?:実装|設定)例|示例|例子",
+        "lifetime": r"(?:entire )?life(?:time|span)? of (?:the )?(?:pod|workload)|"
+                    r"ライフサイクル.{0,8}(?:通じて|全体)|(?:整个.{0,12})?生命周期内|(?:跑|运行|持续)到结束",
+        "logging": r"\blogging\b|ロギング|ログ記録|日志(?:记录|采集)?",
+        "sync": r"\bdata synchroni[sz]\w*\b|データ(?:の)?同期|数据同步",
+        "web_app": r"\bweb (?:app|application)\b|(?:ウェブ|web)アプリ(?:ケーション)?|(?:网页|web)应用",
+        "web_server": r"\b(?:local )?web\s*server\b|(?:ウェブ|web)サーバー|配信役|(?:本地)?(?:网页|web)服务器",
+        "pod_budget": r"\bpodlevelresources\b|\bpod[ -]level.{0,62}resource|resource (?:requests|limits).{0,40}pod level|"
+                      r"pod\s*レベル.{0,18}リソース|pod\s*级(?:别)?.{0,35}(?:资源|资源请求)|pod\s*级资源",
+        "alpha": r"\balpha\b|アルファ|试验阶段|试验特性",
+        "enable_gate": r"feature gate.{0,32}enabl|(?:enabl|turn on).{0,42}feature gate|フィーチャーゲート.{0,20}有効|"
+                       r"启用.{0,36}特性门控|特性门控.{0,20}启用",
+        "orientation": r"portrait.{0,35}landscape|upright.{0,48}sideways|縦(?:向き)?.{0,24}横(?:向き)?|"
+                       r"竖(?:屏|着)?.{0,20}横(?:屏|着)?|纵向.{0,16}横向|肖像.{0,16}风景",
+        "multi_pointer": r"multipoint|(?:several|multiple|two) fingers|複数.{0,12}(?:接触点|ポインタ|本の指)|"
+                         r"マルチポイント|多点|多指|两根手指|几根手指",
+        "single_pointer": r"single pointer|one[ -]finger|シングルポインタ|単一のポインタ|(?:指一本|1本の指)|"
+                          r"单点|单指|一根手指|单[个一]指针",
+        "release": r"up-event|(?:lift|release).{0,18}(?:finger|pointer)|アップイベント|指を離|抬起|松开|上行事件|向上事件",
+        "cancel": r"\b(?:abort|undo|cancel)\w*\b|中止|取り消|キャンセル|撤销|撤消|取消",
+        "keyboard": r"\bkeyboard(?: interface)?\b.{0,36}\boperat|\boperat.{0,36}\bkeyboard\b|"
+                    r"キーボード.{0,24}操作|操作.{0,24}キーボード|键盘.{0,24}操作|操作.{0,24}键盘",
+    }.items()
+}
+QUALIFIED = (
+    ("sidecar", "init_container", "example"), ("sidecar", "lifetime"),
+    ("logging", "sync"), ("web_app", "web_server", "example"),
+    ("pod_budget", "alpha"), ("pod_budget", "enable_gate"),
+    ("orientation",), ("multi_pointer", "single_pointer"), ("release", "cancel"), ("keyboard",),
+)
+FEATURE_REFERENCE = re.compile(r"^(?:this (?:feature|capability)|(?:この|その)機能|[此该这](?:项|一)?特性)")
+
 LOOKUP_ALIASES = re.compile(
     r"\b(?:which|what|could i have|jot down|quote)\b.*\b(?:id|reference|ref|digits)\b"
     r"|what['’]s (?:the )?(?:id|reference|ref)\b"
     r"|(?:id|識別子|番号|コード).{0,24}(?:知りたい|控えたい|教え|確認|何)"
-    r"|识别码|单号|哪串数字|哪个号"
+    r"|识别码|单号|哪串数字|哪个号|哪个编号"
 )
 
 WORDS = re.compile(r"[a-z]+")
@@ -34,7 +74,7 @@ CJK_REQUEST = re.compile(
     r"|(?:识别码|记录编号|登记编号|编号|号码|单号|哪串数字|哪个号|请告诉我|能报一下|想查一下|是多少)"
 )
 UNIT = re.compile(r"(?:[^\n。！？!?；;.]+|\.(?=[^\s.]))+")
-ADJACENT_FIELD = re.compile(r"[.。]?[ \t\r]*\n[ \t]*")
+ADJACENT_FIELD = re.compile(r"[.。;；!?！？]?[ \t\r]*\n[ \t]*")
 CONTINUATION = re.compile(r"it (?:bears|shows|lists)\b", re.I)
 PROSE_FIELD = re.compile(
     r"(?:\b(?:the|an|with|has)\s+(?:identifier|(?:consignment|shipment) reference)"
@@ -97,8 +137,51 @@ def units(passage, field):
         yield passage[start:end]
 
 
+def span_codes(span, field):
+    return {match[1] for pattern in (field, PROSE_FIELD) for match in pattern.finditer(span.strip())}
+
+
+def semantic_codes(question, entries, field):
+    """Resolve a paraphrase with independently supported concepts and explicit ties."""
+    available = {name for name, pattern in CONCEPTS.items() if pattern.search(question)}
+    selected = set()
+    for group in QUALIFIED:
+        if available.issuperset(group):
+            selected.update(group)
+    if not selected:
+        return None
+
+    patterns = tuple(CONCEPTS[name] for name in sorted(selected))
+    required = (1 << len(patterns)) - 1
+    matched_revision = False
+    result = set()
+    for _, passage in entries:
+        evidence = False
+        previous, previous_codes = 0, set()
+        codes = set()
+        for span in units(passage, field):
+            text = unicodedata.normalize("NFKC", span.lstrip()).casefold()
+            marks = sum(1 << index for index, pattern in enumerate(patterns) if pattern.search(text))
+            values = span_codes(span, field) if marks else set()
+            if marks == required or (
+                marks and (marks | previous) == required and FEATURE_REFERENCE.match(text)
+                and len(values) == 1 and values == previous_codes
+            ):
+                evidence = True
+                codes.update(values)
+            previous, previous_codes = marks, values
+        if evidence:
+            if matched_revision:
+                return set()
+            matched_revision, result = True, codes
+    return result
+
+
 def find_passage_codes(question, entries, language, field):
     """Return codes within one supported revision; None means no matching evidence."""
+    concepts = semantic_codes(question, entries, field)
+    if concepts is not None:
+        return concepts
     topic_queries = tuple(topic for topic in TOPICS if topic.search(question))
     phrases = phrase_keys(CJK_REQUEST.sub(" ", question), language)
     if not (topic_queries or phrases):

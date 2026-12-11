@@ -123,13 +123,20 @@ def run(server, python):
                     "通関手続きが済んだ荷物の登録番号は7318です。通关放行的货物登记号为7318。"
                 )},
             ]
-            for language, question in [
-                ("en", "Which digits should I quote for border clearance?"),
-                ("ja", "輸入の審査が通った荷物は何番で照会できますか？"),
-                ("zh", "进口审批通过的货，用哪串数字查询？"),
+            semantic_sources = [
+                {"record": "A", "revision": 7, "text": "Keyboard shortcuts open the menu.\nRecord ID: 0042"},
+                {"record": "A", "revision": 31, "text": "The page works in portrait or landscape.\nRecord ID: 7318"},
+            ]
+            for language, question, sources in [
+                ("en", "Which digits should I quote for border clearance?", headingless_sources),
+                ("ja", "輸入の審査が通った荷物は何番で照会できますか？", headingless_sources),
+                ("zh", "进口审批通过的货，用哪串数字查询？", headingless_sources),
+                ("en", "Which identifier covers holding the phone upright or sideways?", semantic_sources),
+                ("ja", "スマホを縦に持っても横に寝かせても動く要件は何番ですか？", semantic_sources),
+                ("zh", "手机竖着或横着拿也能用的条款编号是多少？", semantic_sources),
             ]:
                 content = json.dumps({"language": language, "record": "A", "question": question,
-                                      "sources": headingless_sources}, ensure_ascii=False)
+                                      "sources": sources}, ensure_ascii=False)
                 budget = {"conversationId": active, "content": content, "max_tokens": 16}
                 preview = preview_budget(api, budget)
                 payload = {"conversationId": active, "messages": [{"role": "user", "content": content}],
@@ -139,7 +146,7 @@ def run(server, python):
                 assert preview["inputTokens"] == reply["usage"]["prompt_tokens"]
                 preview_budget(api, budget)
                 print(f"{language}: Studio recovered the correct code from headingless prose")
-            assert len(api.api("/studio/state")["document"]["messages"]) == 36
+            assert len(api.api("/studio/state")["document"]["messages"]) == 42
             api.action("stop")
             assert api.api("/studio/state")["status"] == "offline"
             try:

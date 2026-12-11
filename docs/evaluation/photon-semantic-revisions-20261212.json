@@ -1,0 +1,343 @@
+{
+  "date": "2026-12-12",
+  "baselineCommit": "0d49ad000427bfb365d3a8fb0ef610cb32810946",
+  "host": "Apple M4",
+  "mlxVersion": "0.32.4",
+  "checkpointSha256": {
+    "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+    "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2"
+  },
+  "datasets": {
+    "kubernetes": "The same pinned Kubernetes documentation excerpts and 24 prompts from the preceding benchmark. Both engines are scored against the same corrected reference answers.",
+    "wcag": "Fifteen authored prompts on WCAG 2.0 and 2.1 excerpts in each locale. The independently published translations and the English recommendations are pinned by content digests. Each source combines excerpts of selected criteria, with headings and criterion labels removed. Four-digit evaluation IDs are attached to the retained statements.",
+    "corrections": [
+      {
+        "case": 1,
+        "originalExpected": "0035",
+        "expected": "Unknown"
+      },
+      {
+        "case": 17,
+        "originalExpected": "0035",
+        "expected": "未知"
+      }
+    ],
+    "correctionReason": "Both pinned Kubernetes snapshots explain that an init container with restartPolicy Always keeps running for the entire life of the Pod. The two prompts do not distinguish the snapshots.",
+    "sources": [
+      {
+        "document": "sidecars",
+        "version": 32,
+        "locale": "en",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/en/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "fb7c360bbeb727493b9b51c6ef2e9940c58f3415951f3ce1bfd5a932378b47ca"
+      },
+      {
+        "document": "sidecars",
+        "version": 32,
+        "locale": "ja",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/ja/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "77cfa0d59f80bc124fe628b5c2575f134f442bbca8bbd78e944729f54a25b55f"
+      },
+      {
+        "document": "sidecars",
+        "version": 32,
+        "locale": "zh-cn",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/zh-cn/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "8cd558d58008883ff6d610eb11e670fdd650cec20d948dfb1d22758801270b47"
+      },
+      {
+        "document": "sidecars",
+        "version": 35,
+        "locale": "en",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/en/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "e0b5b81427e6ed5bb2a2261b92be80ed8881abb69f2f65b0c08d19bf4e2f70a7"
+      },
+      {
+        "document": "sidecars",
+        "version": 35,
+        "locale": "ja",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/ja/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "3cba9fe159dda251aa937919f25371a2f31663fbfe75fa58042f9baaeec6b221"
+      },
+      {
+        "document": "sidecars",
+        "version": 35,
+        "locale": "zh-cn",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/zh-cn/docs/concepts/workloads/pods/sidecar-containers.md",
+        "sha256": "b2a408c5d8e6ee177aa951fd80869d6721ecb6534aec8e464cbe3aa73eb2571d"
+      },
+      {
+        "document": "resources",
+        "version": 32,
+        "locale": "en",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/en/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "dddce38fdb3880f1f0348ba3c0490f34c6eb9878b38a981c89deab5d99e28807"
+      },
+      {
+        "document": "resources",
+        "version": 32,
+        "locale": "ja",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/ja/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "8d18ffe03f6ff9d37648e20547d644530bc2385220a93fdac6a76869a0d3e409"
+      },
+      {
+        "document": "resources",
+        "version": 32,
+        "locale": "zh-cn",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/a6b9d383dfe5cba5d846d3f05475c6cc25f3d2d7/content/zh-cn/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "809c547b17c62a84f791b71ad2ee8ac3039aa364d7bf0fe305cb7932428b2fe5"
+      },
+      {
+        "document": "resources",
+        "version": 35,
+        "locale": "en",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/en/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "559868821507b85bcb9963a49b7738b2702abee6961354b1e32db58f3962d573"
+      },
+      {
+        "document": "resources",
+        "version": 35,
+        "locale": "ja",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/ja/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "03091ad9959b6288eaf95f71fe0e5cdd675218376246b90fb3a82609ce06be53"
+      },
+      {
+        "document": "resources",
+        "version": 35,
+        "locale": "zh-cn",
+        "url": "https://raw.githubusercontent.com/kubernetes/website/8817d358864b70a9710c5ad34f78df6a239be33d/content/zh-cn/docs/concepts/configuration/manage-resources-containers.md",
+        "sha256": "a3a6fe886a7bf7da82a05b5b7c153e04082644af30f7af81c065cc7e390347c0"
+      },
+      {
+        "document": "wcag",
+        "version": 20,
+        "locale": "en",
+        "url": "https://www.w3.org/TR/2008/REC-WCAG20-20081211/",
+        "sha256": "3a438f1a4aa7b6a0848ce9dcd8cc0388577b6109c3bace7c68bd44df159d19c3"
+      },
+      {
+        "document": "wcag",
+        "version": 21,
+        "locale": "en",
+        "url": "https://www.w3.org/TR/2018/REC-WCAG21-20180605/",
+        "sha256": "a8793e95937866bacd03d9b421e4e889bc7811b84d0ddec6ed8c790f8e7f67dd"
+      },
+      {
+        "document": "wcag",
+        "version": 20,
+        "locale": "ja",
+        "url": "https://waic.jp/translations/WCAG20/",
+        "sha256": "916280c3b923812e77bf129a21d6134c833994e2e6fc092e65171ec7b3c497a8"
+      },
+      {
+        "document": "wcag",
+        "version": 21,
+        "locale": "ja",
+        "url": "https://waic.jp/translations/WCAG21/",
+        "sha256": "143f5f086f6ff2c5cecaa7df922c42bcf69f34d57d6b00f4196f975367376810"
+      },
+      {
+        "document": "wcag",
+        "version": 20,
+        "locale": "zh",
+        "url": "https://www.w3.org/Translations/WCAG20-zh/",
+        "sha256": "0263605288624f3b849ede91cdb5d535ca11ec90c656e7161d0fab77b8a1635f"
+      },
+      {
+        "document": "wcag",
+        "version": 21,
+        "locale": "zh",
+        "url": "https://www.w3.org/Translations/WCAG21-zh/",
+        "sha256": "266100215c647e3f1e793bbf875eb6986166410aa577a48bae1f29604a6baa29"
+      }
+    ]
+  },
+  "measurement": {
+    "engine": "In-process input parsing, section preparation and guarded answer. Two opposite orders with four warm-up requests per process.",
+    "http": "Paired authenticated Shared API calls from localhost. Identical Studio binaries launch isolated baseline and candidate worker bundles with the same checkpoints. Each case alternates which implementation receives its request first. A second sweep reverses case order.",
+    "memory": "Python allocation peak is traced per answer in a separate pass. MLX allocator peak excludes startup and is sampled in the timed engine passes. RSS high water is process-wide and includes model loading."
+  },
+  "summary": {
+    "before": {
+      "en": {
+        "all": {
+          "exact": 9,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 7,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 2,
+          "cases": 5
+        },
+        "correctCodes": 2,
+        "wrongCodes": 0,
+        "engineMedianMs": 0.445,
+        "httpMedianMs": 7.0834,
+        "pythonMedianPeakBytes": 17362,
+        "pythonMaxPeakBytes": 25190,
+        "mlxPeakBytes": 0
+      },
+      "ja": {
+        "all": {
+          "exact": 9,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 5,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 4,
+          "cases": 5
+        },
+        "correctCodes": 4,
+        "wrongCodes": 1,
+        "engineMedianMs": 0.3362,
+        "httpMedianMs": 8.2798,
+        "pythonMedianPeakBytes": 19894,
+        "pythonMaxPeakBytes": 47451,
+        "mlxPeakBytes": 9600838
+      },
+      "zh": {
+        "all": {
+          "exact": 7,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 5,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 2,
+          "cases": 5
+        },
+        "correctCodes": 1,
+        "wrongCodes": 1,
+        "engineMedianMs": 0.6707,
+        "httpMedianMs": 7.8385,
+        "pythonMedianPeakBytes": 18707,
+        "pythonMaxPeakBytes": 47795,
+        "mlxPeakBytes": 9487154
+      }
+    },
+    "after": {
+      "en": {
+        "all": {
+          "exact": 13,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 8,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 5,
+          "cases": 5
+        },
+        "correctCodes": 6,
+        "wrongCodes": 0,
+        "engineMedianMs": 0.6243,
+        "httpMedianMs": 10.0192,
+        "pythonMedianPeakBytes": 17362,
+        "pythonMaxPeakBytes": 22049,
+        "mlxPeakBytes": 0
+      },
+      "ja": {
+        "all": {
+          "exact": 12,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 7,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 5,
+          "cases": 5
+        },
+        "correctCodes": 6,
+        "wrongCodes": 0,
+        "engineMedianMs": 0.3844,
+        "httpMedianMs": 8.8421,
+        "pythonMedianPeakBytes": 16047,
+        "pythonMaxPeakBytes": 20955,
+        "mlxPeakBytes": 0
+      },
+      "zh": {
+        "all": {
+          "exact": 13,
+          "cases": 13
+        },
+        "kubernetes": {
+          "exact": 8,
+          "cases": 8
+        },
+        "wcag": {
+          "exact": 5,
+          "cases": 5
+        },
+        "correctCodes": 6,
+        "wrongCodes": 0,
+        "engineMedianMs": 1.024,
+        "httpMedianMs": 7.3155,
+        "pythonMedianPeakBytes": 16526,
+        "pythonMaxPeakBytes": 26311,
+        "mlxPeakBytes": 0
+      }
+    }
+  },
+  "engineRssPeakBytesPerRun": {
+    "before": [
+      87654400,
+      89980928
+    ],
+    "after": [
+      89554944,
+      86179840
+    ]
+  },
+  "cases": [
+    {"case": 0, "language": "en", "category": "sidecars", "expected": "0035", "inputBytes": 4064, "question": "Which code is attached to the example where the helper is intentionally defined under initContainers?", "sourceBytes": [1899, 2000], "before": {"answer": "0035", "engineMs": [0.5101, 4.012], "httpMs": [4.5474, 9.0582], "pythonPeakBytes": 20486}, "after": {"answer": "0035", "engineMs": [1.0829, 0.9387], "httpMs": [4.1465, 13.1632], "pythonPeakBytes": 20486}},
+    {"case": 1, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4096, "question": "Could you give me the reference that spells out why the side process stays up for the entire lifespan of the workload?", "sourceBytes": [2000, 1899], "before": {"answer": "Unknown", "engineMs": [0.0795, 0.5524], "httpMs": [4.0799, 4.611], "pythonPeakBytes": 14869}, "after": {"answer": "Unknown", "engineMs": [0.2129, 0.171], "httpMs": [9.141, 11.5088], "pythonPeakBytes": 14869}},
+    {"case": 2, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4048, "question": "What identifier goes with the Deployment example containing two containers?", "sourceBytes": [1899, 2000], "before": {"answer": "Unknown", "engineMs": [71.5587, 1.1589], "httpMs": [4.7696, 7.1316], "pythonPeakBytes": 17362}, "after": {"answer": "Unknown", "engineMs": [3.0926, 1.3053], "httpMs": [11.1902, 8.8566], "pythonPeakBytes": 17362}},
+    {"case": 3, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4064, "question": "Which number identifies the passage specifying credentials for a remote backup server?", "sourceBytes": [2000, 1899], "before": {"answer": "Unknown", "engineMs": [2.6852, 5.5682], "httpMs": [7.0415, 11.7055], "pythonPeakBytes": 17405}, "after": {"answer": "Unknown", "engineMs": [19.6092, 0.7572], "httpMs": [7.6783, 10.9692], "pythonPeakBytes": 17405}},
+    {"case": 4, "language": "en", "category": "resources", "expected": "0032", "inputBytes": 3792, "question": "What identifier goes with the explanation that Pod-level resource limits are an alpha feature?", "sourceBytes": [1641, 1999], "before": {"answer": "Unknown", "engineMs": [0.5691, 18.8897], "httpMs": [7.1253, 75.282], "pythonPeakBytes": 25190}, "after": {"answer": "0032", "engineMs": [7.11, 1.6785], "httpMs": [25.5255, 33.808], "pythonPeakBytes": 22010}},
+    {"case": 5, "language": "en", "category": "resources", "expected": "0035", "inputBytes": 3808, "question": "Which code goes with the instructions that the cluster must turn on the PodLevelResources feature gate?", "sourceBytes": [1999, 1641], "before": {"answer": "0035", "engineMs": [0.3012, 0.4691], "httpMs": [4.5993, 55.7462], "pythonPeakBytes": 21665}, "after": {"answer": "0035", "engineMs": [1.8332, 0.7576], "httpMs": [13.1405, 34.1006], "pythonPeakBytes": 21593}},
+    {"case": 6, "language": "en", "category": "resources", "expected": "Unknown", "inputBytes": 3792, "question": "Which identifier describes how a shared budget helps workloads made up of numerous containers?", "sourceBytes": [1641, 1999], "before": {"answer": "Unknown", "engineMs": [0.3339, 0.4825], "httpMs": [5.361, 33.6879], "pythonPeakBytes": 22049}, "after": {"answer": "Unknown", "engineMs": [15.8688, 0.5502], "httpMs": [25.308, 39.9395], "pythonPeakBytes": 22049}},
+    {"case": 7, "language": "en", "category": "resources", "expected": "Unknown", "inputBytes": 3776, "question": "Which number covers the default bandwidth for a private network tunnel?", "sourceBytes": [1999, 1641], "before": {"answer": "Unknown", "engineMs": [1.8626, 0.4178], "httpMs": [3.8773, 9.8134], "pythonPeakBytes": 21387}, "after": {"answer": "Unknown", "engineMs": [0.3625, 0.4517], "httpMs": [7.2778, 6.582], "pythonPeakBytes": 21387}},
+    {"case": 8, "language": "ja", "category": "sidecars", "expected": "0035", "inputBytes": 3776, "question": "ローカルWebサーバーを補助に使う例の識別番号を教えてください。", "sourceBytes": [1876, 1741], "before": {"answer": "0035", "engineMs": [0.8222, 0.2387], "httpMs": [5.7134, 11.1216], "pythonPeakBytes": 18264}, "after": {"answer": "0035", "engineMs": [0.2851, 0.3135], "httpMs": [4.4353, 16.244], "pythonPeakBytes": 18264}},
+    {"case": 9, "language": "ja", "category": "sidecars", "expected": "0035", "inputBytes": 3776, "question": "ウェブアプリと同居する配信役を例に挙げた説明は何番ですか？", "sourceBytes": [1741, 1876], "before": {"answer": "不明", "engineMs": [7.95, 0.2774], "httpMs": [4.8579, 75.9206], "pythonPeakBytes": 21543}, "after": {"answer": "0035", "engineMs": [0.466, 0.559], "httpMs": [8.653, 20.3375], "pythonPeakBytes": 14520}},
+    {"case": 10, "language": "ja", "category": "sidecars", "expected": "不明", "inputBytes": 3776, "question": "ロギングからデータ同期まで補助するという説明は何番ですか？", "sourceBytes": [1876, 1741], "before": {"answer": "0035", "engineMs": [0.8285, 0.2996], "httpMs": [4.7976, 45.414], "pythonPeakBytes": 21980}, "after": {"answer": "不明", "engineMs": [0.2937, 0.5032], "httpMs": [5.841, 18.4161], "pythonPeakBytes": 14545}},
+    {"case": 11, "language": "ja", "category": "sidecars", "expected": "不明", "inputBytes": 3760, "question": "外部のバックアップ認証方式が書かれた資料は何番ですか？", "sourceBytes": [1741, 1876], "before": {"answer": "不明", "engineMs": [0.3839, 0.2948], "httpMs": [4.9755, 12.889], "pythonPeakBytes": 20955}, "after": {"answer": "不明", "engineMs": [0.2419, 1.6625], "httpMs": [4.5229, 8.1809], "pythonPeakBytes": 20955}},
+    {"case": 12, "language": "ja", "category": "resources", "expected": "0032", "inputBytes": 3744, "question": "256MiBのメモリー要求を例示する箇所は何番ですか？", "sourceBytes": [1815, 1800], "before": {"answer": "0032", "engineMs": [0.4903, 0.2998], "httpMs": [5.8345, 40.7018], "pythonPeakBytes": 18796}, "after": {"answer": "0032", "engineMs": [0.2839, 0.5775], "httpMs": [5.4825, 78.0078], "pythonPeakBytes": 18860}},
+    {"case": 13, "language": "ja", "category": "resources", "expected": "0035", "inputBytes": 3776, "question": "用語をrequestsとlimitsで統一した、メモリーrequestsの例は何番ですか？", "sourceBytes": [1800, 1815], "before": {"answer": "不明", "engineMs": [0.8822, 0.267], "httpMs": [8.746, 6.2458], "pythonPeakBytes": 18008}, "after": {"answer": "不明", "engineMs": [11.7405, 0.3262], "httpMs": [9.0312, 15.6163], "pythonPeakBytes": 18008}},
+    {"case": 14, "language": "ja", "category": "resources", "expected": "不明", "inputBytes": 3760, "question": "4GiBの制限を超えたときの対処を説明する箇所は何番ですか？", "sourceBytes": [1815, 1800], "before": {"answer": "不明", "engineMs": [0.363, 0.2964], "httpMs": [10.4875, 14.284], "pythonPeakBytes": 20554}, "after": {"answer": "不明", "engineMs": [0.3756, 0.3932], "httpMs": [9.7334, 21.1303], "pythonPeakBytes": 20562}},
+    {"case": 15, "language": "ja", "category": "resources", "expected": "不明", "inputBytes": 3760, "question": "GPUの故障交換に要する時間が記載された箇所は何番ですか？", "sourceBytes": [1800, 1815], "before": {"answer": "不明", "engineMs": [0.3172, 0.2978], "httpMs": [5.0107, 65.7842], "pythonPeakBytes": 20243}, "after": {"answer": "不明", "engineMs": [0.5706, 0.5633], "httpMs": [5.6407, 78.5329], "pythonPeakBytes": 20243}},
+    {"case": 16, "language": "zh", "category": "sidecars", "expected": "0035", "inputBytes": 3968, "question": "特意把辅助容器放到 initContainers 中的示例，登记编号是多少？", "sourceBytes": [1922, 1896], "before": {"answer": "未知", "engineMs": [1.0389, 0.5483], "httpMs": [5.2833, 64.495], "pythonPeakBytes": 18707}, "after": {"answer": "0035", "engineMs": [4.2702, 1.4029], "httpMs": [13.1615, 18.3251], "pythonPeakBytes": 16526}},
+    {"case": 17, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3968, "question": "解释辅助进程为什么会陪工作负载跑到结束的段落，用哪个号？", "sourceBytes": [1896, 1922], "before": {"answer": "未知", "engineMs": [0.7638, 1.144], "httpMs": [5.3722, 57.338], "pythonPeakBytes": 21479}, "after": {"answer": "未知", "engineMs": [5.4496, 0.9504], "httpMs": [8.7595, 37.9352], "pythonPeakBytes": 16288}},
+    {"case": 18, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3968, "question": "部署两个容器且其中一个是边车的示例，对应哪个编号？", "sourceBytes": [1922, 1896], "before": {"answer": "未知", "engineMs": [0.1216, 0.1197], "httpMs": [5.1199, 51.0085], "pythonPeakBytes": 15975}, "after": {"answer": "未知", "engineMs": [7.8402, 0.5899], "httpMs": [5.6962, 83.9703], "pythonPeakBytes": 20574}},
+    {"case": 19, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3952, "question": "请抄录写着外部备份服务器认证方式的记录编号。", "sourceBytes": [1896, 1922], "before": {"answer": "未知", "engineMs": [0.9272, 0.3792], "httpMs": [5.4757, 11.4579], "pythonPeakBytes": 19413}, "after": {"answer": "未知", "engineMs": [1.0976, 0.6909], "httpMs": [6.3385, 9.0937], "pythonPeakBytes": 19366}},
+    {"case": 20, "language": "zh", "category": "resources", "expected": "0032", "inputBytes": 4064, "question": "把 Pod 级资源设置称作 alpha 特性的说明，用哪个编号？", "sourceBytes": [1961, 1967], "before": {"answer": "未知", "engineMs": [0.9422, 0.0617], "httpMs": [7.607, 4.7375], "pythonPeakBytes": 18537}, "after": {"answer": "0032", "engineMs": [0.6593, 3.2101], "httpMs": [10.0203, 15.2703], "pythonPeakBytes": 23331}},
+    {"case": 21, "language": "zh", "category": "resources", "expected": "0035", "inputBytes": 4080, "question": "若集群已启用 PodLevelResources 特性门控即可设置资源，该记录编号是多少？", "sourceBytes": [1967, 1961], "before": {"answer": "未知", "engineMs": [2.137, 0.5846], "httpMs": [7.8428, 13.2551], "pythonPeakBytes": 26692}, "after": {"answer": "0035", "engineMs": [0.5813, 1.6713], "httpMs": [10.2531, 22.2035], "pythonPeakBytes": 23399}},
+    {"case": 22, "language": "zh", "category": "resources", "expected": "未知", "inputBytes": 4064, "question": "解释同一 Pod 的容器怎样共用闲置资源的记录，编号是多少？", "sourceBytes": [1961, 1967], "before": {"answer": "未知", "engineMs": [0.4184, 0.8099], "httpMs": [6.3646, 22.0286], "pythonPeakBytes": 26191}, "after": {"answer": "未知", "engineMs": [0.3987, 0.6278], "httpMs": [7.6358, 9.046], "pythonPeakBytes": 26311}},
+    {"case": 23, "language": "zh", "category": "resources", "expected": "未知", "inputBytes": 4048, "question": "请抄录说明更换损坏显卡所需时间的记录编号。", "sourceBytes": [1967, 1961], "before": {"answer": "未知", "engineMs": [5.2525, 0.9196], "httpMs": [4.7488, 22.6187], "pythonPeakBytes": 26226}, "after": {"answer": "未知", "engineMs": [11.1525, 0.3986], "httpMs": [5.1395, 7.3603], "pythonPeakBytes": 26273}},
+    {"case": 24, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2944, "question": "Which ID covers keeping the page usable when the phone is held upright or sideways?", "sourceBytes": [1121, 1675], "before": {"answer": "Unknown", "engineMs": [0.0694, 0.0249], "httpMs": [3.9104, 18.1583], "pythonPeakBytes": 11155}, "after": {"answer": "0021", "engineMs": [0.359, 0.3023], "httpMs": [4.1206, 7.7316], "pythonPeakBytes": 12878}},
+    {"case": 25, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "Which identifier covers a one-finger alternative to a move that takes several fingers?", "sourceBytes": [1675, 1121], "before": {"answer": "Unknown", "engineMs": [0.7869, 0.3509], "httpMs": [5.2388, 10.7191], "pythonPeakBytes": 17018}, "after": {"answer": "0021", "engineMs": [0.6985, 0.4729], "httpMs": [3.7915, 10.6474], "pythonPeakBytes": 12741}},
+    {"case": 26, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2944, "question": "What number describes how to undo an action after you lift your finger?", "sourceBytes": [1121, 1675], "before": {"answer": "Unknown", "engineMs": [0.4208, 0.3423], "httpMs": [4.1592, 7.9067], "pythonPeakBytes": 16456}, "after": {"answer": "0021", "engineMs": [7.8443, 0.43], "httpMs": [4.4136, 10.4944], "pythonPeakBytes": 12643}},
+    {"case": 27, "language": "en", "category": "wcag", "expected": "Unknown", "inputBytes": 2928, "question": "Which code explains operating the page with a keyboard?", "sourceBytes": [1675, 1121], "before": {"answer": "Unknown", "engineMs": [0.2648, 0.2243], "httpMs": [4.0775, 7.7383], "pythonPeakBytes": 13345}, "after": {"answer": "Unknown", "engineMs": [0.3752, 0.3072], "httpMs": [3.4669, 9.544], "pythonPeakBytes": 12454}},
+    {"case": 28, "language": "en", "category": "wcag", "expected": "Unknown", "inputBytes": 2944, "question": "Which reference specifies an automatic translation of recorded speech?", "sourceBytes": [1121, 1675], "before": {"answer": "Unknown", "engineMs": [0.2801, 0.282], "httpMs": [5.1135, 16.0992], "pythonPeakBytes": 13000}, "after": {"answer": "Unknown", "engineMs": [0.3143, 0.3409], "httpMs": [5.086, 13.0089], "pythonPeakBytes": 13456}},
+    {"case": 29, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3040, "question": "スマホを縦に持っても横に寝かせても画面を操作できる要件は何番ですか？", "sourceBytes": [1211, 1656], "before": {"answer": "0021", "engineMs": [0.3365, 0.3359], "httpMs": [4.0387, 9.1966], "pythonPeakBytes": 19894}, "after": {"answer": "0021", "engineMs": [0.2703, 1.0822], "httpMs": [5.9949, 12.2394], "pythonPeakBytes": 12734}},
+    {"case": 30, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3040, "question": "複数本の指を使う動きを指一本でもできるようにする決まりは何番ですか？", "sourceBytes": [1656, 1211], "before": {"answer": "不明", "engineMs": [0.312, 0.4034], "httpMs": [4.3332, 25.0389], "pythonPeakBytes": 19250}, "after": {"answer": "0021", "engineMs": [0.3314, 1.7224], "httpMs": [4.652, 12.9823], "pythonPeakBytes": 12829}},
+    {"case": 31, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3008, "question": "指を離したあとで操作を取り消せるという説明は何番ですか？", "sourceBytes": [1211, 1656], "before": {"answer": "0021", "engineMs": [176.7866, 4.845], "httpMs": [29.1504, 17.4225], "pythonPeakBytes": 47451}, "after": {"answer": "0021", "engineMs": [0.2907, 0.7292], "httpMs": [4.3373, 8.5442], "pythonPeakBytes": 12485}},
+    {"case": 32, "language": "ja", "category": "wcag", "expected": "不明", "inputBytes": 3008, "question": "キーボードでページを操作するための要件は何番ですか？", "sourceBytes": [1656, 1211], "before": {"answer": "不明", "engineMs": [0.6734, 0.3206], "httpMs": [4.1082, 4.9557], "pythonPeakBytes": 19462}, "after": {"answer": "不明", "engineMs": [0.3099, 0.4992], "httpMs": [3.8123, 11.6273], "pythonPeakBytes": 13021}},
+    {"case": 33, "language": "ja", "category": "wcag", "expected": "不明", "inputBytes": 2992, "question": "録音された発話を自動翻訳する要件は何番ですか？", "sourceBytes": [1211, 1656], "before": {"answer": "不明", "engineMs": [0.7923, 0.322], "httpMs": [5.6987, 7.8136], "pythonPeakBytes": 15974}, "after": {"answer": "不明", "engineMs": [0.2383, 0.2805], "httpMs": [3.4954, 11.6541], "pythonPeakBytes": 16047}},
+    {"case": 34, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "手机竖着或横着拿都能操作页面的条款，应该填哪个编号？", "sourceBytes": [1134, 1680], "before": {"answer": "未知", "engineMs": [0.5789, 0.4609], "httpMs": [4.2759, 8.251], "pythonPeakBytes": 15600}, "after": {"answer": "0021", "engineMs": [1.6165, 0.3482], "httpMs": [6.3044, 7.2706], "pythonPeakBytes": 12392}},
+    {"case": 35, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "要用几根手指的手势也能改为一根手指完成，记录编号是多少？", "sourceBytes": [1680, 1134], "before": {"answer": "未知", "engineMs": [0.4827, 0.6466], "httpMs": [8.3552, 20.9956], "pythonPeakBytes": 15608}, "after": {"answer": "0021", "engineMs": [0.5462, 1.7796], "httpMs": [6.9743, 5.4556], "pythonPeakBytes": 12557}},
+    {"case": 36, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "手指松开之后还可以撤销这个动作，条款编号是多少？", "sourceBytes": [1134, 1680], "before": {"answer": "0021", "engineMs": [8.8405, 27.8197], "httpMs": [10.849, 105.0683], "pythonPeakBytes": 47795}, "after": {"answer": "0021", "engineMs": [0.7321, 1.537], "httpMs": [5.812, 6.9934], "pythonPeakBytes": 12520}},
+    {"case": 37, "language": "zh", "category": "wcag", "expected": "未知", "inputBytes": 2944, "question": "介绍键盘操作网页功能的条款编号是多少？", "sourceBytes": [1680, 1134], "before": {"answer": "0021", "engineMs": [0.6949, 0.4395], "httpMs": [4.4228, 6.7957], "pythonPeakBytes": 15567}, "after": {"answer": "未知", "engineMs": [0.763, 1.6205], "httpMs": [5.2894, 6.5454], "pythonPeakBytes": 12893}},
+    {"case": 38, "language": "zh", "category": "wcag", "expected": "未知", "inputBytes": 2944, "question": "哪条规定要求自动翻译录制的讲话？请报编号。", "sourceBytes": [1134, 1680], "before": {"answer": "未知", "engineMs": [0.089, 3.0445], "httpMs": [3.6637, 7.8342], "pythonPeakBytes": 11215}, "after": {"answer": "未知", "engineMs": [2.7067, 0.1286], "httpMs": [4.4176, 7.2614], "pythonPeakBytes": 11215}}
+  ]
+}

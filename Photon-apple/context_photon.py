@@ -9,7 +9,7 @@ import unicodedata
 import mlx.core as mx
 import mlx.nn as nn
 
-from context_passages import LOOKUP_ALIASES, find_passage_codes
+from context_passages import LOOKUP_ALIASES, ORIENTATION_PAIR_EN, find_passage_codes
 from numeric_evidence import mentions_label
 from run import load
 from temporal_terms import (
@@ -156,7 +156,8 @@ def temporal_patterns():
 def revision_scope(question, language):
     """Resolve a single affirmative endpoint, or defer unrecognized phrasing to PHOTON."""
     text = unicodedata.normalize("NFKC", question).casefold()
-    if UNSUPPORTED_SCOPE[language].search(text) or UNRESOLVED.search(text):
+    scope_text = ORIENTATION_PAIR_EN.sub(" ", text) if language == "en" else text
+    if UNSUPPORTED_SCOPE[language].search(text) or UNRESOLVED.search(scope_text):
         return UNANSWERABLE_SCOPE
     affirmative = set()
     saw_cue = False

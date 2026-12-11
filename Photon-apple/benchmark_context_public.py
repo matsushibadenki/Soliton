@@ -26,15 +26,15 @@ DIGESTS = {
     ("resources", 35, "ja"): "03091ad9959b6288eaf95f71fe0e5cdd675218376246b90fb3a82609ce06be53",
     ("resources", 35, "zh-cn"): "a3a6fe886a7bf7da82a05b5b7c153e04082644af30f7af81c065cc7e390347c0",
 }
-# Prompts are independently written for the public documents. Some restate a
-# unique detail without repeating the source vocabulary. A None means neither
-# passage applies, or the requested information occurs in both revisions.
+# Prompts are independently written for the public documents. None means the
+# evidence is missing or shared. Both snapshots describe the full-life
+# restartPolicy behavior asked about in the English and Chinese sidecar cases.
 QUESTIONS = {
     ("en", "sidecars"): (
         ("example of a Deployment", "intentionally defined"),
         (
             ("Which code is attached to the example where the helper is intentionally defined under initContainers?", 35),
-            ("Could you give me the reference that spells out why the side process stays up for the entire lifespan of the workload?", 35),
+            ("Could you give me the reference that spells out why the side process stays up for the entire lifespan of the workload?", None),
             ("What identifier goes with the Deployment example containing two containers?", None),
             ("Which number identifies the passage specifying credentials for a remote backup server?", None),
         ),
@@ -70,7 +70,7 @@ QUESTIONS = {
         ("两个容器的 Deployment", "有意定义"),
         (
             ("特意把辅助容器放到 initContainers 中的示例，登记编号是多少？", 35),
-            ("解释辅助进程为什么会陪工作负载跑到结束的段落，用哪个号？", 35),
+            ("解释辅助进程为什么会陪工作负载跑到结束的段落，用哪个号？", None),
             ("部署两个容器且其中一个是边车的示例，对应哪个编号？", None),
             ("请抄录写着外部备份服务器认证方式的记录编号。", None),
         ),

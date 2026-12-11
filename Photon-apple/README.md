@@ -30,6 +30,12 @@ The OpenAI-compatible model ID is `photon-context-experimental`. The lowest and 
 
 简体中文提问明确指向首次或当前版本时，直接从对应版本读取编号。未指定时间时，可以根据文档标题或查询用途选择版本。对于没有标题的记录，系统根据特征短语以及「进口审批」与「通关」等对应表达，在匹配的段落中读取编号。无法唯一确认版本或编号时，返回「未知」。
 
+The passage matcher recognizes supported combinations of concepts even when the question and source use different terms. When both revisions support the same combination, it abstains. For example, Japanese `データの同期` and `データ同期` count as the same concept in an otherwise matching passage.
+
+対応する言い換えでは、複数の概念が本文で一緒に確認できたときに版を選びます。「データの同期」と「データ同期」を同じ概念として扱い、両方の版が同じ内容を裏付ける場合は「不明」を返します。
+
+对于支持的改写，匹配器会核对一组相关概念是否在正文中得到共同支持。如果两个版本都支持同一组概念，就返回「未知」。
+
 Remaining questions with a recognized time cue can use the learned path. It encodes the question and two eligible sources independently and uses a cross-attention readout that can abstain. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources on the learned path, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
 
 Run the gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates their learned readouts and repeats the evaluation with the same revision rules applied to all three layouts. The source-reuse measurement exercises the learned path. The JSON report includes both measurement sweeps and each held-out result.
@@ -40,6 +46,8 @@ Use `test_context_passages.py --measure` for headingless passages, `--measure --
 
 The public-document benchmark checks the original Markdown digests, extracts headingless prose from two pinned Kubernetes documentation releases and attaches a four-digit release label to each sentence. It tests revision selection separately from the challenges posed by native identifier formats. The cache is local. Use the same cache for both code revisions and pass `--allocations` or `--gateway` for the other measurement paths. [Results and source revisions](../docs/evaluation/photon-public-passages-20261212.json)
 
+The cross-domain benchmark also uses WCAG 2.0 and 2.1 excerpts in all three languages. It verifies the download digests, removes headings and attaches the same kind of version label to each sentence. It includes comparative questions whose answer is shared by both versions. [Cross-domain results](../docs/evaluation/photon-semantic-revisions-20261212.json)
+
 ```sh
 cargo build --locked -p studio-server
 python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
@@ -47,6 +55,7 @@ python Photon-apple/test_context_photon.py --measure
 python Photon-apple/test_context_implicit.py --measure
 python Photon-apple/test_context_passages.py --measure
 python Photon-apple/benchmark_context_public.py /path/to/source-cache --fetch
+python Photon-apple/benchmark_context_semantic.py /path/to/source-cache --fetch
 work=$(mktemp -d)
 python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
 ```
