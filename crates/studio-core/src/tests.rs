@@ -441,6 +441,89 @@ async fn managed_mlx_retries_only_explicit_pre_generation_busy() {
     server.abort();
 }
 
+#[tokio::test]
+async fn stalled_or_oversized_engine_rejections_release_chat_without_retrying() {
+    use axum::body::Bytes;
+    use tokio_stream::{once, StreamExt};
+
+    for (status, mlx) in [
+        (StatusCode::SERVICE_UNAVAILABLE, true),
+        (StatusCode::BAD_REQUEST, false),
+    ] {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let dispatched = Arc::new(AtomicUsize::new(0));
+        let backend = Router::new().route(
+            "/v1/chat/completions",
+            post({
+                let dispatched = dispatched.clone();
+                move || async move {
+                    dispatched.fetch_add(1, Ordering::SeqCst);
+                    let bytes = if mlx {
+                        Bytes::from_static(br#"{"error":{"code":"server_busy"}}"#)
+                    } else {
+                        Bytes::from(vec![b'x'; 65_537])
+                    };
+                    // The peer sends data and then stalls without completing the HTTP body.
+                    let stream =
+                        once(Ok::<_, std::io::Error>(bytes)).chain(futures_util::stream::pending());
+                    (status, Body::from_stream(stream))
+                }
+            }),
+        );
+        let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+
+        let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+        let mut tracker = inference::Tracker::new("chat", "fixture");
+        tracker.begin_gateway(std::time::Instant::now());
+        {
+            let mut doc = studio.document.write().await;
+            doc.generating = true;
+            doc.messages_mut().push(Message {
+                role: "assistant".into(),
+                content: String::new(),
+                attachments: vec![],
+                inference: Some(tracker.info.clone()),
+            });
+        }
+        let guard = InferenceGuard::new(studio.clone()).await;
+        let response = tokio::time::timeout(
+            Duration::from_secs(3),
+            dispatch_chat(
+                studio.clone(),
+                guard,
+                tracker,
+                port,
+                "fixture".into(),
+                json!({}),
+                false,
+                mlx,
+            ),
+        )
+        .await
+        .unwrap();
+        assert_eq!(response.status(), status);
+        let bytes = axum::body::to_bytes(response.into_body(), 1024)
+            .await
+            .unwrap();
+        assert!(
+            serde_json::from_slice::<Value>(&bytes).unwrap()["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("incomplete or oversized")
+        );
+        assert_eq!(dispatched.load(Ordering::SeqCst), 1);
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
+        let doc = studio.document.read().await;
+        assert!(!doc.generating);
+        assert_eq!(
+            doc.messages[0].inference.as_ref().unwrap().metrics.status,
+            "error"
+        );
+        backend.abort();
+    }
+}
+
 async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool) {
     let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
     studio.document.write().await.generating = true;

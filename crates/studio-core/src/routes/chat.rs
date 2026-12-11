@@ -17,6 +17,10 @@ use std::{
 };
 use tokio::sync::oneshot;
 
+const ENGINE_ERROR_LIMIT: usize = 64 * 1024;
+const ENGINE_ERROR_WINDOW: Duration = Duration::from_secs(1);
+const MLX_BUSY_RETRY_INTERVAL: Duration = Duration::from_millis(25);
+
 // The conversation and in-flight generation live here, rather than in a WebView.
 fn plain_chat_messages(messages: &[Message]) -> Value {
     json!(messages
@@ -573,6 +577,20 @@ async fn finish_chat(studio: &Studio, mut tracker: inference::Tracker, fallback:
     }
 }
 
+async fn read_engine_rejection(response: &mut reqwest::Response) -> Option<Vec<u8>> {
+    if response.content_length().is_some_and(|bytes| bytes > ENGINE_ERROR_LIMIT as u64) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if chunk.len() > ENGINE_ERROR_LIMIT - bytes.len() {
+            return None;
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Some(bytes)
+}
+
 async fn dispatch_owned_chat(
     s: Arc<Studio>,
     inference: InferenceGuard,
@@ -639,40 +657,37 @@ async fn dispatch_owned_chat(
             .send()
     };
     let upstream = async {
-        let mut response = send().await;
-        if !is_managed_mlx {
-            return (response, None);
-        }
-        // These responses are emitted before generation starts. Allow
-        // its previous request to release the slot without duplicating a started turn.
-        let deadline = tokio::time::Instant::now() + Duration::from_secs(1);
-        while let Ok(rejected) = response {
-            if rejected.status() != StatusCode::SERVICE_UNAVAILABLE {
-                response = Ok(rejected);
-                break;
+        let mut retry_deadline = None;
+        loop {
+            let mut response = send().await?;
+            tracker.upstream_headers_received();
+            let status = response.status();
+            if status.is_success() {
+                return Ok::<_, reqwest::Error>((response, None));
             }
-            let mut rejected = rejected;
-            let mut bytes = Vec::new();
-            while let Ok(Some(chunk)) = rejected.chunk().await {
-                bytes.extend_from_slice(&chunk);
-            }
-            let bytes = axum::body::Bytes::from(bytes);
-            let retry = serde_json::from_slice::<Value>(&bytes).is_ok_and(|body| {
-                matches!(
-                    body["error"]["code"].as_str(),
-                    Some("server_busy" | "engine_busy")
-                )
+            let busy_status = is_managed_mlx && status == StatusCode::SERVICE_UNAVAILABLE;
+            let read_deadline = tokio::time::Instant::now() + ENGINE_ERROR_WINDOW;
+            let deadline = if busy_status {
+                *retry_deadline.get_or_insert(read_deadline)
+            } else {
+                read_deadline
+            };
+            let bytes = tokio::time::timeout_at(deadline, read_engine_rejection(&mut response))
+                .await
+                .ok()
+                .flatten();
+            // Only a complete, explicit pre-generation refusal may be retried.
+            let retry = busy_status && bytes.as_deref().is_some_and(|bytes| {
+                serde_json::from_slice::<Value>(bytes).is_ok_and(|body| {
+                    matches!(body["error"]["code"].as_str(), Some("server_busy" | "engine_busy"))
+                })
             });
-            if !retry || tokio::time::Instant::now() >= deadline {
-                return (Ok(rejected), Some(bytes));
+            let next = tokio::time::Instant::now() + MLX_BUSY_RETRY_INTERVAL;
+            if !retry || next >= deadline {
+                return Ok((response, bytes));
             }
-            tokio::time::sleep_until(
-                (tokio::time::Instant::now() + Duration::from_millis(25)).min(deadline),
-            )
-            .await;
-            response = send().await;
+            tokio::time::sleep_until(next).await;
         }
-        (response, None)
     };
     let upstream = if is_omni {
         // Preserve the native slot handoff even if the caller has disconnected.
@@ -684,25 +699,18 @@ async fn dispatch_owned_chat(
             result = upstream => Some(result),
         }
     };
-    let Some((response, unavailable_body)) = upstream else {
+    let Some(upstream) = upstream else {
         finish_chat(&s, tracker, "cancelled").await;
         return None;
     };
-    if response.is_ok() {
-        tracker.upstream_headers_received();
-    }
-    let mut response = match response {
-        Ok(r) if r.status().is_success() => r,
+    let mut response = match upstream {
+        Ok((r, _)) if r.status().is_success() => r,
         other => {
             finish_chat(&s, tracker, "error").await;
             return Some(match other {
-                Ok(r) => {
-                    let status = r.status();
-                    let bytes = match unavailable_body {
-                        Some(bytes) => bytes,
-                        None => r.bytes().await.unwrap_or_default(),
-                    };
-                    (status, bytes).into_response()
+                Ok((r, Some(bytes))) => (r.status(), bytes).into_response(),
+                Ok((r, None)) => {
+                    error(r.status(), "Engine returned an incomplete or oversized error response")
                 }
                 Err(e) => {
                     if is_omni && !e.is_connect() && !e.is_builder() {
