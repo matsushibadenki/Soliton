@@ -1,5 +1,6 @@
 use futures_util::StreamExt;
 use std::{
+    collections::BTreeMap,
     future::Future,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
@@ -214,6 +215,36 @@ fn shard_group(name: &str) -> Option<(&str, u32, u32)> {
         .filter(|&(_, _, total)| total > 1)
 }
 
+#[derive(Default)]
+struct GgufShardSet {
+    sizes: BTreeMap<u32, Option<u64>>,
+    duplicate: bool,
+}
+
+impl GgufShardSet {
+    fn complete(&self, total: u32) -> bool {
+        // The shard parser admits only indices in 1..=total.
+        !self.duplicate && self.sizes.len() == total as usize
+    }
+
+    fn size(&self) -> Option<u64> {
+        self.sizes
+            .values()
+            .try_fold(0u64, |sum, size| sum.checked_add((*size)?))
+    }
+}
+
+fn gguf_shard_sets(files: &[serde_json::Value]) -> BTreeMap<(&str, u32), GgufShardSet> {
+    let mut sets = BTreeMap::<_, GgufShardSet>::new();
+    for file in files {
+        if let Some((prefix, index, total)) = file["rfilename"].as_str().and_then(shard_group) {
+            let set = sets.entry((prefix, total)).or_default();
+            set.duplicate |= set.sizes.insert(index, file["size"].as_u64()).is_some();
+        }
+    }
+    sets
+}
+
 fn selected_file(name: &str, selected: Option<&str>) -> bool {
     selected.is_none_or(|selected| {
         name == selected
@@ -229,13 +260,28 @@ pub async fn choices(
     token: &str,
 ) -> Result<Vec<serde_json::Value>, String> {
     let repo = repository(input, token, true).await?;
+    download_choices(&repo, quantization)
+}
+
+fn download_choices(repo: &Repository, quantization: &str) -> Result<Vec<serde_json::Value>, String> {
+    let sets = gguf_shard_sets(&repo.files);
+    let download_size = |name, size| match shard_group(name) {
+        Some((prefix, _, total)) => sets
+            .get(&(prefix, total))
+            .filter(|set| set.complete(total))
+            .map(GgufShardSet::size),
+        None => Some(size),
+    };
     if let Some(name) = &repo.selected {
-        let url = artifact_url(&repo.repo, &repo.sha, name)?;
         let bytes = repo
             .files
             .iter()
             .find(|file| file["rfilename"] == *name)
             .and_then(|file| file["size"].as_u64());
+        let Some(bytes) = download_size(name, bytes) else {
+            return Ok(vec![]);
+        };
+        let url = artifact_url(&repo.repo, &repo.sha, name)?;
         return Ok(vec![
             serde_json::json!({"name": name, "url": url.as_str(), "bytes": bytes}),
         ]);
@@ -267,17 +313,8 @@ pub async fn choices(
     gguf.iter()
         .filter(|(name, _)| matches_quantization(name, quantization))
         .filter(|(name, _)| shard_group(name).is_none_or(|(_, index, _)| index == 1))
+        .filter_map(|&(name, bytes)| download_size(name, bytes).map(|size| (name, size)))
         .map(|(name, bytes)| {
-            let bytes = if let Some((prefix, _, total)) = shard_group(name) {
-                gguf.iter()
-                    .filter(|(other, _)| {
-                        shard_group(other).is_some_and(|(p, _, n)| p == prefix && n == total)
-                    })
-                    .map(|(_, size)| *size)
-                    .sum()
-            } else {
-                *bytes
-            };
             let url = artifact_url(&repo.repo, &repo.sha, name)?;
             Ok(serde_json::json!({"name": name, "url": url.as_str(), "bytes": bytes}))
         })
@@ -670,6 +707,18 @@ fn check_download_capacity(
     })
 }
 
+fn check_gguf_shard_sets(files: &[serde_json::Value], language: &str) -> Result<bool, String> {
+    let sets = gguf_shard_sets(files);
+    if let Some((&(prefix, _), _)) = sets.iter().find(|((_, total), set)| !set.complete(*total)) {
+        return Err(match language {
+            "ja" => format!("分割 GGUF のファイルが揃っていないか、重複しています。{prefix}"),
+            "zh" => format!("GGUF 分片缺失或重复。{prefix}"),
+            _ => format!("The GGUF set has missing or duplicate shards: {prefix}"),
+        });
+    }
+    Ok(!sets.is_empty())
+}
+
 async fn download_selection(
     base: &Path,
     input: &str,
@@ -689,7 +738,6 @@ async fn download_selection(
     } = control
         .network(repository(input, token, true), NETWORK_IDLE)
         .await??;
-    let group = selected.as_deref().and_then(shard_group);
     let mut files = files
         .into_iter()
         .filter(|f| {
@@ -700,9 +748,7 @@ async fn download_selection(
             selected_file(name, selected.as_deref())
         })
         .collect::<Vec<_>>();
-    if group.is_some_and(|(_, _, count)| files.len() != count as usize) {
-        return Err("The repository is missing GGUF shards".into());
-    }
+    let has_shards = check_gguf_shard_sets(&files, language)?;
     if let Some(model) = verified {
         if sha != model.revision
             || files.len() != model.files.len()
@@ -719,7 +765,7 @@ async fn download_selection(
     }
     files.sort_by(|a, b| a["rfilename"].as_str().cmp(&b["rfilename"].as_str()));
     // Finish the projector or later shards before publishing the entry file.
-    if verified.is_some() || group.is_some() {
+    if verified.is_some() || has_shards {
         files.reverse();
     }
     let bundle_total = files.iter().try_fold(0u64, |total, file| {
@@ -902,6 +948,49 @@ mod tests {
         assert!(!selected_file("other/model-Q4_K_M-00002-of-00003.gguf", selected));
         assert!(!selected_file("nested/model-Q4_K_M-00002-of-00002.gguf", selected));
         assert!(!selected_file("model-00002-of-00002.safetensors", Some("model-00001-of-00002.safetensors")));
+    }
+
+    #[test]
+    fn gguf_choices_skip_incomplete_sets_and_report_the_selected_set_total() {
+        use serde_json::json;
+
+        let mut repo = super::Repository {
+            client: reqwest::Client::new(),
+            repo: "example/model".into(),
+            sha: "0".repeat(40),
+            selected: None,
+            files: vec![
+                json!({"rfilename":"weights/complete-00001-of-00002.gguf","size":10}),
+                json!({"rfilename":"weights/complete-00002-of-00002.gguf","size":20}),
+                json!({"rfilename":"weights/incomplete-00001-of-00003.gguf","size":40}),
+                json!({"rfilename":"weights/incomplete-00001-of-00003.gguf","size":40}),
+                json!({"rfilename":"weights/incomplete-00003-of-00003.gguf","size":60}),
+                json!({"rfilename":"other/incomplete-00002-of-00003.gguf","size":50}),
+                json!({"rfilename":"standalone.gguf","size":90}),
+            ],
+            gguf_architecture: None,
+        };
+        let choices = super::download_choices(&repo, "").unwrap();
+        assert_eq!(choices.len(), 2);
+        assert_eq!(choices[0]["name"], "weights/complete-00001-of-00002.gguf");
+        assert_eq!(choices[0]["bytes"], 30);
+        assert_eq!(choices[1]["name"], "standalone.gguf");
+
+        repo.selected = Some("weights/complete-00002-of-00002.gguf".into());
+        let selected = super::download_choices(&repo, "").unwrap();
+        assert_eq!(selected[0]["name"], "weights/complete-00002-of-00002.gguf");
+        assert_eq!(selected[0]["bytes"], 30);
+
+        repo.selected = Some("weights/incomplete-00003-of-00003.gguf".into());
+        assert!(super::download_choices(&repo, "").unwrap().is_empty());
+
+        assert_eq!(super::check_gguf_shard_sets(&repo.files[..2], "en"), Ok(true));
+        assert_eq!(super::check_gguf_shard_sets(&repo.files[6..], "en"), Ok(false));
+        assert!(super::check_gguf_shard_sets(&repo.files, "en").is_err());
+        assert!(super::check_gguf_shard_sets(&repo.files[..1], "ja").unwrap_err().contains("揃って"));
+        let mut duplicate = repo.files[..2].to_vec();
+        duplicate.push(repo.files[0].clone());
+        assert!(super::check_gguf_shard_sets(&duplicate, "zh").unwrap_err().contains("重复"));
     }
 
     #[tokio::test]
@@ -1183,6 +1272,18 @@ mod tests {
             .await
             .unwrap()
             .is_empty());
+
+        let base = "https://huggingface.co/ISTA-DASLab/Qwen3.8-Flash-Next-GSQ-RCO-GGUF";
+        let revision = "ed59f92082b1e93c0e96d60a8b11aab089b52f09";
+        let choices = super::choices(&format!("{base}/tree/{revision}"), "Q2_0", "").await.unwrap();
+        let first = choices.iter().find(|file| {
+            file["name"] == "Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00001-of-00002.gguf"
+        }).unwrap();
+        let second = super::choices(&format!(
+            "{base}/resolve/{revision}/Q2_0/Qwen3.8-Flash-Next-GSQ-RCO-Q2_0-00002-of-00002.gguf"
+        ), "", "").await.unwrap();
+        assert_eq!(first["bytes"], 66_423_878_624u64);
+        assert_eq!(second[0]["bytes"], first["bytes"]);
 
         let quantized = super::search("", "", "Q4_K_M", "").await.unwrap();
         assert!(!quantized.is_empty());
