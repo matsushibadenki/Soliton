@@ -320,6 +320,43 @@ class PassageRevisionTests(unittest.TestCase):
                 }))
                 self.assertEqual(engine.answer(request, [], guarded=True), expected)
 
+    def test_grounded_candidate_needs_a_positive_learned_check(self):
+        engine = Engine.__new__(Engine)
+        engine.kind = "separate"
+        request = prepare(json.dumps({
+            "record": "A", "question": "Which number goes with PX-31?",
+            "sources": [
+                {"record": "A", "revision": 4, "text": "The PX-31 assembly was tested.\nRecord ID: 4052"},
+                {"record": "A", "revision": 7, "text": "The hinge was examined.\nRecord ID: 7319"},
+            ],
+        }))
+        for margin, expected in ((1.0, "4052"), (0.0, "Unknown"), (-1.0, "Unknown")):
+            with self.subTest(margin=margin):
+                def confirm(question, evidence, language):
+                    self.assertIn("PX-31", evidence.text)
+                    self.assertNotIn("4052", evidence.text)
+                    return margin
+
+                engine.evidence_margin = confirm
+                self.assertEqual(engine.answer(request, [], guarded=True), expected)
+
+    def test_ambiguous_and_withdrawn_anchors_never_reach_the_readout(self):
+        engine = Engine.__new__(Engine)
+        for first, last in (
+            ("The spillway gate was tested.\nRecord ID: 4052", "The spillway gate was surveyed."),
+            ("The proposed spillway gate was withdrawn.\nRecord ID: 4052", "A hinge was examined."),
+            ("A hinge was examined.\nRecord ID: 4052", "No spillway gate is in use.\nRecord ID: 7319"),
+        ):
+            with self.subTest(first=first, last=last):
+                request = prepare(json.dumps({
+                    "record": "A", "question": "Which identifier goes with “spillway gate”?",
+                    "sources": [
+                        {"record": "A", "revision": 4, "text": first},
+                        {"record": "A", "revision": 7, "text": last},
+                    ],
+                }))
+                self.assertEqual(engine.answer(request, [], guarded=True), "Unknown")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()

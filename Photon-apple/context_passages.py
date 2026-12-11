@@ -1,4 +1,5 @@
 """Find revision evidence in short spans of a headingless record."""
+from dataclasses import dataclass
 from itertools import pairwise
 import re
 import unicodedata
@@ -96,6 +97,22 @@ EN_FIELD_PAIR = re.compile(r"\b(?:field names?|keys?)\s+(?:named\s+)?([A-Za-z_][
                            r"\s+and\s+([A-Za-z_][A-Za-z0-9_.-]*)", re.I)
 RFC_NUMBER = re.compile(r"^[ \t]*Request for Comments:[ \t]+([0-9]{4})(?=[ \t]*(?:\r?$)|[ \t]{2,})", re.M)
 HEADER_BREAK = re.compile(r"\r?\n[ \t]*\r?\n")
+ANCHOR_QUOTE = re.compile(r"[`\"“「『]([^`\"”」』\n]{2,64})[`\"”」』]")
+ANCHOR_TAG = re.compile(r"(?<![a-z0-9_-])[a-z]{1,12}[-_]\d{2,8}[a-z]?(?![a-z0-9_-])")
+ANCHOR_DASH = str.maketrans({char: "-" for char in "‐‑‒–—−"})
+UNSUPPORTED_EVIDENCE = re.compile(
+    r"\b(?:no|not|never|without|if|might|obsolete|unverified|unconfirmed|cancelled|withdrawn|proposed|pending)\b"
+    r"|未確認|未承認|取り消|取り下げ|対象外|ではな|していない|せず|没有|未使用|未核实|未确认|不适用|取消|撤回|作废|拟议"
+)
+GENERIC_ANCHORS = {"code", "number", "identifier", "record", "source", "document", "first", "current",
+                   "original", "revision", "version", "番号", "識別番号", "識別子", "コード", "台帳",
+                   "编号", "号码", "记录", "文档", "单号"}
+
+
+@dataclass(frozen=True)
+class GroundedEvidence:
+    text: str
+    code: str
 
 
 def literal_terms(question, language):
@@ -178,6 +195,56 @@ def span_codes(span, field):
     return {match[1] for pattern in (field, PROSE_FIELD) for match in pattern.finditer(span.strip())}
 
 
+def anchor_text(text):
+    return " ".join(unicodedata.normalize("NFKC", text).translate(ANCHOR_DASH).casefold().split())
+
+
+def evidence_anchors(question):
+    question = anchor_text(question)
+    anchors = {anchor_text(match[1]) for match in ANCHOR_QUOTE.finditer(question)}
+    anchors.update(ANCHOR_TAG.findall(question))
+    return {anchor for anchor in anchors if anchor not in GENERIC_ANCHORS and (
+        bool(CJK.search(anchor)) or (len(anchor) >= 4 and any(char.isalpha() for char in anchor))
+    )}
+
+
+def grounded_evidence(anchors, entries, field):
+    """Require uniquely attributable, labelled evidence for a compact learned check."""
+    if not anchors:
+        return None
+    patterns = [re.compile(r"(?<![a-z0-9_-])" + re.escape(anchor) + r"(?![a-z0-9_-])") for anchor in anchors]
+    found = None
+    for _, passage in entries:
+        whole = anchor_text(passage)
+        if not all(pattern.search(whole) for pattern in patterns):
+            continue
+        # An anchor appearing in another revision remains competing evidence
+        # even when that revision has a missing field or qualified claim.
+        if found is not None:
+            return None
+        native = native_ids(passage) or set()
+        codes = set()
+        excerpt = None
+        for span in units(passage, field):
+            text = anchor_text(span)
+            if not all(pattern.search(text) for pattern in patterns):
+                continue
+            if UNSUPPORTED_EVIDENCE.search(text):
+                return None
+            labels = span_codes(span, field) | native
+            codes.update(labels)
+            if labels:
+                content = RFC_NUMBER.sub("", PROSE_FIELD.sub("", field.sub("", span.strip()))).strip()
+                local = anchor_text(content)
+                if (len(content.encode()) <= 384 and all(pattern.search(local) for pattern in patterns)
+                        and (excerpt is None or len(content) < len(excerpt))):
+                    excerpt = content
+        if len(codes) != 1 or not excerpt:
+            return None
+        found = GroundedEvidence(excerpt, codes.pop())
+    return found
+
+
 def literal_codes(terms, entries, field):
     """Require every requested spelling and an identifier that binds them together."""
     if not terms:
@@ -243,11 +310,15 @@ def semantic_codes(question, entries, field):
 
 
 def find_passage_codes(question, entries, language, field):
-    """Return codes within one supported revision; None means no matching evidence."""
+    """Return codes or a locally grounded candidate for learned confirmation."""
     concepts = semantic_codes(question, entries, field)
     if concepts is not None:
         return concepts
     topic_queries = tuple(topic for topic in TOPICS if topic.search(question))
+    if not topic_queries:
+        anchors = evidence_anchors(question)
+        if anchors:
+            return grounded_evidence(anchors, entries, field) or set()
     phrases = phrase_keys(CJK_REQUEST.sub(" ", question), language)
     if not (topic_queries or phrases):
         return None

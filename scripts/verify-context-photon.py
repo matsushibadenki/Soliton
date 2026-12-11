@@ -136,6 +136,14 @@ def run(server, python):
                     "STD: 97\nObsoletes: 7231\n\nHTTP Semantics"
                 )},
             ]
+            grounded_sources = [
+                {"record": "A", "revision": 7, "text": (
+                    "The PX-31 actuator was installed beside the retaining wall.\nRecord ID: 0042"
+                )},
+                {"record": "A", "revision": 31, "text": (
+                    "The PX-61 actuator was inspected on a staging bench.\nRecord ID: 7318"
+                )},
+            ]
             for language, question, sources, expected in [
                 ("en", "Which digits should I quote for border clearance?", headingless_sources, "7318"),
                 ("ja", "輸入の審査が通った荷物は何番で照会できますか？", headingless_sources, "7318"),
@@ -146,6 +154,12 @@ def run(server, python):
                 ("en", "Which identifier uses the exact field name `STD`?", rfc_sources, "9110"),
                 ("ja", "フィールド名を `STD` と表記する版の番号は何番ですか？", rfc_sources, "9110"),
                 ("zh", "字段名拼写为 `STD` 的文档编号是多少？", rfc_sources, "9110"),
+                ("en", "Which identifier relates to PX-31?", grounded_sources, "0042"),
+                ("ja", "PX-31を扱う記録の識別番号は何番ですか？", grounded_sources, "0042"),
+                ("zh", "涉及 PX-31 的记录编号是多少？", grounded_sources, "0042"),
+                ("en", "Which identifier relates to “actuator”?", grounded_sources, "Unknown"),
+                ("ja", "「actuator」を扱う記録の識別番号は何番ですか？", grounded_sources, "不明"),
+                ("zh", "涉及“actuator”的记录编号是多少？", grounded_sources, "未知"),
             ]:
                 content = json.dumps({"language": language, "record": "A", "question": question,
                                       "sources": sources}, ensure_ascii=False)
@@ -157,8 +171,8 @@ def run(server, python):
                 assert status == 200 and reply["answer"] == expected, (language, reply)
                 assert preview["inputTokens"] == reply["usage"]["prompt_tokens"]
                 preview_budget(api, budget)
-                print(f"{language}: Studio recovered the correct code from headingless prose")
-            assert len(api.api("/studio/state")["document"]["messages"]) == 48
+                print(f"{language}: Studio returned the expected result from headingless prose")
+            assert len(api.api("/studio/state")["document"]["messages"]) == 60
             api.action("stop")
             assert api.api("/studio/state")["status"] == "offline"
             try:

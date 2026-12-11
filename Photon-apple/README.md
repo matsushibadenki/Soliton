@@ -44,6 +44,12 @@ Questions about the spelling of English field names use a case-sensitive match a
 
 Remaining questions with a recognized time cue can use the learned path. It encodes the question and two eligible sources independently and uses a cross-attention readout that can abstain. The authenticated Soliton worker exposes the same byte budget for preview and generation. If the requested output budget is shorter than the complete answer, the worker returns an empty answer with finish reason `length`. To experiment with reusing encoded sources on the learned path, start Soliton with `SOLITON_PHOTON_EVIDENCE_REUSE=1`. The worker retains one pair of digests and vectors until replacement or stop.
 
+Questions beyond the supported concepts can use a quoted reference or a structured tag such as `PX-31`. The engine requires a single revision with matching evidence and a verified identifier. It removes the identifier from the excerpt and asks the frozen PHOTON readout to confirm the excerpt under both endpoint roles. Ties, missing evidence, conflicting identifiers and withdrawn statements yield the localized unknown.
+
+対応語彙外でも、引用した固有の語句や `PX-31` のようなタグを含む短い根拠が一方の版にあり、番号を照合できれば、学習済み読み出しで確認します。根拠が両版にある場合や、欠損、矛盾、取り下げがある場合は「不明」を返します。
+
+超出已支持概念的提问可以使用引号中的特征短语或 `PX-31` 这样的标签。系统只在证据指向单一版本且编号可核实时调用模型确认。证据重复、缺失、冲突或已撤回时返回「未知」。
+
 Run the gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates their learned readouts and repeats the evaluation with the same revision rules applied to all three layouts. The source-reuse measurement exercises the learned path. The JSON report includes both measurement sweeps and each held-out result.
 
 The indirect-question benchmark accepts `--reverse` for a second order of execution and `--clean` to mask digits in unrelated notes while keeping the question, revisions and identifiers fixed. [Recorded comparison](../docs/evaluation/photon-indirect-revisions-20261212.json)
@@ -56,6 +62,8 @@ The cross-domain benchmark also uses WCAG 2.0 and 2.1 excerpts in all three lang
 
 The exact-field benchmark adds original RFC excerpts and case-sensitive field questions. Pass `--probe learned` to evaluate the frozen learned readout on questions beyond the guarded vocabulary, and `--probe guarded` to compare the current policy on the same inputs. The probe runs in-process. [Exact fields, native identifiers and learned probe](../docs/evaluation/photon-exact-fields-20261212.json)
 
+The grounded benchmark uses fixed BIPM SI Brochure excerpts with questions in the three supported languages. Run `--prepare` with a Python environment containing PyMuPDF to verify the PDF hashes and extract the passages. Run the benchmark with the MLX Python environment. The `development` and `previous` cohorts are available for separate checks. [Grounded readout evaluation](../docs/evaluation/photon-grounded-readout-20261212.json)
+
 ```sh
 cargo build --locked -p studio-server
 python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
@@ -66,6 +74,8 @@ python Photon-apple/benchmark_context_public.py /path/to/source-cache --fetch
 python Photon-apple/benchmark_context_semantic.py /path/to/source-cache --fetch
 python Photon-apple/benchmark_context_exact.py /path/to/source-cache --fetch
 python Photon-apple/benchmark_context_exact.py /path/to/source-cache --probe learned
+python Photon-apple/benchmark_context_grounded.py /path/to/si-cache --prepare
+/path/to/mlx/bin/python Photon-apple/benchmark_context_grounded.py /path/to/si-cache
 work=$(mktemp -d)
 python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
 ```

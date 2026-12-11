@@ -17,7 +17,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 - 🟢 [Done] Resolve low-overlap paraphrases through combinations of supported concepts and abstain when equivalent evidence supports both revisions. After correcting two reference answers where both Kubernetes snapshots describe the same lifetime behavior, accuracy improved from 17/24 to 23/24. The Simplified Chinese Kubernetes cases improved from 5/8 to 8/8, and the shared-evidence Japanese error now abstains. On the separate WCAG corpus, accuracy improved from 8/15 to 15/15. [Per-language accuracy, latency and memory](evaluation/photon-semantic-revisions-20261212.json)
 - 🟢 [Done] Distinguish case-sensitive English field names from semantic equivalence and resolve the Japanese Kubernetes question about `requests` and `limits`. Verify native RFC document numbers in opening metadata and exclude cross-references from the identifier lookup. Exact results rose from 47/60 to 60/60 across English, Japanese and Simplified Chinese. [Paired measurements and sources](evaluation/photon-exact-fields-20261212.json)
 - 🟢 [Done] Evaluate the frozen learned readout separately on 12 questions beyond the supported vocabulary. It scored 3/12 with nine incorrect code answers. The guarded engine scored 7/12 through one correct code and six correct abstentions. The guarded runtime policy remains the qualified configuration.
-- 🟠 [Next] Improve coverage beyond the qualified vocabulary with a calibrated learned readout that preserves abstention. Add independently authored probes from multiple domains and qualify additional native identifier layouts alongside the RFC case.
+- 🟢 [Done] For out-of-vocabulary requests that name a reference or structured tag, use the frozen PHOTON readout to confirm a compact, labelled excerpt from a uniquely supported revision. Remove the identifier from model input and require the source score to exceed abstention under both endpoint role assignments. Reject competing, missing, conflicting and withdrawn evidence. On 21 independently authored questions over BIPM metrology excerpts, exact results rose from 10/21 to 21/21 and incorrect codes fell from 1/21 to 0/21. [Paired measurements and source revisions](evaluation/photon-grounded-readout-20261212.json)
+- 🟠 [Next] Qualify retrieval for vocabulary misses with no shared reference. The prior 12 unanchored probes still score 7/12 with grounded routing. Expand the independent evaluation and qualify other native identifier layouts before broadening fallback eligibility.
 - ⭕️ [Pending] Native DMG installation and other Apple Silicon hardware checks for this profile.
 - 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
 
@@ -35,6 +36,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 英語のフィールド名を問う質問では大文字・小文字を含む表記を照合し、日本語の `requests` と `limits` の質問に対応しました。RFCの文書番号も原文から読み取り、60件中47件から60件に改善しました。語彙外では、学習済み読み出し単独の評価で12件中9件の誤番号がありました。
 
+語彙外の質問でも、固有の語句や機器タグを含む根拠が一方の版にあり、識別番号を照合できる場合は学習済みモデルで確認します。計量分野の公開文書21件で正しい番号または「不明」が10件から21件に増え、誤番号は1件から0件に減りました。
+
 简体中文：三轴 PHOTON 已作为实验配置接入。使用同一时间判定规则时，72 个案例中，追加证据的对照组答对 62 个，独立证据组答对 60 个。独立证据组日语 24 题全对，本次试验中三种语言的 MLX 峰值内存均较低。
 
 明确请求首次或当前版本时，直接从对应版本读取编号。包含歧义问题的 39 个新案例从答对 20 个提升至 39 个，原有 72 个案例从答对 60 个提升至 72 个。
@@ -48,6 +51,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 系统通过概念组合匹配词语重合较少的改写。两个版本都有等价证据时返回「未知」。重新核对标准答案后，Kubernetes 案例从答对 17 个提升至 23 个，另一领域的 WCAG 案例从答对 8 个提升至 15 个。
 
 对英文字段名的提问按实际拼写和大小写核对，支持从 RFC 原文读取文档编号。三种语言共 60 个案例从答对 47 个提升至 60 个。对现有词汇覆盖范围之外的 12 个案例，单独使用已训练的读取模型时有 9 个返回了错误编号。
+
+对于词汇覆盖范围外的请求，若特征短语或设备标签只指向一个版本且能核实编号，系统会用已训练的模型确认相应片段。计量领域公开文档的21个案例中，正确返回编号或「未知」的数量从10个增至21个，错误编号从1个降为0个。
 
 ## Chat template compatibility · 2026-12-11
 

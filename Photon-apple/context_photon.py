@@ -10,8 +10,8 @@ import mlx.core as mx
 import mlx.nn as nn
 
 from context_passages import (
-    FIELD_TOKEN, LOOKUP_ALIASES, ORIENTATION_PAIR_EN, QUOTED_FIELD, find_passage_codes,
-    literal_codes, literal_terms, native_ids,
+    FIELD_TOKEN, LOOKUP_ALIASES, ORIENTATION_PAIR_EN, QUOTED_FIELD, GroundedEvidence,
+    find_passage_codes, literal_codes, literal_terms, native_ids,
 )
 from numeric_evidence import mentions_label
 from run import load
@@ -222,10 +222,11 @@ def implicit_answer(question, entries, language):
         passage = next(passage for roles, passage in entries if roles[scope])
         return labelled_answer(passage, language)
     codes = find_passage_codes(clause, entries, language, FIELD)
+    if isinstance(codes, GroundedEvidence):
+        return codes
     if codes is not None:
         return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
-    # Only a remaining independent time cue can qualify the learned readout.
-    # The caller keeps its abstention output and checks the selected source.
+    # Preserve the existing time-cue route for other indirect questions.
     cue = classify(clause, *temporal_patterns(), guarded=True, scoped=True)
     role = ROLES.get(cue)
     if role is None or LANGUAGES[role[0]] != language:
@@ -304,6 +305,16 @@ class Engine:
     def count(self, sections):
         return sum(map(len, sections))
 
+    def evidence_margin(self, question, evidence, language):
+        """Check the same code-free passage under both endpoint roles."""
+        request = (question, [((1, 1), evidence.text)], language)
+        query, sources = self.encoder.encode(self.encoder.sections(request), "separate")
+        query = mx.broadcast_to(query[None], (2, query.shape[0]))
+        sources = mx.broadcast_to(sources[None], (2, *sources.shape))
+        roles = mx.array([[[1, 0], [0, 0]], [[0, 1], [0, 0]]], dtype=mx.float32)
+        logits = self.readout(query, sources, roles)
+        return mx.min(logits[:, 1] - logits[:, 0]).item()
+
     def answer(self, request, sections, *, reuse=False, guarded=False):
         question, entries, language = request
         if not entries:
@@ -334,6 +345,10 @@ class Engine:
             result = implicit_answer(question, entries, language)
             if isinstance(result, str):
                 return result
+            if isinstance(result, GroundedEvidence):
+                if self.kind == "separate" and self.evidence_margin(question, result, language) > 0:
+                    return result.code
+                return UNAVAILABLE[language]
             implicit_scope = result
         cache_key = None
         if reuse and self.kind == "separate":
