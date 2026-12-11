@@ -15,7 +15,7 @@ struct Runtime {
     resources: PathBuf,
     install_lock: tokio::sync::Mutex<()>,
     download: tokio::sync::Mutex<()>,
-    cancel_download: std::sync::atomic::AtomicBool,
+    cancel_download: hub::DownloadControl,
     studio: Arc<studio_core::Studio>,
     panels: tokio::sync::Mutex<()>,
     shutdown: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
@@ -515,9 +515,7 @@ fn open_browser(url: &'static str) -> Result<(), String> {
 
 #[tauri::command]
 fn cancel_model_download(runtime: State<'_, Runtime>) {
-    runtime
-        .cancel_download
-        .store(true, std::sync::atomic::Ordering::SeqCst);
+    runtime.cancel_download.pause();
 }
 
 #[tauri::command]
@@ -572,9 +570,7 @@ async fn download_huggingface_file(
         .download
         .try_lock()
         .map_err(|_| "A model download is already running")?;
-    runtime
-        .cancel_download
-        .store(false, std::sync::atomic::Ordering::SeqCst);
+    runtime.cancel_download.reset();
     let base = runtime.install_data.join("models");
     let token = token.unwrap_or_default();
     let progress = |received, total| {
@@ -1018,7 +1014,7 @@ fn main() {
                 resources,
                 install_lock: tokio::sync::Mutex::new(()),
                 download: tokio::sync::Mutex::new(()),
-                cancel_download: std::sync::atomic::AtomicBool::new(false),
+                cancel_download: hub::DownloadControl::default(),
                 studio,
                 panels: tokio::sync::Mutex::new(()),
                 shutdown: std::sync::Mutex::new(Some(tx)),

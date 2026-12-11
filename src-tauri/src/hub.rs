@@ -1,9 +1,55 @@
 use futures_util::StreamExt;
 use std::{
+    future::Future,
     path::Path,
     sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+const PAUSED: &str = "Download paused; submit the same URL to resume";
+const NETWORK_IDLE: Duration = Duration::from_secs(30);
+
+#[derive(Default)]
+pub(crate) struct DownloadControl {
+    paused: AtomicBool,
+    notify: tokio::sync::Notify,
+}
+
+impl DownloadControl {
+    pub fn pause(&self) {
+        self.paused.store(true, Ordering::SeqCst);
+        self.notify.notify_waiters();
+    }
+
+    pub fn reset(&self) {
+        self.paused.store(false, Ordering::SeqCst);
+    }
+
+    fn check(&self) -> Result<(), String> {
+        if self.paused.load(Ordering::SeqCst) {
+            return Err(PAUSED.into());
+        }
+        Ok(())
+    }
+
+    async fn network<T>(
+        &self,
+        operation: impl Future<Output = T>,
+        idle: Duration,
+    ) -> Result<T, String> {
+        // Subscribe before checking the flag to cover a pause racing the request.
+        let paused = self.notify.notified();
+        self.check()?;
+        tokio::select! {
+            biased;
+            _ = paused => Err(PAUSED.into()),
+            result = tokio::time::timeout(idle, operation) => {
+                result.map_err(|_| "Download stalled; retry to resume".into())
+            }
+        }
+    }
+}
 
 fn safe_path(path: &str) -> bool {
     !path.is_empty()
@@ -286,7 +332,7 @@ struct FileIntegrity<'a> {
 async fn file_mismatch(
     path: &Path,
     expected: FileIntegrity<'_>,
-    cancel: &AtomicBool,
+    control: &DownloadControl,
 ) -> Result<Option<&'static str>, String> {
     use sha2::{Digest, Sha256};
     let mut source = tokio::fs::File::open(path)
@@ -302,9 +348,7 @@ async fn file_mismatch(
     let mut buffer = vec![0; 1 << 20];
     let mut hash = Sha256::new();
     loop {
-        if cancel.load(Ordering::SeqCst) {
-            return Err("Download paused".into());
-        }
+        control.check()?;
         let count = source.read(&mut buffer).await.map_err(|e| e.to_string())?;
         if count == 0 {
             break;
@@ -323,12 +367,10 @@ async fn publish_file(
     partial: &Path,
     destination: &Path,
     expected: FileIntegrity<'_>,
-    cancel: &AtomicBool,
+    control: &DownloadControl,
 ) -> Result<(), String> {
-    let mismatch = file_mismatch(partial, expected, cancel).await?;
-    if cancel.load(Ordering::SeqCst) {
-        return Err("Download paused; submit the same URL to resume".into());
-    }
+    let mismatch = file_mismatch(partial, expected, control).await?;
+    control.check()?;
     if let Some(error) = mismatch {
         tokio::fs::remove_file(partial)
             .await
@@ -543,17 +585,17 @@ pub async fn download(
     base: &Path,
     input: &str,
     token: &str,
-    cancel: &AtomicBool,
+    control: &DownloadControl,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
-    download_selection(base, input, token, cancel, None, progress).await
+    download_selection(base, input, token, control, None, progress).await
 }
 
 pub async fn download_verified(
     base: &Path,
     id: &str,
     token: &str,
-    cancel: &AtomicBool,
+    control: &DownloadControl,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
     let model = verified_models()
@@ -564,14 +606,14 @@ pub async fn download_verified(
         "https://huggingface.co/{}/tree/{}",
         model.repository, model.revision
     );
-    download_selection(base, &url, token, cancel, Some(&model), progress).await
+    download_selection(base, &url, token, control, Some(&model), progress).await
 }
 
 async fn download_selection(
     base: &Path,
     input: &str,
     token: &str,
-    cancel: &AtomicBool,
+    control: &DownloadControl,
     verified: Option<&VerifiedModel>,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
@@ -582,7 +624,9 @@ async fn download_selection(
         selected,
         files,
         ..
-    } = repository(input, token, true).await?;
+    } = control
+        .network(repository(input, token, true), NETWORK_IDLE)
+        .await??;
     let group = selected.as_deref().and_then(shard_group);
     let mut files = files
         .into_iter()
@@ -627,9 +671,7 @@ async fn download_selection(
         if !safe_path(name) {
             return Err("Unsafe repository filename".into());
         }
-        if cancel.load(Ordering::SeqCst) {
-            return Err("Download paused; submit the same URL to resume".into());
-        }
+        control.check()?;
         count += 1;
         let destination = dir.join(name);
         // A curated model has already matched this exact inventory above.
@@ -638,7 +680,7 @@ async fn download_selection(
             sha256: file["lfs"]["sha256"].as_str(),
         };
         if destination.exists() {
-            if let Some(error) = file_mismatch(&destination, expected, cancel).await? {
+            if let Some(error) = file_mismatch(&destination, expected, control).await? {
                 return Err(format!(
                     "{error}: {name}. Move the existing file aside before retrying."
                 ));
@@ -659,7 +701,7 @@ async fn download_selection(
             .map(|m| m.len())
             .unwrap_or(0);
         if offset > 0 && expected.bytes == Some(offset) {
-            publish_file(&partial, &destination, expected, cancel).await?;
+            publish_file(&partial, &destination, expected, control).await?;
             finished = finished.saturating_add(offset);
             progress(finished, bundle_total);
             continue;
@@ -671,14 +713,15 @@ async fn download_selection(
             offset
         };
         let request = auth(client.get(artifact_url(&repo, &sha, name)?), token);
-        let response = if offset > 0 {
+        let request = if offset > 0 {
             request.header("Range", format!("bytes={offset}-"))
         } else {
             request
-        }
-        .send()
-        .await
-        .map_err(|_| "File request failed; retry to resume")?;
+        };
+        let response = control
+            .network(request.send(), NETWORK_IDLE)
+            .await?
+            .map_err(|_| "File request failed; retry to resume")?;
         let span = transfer_span(
             response.status(),
             response
@@ -689,27 +732,42 @@ async fn download_selection(
             offset,
             expected.bytes,
         )?;
-        let mut output = tokio::fs::OpenOptions::new()
-            .create(true)
-            .write(true)
-            .append(span.start > 0)
-            .truncate(span.start == 0)
-            .open(&partial)
-            .await
-            .map_err(|e| e.to_string())?;
-        let mut stream = response.bytes_stream();
-        let mut received = span.start;
-        let mut last_report = std::time::Instant::now();
         let total = bundle_total.or(span.total.and_then(|n| finished.checked_add(n)));
-        progress(finished.saturating_add(received), total);
-        loop {
-            if cancel.load(Ordering::SeqCst) {
-                return Err("Download paused; submit the same URL to resume".into());
-            }
-            let chunk = tokio::select! { value = stream.next() => value, _ = tokio::time::sleep(std::time::Duration::from_millis(100)) => continue };
-            let Some(chunk) = chunk else {
-                break;
-            };
+        let received = receive_file(response, &partial, span, control, |received| {
+            progress(finished.saturating_add(received), total);
+        })
+        .await?;
+        publish_file(&partial, &destination, expected, control).await?;
+        finished = finished.saturating_add(received);
+    }
+    if count == 0 {
+        return Err("No matching repository files".into());
+    }
+    Ok(dir.to_string_lossy().into())
+}
+
+async fn receive_file(
+    response: reqwest::Response,
+    partial: &Path,
+    span: TransferSpan,
+    control: &DownloadControl,
+    progress: impl Fn(u64),
+) -> Result<u64, String> {
+    control.check()?;
+    let mut output = tokio::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .append(span.start > 0)
+        .truncate(span.start == 0)
+        .open(partial)
+        .await
+        .map_err(|e| e.to_string())?;
+    let mut stream = response.bytes_stream();
+    let mut received = span.start;
+    let mut last_report = std::time::Instant::now();
+    progress(received);
+    let transfer = async {
+        while let Some(chunk) = control.network(stream.next(), NETWORK_IDLE).await? {
             let chunk = chunk.map_err(|_| "Transfer interrupted; retry to resume")?;
             let next = received
                 .checked_add(chunk.len() as u64)
@@ -717,24 +775,22 @@ async fn download_selection(
                 .ok_or("Response exceeds declared file range; retry to resume")?;
             output.write_all(&chunk).await.map_err(|e| e.to_string())?;
             received = next;
-            if last_report.elapsed() >= std::time::Duration::from_millis(250) {
-                progress(finished.saturating_add(received), total);
+            if last_report.elapsed() >= Duration::from_millis(250) {
+                progress(received);
                 last_report = std::time::Instant::now();
             }
         }
-        progress(finished.saturating_add(received), total);
-        output.sync_all().await.map_err(|e| e.to_string())?;
-        drop(output);
-        if span.end.is_some_and(|n| n != received) || span.total.is_some_and(|n| n != received) {
-            return Err("Incomplete transfer; retry to resume".into());
-        }
-        publish_file(&partial, &destination, expected, cancel).await?;
-        finished = finished.saturating_add(received);
+        Ok::<(), String>(())
     }
-    if count == 0 {
-        return Err("No matching repository files".into());
+    .await;
+    // Settle queued writes before a paused or interrupted transfer can be resumed.
+    output.sync_all().await.map_err(|e| e.to_string())?;
+    transfer?;
+    if span.end.is_some_and(|n| n != received) || span.total.is_some_and(|n| n != received) {
+        return Err("Incomplete transfer; retry to resume".into());
     }
-    Ok(dir.to_string_lossy().into())
+    progress(received);
+    Ok(received)
 }
 
 #[cfg(test)]
@@ -792,7 +848,7 @@ mod tests {
             bytes: Some(3),
             sha256: Some("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
         };
-        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let cancel = super::DownloadControl::default();
         tokio::fs::write(&partial, b"bad").await.unwrap();
         assert!(
             super::publish_file(&partial, &destination, asset, &cancel)
@@ -802,14 +858,14 @@ mod tests {
         assert!(!partial.exists());
         assert!(!destination.exists());
         tokio::fs::write(&partial, b"abc").await.unwrap();
-        cancel.store(true, std::sync::atomic::Ordering::SeqCst);
+        cancel.pause();
         assert!(
             super::publish_file(&partial, &destination, asset, &cancel)
                 .await
                 .is_err()
         );
         assert!(partial.exists());
-        cancel.store(false, std::sync::atomic::Ordering::SeqCst);
+        cancel.reset();
         super::publish_file(&partial, &destination, asset, &cancel)
             .await
             .unwrap();
@@ -877,6 +933,113 @@ mod tests {
             })
         );
         assert!(transfer_span(StatusCode::OK, None, Some(300), 100, Some(400)).is_err());
+    }
+
+    #[tokio::test]
+    async fn pause_interrupts_pending_network_work_and_idle_timeout_resets_per_read() {
+        let control = super::DownloadControl::default();
+        let mut stalled =
+            Box::pin(control.network(std::future::pending::<()>(), super::NETWORK_IDLE));
+        assert!(futures_util::poll!(&mut stalled).is_pending());
+        control.pause();
+        assert_eq!(stalled.await.unwrap_err(), super::PAUSED);
+        assert_eq!(
+            control
+                .network(async { 1 }, super::NETWORK_IDLE)
+                .await
+                .unwrap_err(),
+            super::PAUSED
+        );
+        control.reset();
+        let early = control
+            .network(std::future::pending::<()>(), super::Duration::ZERO)
+            .await;
+        assert_eq!(early.unwrap_err(), "Download stalled; retry to resume");
+        assert_eq!(
+            control
+                .network(async { 2 }, super::NETWORK_IDLE)
+                .await
+                .unwrap(),
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn paused_body_and_capped_ranges_preserve_the_resumable_prefix() {
+        use std::sync::Arc;
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+        async fn open_response(
+            bytes: &'static [u8],
+            keep_open: bool,
+        ) -> (reqwest::Response, tokio::task::JoinHandle<()>) {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let (stream, _) = listener.accept().await.unwrap();
+                let mut stream = BufReader::new(stream);
+                let mut headers = String::new();
+                while !headers.ends_with("\r\n\r\n") {
+                    assert_ne!(stream.read_line(&mut headers).await.unwrap(), 0);
+                }
+                stream.get_mut().write_all(bytes).await.unwrap();
+                if keep_open {
+                    std::future::pending::<()>().await;
+                }
+            });
+            let response = reqwest::get(format!("http://{address}")).await.unwrap();
+            (response, server)
+        }
+
+        let root = std::env::temp_dir().join(format!("soliton-hub-pause-{}", uuid::Uuid::new_v4()));
+        tokio::fs::create_dir(&root).await.unwrap();
+        let partial = root.join(".model.soliton-part");
+        let control = Arc::new(super::DownloadControl::default());
+        let (response, server) =
+            open_response(b"HTTP/1.1 200 OK\r\nContent-Length: 6\r\n\r\nabc", true).await;
+        let span = super::transfer_span(
+            response.status(),
+            None,
+            response.content_length(),
+            0,
+            Some(6),
+        )
+        .unwrap();
+        let writing = tokio::spawn({
+            let control = control.clone();
+            let partial = partial.clone();
+            async move { super::receive_file(response, &partial, span, &control, |_| {}).await }
+        });
+        tokio::time::timeout(super::Duration::from_secs(5), async {
+            while tokio::fs::metadata(&partial).await.map_or(0, |m| m.len()) < 3 {
+                tokio::time::sleep(super::Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        control.pause();
+        assert_eq!(writing.await.unwrap().unwrap_err(), super::PAUSED);
+        assert_eq!(tokio::fs::read(&partial).await.unwrap(), b"abc");
+        server.abort();
+
+        control.reset();
+        for (offset, wire, complete, contents) in [
+            (3, b"HTTP/1.1 206 Partial Content\r\nContent-Length: 2\r\nContent-Range: bytes 3-4/6\r\n\r\nde".as_slice(), false, b"abcde".as_slice()),
+            (5, b"HTTP/1.1 206 Partial Content\r\nContent-Length: 1\r\nContent-Range: bytes 5-5/6\r\n\r\nf".as_slice(), true, b"abcdef".as_slice()),
+        ] {
+            let (response, server) = open_response(wire, false).await;
+            let range = response.headers()["content-range"].to_str().unwrap();
+            let span = super::transfer_span(response.status(), Some(range), response.content_length(), offset, Some(6)).unwrap();
+            let result = super::receive_file(response, &partial, span, &control, |_| {}).await;
+            if complete {
+                assert_eq!(result.unwrap(), 6);
+            } else {
+                assert_eq!(result.unwrap_err(), "Incomplete transfer; retry to resume");
+            }
+            assert_eq!(tokio::fs::read(&partial).await.unwrap(), contents);
+            server.await.unwrap();
+        }
+        tokio::fs::remove_dir_all(root).await.unwrap();
     }
 
     #[tokio::test]
@@ -978,7 +1141,7 @@ mod tests {
     #[ignore = "downloads a public Hugging Face configuration"]
     async fn live_download_and_repeat() {
         let root = std::env::temp_dir().join(format!("soliton-hub-{}", uuid::Uuid::new_v4()));
-        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let cancel = super::DownloadControl::default();
         let url = "https://huggingface.co/sshleifer/tiny-gpt2/blob/main/config.json?download=true";
         let dir = super::download(&root, url, "", &cancel, |_, _| {})
             .await
