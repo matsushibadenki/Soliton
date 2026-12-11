@@ -414,6 +414,54 @@ async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_conten
 }
 
 #[tokio::test]
+async fn chat_transport_failure_after_finish_reason_keeps_only_complete_frames() {
+    use axum::body::Bytes;
+    use tokio_stream::{wrappers::ReceiverStream, StreamExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (send_chunk, receiver) = tokio::sync::mpsc::channel::<Result<Bytes, std::io::Error>>(1);
+    let receiver = Arc::new(Mutex::new(Some(receiver)));
+    let backend = Router::new().route("/v1/chat/completions", post(move || {
+        let receiver = receiver.clone();
+        async move {
+            ([ ("content-type", "text/event-stream") ], Body::from_stream(ReceiverStream::new(receiver.lock().await.take().unwrap())))
+        }
+    }));
+    let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    {
+        let mut document = studio.document.write().await;
+        document.generating = true;
+        document.messages_mut().push(Message { role: "assistant".into(), ..Message::default() });
+    }
+    let guard = InferenceGuard::new(studio.clone()).await;
+    let tracker = inference::Tracker::new("chat", "fixture");
+    let reply = dispatch_chat(studio.clone(), guard, tracker, port, "fixture".into(), json!({}), false, false).await;
+    let mut stream = reply.into_body().into_data_stream();
+    let bytes = Bytes::from_static(concat!(
+        "data: {\"choices\":[{\"delta\":{\"content\":\"42\"},\"finish_reason\":\"stop\"}]}\n\n",
+        "data: {\"choices\":[{\"delta\":{\"content\":\" unseen\"}}]}\n",
+    ).as_bytes());
+    send_chunk.send(Ok(bytes.clone())).await.unwrap();
+    assert_eq!(stream.next().await.unwrap().unwrap(), bytes);
+    send_chunk.send(Err(std::io::Error::other("connection lost"))).await.unwrap();
+    assert!(stream.next().await.unwrap().is_err());
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while studio.active_requests.load(Ordering::SeqCst) != 0 {
+            tokio::task::yield_now().await;
+        }
+    }).await.unwrap();
+    let document = studio.document.read().await;
+    assert!(!document.generating);
+    let saved = document.messages.last().unwrap();
+    assert_eq!(saved.inference.as_ref().unwrap().metrics.status, "error");
+    assert_eq!(saved.content, "42");
+    assert_eq!(studio.requests.lock().await.back().unwrap().status, "error");
+    backend.abort();
+}
+
+#[tokio::test]
 async fn cancelled_chat_before_headers_releases_strata() {
     check_cancelled_chat_before_headers(engine::Engine::Strata).await;
 }

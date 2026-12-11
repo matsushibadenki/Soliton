@@ -869,6 +869,7 @@ async fn dispatch_owned_chat(
                 Ok(None) => break,
                 Err(e) => {
                     transport_lost = true;
+                    tracker.transport_failed();
                     let _ = tx.send(Err(std::io::Error::other(e))).await;
                     break;
                 }
@@ -888,6 +889,7 @@ async fn dispatch_owned_chat(
         drop(response);
         if fallback != "cancelled"
             && !transport_lost
+            && tracker.info.metrics.status != "error"
             && tracker.info.metrics.finish_reason.as_deref() == Some("stop")
         {
             if let (Some(cache), Some(identity)) = (cache, snapshot) {

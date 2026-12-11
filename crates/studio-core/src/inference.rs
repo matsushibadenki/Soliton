@@ -121,6 +121,7 @@ pub struct Tracker {
     buffer: Vec<u8>,
     events: EventStream,
     finished: bool,
+    stream_ended: bool,
     anthropic_input: Option<u64>,
     anthropic_cached: Option<u64>,
     anthropic_created: Option<u64>,
@@ -283,6 +284,7 @@ impl Tracker {
             buffer: Vec::new(),
             events: EventStream::default(),
             finished: false,
+            stream_ended: false,
             anthropic_input: None,
             anthropic_cached: None,
             anthropic_created: None,
@@ -390,6 +392,7 @@ impl Tracker {
         }
         if kind == "message_stop" {
             self.finished = true;
+            self.stream_ended = true;
         }
         if kind == "error" {
             self.info.metrics.status = "error".into();
@@ -559,25 +562,43 @@ impl Tracker {
     }
     /// Returns true when a data frame or parser error is ready to publish.
     pub fn feed(&mut self, bytes: &[u8]) -> bool {
+        if self.stream_ended {
+            return false;
+        }
         self.info.metrics.elapsed_ms = Some(self.start.elapsed().as_millis() as u64);
         let mut events = std::mem::take(&mut self.events);
         let mut observed = false;
         events.feed(bytes, |frame| {
-            observed = true;
-            self.frame(frame);
+            observed |= self.frame(frame);
         });
         self.events = events;
         observed
     }
-    fn frame(&mut self, frame: Frame) {
+    fn frame(&mut self, frame: Frame) -> bool {
+        if self.stream_ended {
+            return false;
+        }
         match frame {
             Frame::Json(value) => self.value(&value),
-            Frame::Done => self.finished = true,
+            Frame::Done => {
+                self.finished = true;
+                self.stream_ended = true;
+            }
             Frame::Invalid => self.info.metrics.status = "error".into(),
             Frame::TooLarge => {
                 self.info.truncated = true;
                 self.info.metrics.status = "error".into();
             }
+        }
+        true
+    }
+    pub(crate) fn transport_failed(&mut self) {
+        // EOF compatibility may flush a final data line. On a broken transport
+        // only frames that reached their event boundary have been received.
+        self.events = EventStream::default();
+        self.buffer.clear();
+        if !self.stream_ended {
+            self.info.metrics.status = "error".into();
         }
     }
     pub fn finish(&mut self, fallback: &str, json: bool) {
@@ -585,7 +606,9 @@ impl Tracker {
         if !json {
             let mut events = std::mem::take(&mut self.events);
             if fallback != "cancelled" {
-                events.finish(|frame| self.frame(frame));
+                events.finish(|frame| {
+                    self.frame(frame);
+                });
             }
         }
         if json {
@@ -851,6 +874,20 @@ mod tests {
             tracker.finish("error", false);
             assert_eq!(tracker.answer, "Answer 答え 回答", "chunk width {width}");
             assert_eq!(tracker.info.metrics.usage.unwrap().prompt, Some(7));
+            assert_eq!(tracker.info.metrics.status, "completed");
+        }
+    }
+
+    #[test]
+    fn stream_terminator_preserves_completion_and_ignores_late_events() {
+        for end in ["data: [DONE]\n\n", "data: {\"type\":\"message_stop\"}\n\n"] {
+            let mut tracker = Tracker::new("api", "fixture");
+            tracker.feed(b"data: {\"choices\":[{\"delta\":{\"content\":\"42\"}}]}\n\n");
+            let tail = format!("{end}data: {{\"choices\":[{{\"delta\":{{\"content\":\"late\"}}}}]}}\n\n");
+            tracker.feed(tail.as_bytes());
+            tracker.transport_failed();
+            tracker.finish("error", false);
+            assert_eq!(tracker.answer, "42");
             assert_eq!(tracker.info.metrics.status, "completed");
         }
     }

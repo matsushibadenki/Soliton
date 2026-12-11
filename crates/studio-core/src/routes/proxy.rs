@@ -672,7 +672,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
                 Some(chunk) => {
                     match &chunk {
                         Ok(bytes) => trace.feed(bytes),
-                        Err(_) => trace.fail(),
+                        Err(_) => trace.tracker.transport_failed(),
                     };
                     chunk
                 }

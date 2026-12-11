@@ -15,6 +15,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Inference error and cancellation recovery · 2026-12-11
 
+- 🟢 [Done] A broken response transport before the SSE terminator marks the turn and request log as failed, even if a finish reason arrived. Studio retains text from complete events and discards pending data lines. OpenAI `[DONE]` and Anthropic `message_stop` seal the tracked result against later events. Clean EOF with a finish reason remains compatible. Malformed streams cannot be committed as Omni SSD snapshots. Verified with a loopback stream that breaks after its finish reason and a partial event.
+  - 日本語：ストリームの終了通知前に通信が切れた場合はエラーとして保存し、受信済みの完全なイベントだけを履歴に残します。
+  - 简体中文：流在结束事件前断开时会记录为错误，并保留已完整接收的事件。
 - 🟢 [Done] Photon reports `starting` while checking the selected worker's identity, and Stop can interrupt that wait. The cancelled start returns HTTP 409 and the launcher reaps the worker before returning to offline. Chrome verified cancellation in English, Japanese and Simplified Chinese at widths of 720 and 1,440 px, with a controlled startup delay. A subsequent real Photon / Gemma 2 MLX launch returned `42`.
   - 日本語：Photon はモデルの起動確認中でも停止できます。3言語で停止操作を確認し、その後 Gemma 2 の実機で再起動と応答を確認しました。
   - 简体中文：Photon 在启动验证期间可停止。已验证三种语言的停止操作，并使用 Gemma 2 实际模型验证了后续启动和回复。
