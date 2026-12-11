@@ -573,6 +573,7 @@ async fn download_huggingface_file(
     runtime.cancel_download.reset();
     let base = runtime.install_data.join("models");
     let token = token.unwrap_or_default();
+    let language = runtime.studio.settings.read().await.language.clone();
     let progress = |received, total| {
         let _ = window.emit(
             "model-download-progress",
@@ -581,10 +582,10 @@ async fn download_huggingface_file(
     };
     let path = match (url, verified_id) {
         (Some(url), None) => {
-            hub::download(&base, &url, &token, &runtime.cancel_download, progress).await?
+            hub::download(&base, &url, &token, &language, &runtime.cancel_download, progress).await?
         }
         (None, Some(id)) => {
-            hub::download_verified(&base, &id, &token, &runtime.cancel_download, progress).await?
+            hub::download_verified(&base, &id, &token, &language, &runtime.cancel_download, progress).await?
         }
         _ => return Err("Select one model download".into()),
     };

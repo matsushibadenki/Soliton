@@ -249,7 +249,8 @@ pub(crate) fn configs(root: &Path) -> Vec<ConfigInfo> {
     paths.sort();
     paths.iter().map(|p| inspect_config(p, root)).collect()
 }
-pub(crate) fn free_bytes(path: &Path) -> Option<u64> {
+/// Bytes available to the process on the volume of the nearest existing path.
+pub fn free_bytes(path: &Path) -> Option<u64> {
     #[cfg(unix)]
     {
         use std::os::unix::ffi::OsStrExt;

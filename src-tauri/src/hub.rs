@@ -585,16 +585,18 @@ pub async fn download(
     base: &Path,
     input: &str,
     token: &str,
+    language: &str,
     control: &DownloadControl,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
-    download_selection(base, input, token, control, None, progress).await
+    download_selection(base, input, token, language, control, None, progress).await
 }
 
 pub async fn download_verified(
     base: &Path,
     id: &str,
     token: &str,
+    language: &str,
     control: &DownloadControl,
     progress: impl Fn(u64, Option<u64>),
 ) -> Result<String, String> {
@@ -606,13 +608,73 @@ pub async fn download_verified(
         "https://huggingface.co/{}/tree/{}",
         model.repository, model.revision
     );
-    download_selection(base, &url, token, control, Some(&model), progress).await
+    download_selection(base, &url, token, language, control, Some(&model), progress).await
+}
+
+fn partial_path(destination: &Path) -> Result<std::path::PathBuf, String> {
+    let filename = destination.file_name().ok_or("Invalid download filename")?;
+    Ok(destination.with_file_name(format!(".{}.soliton-part", filename.to_string_lossy())))
+}
+
+async fn existing_bytes(path: &Path) -> Result<Option<u64>, String> {
+    match tokio::fs::metadata(path).await {
+        Ok(metadata) if metadata.is_file() => Ok(Some(metadata.len())),
+        Ok(_) => Err(format!("Expected a regular file: {}", path.display())),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+async fn remaining_download_bytes(
+    dir: &Path,
+    files: &[serde_json::Value],
+    control: &DownloadControl,
+) -> Result<u64, String> {
+    let mut remaining = 0u64;
+    for file in files {
+        control.check()?;
+        let Some(bytes) = file["size"].as_u64() else {
+            continue;
+        };
+        let name = file["rfilename"].as_str().ok_or("Invalid filename")?;
+        let destination = dir.join(name);
+        if let Some(existing) = existing_bytes(&destination).await? {
+            if existing != bytes {
+                return Err(format!("File size does not match Hub metadata: {name}. Move the existing file aside before retrying."));
+            }
+            continue;
+        }
+        let partial = existing_bytes(&partial_path(&destination)?)
+            .await?
+            .unwrap_or(0);
+        let reusable = if partial <= bytes { partial } else { 0 };
+        remaining = remaining.saturating_add(bytes - reusable);
+    }
+    Ok(remaining)
+}
+
+fn check_download_capacity(
+    available: Option<u64>,
+    remaining: u64,
+    language: &str,
+) -> Result<(), String> {
+    let Some(available) = available.filter(|&bytes| bytes < remaining) else {
+        return Ok(());
+    };
+    let required = remaining as f64 / 1e9;
+    let free = available as f64 / 1e9;
+    Err(match language {
+        "ja" => format!("モデルの保存先の空き容量が不足しています。残りのダウンロードには {required:.2} GB が必要です。空き容量は {free:.2} GB です。"),
+        "zh" => format!("模型保存位置的可用空间不足。剩余下载需要 {required:.2} GB，当前可用 {free:.2} GB。"),
+        _ => format!("The model destination has {free:.2} GB free. The remaining download needs {required:.2} GB."),
+    })
 }
 
 async fn download_selection(
     base: &Path,
     input: &str,
     token: &str,
+    language: &str,
     control: &DownloadControl,
     verified: Option<&VerifiedModel>,
     progress: impl Fn(u64, Option<u64>),
@@ -663,8 +725,18 @@ async fn download_selection(
     let bundle_total = files.iter().try_fold(0u64, |total, file| {
         total.checked_add(file["size"].as_u64()?)
     });
-    let mut finished = 0u64;
     let dir = base.join(&repo).join(&sha);
+    let remaining = remaining_download_bytes(&dir, &files, control).await?;
+    if remaining != 0 {
+        let target = dir.clone();
+        let available =
+            tokio::task::spawn_blocking(move || studio_core::preparation::free_bytes(&target))
+                .await
+                .map_err(|error| error.to_string())?;
+        control.check()?;
+        check_download_capacity(available, remaining, language)?;
+    }
+    let mut finished = 0u64;
     let mut count = 0;
     for file in files {
         let name = file["rfilename"].as_str().ok_or("Invalid filename")?;
@@ -679,27 +751,22 @@ async fn download_selection(
             bytes: file["size"].as_u64(),
             sha256: file["lfs"]["sha256"].as_str(),
         };
-        if destination.exists() {
+        if let Some(bytes) = existing_bytes(&destination).await? {
             if let Some(error) = file_mismatch(&destination, expected, control).await? {
                 return Err(format!(
                     "{error}: {name}. Move the existing file aside before retrying."
                 ));
             }
-            finished = finished.saturating_add(expected.bytes.unwrap_or(0));
+            finished = finished.saturating_add(bytes);
             progress(finished, bundle_total);
             continue;
         }
         let parent = destination.parent().ok_or("Invalid download directory")?;
-        let filename = destination.file_name().ok_or("Invalid download filename")?;
         tokio::fs::create_dir_all(parent)
             .await
             .map_err(|e| e.to_string())?;
-        let partial =
-            destination.with_file_name(format!(".{}.soliton-part", filename.to_string_lossy()));
-        let offset = tokio::fs::metadata(&partial)
-            .await
-            .map(|m| m.len())
-            .unwrap_or(0);
+        let partial = partial_path(&destination)?;
+        let offset = existing_bytes(&partial).await?.unwrap_or(0);
         if offset > 0 && expected.bytes == Some(offset) {
             publish_file(&partial, &destination, expected, control).await?;
             finished = finished.saturating_add(offset);
@@ -1043,6 +1110,62 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn capacity_counts_remaining_bytes_before_transferring_a_bundle() {
+        use serde_json::json;
+
+        let root = std::env::temp_dir().join(format!("soliton-hub-space-{}", uuid::Uuid::new_v4()));
+        tokio::fs::create_dir_all(root.join("weights"))
+            .await
+            .unwrap();
+        tokio::fs::write(root.join("config.json"), b"ok")
+            .await
+            .unwrap();
+        tokio::fs::write(root.join("weights/.valid.safetensors.soliton-part"), b"abc")
+            .await
+            .unwrap();
+        tokio::fs::write(
+            root.join("weights/.overlong.safetensors.soliton-part"),
+            b"012345",
+        )
+        .await
+        .unwrap();
+        let files = [
+            json!({"rfilename":"config.json","size":2}),
+            json!({"rfilename":"weights/valid.safetensors","size":8}),
+            json!({"rfilename":"weights/overlong.safetensors","size":4}),
+            json!({"rfilename":"weights/fresh.safetensors","size":7}),
+            json!({"rfilename":"not-sized.json"}),
+        ];
+        let control = super::DownloadControl::default();
+        let needed = super::remaining_download_bytes(&root, &files, &control)
+            .await
+            .unwrap();
+        assert_eq!(needed, 16);
+        assert!(super::check_download_capacity(Some(needed), needed, "en").is_ok());
+        assert!(super::check_download_capacity(None, needed, "en").is_ok());
+        for (language, expected) in [
+            ("en", "destination"),
+            ("ja", "空き容量"),
+            ("zh", "可用空间"),
+        ] {
+            assert!(
+                super::check_download_capacity(Some(3_000_000_000), 6_000_000_000, language)
+                    .unwrap_err()
+                    .contains(expected)
+            );
+        }
+        tokio::fs::write(root.join("config.json"), b"bad")
+            .await
+            .unwrap();
+        assert!(super::remaining_download_bytes(&root, &files, &control)
+            .await
+            .unwrap_err()
+            .contains("File size does not match Hub metadata"));
+        assert!(!root.join("weights/fresh.safetensors").exists());
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
     #[ignore = "reads live public Hugging Face search and pinned GGUF inventory"]
     async fn live_hub_search_and_choices() {
         let matches = super::search("shoumenchougou", "RWKV7-G1m-1.5B-GGUF", "Q6_K", "")
@@ -1143,19 +1266,19 @@ mod tests {
         let root = std::env::temp_dir().join(format!("soliton-hub-{}", uuid::Uuid::new_v4()));
         let cancel = super::DownloadControl::default();
         let url = "https://huggingface.co/sshleifer/tiny-gpt2/blob/main/config.json?download=true";
-        let dir = super::download(&root, url, "", &cancel, |_, _| {})
+        let dir = super::download(&root, url, "", "en", &cancel, |_, _| {})
             .await
             .unwrap();
         let bytes = std::fs::read(std::path::Path::new(&dir).join("config.json")).unwrap();
         assert!(serde_json::from_slice::<serde_json::Value>(&bytes).is_ok());
-        super::download(&root, url, "", &cancel, |_, _| {})
+        super::download(&root, url, "", "en", &cancel, |_, _| {})
             .await
             .unwrap();
         let target = std::path::Path::new(&dir).join("config.json");
         let partial = target.with_file_name(".config.json.soliton-part");
         std::fs::write(&partial, &bytes[..100]).unwrap();
         std::fs::remove_file(&target).unwrap();
-        super::download(&root, url, "", &cancel, |_, _| {})
+        super::download(&root, url, "", "en", &cancel, |_, _| {})
             .await
             .unwrap();
         assert_eq!(std::fs::read(&target).unwrap(), bytes);
@@ -1164,12 +1287,12 @@ mod tests {
         let mut oversized = bytes.clone();
         oversized.push(0);
         std::fs::write(&partial, oversized).unwrap();
-        super::download(&root, url, "", &cancel, |_, _| {})
+        super::download(&root, url, "", "en", &cancel, |_, _| {})
             .await
             .unwrap();
         assert_eq!(std::fs::read(&target).unwrap(), bytes);
         std::fs::write(&target, &bytes[..100]).unwrap();
-        assert!(super::download(&root, url, "", &cancel, |_, _| {})
+        assert!(super::download(&root, url, "", "en", &cancel, |_, _| {})
             .await
             .unwrap_err()
             .contains("File size does not match Hub metadata"));
@@ -1179,6 +1302,7 @@ mod tests {
             &root,
             "https://huggingface.co/sshleifer/tiny-gpt2",
             "",
+            "en",
             &cancel,
             |_, _| {},
         )

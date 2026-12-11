@@ -4,6 +4,16 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 - 🟢 [Done] DMG packaging validates the staged engine bundle and emits a versioned runtime report beside the checksum. The local 0.1.12 package passed 66 native-file checks, relocated Python imports, image checksum verification and mounted app signature verification.
 
+## Hugging Face transfer reliability · 2026-12-11
+
+- 🟢 [Done] Model downloads check the HTTP resume range against the transfer offset and Hub file size. A response containing only part of the remaining range leaves a resumable partial. Publication and cache reuse check the Hub size and any available LFS SHA-256. An existing file that fails verification is preserved. The live test downloaded a small public repository, resumed a partial file, recovered an overlong partial and rejected a truncated cached file.
+- 🟢 [Done] Stop interrupts metadata, header and body waits. A 30-second network idle limit applies per wait. The writer settles queued data before releasing the download slot, so a retry can reopen the partial. A loopback test paused after receiving 3 of 6 bytes, accepted a capped range of two more bytes and finished on the last byte.
+- 🟢 [Done] Before transfer, the downloader compares the known remaining bytes with available space on the model destination volume, accounting for existing files and partials. The space error includes the required and available amounts in English, Japanese and Simplified Chinese. Capacity tests cover boundary, unknown space, and invalid partial cases.
+
+日本語：ダウンロード範囲、ファイルサイズ、公開されている LFS の SHA-256 を確認します。通信待ちの停止で途中データを保持し、転送前には保存先の空き容量を残りのダウンロード量と照合します。
+
+简体中文：核对下载范围、文件大小及公开的 LFS SHA-256。停止网络等待时保留已下载的数据，并在传输前按剩余下载量检查保存位置的可用空间。
+
 ## Chat responsiveness during token admission · 2026-12-11
 
 - 🟢 [Done] The gateway takes a history snapshot before asking the engine to count tokens. The conversation stays available for state reads and switches while counting. Before dispatch, the gateway verifies the conversation ID and history revision. A delayed-count fixture read state and switched away and back before the count returned. The stale send returned HTTP 409 without dispatching or appending the draft. Resubmission completed normally.
