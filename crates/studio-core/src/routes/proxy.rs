@@ -234,6 +234,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         .path_and_query()
         .map(|x| x.as_str())
         .unwrap_or("/");
+    let model_discovery = parts.method == axum::http::Method::GET && parts.uri.path() == "/v1/models";
     let mut trace = ProxyTrace {
         studio: s.clone(),
         tracker: inference::Tracker::new(
@@ -263,7 +264,12 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         }
     };
     let waiting = std::time::Instant::now();
-    let lifecycle = s.lifecycle.lock().await;
+    // Discovery reads the owned endpoint without entering the inference queue.
+    let lifecycle = if model_discovery {
+        None
+    } else {
+        Some(s.lifecycle.lock().await)
+    };
     trace
         .tracker
         .info
@@ -396,7 +402,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         }
     }
     let omni_config = s.settings.read().await.clone();
-    if omni_config.engine == engine::Engine::MlxPrefix {
+    if !model_discovery && omni_config.engine == engine::Engine::MlxPrefix {
         if s.active_requests.load(Ordering::SeqCst) != 0 {
             return trace.reject(error(StatusCode::CONFLICT, "MLX SSD inference is busy"));
         }
@@ -422,7 +428,7 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
             }
         }
     }
-    if omni_config.engine == engine::Engine::Lfm3Omni {
+    if !model_discovery && omni_config.engine == engine::Engine::Lfm3Omni {
         if s.active_requests.load(Ordering::SeqCst) != 0 {
             return trace.reject(error(
                 StatusCode::CONFLICT,
@@ -537,7 +543,11 @@ pub(crate) async fn proxy(State(s): State<Arc<Studio>>, req: Request) -> Respons
         }
     }
     let retry_request = retry_body.as_ref().and_then(|_| request.try_clone());
-    let inference = InferenceGuard::new(s.clone()).await;
+    let inference = if model_discovery {
+        None
+    } else {
+        Some(InferenceGuard::new(s.clone()).await)
+    };
     drop(lifecycle);
     trace.tracker.dispatched();
     let upstream = match request.send().await {

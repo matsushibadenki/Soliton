@@ -49,6 +49,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Chat responsiveness during token admission · 2026-12-11
 
+- 🟢 [Done] Authenticated `GET /v1/models` reads the owned endpoint independently of the gateway's inference queue and slot. The loopback test held a model listing open while token preview completed and checked that the Omni and MLX SSD gateway paths still forward listings during active inference. On Apple Silicon with Gemma 2 / MLX, listing succeeded during a paused token count, then the same engine session returned `42`. Anonymous and offline listings still returned HTTP 401 and 503 respectively.
+  - 日本語：モデル一覧の取得とトークン事前計数を並行できます。Gemma 2 の実機で計数待ち中の一覧取得と後続応答を確認しました。
+  - 简体中文：模型列表查询可与令牌计数并行。已使用 Gemma 2 实际模型验证计数等待期间的查询及后续回复。
 - 🟢 [Done] The shared compatibility API receives the bounded request body before acquiring the engine lifecycle lock. Engine stop can complete while the client is still sending its prompt. On Apple Silicon with Gemma 2 / MLX, a complete request returned `42`, engine stop reached offline during a separate partial request, and that request returned HTTP 503 once the client finished uploading.
   - 日本語：互換 API の本文を受信している間もエンジンを停止できます。Gemma 2 の実機で通常応答と受信途中の停止を確認しました。
   - 简体中文：兼容 API 接收请求正文期间仍可停止引擎。已使用 Gemma 2 实际模型验证正常回复和上传途中停止。

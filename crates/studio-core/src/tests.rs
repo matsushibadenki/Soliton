@@ -253,6 +253,78 @@ async fn incomplete_api_body_does_not_block_engine_stop() {
 }
 
 #[tokio::test]
+async fn api_model_discovery_and_inference_admission_do_not_wait_on_each_other() {
+    use crate::routes::{chat::chat_budget, proxy::proxy};
+    use axum::{extract::State, http::Request};
+    use tokio::sync::Semaphore;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let port = listener.local_addr().unwrap().port();
+    let (arrived, mut listings) = tokio::sync::mpsc::unbounded_channel();
+    let release = Arc::new(Semaphore::new(0));
+    let backend = Router::new()
+        .route("/v1/models", get({
+            let release = release.clone();
+            move || async move {
+                arrived.send(()).unwrap();
+                release.acquire().await.unwrap().forget();
+                Json(json!({"object":"list","data":[{"id":"fixture"}]}))
+            }
+        }))
+        .route("/v1/chat/completions/input_tokens", post(|| async {
+            Json(json!({"input_tokens":20}))
+        }));
+    let backend = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+    let studio = Arc::new(Studio::new(PathBuf::new(), 8080));
+    let conversation = studio.document.read().await.conversations.active_id.clone();
+    {
+        let mut process = studio.process.lock().await;
+        process.port = port;
+        process.memory = Some(json!({"strataTextContext":512}));
+        process.child = Some(
+            Command::new("/bin/sleep").arg("30").kill_on_drop(true).spawn().unwrap(),
+        );
+    }
+    let mut headers = HeaderMap::new();
+    headers.insert("x-studio-token", studio.token.parse().unwrap());
+    let list = || {
+        let request = Request::get("/v1/models")
+            .header("x-studio-token", &studio.token)
+            .body(Body::empty()).unwrap();
+        tokio::spawn(proxy(State(studio.clone()), request))
+    };
+
+    let lifecycle = studio.lifecycle.lock().await;
+    let listing = list();
+    let deadline = Duration::from_secs(2);
+    tokio::time::timeout(deadline, listings.recv()).await.unwrap().unwrap();
+    assert_eq!(studio.active_requests.load(Ordering::SeqCst), 0);
+    drop(lifecycle);
+
+    let preview = chat_budget(State(studio.clone()), headers, Json(json!({
+        "conversationId":conversation, "content":"Current draft", "max_tokens":8,
+    })));
+    assert_eq!(tokio::time::timeout(deadline, preview).await.unwrap().status(), StatusCode::OK);
+    release.add_permits(1);
+    let response = tokio::time::timeout(deadline, listing).await.unwrap().unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let bytes = axum::body::to_bytes(response.into_body(), 1024).await.unwrap();
+    assert_eq!(serde_json::from_slice::<Value>(&bytes).unwrap()["data"][0]["id"], "fixture");
+
+    for engine in [engine::Engine::Lfm3Omni, engine::Engine::MlxPrefix] {
+        studio.settings.write().await.engine = engine;
+        let inference = InferenceGuard::new(studio.clone()).await;
+        let listing = list();
+        tokio::time::timeout(deadline, listings.recv()).await.unwrap().unwrap();
+        assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+        release.add_permits(1);
+        assert_eq!(tokio::time::timeout(deadline, listing).await.unwrap().unwrap().status(), StatusCode::OK);
+        drop(inference);
+    }
+    backend.abort();
+}
+
+#[tokio::test]
 async fn streamed_chat_publishes_complete_frames_and_appends_multilingual_content() {
     use axum::body::Bytes;
     use tokio_stream::{wrappers::ReceiverStream, StreamExt};
