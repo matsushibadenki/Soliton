@@ -143,6 +143,7 @@ def measure(kind, weights, reverse, guarded):
 
 
 def measure_reuse(weights):
+    """Keep both requests on the learned path so the cache is exercised."""
     engine = Engine(weights)
     rows = list(cases(True))
     result = {lang: {"full": [], "reused": []} for lang in TEST_QUESTIONS}
@@ -153,12 +154,12 @@ def measure_reuse(weights):
         original = prepare(json.dumps(case, ensure_ascii=False))
         changed = dict(case, question=TEST_QUESTIONS[language][1 - index % 2][0])
         follow_up = prepare(json.dumps(changed, ensure_ascii=False))
-        engine.answer(original, engine.encoder.sections(original), reuse=True, guarded=True)
+        engine.answer(original, engine.encoder.sections(original), reuse=True)
         pair = {}
         for mode in (("full", "reused") if index % 2 else ("reused", "full")):
             started = time.perf_counter_ns()
             sections = engine.encoder.sections(follow_up)
-            pair[mode] = engine.answer(follow_up, sections, reuse=mode == "reused", guarded=True)
+            pair[mode] = engine.answer(follow_up, sections, reuse=mode == "reused")
             result[language][mode].append((time.perf_counter_ns() - started) / 1e6)
         assert pair["full"] == pair["reused"], (case, pair)
     return {lang: {"pairs": len(values["full"]),
@@ -211,6 +212,7 @@ def benchmark(directory, output):
         "weightsSha256": {kind: checkpoint_digest(directory / f"{kind}.safetensors") for kind in KINDS},
         "summary": summary, "trials": trials,
         "guardedSummary": guarded_summary, "guardedTrials": guarded_trials,
+        "followUpSourceReusePath": "unguarded learned readout",
         "followUpSourceReuse": measure_reuse(directory / "separate.safetensors"),
     }
     with output.open("x") as report_file:

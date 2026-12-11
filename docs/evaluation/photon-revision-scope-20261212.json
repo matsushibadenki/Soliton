@@ -1,0 +1,668 @@
+{
+  "date": "2026-12-12",
+  "host": "Apple M4",
+  "mlxVersion": "0.32.4",
+  "baselineCommit": "7aa62c94a330ad50aac17d14a1f0ec8381f5b1ca",
+  "checkpointSha256": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+  "scope": "Controlled retrieval of one four-digit code from the first or current revision, with language-specific abstention. The new fixtures cover only recognized explicit or unanswerable scopes. They are regression cases derived from the original failure analysis.",
+  "measurement": "One process per revision, two warm-up requests. Per-answer elapsed time includes request parsing and section preparation, excluding checkpoint load and HTTP. MLX peak is sampled with reset before each case. Process RSS peak includes interpreter and model initialization.",
+  "newCases": {
+    "before": {
+      "summary": {
+        "en": {
+          "exact": 7,
+          "cases": 13,
+          "medianMs": 2.6593,
+          "maxMlxPeakBytes": 5484806
+        },
+        "ja": {
+          "exact": 6,
+          "cases": 13,
+          "medianMs": 3.248,
+          "maxMlxPeakBytes": 7981653
+        },
+        "zh": {
+          "exact": 7,
+          "cases": 13,
+          "medianMs": 2.8455,
+          "maxMlxPeakBytes": 6775878
+        }
+      },
+      "rssPeakBytes": 93913088
+    },
+    "after": {
+      "summary": {
+        "en": {
+          "exact": 13,
+          "cases": 13,
+          "medianMs": 0.0184,
+          "maxMlxPeakBytes": 0
+        },
+        "ja": {
+          "exact": 13,
+          "cases": 13,
+          "medianMs": 0.0191,
+          "maxMlxPeakBytes": 0
+        },
+        "zh": {
+          "exact": 13,
+          "cases": 13,
+          "medianMs": 0.0179,
+          "maxMlxPeakBytes": 0
+        }
+      },
+      "rssPeakBytes": 90177536
+    },
+    "cases": [
+      {
+        "language": "en",
+        "question": "Report the reference assigned at the outset.",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 2.1898,
+          "mlxPeakBytes": 1408986
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.034,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Which identifier came first in the register?",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 3.2643,
+          "mlxPeakBytes": 5481877
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0547,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Which number was entered on our first registration?",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 1.9192,
+          "mlxPeakBytes": 1409001
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0277,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Give the number presently in effect.",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.999,
+          "mlxPeakBytes": 5480902
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0484,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Read the code in use right now.",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.177,
+          "mlxPeakBytes": 1409001
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.023,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "What number should I use under the current revision?",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.8073,
+          "mlxPeakBytes": 5481877
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0493,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Report the original and current numbers side by side.",
+        "expected": "Unknown",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 1.9895,
+          "mlxPeakBytes": 1408986
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.0135,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Should the form contain the first or the latest number?",
+        "expected": "Unknown",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 2.7105,
+          "mlxPeakBytes": 5484806
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.018,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Copy the previous revision's identifier.",
+        "expected": "Unknown",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 1.7848,
+          "mlxPeakBytes": 1409001
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.011,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "What was recorded in the second revision?",
+        "expected": "Unknown",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.6593,
+          "mlxPeakBytes": 5481877
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.0151,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Report the reference assigned at the outset.",
+        "expected": "Unknown",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.8752,
+          "mlxPeakBytes": 859927
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.0184,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Give the number presently in effect.",
+        "expected": "Unknown",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 1.842,
+          "mlxPeakBytes": 853271
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.018,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "en",
+        "question": "Report the reference assigned at the outset.",
+        "expected": "Unknown",
+        "before": {
+          "answer": "Unknown",
+          "elapsedMs": 2.9212,
+          "mlxPeakBytes": 830487
+        },
+        "after": {
+          "answer": "Unknown",
+          "elapsedMs": 0.0174,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "初登録時点の識別番号を提出してください。",
+        "expected": "0042",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 3.248,
+          "mlxPeakBytes": 1646150
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0382,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "最初の版に記載された番号を教えて。",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 6.5182,
+          "mlxPeakBytes": 7930965
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0393,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "登録の初日に使用した番号を確認したいです。",
+        "expected": "0042",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.1087,
+          "mlxPeakBytes": 1646150
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0208,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "いま有効な版の番号を教えてください。",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 3.0691,
+          "mlxPeakBytes": 7981653
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.034,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "現行版の識別番号を転記してください。",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.9804,
+          "mlxPeakBytes": 1653440
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0191,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "今日使う最新番号は何ですか？",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 4.1168,
+          "mlxPeakBytes": 7980117
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0545,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "初回番号と最新番号の両方を書いてください。",
+        "expected": "不明",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 1.9063,
+          "mlxPeakBytes": 1646150
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0123,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "初回か現行か、どちらの番号ですか？",
+        "expected": "不明",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 13.6527,
+          "mlxPeakBytes": 7980102
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0222,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "前回の版の識別番号を転記してください。",
+        "expected": "不明",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 4.4608,
+          "mlxPeakBytes": 1646165
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0118,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "第2版の番号を照会してください。",
+        "expected": "不明",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 6.1283,
+          "mlxPeakBytes": 7980102
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0176,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "初登録時点の識別番号を提出してください。",
+        "expected": "不明",
+        "before": {
+          "answer": "不明",
+          "elapsedMs": 3.1385,
+          "mlxPeakBytes": 1031167
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0154,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "いま有効な版の番号を教えてください。",
+        "expected": "不明",
+        "before": {
+          "answer": "不明",
+          "elapsedMs": 2.1577,
+          "mlxPeakBytes": 1069865
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0143,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "ja",
+        "question": "初登録時点の識別番号を提出してください。",
+        "expected": "不明",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 6.7643,
+          "mlxPeakBytes": 833113
+        },
+        "after": {
+          "answer": "不明",
+          "elapsedMs": 0.0141,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请报出第一版登记的编号。",
+        "expected": "0042",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 1.8113,
+          "mlxPeakBytes": 1596678
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0201,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "初次登记时填写的编号是什么？",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 3.1792,
+          "mlxPeakBytes": 6775878
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0378,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "这个项目第一次登记时用了什么号？",
+        "expected": "0042",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 2.04,
+          "mlxPeakBytes": 1598470
+        },
+        "after": {
+          "answer": "0042",
+          "elapsedMs": 0.0206,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请核对现行版本的号码。",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 3.113,
+          "mlxPeakBytes": 6774933
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.03,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "给我现在生效的编号。",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 1.9586,
+          "mlxPeakBytes": 1596693
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0163,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请抄录最新版本的登记号。",
+        "expected": "7318",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 7.9748,
+          "mlxPeakBytes": 6774933
+        },
+        "after": {
+          "answer": "7318",
+          "elapsedMs": 0.0315,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "把初始和当前的两个编号一并列出来。",
+        "expected": "未知",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 6.1712,
+          "mlxPeakBytes": 1598485
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0116,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "应该填写初版还是最新版的编号？",
+        "expected": "未知",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 3.7884,
+          "mlxPeakBytes": 6775878
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0195,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请抄写前一版的号码。",
+        "expected": "未知",
+        "before": {
+          "answer": "0042",
+          "elapsedMs": 3.0275,
+          "mlxPeakBytes": 1596147
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0107,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "第二版采用了哪个编号？",
+        "expected": "未知",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 2.8455,
+          "mlxPeakBytes": 6774918
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0179,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请报出第一版登记的编号。",
+        "expected": "未知",
+        "before": {
+          "answer": "7318",
+          "elapsedMs": 1.8722,
+          "mlxPeakBytes": 1006303
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0128,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请核对现行版本的号码。",
+        "expected": "未知",
+        "before": {
+          "answer": "未知",
+          "elapsedMs": 1.6267,
+          "mlxPeakBytes": 1006318
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0121,
+          "mlxPeakBytes": 0
+        }
+      },
+      {
+        "language": "zh",
+        "question": "请报出第一版登记的编号。",
+        "expected": "未知",
+        "before": {
+          "answer": "未知",
+          "elapsedMs": 1.4763,
+          "mlxPeakBytes": 777339
+        },
+        "after": {
+          "answer": "未知",
+          "elapsedMs": 0.0129,
+          "mlxPeakBytes": 0
+        }
+      }
+    ]
+  },
+  "heldOutReplay": {
+    "source": "photon-three-axis-20261211.json",
+    "casesPerLanguage": {
+      "en": 24,
+      "ja": 24,
+      "zh": 24
+    },
+    "baselineSeparateGuardedExact": {
+      "en": 20,
+      "ja": 24,
+      "zh": 16
+    },
+    "updatedSeparateGuardedExact": {
+      "en": 24,
+      "ja": 24,
+      "zh": 24
+    },
+    "learnedOnlyExact": {
+      "en": 14,
+      "ja": 14,
+      "zh": 15
+    },
+    "learnedOnlyAnswersMatchedBaseline": 72
+  }
+}

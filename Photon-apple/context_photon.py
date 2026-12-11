@@ -4,12 +4,15 @@ import json
 from functools import lru_cache
 from pathlib import Path
 import re
+import unicodedata
 
 import mlx.core as mx
 import mlx.nn as nn
 
 from run import load
-from temporal_terms import LANGUAGES, ROLES, classify, compile_terms
+from temporal_terms import (
+    LANGUAGES, NEGATED_PREFIX, NEGATED_SUFFIX_JA, ROLES, UNRESOLVED, classify, compile_terms,
+)
 
 MODEL = "photon-context-experimental"
 CONTEXT = 8192
@@ -20,6 +23,37 @@ TERMS = HERE / "checkpoints/paper-subword/temporal-terms.json"
 KINDS = ("inline", "coarse", "separate")
 UNAVAILABLE = {"en": "Unknown", "ja": "不明", "zh": "未知"}
 CODE = re.compile(r"(?<![0-9])[0-9]{4}(?![0-9])")
+REVISION_CUES = {
+    "en": (
+        re.compile(
+            r"\b(?:first(?!\s*[,;:]|\s+(?:tell|give|find|read|check)\b)|original|initial(?:ly)?|"
+            r"at the outset|started with|pre-update|before the update)\b"
+        ),
+        re.compile(r"\b(?:current|latest|presently|right now|in effect|valid today|post-update|updated log|after the update)\b"),
+    ),
+    "ja": (
+        re.compile(r"最初|初回|当初|初版|第一版|初登録|登録の初日|(?:更新|変更)(?:より)?前"),
+        re.compile(r"最新|現行|現在|[い今]ま有効|更新済み|(?:更新|変更)後"),
+    ),
+    "zh": (
+        re.compile(r"最初|首(?:次|版)|初(?:次|始|版)|第一[次版]|原来|(?:更新|改动)(?:以|之)?前"),
+        re.compile(r"最新|现行|当前|目前|现在|(?:更新|改动)(?:以|之)?后"),
+    ),
+}
+UNSUPPORTED_SCOPE = {
+    "en": re.compile(
+        r"\b(?:both|compare|side by side|difference|penultimate|"
+        r"(?:previous|second|third|\d+(?:st|nd|rd|th)) (?:revision|version)|(?:revision|version)\s*#?\d+)\b"
+        r"|\bbefore (?:the )?(?:latest|current) (?:revision|version)\b"
+    ),
+    "ja": re.compile(r"両方|双方|比較|それぞれ|前回|一つ前|第(?:\d+|[二三四五六七八九十]+)版"),
+    "zh": re.compile(r"一并|两个(?:编号|号码)|同时|分别|比较|前一版|上一版|第(?:\d+|[二三四五六七八九十]+)版"),
+}
+UNANSWERABLE_SCOPE = object()
+NEGATED_LOOKUP_EN = re.compile(
+    r"\b(?:not|never)\s+(?:read|give(?:\s+me)?|use|copy|report|return|look up)\s+(?:the\s+)?$"
+)
+NEGATED_REVISION_JA = re.compile(r"^(?:の)?(?:改訂|版)(?:の)?(?:番号|コード)?(?:ではな[いく]|じゃな[いく]|以外)")
 
 
 def prepare(content, default_language="en"):
@@ -102,6 +136,36 @@ def temporal_patterns():
     return table["tables"], table["margin"], compile_terms(table["tables"])
 
 
+def revision_scope(question, language):
+    """Resolve a single affirmative endpoint, or defer unrecognized phrasing to PHOTON."""
+    text = unicodedata.normalize("NFKC", question).casefold()
+    if UNSUPPORTED_SCOPE[language].search(text) or UNRESOLVED.search(text):
+        return UNANSWERABLE_SCOPE
+    affirmative = set()
+    saw_cue = False
+    for role, pattern in enumerate(REVISION_CUES[language]):
+        for match in pattern.finditer(text):
+            saw_cue = True
+            if language == "ja":
+                suffix = text[match.end():]
+                excluded = NEGATED_SUFFIX_JA.match(suffix) or NEGATED_REVISION_JA.match(suffix)
+            else:
+                prefix = text[:match.start()]
+                excluded = NEGATED_PREFIX[language].search(prefix) or (
+                    language == "en" and NEGATED_LOOKUP_EN.search(prefix)
+                )
+            if not excluded:
+                affirmative.add(role)
+    if len(affirmative) == 1:
+        return affirmative.pop()
+    return UNANSWERABLE_SCOPE if saw_cue else None
+
+
+def source_answer(passage, language):
+    codes = CODE.findall(passage)
+    return codes[0] if len(codes) == 1 else UNAVAILABLE[language]
+
+
 class Encoder:
     def __init__(self):
         self.model, encoded_ids = load(BASE)
@@ -174,8 +238,16 @@ class Engine:
         return sum(map(len, sections))
 
     def answer(self, request, sections, *, reuse=False, guarded=False):
-        if not request[1]:
-            return UNAVAILABLE[request[2]]
+        question, entries, language = request
+        if not entries:
+            return UNAVAILABLE[language]
+        if guarded:
+            scope = revision_scope(question, language)
+            if scope is UNANSWERABLE_SCOPE:
+                return UNAVAILABLE[language]
+            if scope is not None:
+                passage = next(passage for roles, passage in entries if roles[scope])
+                return source_answer(passage, language)
         cache_key = None
         if reuse and self.kind == "separate":
             # Same model and byte-identical, separately encoded sources only.
@@ -192,18 +264,14 @@ class Engine:
             query, sources, roles = self.encoder.features(request, sections, self.kind)
         logits = self.readout(query[None], sources[None], roles[None])
         if guarded:
-            # Reuse the existing multilingual scope recognizer. An explicit cue
-            # excludes the opposite revision; the readout can still abstain.
-            cue = classify(request[0], *temporal_patterns(), guarded=True, scoped=True)
+            cue = classify(question, *temporal_patterns(), guarded=True, scoped=True)
             role = ROLES.get(cue)
-            if role is not None and LANGUAGES[role[0]] == request[2]:
+            if role is not None and LANGUAGES[role[0]] == language:
                 mask = mx.concatenate((mx.array([True]), roles[:, role[1]] > 0))
                 logits = mx.where(mask, logits, -1e9)
         selected = mx.argmax(logits, axis=-1).item()
         if cache_key is not None:
             self.cached_sources = cache_key, sources
         if selected:
-            codes = CODE.findall(request[1][selected - 1][1])
-            if len(codes) == 1:
-                return codes[0]
-        return UNAVAILABLE[request[2]]
+            return source_answer(entries[selected - 1][1], language)
+        return UNAVAILABLE[language]
