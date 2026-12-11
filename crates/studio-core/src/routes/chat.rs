@@ -17,7 +17,7 @@ use std::{
 };
 use tokio::sync::oneshot;
 
-const ENGINE_ERROR_LIMIT: usize = 64 * 1024;
+const ENGINE_BODY_LIMIT: usize = 64 * 1024;
 const ENGINE_ERROR_WINDOW: Duration = Duration::from_secs(1);
 const MLX_BUSY_RETRY_INTERVAL: Duration = Duration::from_millis(25);
 const OMNI_SLOT_POLL_INTERVAL: Duration = Duration::from_millis(100);
@@ -30,15 +30,43 @@ fn plain_chat_messages(messages: &[Message]) -> Value {
         .collect::<Vec<_>>())
 }
 
-async fn photon_chat_budget(studio: &Studio, port: u16, key: &str, messages: &[Message], output: u64) -> Result<Value, Response> {
-    let response = studio.client.post(format!("http://127.0.0.1:{port}/count"))
-        .bearer_auth(key).json(&json!({"messages":plain_chat_messages(messages),"max_tokens":output}))
-        .timeout(Duration::from_secs(15)).send().await
+async fn photon_chat_budget(
+    studio: &Studio,
+    port: u16,
+    key: &str,
+    messages: &[Message],
+    output: u64,
+) -> Result<Value, Response> {
+    let invalid_reply = || {
+        coded_error(
+            StatusCode::BAD_GATEWAY,
+            "tokenization_unavailable",
+            "Could not verify the Photon token count",
+        )
+    };
+    let mut response = studio
+        .client
+        .post(format!("http://127.0.0.1:{port}/count"))
+        .bearer_auth(key)
+        .json(&json!({"messages":plain_chat_messages(messages),"max_tokens":output}))
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await
         .map_err(|e| error(StatusCode::BAD_GATEWAY, e))?;
     let status = response.status();
-    let body: Value = response.json().await.map_err(|e| error(StatusCode::BAD_GATEWAY, e))?;
+    let bytes = read_engine_body(&mut response).await.ok_or_else(invalid_reply)?;
+    let body: Value = serde_json::from_slice(&bytes).map_err(|_| invalid_reply())?;
     if !status.is_success() {
-        return Err(error(status, body["error"]["message"].as_str().unwrap_or("Could not count chat tokens")));
+        return Err(error(
+            status,
+            body["error"]["message"].as_str().unwrap_or("Could not count chat tokens"),
+        ));
+    }
+    let input = body["inputTokens"].as_u64().filter(|&n| n > 0).ok_or_else(invalid_reply)?;
+    let context = body["context"].as_u64().filter(|&n| n > 0).ok_or_else(invalid_reply)?;
+    let fits = input.checked_add(output).is_some_and(|total| total <= context);
+    if body["outputTokens"].as_u64() != Some(output) || body["fits"].as_bool() != Some(fits) {
+        return Err(invalid_reply());
     }
     Ok(body)
 }
@@ -624,13 +652,13 @@ async fn finish_chat(studio: &Studio, mut tracker: inference::Tracker, fallback:
     }
 }
 
-async fn read_engine_rejection(response: &mut reqwest::Response) -> Option<Vec<u8>> {
-    if response.content_length().is_some_and(|bytes| bytes > ENGINE_ERROR_LIMIT as u64) {
+async fn read_engine_body(response: &mut reqwest::Response) -> Option<Vec<u8>> {
+    if response.content_length().is_some_and(|bytes| bytes > ENGINE_BODY_LIMIT as u64) {
         return None;
     }
     let mut bytes = Vec::new();
     while let Some(chunk) = response.chunk().await.ok()? {
-        if chunk.len() > ENGINE_ERROR_LIMIT - bytes.len() {
+        if chunk.len() > ENGINE_BODY_LIMIT - bytes.len() {
             return None;
         }
         bytes.extend_from_slice(&chunk);
@@ -728,7 +756,7 @@ async fn dispatch_owned_chat(
                 } else {
                     read_deadline
                 };
-                let bytes = tokio::time::timeout_at(deadline, read_engine_rejection(&mut response))
+                let bytes = tokio::time::timeout_at(deadline, read_engine_body(&mut response))
                     .await
                     .ok()
                     .flatten();
@@ -896,4 +924,41 @@ async fn dispatch_owned_chat(
     r.headers_mut()
         .insert("cache-control", "no-cache".parse().unwrap());
     Some(r)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::{routing::post, Router};
+
+    #[tokio::test]
+    async fn photon_budget_accepts_exact_counts_and_rejects_inconsistent_replies() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let replies = Arc::new(std::sync::Mutex::new([
+            (StatusCode::OK, json!({"inputTokens":12,"outputTokens":8,"context":20,"fits":true})),
+            (StatusCode::OK, json!({"inputTokens":13,"outputTokens":8,"context":20,"fits":false})),
+            (StatusCode::CONFLICT, json!({"error":{"message":"Photon generation is busy"}})),
+            (StatusCode::OK, json!({"inputTokens":13,"outputTokens":8,"context":20,"fits":true})),
+            (StatusCode::OK, json!({"inputTokens":12,"outputTokens":7,"context":20,"fits":true})),
+            (StatusCode::OK, json!({"inputTokens":12,"outputTokens":8,"context":20,"fits":true,
+                "extra":"x".repeat(ENGINE_BODY_LIMIT)})),
+        ].into_iter()));
+        let backend = Router::new().route("/count", post(move || {
+            let (status, value) = replies.lock().unwrap().next().unwrap();
+            async move { (status, Json(value)) }
+        }));
+        let server = tokio::spawn(async move { axum::serve(listener, backend).await.unwrap() });
+        let studio = Studio::new(std::path::PathBuf::new(), 8080);
+        let messages = [Message { role: "user".into(), content: "Test".into(), ..Message::default() }];
+        let budget = || photon_chat_budget(&studio, port, "fixture", &messages, 8);
+
+        assert_eq!(budget().await.unwrap()["fits"], true);
+        assert_eq!(budget().await.unwrap()["fits"], false);
+        assert_eq!(budget().await.unwrap_err().status(), StatusCode::CONFLICT);
+        for _ in 0..3 {
+            assert_eq!(budget().await.unwrap_err().status(), StatusCode::BAD_GATEWAY);
+        }
+        server.abort();
+    }
 }
