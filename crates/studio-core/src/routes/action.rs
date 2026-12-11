@@ -1,7 +1,7 @@
 use crate::{
     authorized, capabilities, catalog, coded_error, conversations, engine, error, layout,
     maintain_prefix, maintain_prefix_operation, valid_appearance, Message, Settings, Studio,
-    LaunchSelection, MODEL_SELECTION_CHANGED, PHOTON_MODEL_UNSUPPORTED,
+    LaunchSelection, ENGINE_START_CANCELLED, MODEL_SELECTION_CHANGED, PHOTON_MODEL_UNSUPPORTED,
 };
 use axum::{
     extract::State,
@@ -87,6 +87,8 @@ pub(crate) async fn action(
                 }
             } else { None };
             match s.start_selected(selection).await {
+                Err(message) if message == ENGINE_START_CANCELLED =>
+                    return coded_error(StatusCode::CONFLICT, "engine_start_cancelled", message),
                 Err(message) if message == MODEL_SELECTION_CHANGED =>
                     return coded_error(StatusCode::CONFLICT, "model_selection_changed", message),
                 Err(message) if message == PHOTON_MODEL_UNSUPPORTED =>

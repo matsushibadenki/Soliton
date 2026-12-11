@@ -106,6 +106,7 @@ fn valid_appearance(size: u8, theme: &str) -> bool {
 }
 const MODEL_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
 const PHOTON_MODEL_UNSUPPORTED: &str = "Select the bundled Photon reader or a local MLX chat model from the launch list.";
+const ENGINE_START_CANCELLED: &str = "Engine startup cancelled";
 #[derive(Deserialize)]
 struct LaunchSelection {
     engine: engine::Engine,
@@ -376,6 +377,8 @@ pub struct Studio {
     requests: Mutex<VecDeque<inference::Metrics>>,
     preparation: Mutex<preparation::Preparation>,
     lifecycle: Arc<Mutex<()>>,
+    photon_starting: Mutex<()>,
+    stop_requested: tokio::sync::watch::Sender<()>,
     catalog: Mutex<Option<catalog::CachedScan>>,
     model_downloads: Option<PathBuf>,
     vllm_inspection: Mutex<Option<vllm_inspect::Cached>>,
@@ -458,6 +461,8 @@ impl Studio {
             storage: Mutex::new(None),
             preparation: Mutex::new(preparation::Preparation::default()),
             lifecycle: Arc::new(Mutex::new(())),
+            photon_starting: Mutex::new(()),
+            stop_requested: tokio::sync::watch::channel(()).0,
             catalog: Mutex::new(None),
             model_downloads: None,
             vllm_inspection: Mutex::new(None),
@@ -587,6 +592,7 @@ impl Studio {
         Ok(())
     }
     pub async fn stop(&self) -> Result<(), String> {
+        self.stop_requested.send_replace(());
         let _lifecycle = self.lifecycle.lock().await;
         self.stop_inner().await
     }
@@ -833,6 +839,7 @@ impl Studio {
         self.start_selected(None).await
     }
     async fn start_selected(&self, selection: Option<LaunchSelection>) -> Result<(), String> {
+        let stop_requested = self.stop_requested.subscribe();
         if self.knowledge_job.lock().await.is_some() {
             return Err(
                 "Finish or cancel the knowledge experiment before starting inference".into(),
@@ -842,9 +849,9 @@ impl Studio {
         if let Some(selection) = selection {
             selection.validate(&*self.settings.read().await)?;
         }
-        self.start_inner().await
+        self.start_inner(stop_requested).await
     }
-    async fn start_inner(&self) -> Result<(), String> {
+    async fn start_inner(&self, mut stop_requested: tokio::sync::watch::Receiver<()>) -> Result<(), String> {
         if self.knowledge_job.lock().await.is_some() {
             return Err("A knowledge experiment is running".into());
         }
@@ -991,9 +998,19 @@ impl Studio {
                 pump(out, self.logs.clone());
             }
             if s.engine == engine::Engine::Photon {
-                // The lifecycle lock protects startup while other windows read status.
+                // Keep the unverified worker private while reporting startup to all windows.
+                let _starting = self.photon_starting.lock().await;
                 drop(p);
-                if let Err(error) = photon::wait_ready(&self.client, &mut child, port, &key, &s).await {
+                let ready = tokio::select! {
+                    biased;
+                    _ = stop_requested.changed() => Err(ENGINE_START_CANCELLED.into()),
+                    result = photon::wait_ready(&self.client, &mut child, port, &key, &s) => result,
+                };
+                if let Err(error) = ready {
+                    #[cfg(unix)]
+                    if let Some(group) = child.id() {
+                        unsafe { libc::kill(-(group as i32), libc::SIGKILL) };
+                    }
                     let _ = child.kill().await;
                     push_log(&self.logs, error.clone()).await;
                     return Err(error);
@@ -1382,13 +1399,13 @@ impl Studio {
         self.settings.write().await.metal_memory = memory;
         if let Err(error) = self.persist().await {
             self.settings.write().await.metal_memory = previous;
-            let recovery = self.start_inner().await;
+            let recovery = self.start_inner(self.stop_requested.subscribe()).await;
             return Err(format!(
                 "Cannot save memory settings: {error}; previous engine recovery: {}",
                 recovery.err().unwrap_or_else(|| "ok".into())
             ));
         }
-        self.start_inner()
+        self.start_inner(self.stop_requested.subscribe())
             .await
             .map_err(|e| format!("Memory settings saved, but engine restart failed: {e}"))
     }
@@ -1497,7 +1514,7 @@ impl Studio {
         messages_revision: Option<uuid::Uuid>,
         memory_cursor: Option<&str>,
     ) -> Value {
-        let (settings, running, engine_exit, upstream, key, engine_session, active_memory) = {
+        let (settings, running, photon_starting, engine_exit, upstream, key, engine_session, active_memory) = {
             let mut p = self.process.lock().await;
             let (running, exit) = match p.child.as_mut().map(|child| child.try_wait()) {
                 Some(Ok(None)) => (true, None),
@@ -1508,6 +1525,7 @@ impl Studio {
             (
                 self.settings.read().await.clone(),
                 running,
+                self.photon_starting.try_lock().is_err(),
                 exit,
                 p.port,
                 p.key.clone(),
@@ -1565,7 +1583,9 @@ impl Studio {
             None
         };
         let memory_tuning = json!({"automatic":metal_policy::automatic(self.memory_bytes),"next":metal_policy::preview(&PathBuf::from(&settings.config),self.memory_bytes,&settings.metal_memory),"active":active_memory});
-        let status = if !running {
+        let status = if photon_starting {
+            "starting"
+        } else if !running {
             "offline"
         } else if health.as_ref().is_some_and(|h| {
             settings.engine == engine::Engine::Strata

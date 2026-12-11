@@ -15,6 +15,9 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 ## Inference error and cancellation recovery · 2026-12-11
 
+- 🟢 [Done] Photon reports `starting` while checking the selected worker's identity, and Stop can interrupt that wait. The cancelled start returns HTTP 409 and the launcher reaps the worker before returning to offline. Chrome verified cancellation in English, Japanese and Simplified Chinese at widths of 720 and 1,440 px, with a controlled startup delay. A subsequent real Photon / Gemma 2 MLX launch returned `42`.
+  - 日本語：Photon はモデルの起動確認中でも停止できます。3言語で停止操作を確認し、その後 Gemma 2 の実機で再起動と応答を確認しました。
+  - 简体中文：Photon 在启动验证期间可停止。已验证三种语言的停止操作，并使用 Gemma 2 实际模型验证了后续启动和回复。
 - 🟢 [Done] Cancelling qualified MLX token admission preserves the tokenizer worker and any partial frame. The next request validates and discards the cancelled exchange before counting its own prompt. Invalid or stalled exchanges still fail closed. On Apple Silicon with Gemma 2, a Studio disconnect during token admission previously caused the next preview to return HTTP 503. The updated server returned HTTP 200 after separate Studio and OpenAI-compatible API disconnects, then answered `42` with the same engine session and tokenizer PID.
   - 日本語：MLX の計数途中で切断してもワーカーを再利用します。実モデルで Studio と OpenAI 互換 API の両方を確認しました。
   - 简体中文：MLX 计数途中断开连接后可复用同一工作进程。已用实际模型验证 Studio 与 OpenAI 兼容 API。

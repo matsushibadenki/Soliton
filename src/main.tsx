@@ -302,6 +302,7 @@ function App() {
   const [online, setOnline] = useState(false);
   const [connectionFailed, setConnectionFailed] = useState(false);
   const [pending, setPending] = useState(false);
+  const [stoppingEngine, setStoppingEngine] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const messagesRevision = useRef<string | undefined>(undefined);
   const [prompt, setPrompt] = useState("");
@@ -1143,6 +1144,7 @@ function App() {
       : selectableProfiles[0]?.model;
     const name = presetName.trim();
     const nameTaken = presets.some((item) => item.name === name);
+    const photonStarting = snapshot?.settings.engine === "photon" && status === "starting";
     function savePreset() {
       void run(async () => {
         if (dirty.current) await persist();
@@ -1175,7 +1177,7 @@ function App() {
               <button
                 className="primary"
                 disabled={
-                  pending || !online || status !== "offline" || preparing ||
+                  pending || stoppingEngine || !online || status !== "offline" || preparing ||
                   (settings.engine === "photon" && !photonOptions.some(p => p.model === launchModel)) ||
                   (settings.engine === "strata" && !settings.mock && !selectedConfig)
                 }
@@ -1183,7 +1185,11 @@ function App() {
                   run(async () => {
                     const selection = { engine: settings.engine, model: launchModel, mock: settings.mock };
                     await persist();
-                    await action("start", selection);
+                    try {
+                      await action("start", selection);
+                    } catch (error) {
+                      if (!(error instanceof StudioResponseError && error.code === "engine_start_cancelled")) throw error;
+                    }
                   })
                 }
               >
@@ -1191,8 +1197,15 @@ function App() {
                 {t.start}
               </button>
               <button
-                disabled={pending || !online || status === "offline" || busy}
-                onClick={() => run(() => action("stop"))}
+                disabled={stoppingEngine || (pending && !photonStarting) || !online || status === "offline" || busy}
+                onClick={async () => {
+                  setStoppingEngine(true);
+                  try {
+                    await run(() => action("stop"), pending);
+                  } finally {
+                    setStoppingEngine(false);
+                  }
+                }}
               >
                 <Square size={11} />
                 {t.stop}

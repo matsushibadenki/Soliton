@@ -8,6 +8,57 @@ fn studio() -> Arc<Studio> {
         0,
     ))
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn stopping_photon_interrupts_startup_and_allows_another_launch() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let root = std::env::temp_dir().join(format!("soliton-photon-start-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("config.json"), "{}").unwrap();
+    let python = root.join("python");
+    std::fs::write(&python, r#"#!/bin/sh
+printf '%s\n' "$$" > "$(dirname "$0")/pid"
+exec /bin/sleep 30
+"#).unwrap();
+    std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let s = studio();
+    {
+        let mut settings = s.settings.write().await;
+        settings.engine = Engine::Photon;
+        settings.photon_cpu = true;
+        settings.photon_cpu_python = python.to_string_lossy().into();
+        settings.photon_model = root.to_string_lossy().into();
+    }
+    let pid_file = root.join("pid");
+    for _ in 0..2 {
+        let starting = tokio::spawn({
+            let studio = s.clone();
+            async move { studio.start().await }
+        });
+        let pid: i32 = tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                if let Ok(pid) = std::fs::read_to_string(&pid_file) {
+                    if let Ok(pid) = pid.trim().parse() {
+                        break pid;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        }).await.unwrap();
+        let before = s.snapshot().await;
+        tokio::time::timeout(Duration::from_secs(2), s.stop())
+            .await.expect("stop must interrupt Photon readiness").unwrap();
+        assert_eq!(before["status"], "starting");
+        assert!(starting.await.unwrap().unwrap_err().contains("cancelled"));
+        assert_eq!(s.snapshot().await["status"], "offline");
+        assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+        std::fs::remove_file(&pid_file).unwrap();
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 #[tokio::test]
 async fn switching_preserves_history_metrics_and_rejects_active_requests() {
     let s = studio();
