@@ -175,10 +175,10 @@ def cases():
                 )
 
 
-def evaluate(*, reverse=False, allocations=False):
+def evaluate(*, reverse=False, allocations=False, samples=None):
     engine = Engine()
     temporal_patterns()
-    samples = list(cases())
+    samples = list(cases() if samples is None else samples)
     for _, case, _ in samples[:4]:
         request = prepare(json.dumps(case, ensure_ascii=False))
         engine.answer(request, engine.encoder.sections(request), guarded=True)
@@ -208,7 +208,7 @@ def evaluate(*, reverse=False, allocations=False):
     return {"cases": rows, "rssPeakBytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
 
 
-def evaluate_gateway(server, *, reverse=False, baseline=None):
+def evaluate_gateway(server, *, reverse=False, baseline=None, samples=None):
     verifier = Path(__file__).resolve().parents[1] / "scripts/verify-context-photon.py"
     sys.path.insert(0, str(verifier.parent))
     try:
@@ -217,7 +217,7 @@ def evaluate_gateway(server, *, reverse=False, baseline=None):
         sys.path.pop(0)
     settings = {"engine": "photon", "photonModel": MODEL, "photonPython": sys.executable,
                 "language": "en", "maxTokens": 16}
-    samples = list(cases())
+    samples = list(cases() if samples is None else samples)
     servers = {"before": baseline, "after": server} if baseline else {"after": server}
     results = {arm: {"cases": []} for arm in servers}
     with ExitStack() as resources:

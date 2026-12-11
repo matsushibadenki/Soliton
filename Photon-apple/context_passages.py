@@ -1,4 +1,5 @@
 """Find revision evidence in short spans of a headingless record."""
+from itertools import pairwise
 import re
 import unicodedata
 
@@ -32,7 +33,7 @@ CJK_REQUEST = re.compile(
     r"(?:識別子|識別番号|登録番号|照会番号|番号|コード|教えて|知りたい|控えたい|使いますか|ください|ですか)"
     r"|(?:识别码|记录编号|登记编号|编号|号码|单号|哪串数字|哪个号|请告诉我|能报一下|想查一下|是多少)"
 )
-UNIT = re.compile(r"(?:[^\n。！？!?；;.]|\.(?=[^\s.]))+")
+UNIT = re.compile(r"(?:[^\n。！？!?；;.]+|\.(?=[^\s.]))+")
 ADJACENT_FIELD = re.compile(r"[.。]?[ \t\r]*\n[ \t]*")
 CONTINUATION = re.compile(r"it (?:bears|shows|lists)\b", re.I)
 PROSE_FIELD = re.compile(
@@ -57,6 +58,23 @@ def phrase_keys(text, language):
     }
 
 
+def phrase_mask(text, phrase_bits, english_starts):
+    if english_starts:
+        if not any(word in text for word in english_starts):
+            return 0
+        words = (word for word in WORDS.findall(text) if word not in STOP)
+        candidates = pairwise(words)
+        mask = 0
+        for pair in candidates:
+            mask |= phrase_bits.get(pair, 0)
+        return mask
+    mask = 0
+    for phrase, bit in phrase_bits.items():
+        if phrase in text:
+            mask |= bit
+    return mask
+
+
 def units(passage, field):
     """Link a standalone field across one line break or a bound continuation."""
     previous = None
@@ -67,7 +85,7 @@ def units(passage, field):
         if previous is not None:
             start, end = previous
             separator = passage[end:match.start()]
-            if (ADJACENT_FIELD.fullmatch(separator) and field.fullmatch(chunk)) or (
+            if (chunk[-1].isdigit() and ADJACENT_FIELD.fullmatch(separator) and field.fullmatch(chunk)) or (
                 separator in (";", "；") and CONTINUATION.match(chunk)
             ):
                 previous = (start, match.end())
@@ -86,43 +104,58 @@ def find_passage_codes(question, entries, language, field):
     if not (topic_queries or phrases):
         return None
 
-    candidates = []
-    off_topic_hits = set()
-    topic_hits = set()
-    matched = {}
+    phrase_bits = {phrase: 1 << index for index, phrase in enumerate(phrases)}
+    english_starts = {left for left, _ in phrases} if language == "en" else None
+    # Keep only the maximal phrase sets. Tied matches need a revision mask and
+    # at most two distinct codes to resolve or reject the answer.
+    best = {}
+    off_topic_hits = 0
+    topic_hits = 0
+    misses = set()
     for index, (_, passage) in enumerate(entries):
+        revision = 1 << index
         for span in units(passage, field):
-            span = span.strip()
-            if span not in matched:
-                text = unicodedata.normalize("NFKC", span).casefold()
-                if language == "en":
-                    hits = phrases & phrase_keys(text, language) if phrases else set()
-                else:
-                    hits = {phrase for phrase in phrases if phrase in text}
-                matched[span] = hits, all(topic.search(text) for topic in topic_queries)
-            hits, on_topic = matched[span]
-            if not on_topic:
-                off_topic_hits.update(hits)
+            if span in misses:
                 continue
-            if hits or topic_queries:
-                topic_hits.update(hits)
-                candidates.append((index, hits, span))
-    if not candidates:
+            text = span.lower() if span.isascii() else unicodedata.normalize("NFKC", span).casefold()
+            hits = phrase_mask(text, phrase_bits, english_starts)
+            on_topic = not topic_queries or all(topic.search(text) for topic in topic_queries)
+            if not hits and (not topic_queries or not on_topic):
+                # Brief repeated notes can be skipped without retaining a feature map.
+                if len(misses) < 12 and len(span) <= 128:
+                    misses.add(span)
+                continue
+            if not on_topic:
+                off_topic_hits |= hits
+                continue
+            topic_hits |= hits
+            if hits not in best:
+                if any((hits & other) == hits for other in best):
+                    continue
+                for other in [other for other in best if (other & hits) == other]:
+                    del best[other]
+                best[hits] = (0, set())
+            revisions, codes = best[hits]
+            revisions |= revision
+            best[hits] = revisions, codes
+            if revisions == revision and len(codes) < 2:
+                span = span.strip()
+                for pattern in (field, PROSE_FIELD):
+                    for match in pattern.finditer(span):
+                        codes.add(match[1])
+                        if len(codes) == 2:
+                            break
+                    if len(codes) == 2:
+                        break
+    if not best:
         return None
-    if off_topic_hits - topic_hits:
+    if off_topic_hits & ~topic_hits:
         # The named entity and its requested activity must agree in the evidence.
         return set()
 
-    # Prefer a passage with strictly more supported phrases. Incomparable
-    # matches and equally supported versions cannot decide the revision.
-    best = [
-        (index, span) for index, hits, span in candidates
-        if not any(hits < other for _, other, _ in candidates)
-    ]
-    if len({index for index, _ in best}) != 1:
+    revisions = 0
+    for mask, _ in best.values():
+        revisions |= mask
+    if revisions.bit_count() != 1:
         return set()
-    return {
-        code
-        for _, span in best
-        for code in (*field.findall(span), *PROSE_FIELD.findall(span))
-    }
+    return set().union(*(codes for _, codes in best.values()))

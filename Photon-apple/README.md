@@ -38,12 +38,15 @@ The indirect-question benchmark accepts `--reverse` for a second order of execut
 
 Use `test_context_passages.py --measure` for headingless passages, `--measure --allocations` to trace Python allocations separately and `--gateway target/debug/studio-server` to time authenticated HTTP responses. Pass `--baseline-gateway` with a second server bundle to alternate the two builds for each request. Each route accepts `--reverse` for the opposite execution order. [Recorded comparison](../docs/evaluation/photon-headingless-passages-20261212.json)
 
+The public-document benchmark checks the original Markdown digests, extracts headingless prose from two pinned Kubernetes documentation releases and attaches a four-digit release label to each sentence. It tests revision selection separately from the challenges posed by native identifier formats. The cache is local. Use the same cache for both code revisions and pass `--allocations` or `--gateway` for the other measurement paths. [Results and source revisions](../docs/evaluation/photon-public-passages-20261212.json)
+
 ```sh
 cargo build --locked -p studio-server
 python scripts/verify-context-photon.py --python /path/to/mlx/bin/python
 python Photon-apple/test_context_photon.py --measure
 python Photon-apple/test_context_implicit.py --measure
 python Photon-apple/test_context_passages.py --measure
+python Photon-apple/benchmark_context_public.py /path/to/source-cache --fetch
 work=$(mktemp -d)
 python Photon-apple/compare_context_photon.py --train --weights "$work" --output "$work/comparison.json"
 ```
