@@ -50,6 +50,34 @@ Questions beyond the supported concepts can use a quoted reference or a structur
 
 超出已支持概念的提问可以使用引号中的特征短语或 `PX-31` 这样的标签。系统只在证据指向单一版本且编号可核实时调用模型确认。证据重复、缺失、冲突或已撤回时返回「未知」。
 
+### Optional multilingual passage retrieval
+
+For identifier questions with no established match, the separate-evidence worker can use a local quantized multilingual E5 encoder. It compares the original question and its normalized form with passages, and also checks direct similarity. The views must agree on a unique, locally bound identifier with enough separation from competing passages. An unlabelled or withdrawn passage still competes for relevance. PHOTON confirms the selected excerpt with its identifier removed before the worker copies the code. Explicit revisions, case-sensitive fields and established passage matches still have priority.
+
+**日本語**　共通の語句やタグがない場合は、オプションの多言語検索で根拠候補を探します。候補が競合する、番号を確認できない、またはPHOTONの確認が通らない場合は「不明」を返します。
+
+**简体中文**　当问题与正文没有共同词语或标签时，可启用多语言检索寻找证据。候选证据存在歧义、无法核实编号或未通过 PHOTON 确认时，返回「未知」。
+
+Provision the two pinned files and ONNX Runtime in the MLX worker environment. Export the absolute model directory and Python dependency path before starting Soliton or `studio-server`. The CPU encoder runs locally. The worker verifies both file digests before loading the model. It abstains if the request exceeds 24 text passages or the embedding batch exceeds 256 tokens per sequence.
+
+```sh
+mlx_python=/path/to/mlx/bin/python
+assets="$PWD/.soliton-runtime/photon-multilingual-e5-small"
+deps="$PWD/.soliton-runtime/photon-semantic-python"
+model=https://huggingface.co/Xenova/multilingual-e5-small/resolve/761b726dd34fb83930e26aab4e9ac3899aa1fa78
+mkdir -p "$assets"
+curl -fL "$model/onnx/model_quantized.onnx" -o "$assets/model_quantized.onnx"
+curl -fL "$model/tokenizer.json" -o "$assets/tokenizer.json"
+uv pip install --python "$mlx_python" --target "$deps" onnxruntime==1.23.2 tokenizers
+export SOLITON_PHOTON_SEMANTIC_DIR="$assets"
+export PYTHONPATH="$deps${PYTHONPATH:+:$PYTHONPATH}"
+"$mlx_python" Photon-apple/benchmark_context_meaning.py /path/to/source-cache --fetch
+```
+
+The benchmark replays the 12 earlier vocabulary misses and 21 questions on English NOAA hydrology excerpts. The three question languages use the same excerpts and synthetic identifiers. `--language` isolates each language's process memory. `--allocations` traces Python allocations in a separate run, and `--gateway` with `--baseline-gateway` compares authenticated HTTP responses. [Case-level comparison](../docs/evaluation/photon-meaning-20261212.json) · [NOAA hydrology source](https://www.nwrfc.noaa.gov/info/water_cycle/hydrology.html) · [Pinned model files](https://huggingface.co/Xenova/multilingual-e5-small/tree/761b726dd34fb83930e26aab4e9ac3899aa1fa78)
+
+### Reproducing the PHOTON comparisons
+
 Run the gateway check and reproduce the comparison from the repository root with the same MLX Python environment. The comparison trains equally sized readouts for inline, coarse-only and separate fine/coarse evidence. It evaluates their learned readouts and repeats the evaluation with the same revision rules applied to all three layouts. The source-reuse measurement exercises the learned path. The JSON report includes both measurement sweeps and each held-out result.
 
 The indirect-question benchmark accepts `--reverse` for a second order of execution and `--clean` to mask digits in unrelated notes while keeping the question, revisions and identifiers fixed. [Recorded comparison](../docs/evaluation/photon-indirect-revisions-20261212.json)

@@ -18,7 +18,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 - 🟢 [Done] Distinguish case-sensitive English field names from semantic equivalence and resolve the Japanese Kubernetes question about `requests` and `limits`. Verify native RFC document numbers in opening metadata and exclude cross-references from the identifier lookup. Exact results rose from 47/60 to 60/60 across English, Japanese and Simplified Chinese. [Paired measurements and sources](evaluation/photon-exact-fields-20261212.json)
 - 🟢 [Done] Evaluate the frozen learned readout separately on 12 questions beyond the supported vocabulary. It scored 3/12 with nine incorrect code answers. The guarded engine scored 7/12 through one correct code and six correct abstentions. The guarded runtime policy remains the qualified configuration.
 - 🟢 [Done] For out-of-vocabulary requests that name a reference or structured tag, use the frozen PHOTON readout to confirm a compact, labelled excerpt from a uniquely supported revision. Remove the identifier from model input and require the source score to exceed abstention under both endpoint role assignments. Reject competing, missing, conflicting and withdrawn evidence. On 21 independently authored questions over BIPM metrology excerpts, exact results rose from 10/21 to 21/21 and incorrect codes fell from 1/21 to 0/21. [Paired measurements and source revisions](evaluation/photon-grounded-readout-20261212.json)
-- 🟠 [Next] Qualify retrieval for vocabulary misses with no shared reference. The prior 12 unanchored probes still score 7/12 with grounded routing. Expand the independent evaluation and qualify other native identifier layouts before broadening fallback eligibility.
+- 🟢 [Done] Added an opt-in local multilingual retrieval route for identifier questions with no established match. The original and normalized questions must agree on the same identifier binding, pass a similarity check against competing passages and pass the frozen PHOTON confirmation with the identifier removed. The previous probes improved from 7/12 to 10/12. Independent NOAA hydrology questions improved from 7/21 to 11/21, and incorrect identifiers fell from 4/21 to 0/21. Authenticated HTTP medians rose to about 90–93 ms across the three languages on M4. [Paired accuracy, latency, memory and sources](evaluation/photon-meaning-20261212.json)
+- 🟠 [Next] Reduce the CPU encoder's peak memory and latency, then evaluate the remaining low-confidence paraphrases on longer multilingual documents and additional native identifier formats before considering default activation.
 - ⭕️ [Pending] Native DMG installation and other Apple Silicon hardware checks for this profile.
 - 🔴 [Later] Evaluate free-form decoding, unstructured document retrieval and longer histories after the first controlled comparison.
 
@@ -38,6 +39,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 
 語彙外の質問でも、固有の語句や機器タグを含む根拠が一方の版にあり、識別番号を照合できる場合は学習済みモデルで確認します。計量分野の公開文書21件で正しい番号または「不明」が10件から21件に増え、誤番号は1件から0件に減りました。
 
+共通する語句やタグがない質問向けに、ローカルの多言語検索を試験導入しました。従来の12件は7件から10件、水文学の独立評価21件は7件から11件に改善し、水文学での誤番号は4件から0件に減りました。既定化の検討前に、追加モデルのメモリと応答時間を削減し、別分野の長文でも検証します。
+
 简体中文：三轴 PHOTON 已作为实验配置接入。使用同一时间判定规则时，72 个案例中，追加证据的对照组答对 62 个，独立证据组答对 60 个。独立证据组日语 24 题全对，本次试验中三种语言的 MLX 峰值内存均较低。
 
 明确请求首次或当前版本时，直接从对应版本读取编号。包含歧义问题的 39 个新案例从答对 20 个提升至 39 个，原有 72 个案例从答对 60 个提升至 72 个。
@@ -53,6 +56,8 @@ Release policy: at a completed, validated milestone, increment the patch version
 对英文字段名的提问按实际拼写和大小写核对，支持从 RFC 原文读取文档编号。三种语言共 60 个案例从答对 47 个提升至 60 个。对现有词汇覆盖范围之外的 12 个案例，单独使用已训练的读取模型时有 9 个返回了错误编号。
 
 对于词汇覆盖范围外的请求，若特征短语或设备标签只指向一个版本且能核实编号，系统会用已训练的模型确认相应片段。计量领域公开文档的21个案例中，正确返回编号或「未知」的数量从10个增至21个，错误编号从1个降为0个。
+
+当问题没有共同词语或标签时，可选择启用本地多语言检索。此前的 12 个案例从答对 7 个提升到 10 个，独立的 21 个水文学案例从 7 个提升到 11 个，水文学案例中的错误编号从 4 个减少到 0 个。下一步将降低额外模型的内存和响应时间，并评估其他领域的长文档。
 
 ## Chat template compatibility · 2026-12-11
 

@@ -2,6 +2,7 @@
 import hashlib
 import json
 from functools import lru_cache
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -13,6 +14,7 @@ from context_passages import (
     FIELD_TOKEN, LOOKUP_ALIASES, ORIENTATION_PAIR_EN, QUOTED_FIELD, GroundedEvidence,
     find_passage_codes, literal_codes, literal_terms, native_ids,
 )
+from context_semantic import SemanticLookup, SemanticReader
 from numeric_evidence import mentions_label
 from run import load
 from temporal_terms import (
@@ -206,7 +208,7 @@ def named_sections(question, entries):
             yield passage[start:]
 
 
-def implicit_answer(question, entries, language):
+def implicit_answer(question, entries, language, *, allow_semantic=False):
     """Use a matching document section or the purpose of an identifier lookup."""
     clause = lookup_clause(unicodedata.normalize("NFKC", question).casefold())
     if not (LOOKUP.search(clause) or LOOKUP_ALIASES.search(clause)) or any(
@@ -226,6 +228,8 @@ def implicit_answer(question, entries, language):
         return codes
     if codes is not None:
         return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]
+    if allow_semantic:
+        return SemanticLookup(clause)
     # Preserve the existing time-cue route for other indirect questions.
     cue = classify(clause, *temporal_patterns(), guarded=True, scoped=True)
     role = ROLES.get(cue)
@@ -301,6 +305,8 @@ class Engine:
         mx.eval(self.readout.parameters())
         self.kind = kind
         self.cached_sources = None
+        semantic_directory = os.environ.get("SOLITON_PHOTON_SEMANTIC_DIR")
+        self.semantic = SemanticReader(semantic_directory) if semantic_directory and kind == "separate" else None
 
     def count(self, sections):
         return sum(map(len, sections))
@@ -342,9 +348,14 @@ class Engine:
             if scope is not None:
                 passage = next(passage for roles, passage in entries if roles[scope])
                 return source_answer(passage, language)
-            result = implicit_answer(question, entries, language)
+            semantic = getattr(self, "semantic", None)
+            result = implicit_answer(question, entries, language, allow_semantic=semantic is not None)
             if isinstance(result, str):
                 return result
+            if isinstance(result, SemanticLookup):
+                result = semantic.select(result.question, entries, FIELD)
+                if result is None:
+                    return UNAVAILABLE[language]
             if isinstance(result, GroundedEvidence):
                 if self.kind == "separate" and self.evidence_margin(question, result, language) > 0:
                     return result.code

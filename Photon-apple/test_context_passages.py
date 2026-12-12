@@ -14,7 +14,8 @@ import unittest
 
 import mlx.core as mx
 
-from context_photon import Engine, MODEL, UNAVAILABLE, prepare, revision_scope, temporal_patterns
+from context_photon import Engine, FIELD, MODEL, UNAVAILABLE, prepare, revision_scope, temporal_patterns
+from context_semantic import MAX_PASSAGES, passages, select_evidence
 from test_context_implicit import DOCUMENTS
 
 
@@ -356,6 +357,50 @@ class PassageRevisionTests(unittest.TestCase):
                     ],
                 }))
                 self.assertEqual(engine.answer(request, [], guarded=True), "Unknown")
+
+    def test_semantic_binding_requires_agreement_and_a_local_identifier(self):
+        entries = [
+            ((1, 0), "A tactile plaque identifies the collection.\nRecord ID: 0042"),
+            ((0, 1), "The plaque is absent from the proposed layout.\nRecord ID: 4052\n\n"
+                     "Visitors can listen to an audio tour.\nRecord ID: 7319"),
+        ]
+        rows = passages(entries, FIELD)
+        self.assertEqual([row.code for row in rows], ["0042", None, "7319"])
+        selected = select_evidence(rows, [[0.89, 0.84, 0.77], [0.90, 0.85, 0.80], [0.89, 0.82, 0.79]])
+        self.assertEqual(selected.code, "0042")
+        self.assertEqual(selected.text, "A tactile plaque identifies the collection.")
+        for scores in (
+            [[0.89, 0.84, 0.77], [0.85, 0.88, 0.80], [0.89, 0.82, 0.79]],  # conflicting retrieval
+            [[0.89, 0.84, 0.77], [0.90, 0.85, 0.80], [0.83, 0.82, 0.88]],  # conflicting similarity
+            [[0.85, 0.88, 0.80]] * 3,  # unsupported winner
+            [[0.89, 0.89, 0.77]] * 3,  # ambiguous question
+        ):
+            with self.subTest(scores=scores):
+                self.assertIsNone(select_evidence(rows, scores))
+        rows = passages([((1, 0), "A tactile plaque.\nRecord ID: 0042\nRecord ID: 4052"),
+                         ((0, 1), "Visitors listen to a tour.")], FIELD)
+        self.assertIsNone(select_evidence(rows, [[0.90, 0.75]] * 3))
+        self.assertFalse(passages([((1, 0), "Some text.\n" * (MAX_PASSAGES + 1))], FIELD))
+
+    def test_semantic_passage_remains_subject_to_photon_confirmation(self):
+        request = prepare(json.dumps({
+            "record": "A", "question": "Which number describes embossed characters?",
+            "sources": [
+                {"record": "A", "revision": 1, "text": "A tactile plaque is used.\nRecord ID: 0042"},
+                {"record": "A", "revision": 2, "text": "Visitors listen to a tour.\nRecord ID: 7319"},
+            ],
+        }))
+        class Reader:
+            def select(self, question, entries, field):
+                return select_evidence(passages(entries, field), [[0.84, 0.75]] * 3)
+
+        engine = Engine.__new__(Engine)
+        engine.kind = "separate"
+        engine.semantic = Reader()
+        for margin, expected in ((0.0, "Unknown"), (1.0, "0042")):
+            with self.subTest(margin=margin):
+                engine.evidence_margin = lambda *_: margin
+                self.assertEqual(engine.answer(request, [], guarded=True), expected)
 
 
 if __name__ == "__main__":
