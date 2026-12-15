@@ -1,0 +1,565 @@
+{
+  "hardware": "Apple M4, 32 GiB",
+  "os": "27.2.1",
+  "mlx": "0.32.4",
+  "seed": 23,
+  "steps": 2400,
+  "batch": 8,
+  "length": 272,
+  "dtype": "float32",
+  "tokenizer": "UTF-8 bytes",
+  "corpus_sha256": "7306f37ca874d6f4619b4d8fa052ffec9f02438e3b3bb77e374a1f74837f3096",
+  "offsets_sha256": "bf2341b0aa8529c1271a2b7525b61725998b1633f1c5820e1b391e15401c3015",
+  "forward_macs_per_sequence": 27082496,
+  "train_bytes": 5222400,
+  "runs": {
+    "original-0.0003": {
+      "parameters": 235648,
+      "training_seconds": 22.993,
+      "development": {
+        "bits_per_byte": 2.443423361689254,
+        "next_byte_accuracy": 0.5571192052980133,
+        "groups": {
+          "en": {
+            "bits": 667.3806634167117,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 129
+          },
+          "ja": {
+            "bits": 227.2142572981341,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 239
+          },
+          "zh": {
+            "bits": 240.62897010677113,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 207
+          },
+          "prose": {
+            "bits": 1566.5851126709858,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 89
+          },
+          "recall": {
+            "bits": 249.84641742801594,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 9
+          }
+        }
+      }
+    },
+    "original-0.002": {
+      "parameters": 235648,
+      "training_seconds": 29.155,
+      "development": {
+        "bits_per_byte": 2.8521078727586238,
+        "next_byte_accuracy": 0.47102649006622516,
+        "groups": {
+          "en": {
+            "bits": 644.7306968910901,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 128
+          },
+          "ja": {
+            "bits": 544.4338490574726,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 180
+          },
+          "zh": {
+            "bits": 492.81201537419196,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 154
+          },
+          "prose": {
+            "bits": 1527.0466479546506,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 96
+          },
+          "recall": {
+            "bits": 236.32310101501207,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 11
+          }
+        }
+      }
+    },
+    "aligned-0.0003": {
+      "parameters": 235584,
+      "training_seconds": 28.713,
+      "development": {
+        "bits_per_byte": 2.3677507880192707,
+        "next_byte_accuracy": 0.5629139072847682,
+        "groups": {
+          "en": {
+            "bits": 664.0179155374765,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 128
+          },
+          "ja": {
+            "bits": 209.16756189517199,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 236
+          },
+          "zh": {
+            "bits": 176.44376250212608,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 213
+          },
+          "prose": {
+            "bits": 1565.826297698155,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 92
+          },
+          "recall": {
+            "bits": 244.78741429434933,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 11
+          }
+        }
+      }
+    },
+    "aligned-0.002": {
+      "parameters": 235584,
+      "training_seconds": 26.822,
+      "development": {
+        "bits_per_byte": 2.862673174748073,
+        "next_byte_accuracy": 0.4718543046357616,
+        "groups": {
+          "en": {
+            "bits": 656.6314120276517,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 136
+          },
+          "ja": {
+            "bits": 519.3346019285474,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 178
+          },
+          "zh": {
+            "bits": 473.18157989457643,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 152
+          },
+          "prose": {
+            "bits": 1541.5361174967816,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 95
+          },
+          "recall": {
+            "bits": 267.4254837481148,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 9
+          }
+        }
+      }
+    },
+    "transformer-0.0003": {
+      "parameters": 83608,
+      "training_seconds": 31.351,
+      "development": {
+        "bits_per_byte": 1.3992963167568302,
+        "next_byte_accuracy": 0.7541390728476821,
+        "groups": {
+          "en": {
+            "bits": 86.20828223339836,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 255
+          },
+          "ja": {
+            "bits": 15.15684202742898,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 276
+          },
+          "zh": {
+            "bits": 11.808709749812103,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 246
+          },
+          "prose": {
+            "bits": 1372.8567002608422,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 123
+          },
+          "recall": {
+            "bits": 204.31941637076926,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 11
+          }
+        }
+      }
+    },
+    "transformer-0.002": {
+      "parameters": 83608,
+      "training_seconds": 35.053,
+      "development": {
+        "bits_per_byte": 1.2597638371210178,
+        "next_byte_accuracy": 0.7831125827814569,
+        "groups": {
+          "en": {
+            "bits": 7.3411092050775855,
+            "bytes": 258,
+            "cases": 6,
+            "correct_next": 258
+          },
+          "ja": {
+            "bits": 2.1992452816797576,
+            "bytes": 276,
+            "cases": 6,
+            "correct_next": 276
+          },
+          "zh": {
+            "bits": 1.9373003979597732,
+            "bytes": 246,
+            "cases": 6,
+            "correct_next": 246
+          },
+          "prose": {
+            "bits": 1296.2550882289545,
+            "bytes": 384,
+            "cases": 6,
+            "correct_next": 149
+          },
+          "recall": {
+            "bits": 214.06197212851805,
+            "bytes": 44,
+            "cases": 9,
+            "correct_next": 17
+          }
+        }
+      }
+    }
+  },
+  "original_selected_lr": 0.0003,
+  "aligned_selected_lr": 0.0003,
+  "transformer_selected_lr": 0.002,
+  "selected_photon": "aligned",
+  "test": {
+    "original": {
+      "bits_per_byte": 2.485304245854759,
+      "next_byte_accuracy": 0.5515548281505729,
+      "groups": {
+        "en": {
+          "bits": 666.896041072082,
+          "bytes": 258,
+          "cases": 6,
+          "correct_next": 130,
+          "exact": 0
+        },
+        "ja": {
+          "bits": 227.7241707234691,
+          "bytes": 276,
+          "cases": 6,
+          "correct_next": 235,
+          "exact": 0
+        },
+        "zh": {
+          "bits": 241.25570240373935,
+          "bytes": 246,
+          "cases": 6,
+          "correct_next": 207,
+          "exact": 0
+        },
+        "prose": {
+          "bits": 1606.8959528482073,
+          "bytes": 384,
+          "cases": 6,
+          "correct_next": 89,
+          "exact": 0
+        },
+        "recall": {
+          "bits": 294.26992138701735,
+          "bytes": 58,
+          "cases": 12,
+          "correct_next": 13,
+          "exact": 0
+        }
+      }
+    },
+    "aligned": {
+      "bits_per_byte": 2.4022647923618465,
+      "next_byte_accuracy": 0.5613747954173486,
+      "groups": {
+        "en": {
+          "bits": 663.3527031542736,
+          "bytes": 258,
+          "cases": 6,
+          "correct_next": 128,
+          "exact": 0
+        },
+        "ja": {
+          "bits": 209.82904019105933,
+          "bytes": 276,
+          "cases": 6,
+          "correct_next": 236,
+          "exact": 0
+        },
+        "zh": {
+          "bits": 174.33788860089808,
+          "bytes": 246,
+          "cases": 6,
+          "correct_next": 218,
+          "exact": 0
+        },
+        "prose": {
+          "bits": 1593.6990883996266,
+          "bytes": 384,
+          "cases": 6,
+          "correct_next": 91,
+          "exact": 0
+        },
+        "recall": {
+          "bits": 294.34885592031856,
+          "bytes": 58,
+          "cases": 12,
+          "correct_next": 13,
+          "exact": 0
+        }
+      }
+    },
+    "transformer": {
+      "bits_per_byte": 1.2984147478934958,
+      "next_byte_accuracy": 0.7823240589198036,
+      "groups": {
+        "en": {
+          "bits": 7.122608772800731,
+          "bytes": 258,
+          "cases": 6,
+          "correct_next": 258,
+          "exact": 6
+        },
+        "ja": {
+          "bits": 2.0858857335794454,
+          "bytes": 276,
+          "cases": 6,
+          "correct_next": 276,
+          "exact": 6
+        },
+        "zh": {
+          "bits": 1.8865533266848649,
+          "bytes": 246,
+          "cases": 6,
+          "correct_next": 246,
+          "exact": 6
+        },
+        "prose": {
+          "bits": 1263.2570934559847,
+          "bytes": 384,
+          "cases": 6,
+          "correct_next": 151,
+          "exact": 0
+        },
+        "recall": {
+          "bits": 312.31068063680226,
+          "bytes": 58,
+          "cases": 12,
+          "correct_next": 25,
+          "exact": 1
+        }
+      }
+    }
+  },
+  "timings": {
+    "25": {
+      "transformer": {
+        "end_to_end_ms": [
+          31.285,
+          34.859,
+          38.147,
+          34.761,
+          32.428,
+          37.044
+        ],
+        "median_ms": 34.81,
+        "output_sha256": "7da45fe86ea49c2ac4dae9bd7e8f80c47ef8e2e4ab798f249b6a8925c3c181f2"
+      },
+      "transformer_compiled": {
+        "end_to_end_ms": [
+          26.759,
+          24.686,
+          29.622,
+          35.216,
+          29.532,
+          33.684
+        ],
+        "median_ms": 29.576999999999998,
+        "output_sha256": "7da45fe86ea49c2ac4dae9bd7e8f80c47ef8e2e4ab798f249b6a8925c3c181f2"
+      },
+      "original_serial": {
+        "end_to_end_ms": [
+          26.694,
+          25.419,
+          48.29,
+          29.407,
+          31.576,
+          30.113
+        ],
+        "median_ms": 29.759999999999998,
+        "output_sha256": "8bda287a91ea79f430d893aca86abbad87b20c301143fac44c3753d231104783"
+      },
+      "original_parallel": {
+        "end_to_end_ms": [
+          17.878,
+          17.226,
+          24.796,
+          18.497,
+          26.67,
+          22.536
+        ],
+        "median_ms": 20.5165,
+        "output_sha256": "8bda287a91ea79f430d893aca86abbad87b20c301143fac44c3753d231104783"
+      },
+      "serial": {
+        "end_to_end_ms": [
+          35.765,
+          29.252,
+          61.694,
+          28.157,
+          35.529,
+          30.26
+        ],
+        "median_ms": 32.8945,
+        "output_sha256": "23cc338d2926da3ea8cb64c43ff6f05962f1d92c60a09dcb386562a8e08e28a6"
+      },
+      "parallel": {
+        "end_to_end_ms": [
+          18.653,
+          22.73,
+          29.975,
+          19.208,
+          18.986,
+          17.862
+        ],
+        "median_ms": 19.097,
+        "output_sha256": "23cc338d2926da3ea8cb64c43ff6f05962f1d92c60a09dcb386562a8e08e28a6"
+      },
+      "compiled": {
+        "end_to_end_ms": [
+          18.263,
+          15.732,
+          17.945,
+          17.06,
+          21.027,
+          17.567
+        ],
+        "median_ms": 17.756,
+        "output_sha256": "23cc338d2926da3ea8cb64c43ff6f05962f1d92c60a09dcb386562a8e08e28a6"
+      }
+    },
+    "512": {
+      "transformer": {
+        "end_to_end_ms": [
+          31.21,
+          41.552,
+          30.703,
+          32.368,
+          41.977,
+          36.377
+        ],
+        "median_ms": 34.3725,
+        "output_sha256": "a456c71cd2647e1e4bf6642fe7576589750402dfeaaf51900fba21c7df65903e"
+      },
+      "transformer_compiled": {
+        "end_to_end_ms": [
+          30.543,
+          42.234,
+          29.65,
+          26.216,
+          29.578,
+          34.235
+        ],
+        "median_ms": 30.0965,
+        "output_sha256": "a456c71cd2647e1e4bf6642fe7576589750402dfeaaf51900fba21c7df65903e"
+      },
+      "original_serial": {
+        "end_to_end_ms": [
+          26.014,
+          29.504,
+          30.046,
+          21.819,
+          32.657,
+          29.614
+        ],
+        "median_ms": 29.559,
+        "output_sha256": "b45e4289339418ad5907a7ba8753b227d924f39159e955fdcf70955eb8711a6d"
+      },
+      "original_parallel": {
+        "end_to_end_ms": [
+          13.111,
+          14.294,
+          11.621,
+          12.387,
+          22.594,
+          12.637
+        ],
+        "median_ms": 12.874,
+        "output_sha256": "b45e4289339418ad5907a7ba8753b227d924f39159e955fdcf70955eb8711a6d"
+      },
+      "serial": {
+        "end_to_end_ms": [
+          24.162,
+          22.786,
+          24.366,
+          20.438,
+          41.094,
+          21.926
+        ],
+        "median_ms": 23.474,
+        "output_sha256": "d9c43fac176d41da77b9427cdfb2d0624e17bfa795db3e0f68ca92a1b96eae13"
+      },
+      "parallel": {
+        "end_to_end_ms": [
+          11.935,
+          11.436,
+          10.291,
+          10.379,
+          14.949,
+          12.252
+        ],
+        "median_ms": 11.685500000000001,
+        "output_sha256": "d9c43fac176d41da77b9427cdfb2d0624e17bfa795db3e0f68ca92a1b96eae13"
+      },
+      "compiled": {
+        "end_to_end_ms": [
+          12.622,
+          10.57,
+          10.158,
+          12.496,
+          18.144,
+          12.141
+        ],
+        "median_ms": 12.3185,
+        "output_sha256": "d9c43fac176d41da77b9427cdfb2d0624e17bfa795db3e0f68ca92a1b96eae13"
+      }
+    }
+  },
+  "compiled_matches_serial": [
+    36,
+    36
+  ],
+  "checkpoint_sha256": "882f3abdff88550f5d16fd1dcc031e59c7208f7c48824f70354750ee11eda939"
+}

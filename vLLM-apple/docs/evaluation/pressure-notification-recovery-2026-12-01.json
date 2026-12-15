@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-01",
+  "scope": "CPU controlled-source pressure notification recovery and full regression",
+  "tests_run": 1643,
+  "skipped": 46,
+  "passed": true,
+  "openssl": "Homebrew OpenSSL 3",
+  "checks": [
+    "failed transition is retried on a later identical notification",
+    "successful transition is deduplicated",
+    "applications are serialized",
+    "snapshot is readable during application"
+  ],
+  "source_sha256": {
+    "vllm_apple/memory_pressure.py": "393bda40b5e2b5993be2307a6c37e416eb22779dfef928afcfd39f32432eadd1",
+    "tests/test_memory_pressure.py": "adf8e93aeb7f55717017adbcddb34e5337e4bc8eefe7616422d798cbedbaf592"
+  },
+  "limitations": [
+    "Native OS pressure fault injection, GPU performance, and energy qualification remain unverified"
+  ]
+}

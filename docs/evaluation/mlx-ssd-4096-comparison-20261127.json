@@ -1,0 +1,792 @@
+{
+  "result": "passed",
+  "order": [
+    "off",
+    "on",
+    "on",
+    "off"
+  ],
+  "profile": {
+    "backend": "mlx_lm",
+    "context": 4096,
+    "kvCacheMiB": 1536,
+    "allocatorCacheMiB": 512,
+    "mpsFallback": null
+  },
+  "model": "gemma-2-2b-it-4bit",
+  "writeMeasurement": "Committed file lengths are measured. Staging payload bytes are derived from successful saves and the verified restart hit. Device writes and any discarded staging writes are outside the measurement.",
+  "evidenceSha256": {
+    "off": "4269720589865d20ba542b03f2b1411747ece27e56ede942f5859312df2a8d8b",
+    "on": "ad400e3ed0731430cc975ff0db341ffd2e5cf02852afc001eed50dae2f5dc09b"
+  },
+  "rows": [
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 13763.69,
+      "completionMs": 13896.07,
+      "peakPhysicalBytes": 3329052704,
+      "memorySamples": 478,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "cold",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 35.58875988660154,
+        "peakBusyPercent": 72.83858025596027,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7461158912
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 136.03,
+      "completionMs": 230.22,
+      "peakPhysicalBytes": 2924613688,
+      "memorySamples": 9,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 29.072268500810043,
+        "peakBusyPercent": 29.072268500810043,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7560314880
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 84.05,
+      "completionMs": 180.17,
+      "peakPhysicalBytes": 2924761144,
+      "memorySamples": 7,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 25.569028622512832,
+        "peakBusyPercent": 25.569028622512832,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7355154432
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 67.91,
+      "completionMs": 157.64,
+      "peakPhysicalBytes": 2924974136,
+      "memorySamples": 6,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 19.38657333010501,
+        "peakBusyPercent": 28.77538597759621,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7083409408
+    },
+    {
+      "answer": "73 \n",
+      "usage": {
+        "prompt_tokens": 4037,
+        "completion_tokens": 5,
+        "total_tokens": 4042,
+        "prompt_tokens_details": {
+          "cached_tokens": 4009
+        }
+      },
+      "firstMs": 193.22,
+      "completionMs": 285.93,
+      "peakPhysicalBytes": 3053080632,
+      "memorySamples": 10,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "followUp",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 24.24528730290223,
+        "peakBusyPercent": 24.526235096551034,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7089307648
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 9897.98,
+      "completionMs": 10006.61,
+      "peakPhysicalBytes": 3327627152,
+      "startToFirstMs": 15381.05,
+      "startToCompletedMs": 15489.68,
+      "memorySamples": 341,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 0,
+      "scenario": "restart",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 25.46125049728502,
+        "peakBusyPercent": 47.797172036478415,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7336673280,
+      "readinessMs": 3763.89
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 14623.12,
+      "completionMs": 14715.3,
+      "peakPhysicalBytes": 3327152208,
+      "memorySamples": 502,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "cold",
+      "committedFiles": 1,
+      "committedFileBytes": 436219581,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 25.767615943814903,
+        "peakBusyPercent": 60.13667129747123,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7860469760
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 88.66,
+      "completionMs": 179.06,
+      "peakPhysicalBytes": 2919895648,
+      "memorySamples": 6,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 15.94570679020611,
+        "peakBusyPercent": 19.107616423372598,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7756349440
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 65.36,
+      "completionMs": 155.46,
+      "peakPhysicalBytes": 2920092256,
+      "memorySamples": 6,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 18.503461211356807,
+        "peakBusyPercent": 18.503461211356807,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7318634496
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 78.77,
+      "completionMs": 167.89,
+      "peakPhysicalBytes": 3356398176,
+      "memorySamples": 6,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 27.16620169763945,
+        "peakBusyPercent": 27.16620169763945,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7323320320
+    },
+    {
+      "answer": "73 \n",
+      "usage": {
+        "prompt_tokens": 4037,
+        "completion_tokens": 5,
+        "total_tokens": 4042,
+        "prompt_tokens_details": {
+          "cached_tokens": 4009
+        }
+      },
+      "firstMs": 1158.21,
+      "completionMs": 1249.88,
+      "peakPhysicalBytes": 3356545632,
+      "memorySamples": 43,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "followUp",
+      "committedFiles": 1,
+      "committedFileBytes": 436219581,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 35.56176679241597,
+        "peakBusyPercent": 51.859506362391144,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7235502080
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 985.53,
+      "completionMs": 1078.71,
+      "peakPhysicalBytes": 2555318424,
+      "startToFirstMs": 5496.09,
+      "startToCompletedMs": 5589.27,
+      "memorySamples": 37,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 0,
+      "scenario": "restart",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 24.312998913545556,
+        "peakBusyPercent": 29.442708664865354,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 8064811008,
+      "readinessMs": 4117.49
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 12303.5,
+      "completionMs": 12402.19,
+      "peakPhysicalBytes": 3332329504,
+      "memorySamples": 423,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "cold",
+      "committedFiles": 1,
+      "committedFileBytes": 436219581,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 20.96614748843896,
+        "peakBusyPercent": 43.96272019838766,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 8145272832
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 103.49,
+      "completionMs": 194.44,
+      "peakPhysicalBytes": 2924122648,
+      "memorySamples": 7,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 18.739772528839964,
+        "peakBusyPercent": 20.596192949020047,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7604944896
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 137.1,
+      "completionMs": 228.35,
+      "peakPhysicalBytes": 2924237336,
+      "memorySamples": 8,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 29.874876094095292,
+        "peakBusyPercent": 29.874876094095292,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7173963776
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 86.53,
+      "completionMs": 181.32,
+      "peakPhysicalBytes": 3362361880,
+      "memorySamples": 7,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 19.375717595283746,
+        "peakBusyPercent": 21.581132683747803,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7196147712
+    },
+    {
+      "answer": "73 \n",
+      "usage": {
+        "prompt_tokens": 4037,
+        "completion_tokens": 5,
+        "total_tokens": 4042,
+        "prompt_tokens_details": {
+          "cached_tokens": 4009
+        }
+      },
+      "firstMs": 888.09,
+      "completionMs": 979.88,
+      "peakPhysicalBytes": 3930510592,
+      "memorySamples": 34,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "followUp",
+      "committedFiles": 1,
+      "committedFileBytes": 436219581,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 23.91436565330784,
+        "peakBusyPercent": 27.7875858406867,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 6763741184
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 714.72,
+      "completionMs": 809.32,
+      "peakPhysicalBytes": 2547667096,
+      "startToFirstMs": 6001.61,
+      "startToCompletedMs": 6096.2,
+      "memorySamples": 28,
+      "finish": "stop",
+      "arm": "on",
+      "pair": 1,
+      "scenario": "restart",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 436215477,
+      "backgroundCpu": {
+        "averageBusyPercent": 37.33191936328375,
+        "peakBusyPercent": 43.913310115048105,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 8040923136,
+      "readinessMs": 4205.18
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 11683.33,
+      "completionMs": 11795.48,
+      "peakPhysicalBytes": 3309277168,
+      "memorySamples": 401,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "cold",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 26.886529448620184,
+        "peakBusyPercent": 60.07170548598203,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7625506816
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 158.76,
+      "completionMs": 245.61,
+      "peakPhysicalBytes": 2923057184,
+      "memorySamples": 9,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 21.223476033734784,
+        "peakBusyPercent": 25.282747760154187,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7883866112
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 79.27,
+      "completionMs": 170.55,
+      "peakPhysicalBytes": 2923237408,
+      "memorySamples": 6,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 20.8291758812561,
+        "peakBusyPercent": 20.8291758812561,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7363936256
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 4006
+        }
+      },
+      "firstMs": 140.28,
+      "completionMs": 228.57,
+      "peakPhysicalBytes": 2923319328,
+      "memorySamples": 8,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "warm",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 20.06270326720714,
+        "peakBusyPercent": 26.469760717352695,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7269351424
+    },
+    {
+      "answer": "73 \n",
+      "usage": {
+        "prompt_tokens": 4037,
+        "completion_tokens": 5,
+        "total_tokens": 4042,
+        "prompt_tokens_details": {
+          "cached_tokens": 4009
+        }
+      },
+      "firstMs": 223.33,
+      "completionMs": 332.46,
+      "peakPhysicalBytes": 3051098144,
+      "memorySamples": 12,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "followUp",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 15.769563703669592,
+        "peakBusyPercent": 18.44282137230899,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7377977344
+    },
+    {
+      "answer": "42 \n",
+      "usage": {
+        "prompt_tokens": 4007,
+        "completion_tokens": 5,
+        "total_tokens": 4012,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstMs": 11132.16,
+      "completionMs": 11242.42,
+      "peakPhysicalBytes": 3330986016,
+      "startToFirstMs": 16069.87,
+      "startToCompletedMs": 16180.13,
+      "memorySamples": 387,
+      "finish": "stop",
+      "arm": "off",
+      "pair": 1,
+      "scenario": "restart",
+      "committedFiles": 0,
+      "committedFileBytes": 0,
+      "stagingPayloadBytes": 0,
+      "backgroundCpu": {
+        "averageBusyPercent": 31.6478894373992,
+        "peakBusyPercent": 76.32290979876645,
+        "sustainedHighSeconds": 0
+      },
+      "availableBytesBefore": 7408287744,
+      "readinessMs": 3857.36
+    }
+  ],
+  "summary": {
+    "off": {
+      "cold": {
+        "samples": 2,
+        "firstMs": 12723.51,
+        "completionMs": 12845.775,
+        "peakPhysicalBytes": 3329052704,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 0,
+        "highCpuWindows": 0
+      },
+      "warm": {
+        "samples": 6,
+        "firstMs": 110.03999999999999,
+        "completionMs": 204.37,
+        "peakPhysicalBytes": 2924974136,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 0,
+        "highCpuWindows": 0
+      },
+      "followUp": {
+        "samples": 2,
+        "firstMs": 208.275,
+        "completionMs": 309.195,
+        "peakPhysicalBytes": 3053080632,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 0,
+        "highCpuWindows": 0
+      },
+      "restart": {
+        "samples": 2,
+        "firstMs": 10515.07,
+        "completionMs": 10624.515,
+        "readinessMs": 3810.625,
+        "startToFirstMs": 15725.46,
+        "startToCompletedMs": 15834.904999999999,
+        "peakPhysicalBytes": 3330986016,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 0,
+        "highCpuWindows": 0
+      }
+    },
+    "on": {
+      "cold": {
+        "samples": 2,
+        "firstMs": 13463.310000000001,
+        "completionMs": 13558.744999999999,
+        "peakPhysicalBytes": 3332329504,
+        "committedFileBytes": 872439162,
+        "stagingPayloadBytes": 872430954,
+        "highCpuWindows": 0
+      },
+      "warm": {
+        "samples": 6,
+        "firstMs": 87.595,
+        "completionMs": 180.19,
+        "peakPhysicalBytes": 3362361880,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 0,
+        "highCpuWindows": 0
+      },
+      "followUp": {
+        "samples": 2,
+        "firstMs": 1023.1500000000001,
+        "completionMs": 1114.88,
+        "peakPhysicalBytes": 3930510592,
+        "committedFileBytes": 872439162,
+        "stagingPayloadBytes": 872430954,
+        "highCpuWindows": 0
+      },
+      "restart": {
+        "samples": 2,
+        "firstMs": 850.125,
+        "completionMs": 944.0150000000001,
+        "readinessMs": 4161.335,
+        "startToFirstMs": 5748.85,
+        "startToCompletedMs": 5842.735000000001,
+        "peakPhysicalBytes": 2555318424,
+        "committedFileBytes": 0,
+        "stagingPayloadBytes": 872430954,
+        "highCpuWindows": 0
+      }
+    }
+  }
+}

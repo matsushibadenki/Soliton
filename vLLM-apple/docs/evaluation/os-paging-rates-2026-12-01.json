@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-01",
+  "scope": "bounded CLI OS paging-rate diagnosis",
+  "live": {
+    "available": true,
+    "elapsed_seconds": 1.0747169164997104,
+    "page_size_bytes": 16384,
+    "rates": {
+      "pageouts": {
+        "bytes_per_second": 0.0,
+        "pages": 0
+      },
+      "swapins": {
+        "bytes_per_second": 0.0,
+        "pages": 0
+      },
+      "swapouts": {
+        "bytes_per_second": 0.0,
+        "pages": 0
+      }
+    },
+    "scope": "system-wide paging; cumulative counters; diagnostic only",
+    "source": "vm_stat",
+    "timing": "host monotonic midpoint estimates for vm_stat calls"
+  },
+  "targeted": {
+    "tests_run": 15,
+    "passed": true
+  },
+  "regression": {
+    "tests_run": 1649,
+    "passed": true,
+    "skipped": 46,
+    "elapsed_seconds": 122.894,
+    "openssl": "Homebrew OpenSSL 3",
+    "log_sha256": "2f201d391201fbafdc306eea061a415300ae656e46b66652adee74d28c5ddfc2"
+  },
+  "source_sha256": {
+    "vllm_apple/hardware.py": "e6ccac6a3e1f0979a398b1016dd564dfd622855037f5b928b0553e34d22c46ef",
+    "vllm_apple/memory_activity.py": "f5d57564a6fe7b865f548cad22a9c1d86f43d408de5b32e69b4838f4dd79ca62",
+    "vllm_apple/cli.py": "cd546cf1a0c7bbeace326b329c6db383eab1597227e43467f285669923537e46",
+    "tests/test_memory_activity.py": "ec8b62ed5aeff42d08d2baad9a23ec3e336758f5528b78b726d639593a2a0394"
+  },
+  "limitations": [
+    "Live observation covers about one second under normal OS conditions.",
+    "Rates are system-wide, sampled at host midpoint estimates; causal inference about model traffic is unqualified.",
+    "Admission thresholds, real-pressure fault injection, GPU performance and energy savings remain open."
+  ]
+}

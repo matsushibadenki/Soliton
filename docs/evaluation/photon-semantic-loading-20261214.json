@@ -1,0 +1,811 @@
+{
+  "date": "2026-12-14",
+  "baseline": "f069e1684a9a695baf558fa1e61c478b2403ee04",
+  "machine": "Apple M4, MLX 0.32.4, Python 3.12.16, ONNX Runtime 1.23.2 CPU",
+  "measurement": {
+    "engine": "Fresh interpreter and Engine for each language and trial. Startup is Engine() plus temporal patterns, after module imports. Process peak RSS includes imports and asset loading. The first direct query precedes the first semantic query and a warm repeat.",
+    "http": "Authenticated local shared API with two isolated worker bundles. The loading scenarios run without warmup. The regression sweep uses four warmups and alternates the worker order per request."
+  },
+  "httpRegression": {
+    "cases": 69,
+    "sameAnswers": 69,
+    "correct": 49,
+    "wrongIdentifiers": 2,
+    "byLanguage": {
+      "en": {
+        "before": {
+          "cases": 23,
+          "correct": 17,
+          "wrongIdentifiers": 0,
+          "medianMs": 12.9183
+        },
+        "after": {
+          "cases": 23,
+          "correct": 17,
+          "wrongIdentifiers": 0,
+          "medianMs": 13.0742
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 23,
+          "correct": 17,
+          "wrongIdentifiers": 0,
+          "medianMs": 12.6239
+        },
+        "after": {
+          "cases": 23,
+          "correct": 17,
+          "wrongIdentifiers": 0,
+          "medianMs": 12.4526
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 23,
+          "correct": 15,
+          "wrongIdentifiers": 2,
+          "medianMs": 13.6915
+        },
+        "after": {
+          "cases": 23,
+          "correct": 15,
+          "wrongIdentifiers": 2,
+          "medianMs": 13.6338
+        }
+      }
+    }
+  },
+  "byLanguage": {
+    "en": {
+      "before": {
+        "startupMedianMs": 875.2085,
+        "startupPeakRssBytes": 808321024,
+        "directOnlyPeakRssBytes": 808321024,
+        "semanticPeakRssBytes": 815546368,
+        "firstSemanticMedianMs": 17.2525,
+        "warmSemanticMedianMs": 12.0045,
+        "firstSemanticHttpMs": 26.8702,
+        "warmSemanticHttpMs": 13.7923,
+        "engineTrials": [
+          {
+            "language": "en",
+            "startup": {
+              "elapsedMs": 874.343584,
+              "peakRssBytes": 807780352
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.037791,
+                "peakRssBytes": 807780352
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 17.3355,
+                "peakRssBytes": 814579712
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.869709,
+                "peakRssBytes": 814645248
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.03475,
+                "peakRssBytes": 814645248
+              }
+            ]
+          },
+          {
+            "language": "en",
+            "startup": {
+              "elapsedMs": 876.073333,
+              "peakRssBytes": 808321024
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.039875,
+                "peakRssBytes": 808321024
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 17.1695,
+                "peakRssBytes": 815448064
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 12.139208,
+                "peakRssBytes": 815546368
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.040167,
+                "peakRssBytes": 815546368
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "en",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.9938
+          },
+          {
+            "case": 1,
+            "language": "en",
+            "category": "firstSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 256,
+            "elapsedMs": 26.8702
+          },
+          {
+            "case": 2,
+            "language": "en",
+            "category": "warmSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 256,
+            "elapsedMs": 13.7923
+          },
+          {
+            "case": 3,
+            "language": "en",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.982
+          }
+        ]
+      },
+      "after": {
+        "startupMedianMs": 587.05,
+        "startupPeakRssBytes": 91144192,
+        "directOnlyPeakRssBytes": 91144192,
+        "semanticPeakRssBytes": 818348032,
+        "firstSemanticMedianMs": 332.2569,
+        "warmSemanticMedianMs": 11.9517,
+        "firstSemanticHttpMs": 351.031,
+        "warmSemanticHttpMs": 13.7633,
+        "engineTrials": [
+          {
+            "language": "en",
+            "startup": {
+              "elapsedMs": 591.293667,
+              "peakRssBytes": 91144192
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.036125,
+                "peakRssBytes": 91144192
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 322.556583,
+                "peakRssBytes": 818249728
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.755291,
+                "peakRssBytes": 818348032
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.038583,
+                "peakRssBytes": 818348032
+              }
+            ]
+          },
+          {
+            "language": "en",
+            "startup": {
+              "elapsedMs": 582.80625,
+              "peakRssBytes": 89784320
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.038042,
+                "peakRssBytes": 89784320
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 341.957291,
+                "peakRssBytes": 814841856
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 12.148208,
+                "peakRssBytes": 814923776
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.039625,
+                "peakRssBytes": 814923776
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "en",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.6763
+          },
+          {
+            "case": 1,
+            "language": "en",
+            "category": "firstSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 256,
+            "elapsedMs": 351.031
+          },
+          {
+            "case": 2,
+            "language": "en",
+            "category": "warmSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 256,
+            "elapsedMs": 13.7633
+          },
+          {
+            "case": 3,
+            "language": "en",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 1.3368
+          }
+        ]
+      }
+    },
+    "ja": {
+      "before": {
+        "startupMedianMs": 897.203,
+        "startupPeakRssBytes": 808402944,
+        "directOnlyPeakRssBytes": 808583168,
+        "semanticPeakRssBytes": 815464448,
+        "firstSemanticMedianMs": 16.9775,
+        "warmSemanticMedianMs": 11.4408,
+        "firstSemanticHttpMs": 22.5592,
+        "warmSemanticHttpMs": 12.7722,
+        "engineTrials": [
+          {
+            "language": "ja",
+            "startup": {
+              "elapsedMs": 890.743625,
+              "peakRssBytes": 808402944
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.055375,
+                "peakRssBytes": 808583168
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 16.323041,
+                "peakRssBytes": 815349760
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.33725,
+                "peakRssBytes": 815464448
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.038875,
+                "peakRssBytes": 815464448
+              }
+            ]
+          },
+          {
+            "language": "ja",
+            "startup": {
+              "elapsedMs": 903.662417,
+              "peakRssBytes": 807911424
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.107292,
+                "peakRssBytes": 808091648
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 17.631917,
+                "peakRssBytes": 814907392
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.544292,
+                "peakRssBytes": 814972928
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.043709,
+                "peakRssBytes": 814972928
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "ja",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 1.0245
+          },
+          {
+            "case": 1,
+            "language": "ja",
+            "category": "firstSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 288,
+            "elapsedMs": 22.5592
+          },
+          {
+            "case": 2,
+            "language": "ja",
+            "category": "warmSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 288,
+            "elapsedMs": 12.7722
+          },
+          {
+            "case": 3,
+            "language": "ja",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 1.0082
+          }
+        ]
+      },
+      "after": {
+        "startupMedianMs": 592.5529,
+        "startupPeakRssBytes": 89964544,
+        "directOnlyPeakRssBytes": 90144768,
+        "semanticPeakRssBytes": 815054848,
+        "firstSemanticMedianMs": 314.1086,
+        "warmSemanticMedianMs": 11.3902,
+        "firstSemanticHttpMs": 334.3067,
+        "warmSemanticHttpMs": 13.2257,
+        "engineTrials": [
+          {
+            "language": "ja",
+            "startup": {
+              "elapsedMs": 562.40075,
+              "peakRssBytes": 89489408
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.044709,
+                "peakRssBytes": 89669632
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 302.641042,
+                "peakRssBytes": 814809088
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.236708,
+                "peakRssBytes": 814923776
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.033,
+                "peakRssBytes": 814923776
+              }
+            ]
+          },
+          {
+            "language": "ja",
+            "startup": {
+              "elapsedMs": 622.705125,
+              "peakRssBytes": 89964544
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.050667,
+                "peakRssBytes": 90144768
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 325.576083,
+                "peakRssBytes": 814891008
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "7193",
+                "answer": "7193",
+                "elapsedMs": 11.54375,
+                "peakRssBytes": 815054848
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.047209,
+                "peakRssBytes": 815054848
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "ja",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.7103
+          },
+          {
+            "case": 1,
+            "language": "ja",
+            "category": "firstSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 288,
+            "elapsedMs": 334.3067
+          },
+          {
+            "case": 2,
+            "language": "ja",
+            "category": "warmSemantic",
+            "expected": "7193",
+            "answer": "7193",
+            "inputBytes": 288,
+            "elapsedMs": 13.2257
+          },
+          {
+            "case": 3,
+            "language": "ja",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.9817
+          }
+        ]
+      }
+    },
+    "zh": {
+      "before": {
+        "startupMedianMs": 969.3563,
+        "startupPeakRssBytes": 809009152,
+        "directOnlyPeakRssBytes": 809140224,
+        "semanticPeakRssBytes": 816103424,
+        "firstSemanticMedianMs": 17.6925,
+        "warmSemanticMedianMs": 12.5726,
+        "firstSemanticHttpMs": 19.69,
+        "warmSemanticHttpMs": 13.5208,
+        "engineTrials": [
+          {
+            "language": "zh",
+            "startup": {
+              "elapsedMs": 876.415958,
+              "peakRssBytes": 807960576
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.048416,
+                "peakRssBytes": 808091648
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 17.404041,
+                "peakRssBytes": 814825472
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 12.586708,
+                "peakRssBytes": 814907392
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.039625,
+                "peakRssBytes": 814907392
+              }
+            ]
+          },
+          {
+            "language": "zh",
+            "startup": {
+              "elapsedMs": 1062.296709,
+              "peakRssBytes": 809009152
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.050583,
+                "peakRssBytes": 809140224
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 17.980917,
+                "peakRssBytes": 816037888
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 12.5585,
+                "peakRssBytes": 816103424
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.039125,
+                "peakRssBytes": 816103424
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "zh",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 1.1015
+          },
+          {
+            "case": 1,
+            "language": "zh",
+            "category": "firstSemantic",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 256,
+            "elapsedMs": 19.69
+          },
+          {
+            "case": 2,
+            "language": "zh",
+            "category": "warmSemantic",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 256,
+            "elapsedMs": 13.5208
+          },
+          {
+            "case": 3,
+            "language": "zh",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.9902
+          }
+        ]
+      },
+      "after": {
+        "startupMedianMs": 574.1544,
+        "startupPeakRssBytes": 89735168,
+        "directOnlyPeakRssBytes": 89866240,
+        "semanticPeakRssBytes": 815022080,
+        "firstSemanticMedianMs": 332.8234,
+        "warmSemanticMedianMs": 12.2946,
+        "firstSemanticHttpMs": 415.7674,
+        "warmSemanticHttpMs": 13.9235,
+        "engineTrials": [
+          {
+            "language": "zh",
+            "startup": {
+              "elapsedMs": 570.424208,
+              "peakRssBytes": 89423872
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.045083,
+                "peakRssBytes": 89554944
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 320.680792,
+                "peakRssBytes": 814891008
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 12.210917,
+                "peakRssBytes": 815005696
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.039,
+                "peakRssBytes": 815005696
+              }
+            ]
+          },
+          {
+            "language": "zh",
+            "startup": {
+              "elapsedMs": 577.8845,
+              "peakRssBytes": 89735168
+            },
+            "cases": [
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.046375,
+                "peakRssBytes": 89866240
+              },
+              {
+                "phase": "firstSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 344.965917,
+                "peakRssBytes": 814923776
+              },
+              {
+                "phase": "warmSemantic",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 12.378333,
+                "peakRssBytes": 815022080
+              },
+              {
+                "phase": "direct",
+                "expected": "0042",
+                "answer": "0042",
+                "elapsedMs": 0.037583,
+                "peakRssBytes": 815022080
+              }
+            ]
+          }
+        ],
+        "httpTrial": [
+          {
+            "case": 0,
+            "language": "zh",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.8151
+          },
+          {
+            "case": 1,
+            "language": "zh",
+            "category": "firstSemantic",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 256,
+            "elapsedMs": 415.7674
+          },
+          {
+            "case": 2,
+            "language": "zh",
+            "category": "warmSemantic",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 256,
+            "elapsedMs": 13.9235
+          },
+          {
+            "case": 3,
+            "language": "zh",
+            "category": "direct",
+            "expected": "0042",
+            "answer": "0042",
+            "inputBytes": 128,
+            "elapsedMs": 0.7986
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "date": "2026-12-12",
+  "baselineCommit": "6bedb793cde98f69e9c6ce861221999ce57e8fc5",
+  "host": "Apple M4",
+  "mlxVersion": "0.32.4",
+  "checkpointSha256": {
+    "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+    "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2"
+  },
+  "corpus": {
+    "metrology": "21 independently authored benchmark questions on excerpts from the eighth and ninth BIPM SI Brochures. The sources are English and prompts are in English, Japanese and Simplified Chinese. Four questions in each language ask for an attributable excerpt; three require abstention on shared, absent or split references. Four-digit edition labels are inserted for the experimental API contract.",
+    "development": "Separate authored hydraulic-maintenance inputs and unrelated identifier tags. The test covers uniquely supported excerpts, duplicate references, missing identifiers, withdrawn sources and conflicting field values.",
+    "previous": "The prior twelve vocabulary-miss questions. They contain no eligible quoted reference or structured tag.",
+    "publicSources": [
+      {
+        "edition": 8,
+        "url": "https://www.bipm.org/documents/20126/41483022/si_brochure_8.pdf/632d85cd-cd9f-cfae-21d2-9ffcfc2bb198?version=1.6",
+        "sha256": "68eb39b47ee611f7b1810a0b45fae39680dcf12a2233ec7365b8bafdbceacd68",
+        "pdfPages": [
+          118,
+          120
+        ]
+      },
+      {
+        "edition": 9,
+        "url": "https://www.bipm.org/documents/20126/41483022/SI-Brochure-9-EN.pdf/2d2b50bf-f2b4-9661-f402-5f9d66e4b507?version=6.2",
+        "sha256": "3e173651f14e89e8ec488298b0b29b1871c324fe137600163d3f5c1a2e385692",
+        "pdfPages": [
+          17,
+          19
+        ]
+      }
+    ],
+    "cachedExcerptSha256": "34334d34adc6fb94fb50b578a6f6c6e4eba88ad372ca37a660b903901c22b65e"
+  },
+  "qualification": {
+    "readout": "The production checkpoint is frozen. The grounded passage is at most 384 UTF-8 bytes with the bound identifier field removed. The source score must exceed abstention under both endpoint roles. The logit gap is a decision rule, not a probability.",
+    "grounding": "Quoted references and structured tags are eligible only after explicit, literal and supported concept routes. Evidence must point to one revision, bind to a single code and contain an affirmative local reference.",
+    "developmentExact": 18,
+    "developmentCases": 18,
+    "developmentScoredByReadout": 6,
+    "developmentRoleMargins": [
+      {
+        "language": "en",
+        "question": "Which code goes with “Amber-vane”?",
+        "expected": "4052",
+        "candidate": "4052",
+        "margin": 66.7026596069336
+      },
+      {
+        "language": "en",
+        "question": "Which identifier goes with PX-31?",
+        "expected": "7319",
+        "candidate": "7319",
+        "margin": 60.155128479003906
+      },
+      {
+        "language": "en",
+        "question": "Which code goes with “overflow conduit”?",
+        "expected": "Unknown",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "en",
+        "question": "Which identifier describes “sand screen”?",
+        "expected": "Unknown",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "en",
+        "question": "Which identifier goes with “spillway gate”?",
+        "expected": "Unknown",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "en",
+        "question": "Which number goes with “filter housing”?",
+        "expected": "Unknown",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "ja",
+        "question": "「Amber-vane」を扱った点検の番号は何番ですか？",
+        "expected": "4052",
+        "candidate": "4052",
+        "margin": 35.15755844116211
+      },
+      {
+        "language": "ja",
+        "question": "PX-31 を扱った記録の識別番号は何番ですか？",
+        "expected": "7319",
+        "candidate": "7319",
+        "margin": 37.1660041809082
+      },
+      {
+        "language": "ja",
+        "question": "「overflow conduit」の報告は何番ですか？",
+        "expected": "不明",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "ja",
+        "question": "「sand screen」の記録は何番ですか？",
+        "expected": "不明",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "ja",
+        "question": "「spillway gate」の識別番号は何番ですか？",
+        "expected": "不明",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "ja",
+        "question": "「filter housing」の報告の番号は何番ですか？",
+        "expected": "不明",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "zh",
+        "question": "提及“Amber-vane”的检查记录编号是多少？",
+        "expected": "4052",
+        "candidate": "4052",
+        "margin": 47.46156311035156
+      },
+      {
+        "language": "zh",
+        "question": "涉及 PX-31 的维护资料，记录编号是多少？",
+        "expected": "7319",
+        "candidate": "7319",
+        "margin": 33.042396545410156
+      },
+      {
+        "language": "zh",
+        "question": "含有“overflow conduit”的档案编号是多少？",
+        "expected": "未知",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "zh",
+        "question": "出现“sand screen”的报告编号是多少？",
+        "expected": "未知",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "zh",
+        "question": "写到“spillway gate”的记录编号是多少？",
+        "expected": "未知",
+        "candidate": null,
+        "margin": null
+      },
+      {
+        "language": "zh",
+        "question": "提到“filter housing”的报告编号是多少？",
+        "expected": "未知",
+        "candidate": null,
+        "margin": null
+      }
+    ],
+    "previousExactBefore": 7,
+    "previousExactAfter": 7,
+    "previousCases": 12,
+    "priorExactBenchAfter": 60,
+    "priorExactBenchCases": 60
+  },
+  "measurement": {
+    "accuracy": "Exact code or expected localized unknown. Wrong-code rate is an incorrect returned code divided by all requests; an incorrect unknown lowers accuracy.",
+    "engine": "Input parsing, supervised-policy routing and guarded answer. Four warm-ups per fresh process and two sweep orders.",
+    "http": "Authenticated shared API on loopback. Paired requests alternate isolated bundles with the same Studio binary and checkpoints, then repeat in reversed order.",
+    "memory": "Separate tracemalloc runs measure Python per-answer peaks. MLX peaks at answer time use the independent engine sweeps; process RSS includes initialization."
+  },
+  "summary": {
+    "before": {
+      "en": {
+        "exact": 4,
+        "cases": 7,
+        "correctCodes": 2,
+        "correctAbstentions": 2,
+        "wrongCodes": 1,
+        "wrongCodeRate": 0.1429,
+        "engineMedianMs": 0.2635,
+        "httpMedianMs": 3.0655,
+        "pythonMedianPeakBytes": 12340,
+        "pythonMaxPeakBytes": 14454,
+        "mlxPeakBytes": 0
+      },
+      "ja": {
+        "exact": 3,
+        "cases": 7,
+        "correctCodes": 0,
+        "correctAbstentions": 3,
+        "wrongCodes": 0,
+        "wrongCodeRate": 0.0,
+        "engineMedianMs": 0.1617,
+        "httpMedianMs": 2.6449,
+        "pythonMedianPeakBytes": 11910,
+        "pythonMaxPeakBytes": 12275,
+        "mlxPeakBytes": 0
+      },
+      "zh": {
+        "exact": 3,
+        "cases": 7,
+        "correctCodes": 0,
+        "correctAbstentions": 3,
+        "wrongCodes": 0,
+        "wrongCodeRate": 0.0,
+        "engineMedianMs": 0.1453,
+        "httpMedianMs": 2.3922,
+        "pythonMedianPeakBytes": 6946,
+        "pythonMaxPeakBytes": 11906,
+        "mlxPeakBytes": 0
+      }
+    },
+    "after": {
+      "en": {
+        "exact": 7,
+        "cases": 7,
+        "correctCodes": 4,
+        "correctAbstentions": 3,
+        "wrongCodes": 0,
+        "wrongCodeRate": 0.0,
+        "engineMedianMs": 2.6025,
+        "httpMedianMs": 4.3432,
+        "pythonMedianPeakBytes": 15467,
+        "pythonMaxPeakBytes": 17885,
+        "mlxPeakBytes": 1458324
+      },
+      "ja": {
+        "exact": 7,
+        "cases": 7,
+        "correctCodes": 4,
+        "correctAbstentions": 3,
+        "wrongCodes": 0,
+        "wrongCodeRate": 0.0,
+        "engineMedianMs": 2.2475,
+        "httpMedianMs": 4.4562,
+        "pythonMedianPeakBytes": 15427,
+        "pythonMaxPeakBytes": 17155,
+        "mlxPeakBytes": 1461140
+      },
+      "zh": {
+        "exact": 7,
+        "cases": 7,
+        "correctCodes": 4,
+        "correctAbstentions": 3,
+        "wrongCodes": 0,
+        "wrongCodeRate": 0.0,
+        "engineMedianMs": 2.0895,
+        "httpMedianMs": 4.1838,
+        "pythonMedianPeakBytes": 14497,
+        "pythonMaxPeakBytes": 17088,
+        "mlxPeakBytes": 1461140
+      }
+    }
+  },
+  "engineRssPeakBytesPerRun": {
+    "before": [
+      90914816,
+      90619904
+    ],
+    "after": [
+      96911360,
+      96944128
+    ]
+  },
+  "cases": [
+    {"case": 0, "language": "en", "category": "metrology", "expected": "0008", "inputBytes": 1136, "question": "Which code applies to the passage built around “platinum-iridium”?", "before": {"answer": "0008", "engineMs": [0.3335, 0.292], "httpMs": [2.5238, 4.2597], "pythonPeakBytes": 14454, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [3.1609, 3.0741], "httpMs": [4.4657, 7.9422], "pythonPeakBytes": 17351, "mlxPeakBytes": 1148277}},
+    {"case": 1, "language": "en", "category": "metrology", "expected": "0009", "inputBytes": 1120, "question": "Which reference uses “Planck” as the measurement basis?", "before": {"answer": "Unknown", "engineMs": [0.2629, 0.2429], "httpMs": [2.5012, 3.6071], "pythonPeakBytes": 12340, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [3.4998, 3.215], "httpMs": [4.8023, 8.9467], "pythonPeakBytes": 14606, "mlxPeakBytes": 1433740}},
+    {"case": 2, "language": "en", "category": "metrology", "expected": "0008", "inputBytes": 1120, "question": "Which number is associated with “triple point of water”?", "before": {"answer": "0008", "engineMs": [0.3712, 0.2343], "httpMs": [2.0051, 3.8714], "pythonPeakBytes": 12369, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [3.0572, 2.6112], "httpMs": [4.1973, 9.6484], "pythonPeakBytes": 17210, "mlxPeakBytes": 1097589}},
+    {"case": 3, "language": "en", "category": "metrology", "expected": "0009", "inputBytes": 1104, "question": "Which identifier is attached to “Boltzmann”?", "before": {"answer": "Unknown", "engineMs": [0.2641, 0.2116], "httpMs": [2.4035, 4.401], "pythonPeakBytes": 12189, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [2.5938, 2.8803], "httpMs": [3.9805, 6.3063], "pythonPeakBytes": 14549, "mlxPeakBytes": 1458324}},
+    {"case": 4, "language": "en", "category": "metrology", "expected": "Unknown", "inputBytes": 1120, "question": "Which code is attached to a description of “kilogram”?", "before": {"answer": "Unknown", "engineMs": [0.2739, 0.2504], "httpMs": [2.1177, 3.7403], "pythonPeakBytes": 12223, "mlxPeakBytes": 0}, "after": {"answer": "Unknown", "engineMs": [0.7103, 0.4355], "httpMs": [2.5952, 4.2153], "pythonPeakBytes": 17885, "mlxPeakBytes": 0}},
+    {"case": 5, "language": "en", "category": "metrology", "expected": "Unknown", "inputBytes": 1104, "question": "Which identifier is associated with “Avogadro”?", "before": {"answer": "Unknown", "engineMs": [0.1949, 0.1872], "httpMs": [2.5085, 4.8284], "pythonPeakBytes": 11338, "mlxPeakBytes": 0}, "after": {"answer": "Unknown", "engineMs": [0.405, 0.3143], "httpMs": [2.4148, 6.0129], "pythonPeakBytes": 15206, "mlxPeakBytes": 0}},
+    {"case": 6, "language": "en", "category": "metrology", "expected": "Unknown", "inputBytes": 1136, "question": "Which reference combines “Planck” and “triple point of water”?", "before": {"answer": "0008", "engineMs": [0.2787, 0.2869], "httpMs": [1.9572, 4.0133], "pythonPeakBytes": 13155, "mlxPeakBytes": 0}, "after": {"answer": "Unknown", "engineMs": [0.3582, 0.437], "httpMs": [2.3623, 4.2207], "pythonPeakBytes": 15467, "mlxPeakBytes": 0}},
+    {"case": 7, "language": "ja", "category": "metrology", "expected": "0008", "inputBytes": 1120, "question": "「platinum-iridium」を基準とする資料は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2231, 0.1579], "httpMs": [2.3396, 2.9502], "pythonPeakBytes": 12237, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [2.5169, 2.2338], "httpMs": [4.7376, 7.6787], "pythonPeakBytes": 17155, "mlxPeakBytes": 1147253}},
+    {"case": 8, "language": "ja", "category": "metrology", "expected": "0009", "inputBytes": 1120, "question": "「Planck」を基準に使う説明の番号は何番ですか？", "before": {"answer": "不明", "engineMs": [0.1588, 0.1445], "httpMs": [2.0732, 3.6596], "pythonPeakBytes": 11910, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [2.8245, 2.3644], "httpMs": [4.3173, 6.6911], "pythonPeakBytes": 14490, "mlxPeakBytes": 1433740}},
+    {"case": 9, "language": "ja", "category": "metrology", "expected": "0008", "inputBytes": 1152, "question": "「triple point of water」に基づく資料の識別番号を教えてください。", "before": {"answer": "不明", "engineMs": [0.1718, 0.1703], "httpMs": [2.3334, 3.0678], "pythonPeakBytes": 11205, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [2.2613, 2.3746], "httpMs": [3.9629, 7.179], "pythonPeakBytes": 17142, "mlxPeakBytes": 1100021}},
+    {"case": 10, "language": "ja", "category": "metrology", "expected": "0009", "inputBytes": 1136, "question": "温度の説明で「Boltzmann」が出てくる記録は何番ですか？", "before": {"answer": "不明", "engineMs": [0.1675, 0.1645], "httpMs": [2.0315, 3.5412], "pythonPeakBytes": 12242, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [2.3907, 2.8454], "httpMs": [4.4471, 6.3929], "pythonPeakBytes": 14529, "mlxPeakBytes": 1461140}},
+    {"case": 11, "language": "ja", "category": "metrology", "expected": "不明", "inputBytes": 1120, "question": "「kilogram」を扱った資料の識別番号は何番ですか？", "before": {"answer": "不明", "engineMs": [0.1494, 0.1469], "httpMs": [2.2113, 3.9373], "pythonPeakBytes": 11113, "mlxPeakBytes": 0}, "after": {"answer": "不明", "engineMs": [0.4833, 0.4632], "httpMs": [2.1407, 4.4652], "pythonPeakBytes": 17095, "mlxPeakBytes": 0}},
+    {"case": 12, "language": "ja", "category": "metrology", "expected": "不明", "inputBytes": 1136, "question": "「Avogadro」が出てくる記録の番号を教えてください。", "before": {"answer": "不明", "engineMs": [0.138, 0.1384], "httpMs": [1.8533, 4.8004], "pythonPeakBytes": 11664, "mlxPeakBytes": 0}, "after": {"answer": "不明", "engineMs": [0.2677, 0.3505], "httpMs": [2.2421, 5.1059], "pythonPeakBytes": 14520, "mlxPeakBytes": 0}},
+    {"case": 13, "language": "ja", "category": "metrology", "expected": "不明", "inputBytes": 1152, "question": "「Planck」と「triple point of water」の両記述が揃う資料は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2061, 0.2226], "httpMs": [2.0025, 3.9438], "pythonPeakBytes": 12275, "mlxPeakBytes": 0}, "after": {"answer": "不明", "engineMs": [0.3251, 0.535], "httpMs": [2.4442, 3.5784], "pythonPeakBytes": 15427, "mlxPeakBytes": 0}},
+    {"case": 14, "language": "zh", "category": "metrology", "expected": "0008", "inputBytes": 1136, "question": "以“platinum-iridium”为依据的这段记录，编号是多少？", "before": {"answer": "未知", "engineMs": [0.228, 0.168], "httpMs": [1.9055, 3.3209], "pythonPeakBytes": 11684, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [2.4592, 2.6719], "httpMs": [4.2001, 6.6976], "pythonPeakBytes": 17088, "mlxPeakBytes": 1148277}},
+    {"case": 15, "language": "zh", "category": "metrology", "expected": "0009", "inputBytes": 1120, "question": "把“Planck”作为依据的那份记录，编号是多少？", "before": {"answer": "未知", "engineMs": [0.1845, 0.1575], "httpMs": [2.1763, 5.6469], "pythonPeakBytes": 11906, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [2.4013, 2.5347], "httpMs": [4.2685, 7.7823], "pythonPeakBytes": 14486, "mlxPeakBytes": 1433740}},
+    {"case": 16, "language": "zh", "category": "metrology", "expected": "0008", "inputBytes": 1120, "question": "涉及“triple point of water”的定义，识别编号是多少？", "before": {"answer": "未知", "engineMs": [0.1473, 0.1433], "httpMs": [1.847, 4.0201], "pythonPeakBytes": 6898, "mlxPeakBytes": 0}, "after": {"answer": "0008", "engineMs": [2.1375, 2.4663], "httpMs": [4.4597, 5.6474], "pythonPeakBytes": 17038, "mlxPeakBytes": 1097589}},
+    {"case": 17, "language": "zh", "category": "metrology", "expected": "0009", "inputBytes": 1120, "question": "引用“Boltzmann”来说明温度的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.1482, 0.1621], "httpMs": [2.1962, 2.6898], "pythonPeakBytes": 10949, "mlxPeakBytes": 0}, "after": {"answer": "0009", "engineMs": [2.0414, 2.5596], "httpMs": [4.1675, 6.3149], "pythonPeakBytes": 14497, "mlxPeakBytes": 1461140}},
+    {"case": 18, "language": "zh", "category": "metrology", "expected": "未知", "inputBytes": 1104, "question": "介绍“kilogram”的资料编号是多少？", "before": {"answer": "未知", "engineMs": [0.1017, 0.105], "httpMs": [1.6164, 2.9316], "pythonPeakBytes": 6818, "mlxPeakBytes": 0}, "after": {"answer": "未知", "engineMs": [0.4544, 0.5007], "httpMs": [2.5268, 2.6864], "pythonPeakBytes": 17003, "mlxPeakBytes": 0}},
+    {"case": 19, "language": "zh", "category": "metrology", "expected": "未知", "inputBytes": 1104, "question": "提到“Avogadro”的资料编号是多少？", "before": {"answer": "未知", "engineMs": [0.0966, 0.1218], "httpMs": [1.9622, 2.5883], "pythonPeakBytes": 6119, "mlxPeakBytes": 0}, "after": {"answer": "未知", "engineMs": [0.2703, 0.475], "httpMs": [2.4498, 3.3174], "pythonPeakBytes": 14456, "mlxPeakBytes": 0}},
+    {"case": 20, "language": "zh", "category": "metrology", "expected": "未知", "inputBytes": 1136, "question": "同时写有“Planck”和“triple point of water”的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.0265, 0.0554], "httpMs": [1.5607, 2.6249], "pythonPeakBytes": 6946, "mlxPeakBytes": 0}, "after": {"answer": "未知", "engineMs": [0.0379, 0.1111], "httpMs": [1.9148, 2.4577], "pythonPeakBytes": 6946, "mlxPeakBytes": 0}}
+  ]
+}

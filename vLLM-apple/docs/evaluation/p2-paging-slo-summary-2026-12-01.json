@@ -1,0 +1,151 @@
+{
+  "requests": 144,
+  "quality_passed": 144,
+  "windows": 72,
+  "paging_available": 72,
+  "slo": {
+    "long_ttft_ms": 10000,
+    "long_e2e_ms": 20000,
+    "short_ttft_ms": 5000,
+    "short_e2e_ms": 10000
+  },
+  "long_slo_misses": 0,
+  "short_slo_misses": 0,
+  "paging": {
+    "pageouts": {
+      "positive_windows": 6,
+      "total_pages": 775,
+      "max_bytes_per_second": 1772855.7666259648
+    },
+    "swapins": {
+      "positive_windows": 5,
+      "total_pages": 56,
+      "max_bytes_per_second": 127547.40680827918
+    },
+    "swapouts": {
+      "positive_windows": 1,
+      "total_pages": 16,
+      "max_bytes_per_second": 38832.85910278704
+    }
+  },
+  "groups": {
+    "lru": {
+      "total_ms": [
+        38408.442709,
+        33274.707501,
+        31305.008416
+      ],
+      "median_total_ms": 33274.707501,
+      "joules_per_token": [
+        0.016954864239583332,
+        0.015159965666666666,
+        0.01501378903125
+      ],
+      "median_joules_per_token": 0.015159965666666666,
+      "median_rss_bytes": 1184923648,
+      "rss_range_bytes": [
+        794329088,
+        1290731520
+      ],
+      "sampled_peak_rss_bytes": 1429897216,
+      "retained_kv_bytes": [
+        265814016,
+        267091968,
+        265814016,
+        265814016,
+        267091968,
+        265814016,
+        265814016,
+        267091968,
+        265814016
+      ]
+    },
+    "semantic": {
+      "total_ms": [
+        36066.157583,
+        36973.105125,
+        35834.436666
+      ],
+      "median_total_ms": 36066.157583,
+      "joules_per_token": [
+        0.0149842439375,
+        0.0147230565,
+        0.013208466052083334
+      ],
+      "median_joules_per_token": 0.0147230565,
+      "median_rss_bytes": 630308864,
+      "rss_range_bytes": [
+        392527872,
+        2016591872
+      ],
+      "sampled_peak_rss_bytes": 2016641024,
+      "retained_kv_bytes": [
+        252182528,
+        252608512,
+        252182528,
+        252182528,
+        252608512,
+        252182528,
+        252182528,
+        252608512,
+        252182528
+      ]
+    }
+  },
+  "campaigns": [
+    {
+      "repeat": 1,
+      "order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "033d1ba80879e8eac164d50f896b79d14e39a20d18c9cb7108146b8f7dbc31dd"
+    },
+    {
+      "repeat": 2,
+      "order": [
+        "semantic",
+        "lru"
+      ],
+      "report_sha256": "307bb4226bae93b0d0e9b466d79bf2d493575fd3b89092a62326ab949b6d09ca"
+    },
+    {
+      "repeat": 3,
+      "order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "582397e3bdde0843516714ae054446856e724eb8cf83b81e89aa8ac6f2df3c0b"
+    }
+  ],
+  "relationship_status": "SLO outcome has no variation; association with violations cannot be estimated",
+  "preferred_default": "normal_lru",
+  "performance_qualified": false,
+  "memory_comparison_qualified": false,
+  "limitations": [
+    "One observation window contains a long and short request. OS-wide paging deltas cannot be attributed to an individual request or worker.",
+    "All observed requests meet the predeclared SLO. These observations do not establish a paging rejection threshold.",
+    "Three fresh-worker campaigns with execution order alternated in the second run; arithmetic tasks, sequential requests, fixed Gemma 2 weights/float32 compute.",
+    "Total time and OS process energy include paging observer waits; model load and initial warmup excluded. Device-wide energy coverage unverified.",
+    "RSS varies widely across workers; sampled peaks can miss transient peaks. Logical KV retention is a separate quantity.",
+    "No induced OS memory pressure or sustained swap storm; long-run and broad task qualification remain open."
+  ],
+  "paging_vs_slo": {
+    "False": {
+      "windows": 62,
+      "requests": 124,
+      "slo_misses": 0
+    },
+    "True": {
+      "windows": 10,
+      "requests": 20,
+      "slo_misses": 0
+    }
+  },
+  "tests": {
+    "tests_run": 21,
+    "passed": true,
+    "elapsed_seconds": 3.21
+  },
+  "runner_sha256": "ccc45f9f2a180d3799381de3393f74394b96825d1d107cfa89273b6b80570a9a"
+}

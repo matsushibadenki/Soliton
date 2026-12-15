@@ -1,0 +1,86 @@
+{
+  "en": {
+    "train": {
+      "subjects": ["the entry", "this record", "my assignment", "the registration", "my booking", "that note"],
+      "contextual_questions": [
+        ["Which number appeared first in {}?", "Which number appeared last in {}?"],
+        ["In {}, what was the initial value?", "In {}, what was the final value?"],
+        ["Give the value of {} before the correction.", "Give the value of {} after the correction."],
+        ["Which code for {} was originally in effect?", "Which code for {} is in effect now?"],
+        ["Read the older number for {} back to me.", "Read the newer number for {} back to me."],
+        ["What did {} say at the start?", "What does {} say at present?"]
+      ],
+      "settings": [
+        ["My reservation is {id}. Please log it.", "They reassigned my reservation to {id}."],
+        ["I have parking bay {id}.", "The attendant moved me to bay {id}."],
+        ["Our entry code is {id}.", "Please replace our entry code with {id}."],
+        ["This invoice carries number {id}.", "The corrected invoice carries {id}."],
+        ["The queue display gave me {id}.", "The clerk issued {id} in its place."]
+      ],
+      "questions": [
+        ["What number came first?", "What number came last?"],
+        ["Read me the original value.", "Read me the current value."],
+        ["What was it before the change?", "What is it after the change?"],
+        ["Give the old number on file.", "Give the new number on file."],
+        ["Which number did we start with?", "Which number do we use now?"],
+        ["What number was replaced?", "What is its replacement?"],
+        ["What did I say initially?", "What did I say most recently?"],
+        ["Retrieve the earlier code.", "Retrieve the updated code."]
+      ]
+    },
+    "dev": {
+      "settings": [["My laundry tag says {id}.", "The cleaner relabelled it {id}."]],
+      "questions": [["Read the initial number on the tag.", "Read the final number on the tag."], ["Which number applied before relabelling?", "Which number applies after relabelling?"]]
+    },
+    "test": {
+      "settings": [["The sound desk assigned channel {id} to my microphone.", "The technician moved that microphone to channel {id}."], ["The museum catalogue lists the sculpture as {id}.", "The curator amended its catalogue entry to {id}."]],
+      "questions": [["What number did the original record contain?", "What number does the current record contain?"], ["Read back the number from before the revision.", "Read back the number from after the revision."], ["Which identifier was in use initially?", "Which identifier is in use now?"], ["What was the old assignment here?", "What is the new assignment here?"]]
+    }
+  },
+  "ja": {
+    "train": {
+      "subjects": ["その記録", "この登録", "私の申し込み", "手元のメモ", "その割り当て", "あの手続き"],
+      "contextual_questions": [
+        ["{}に最初に付いた数字は何番？", "{}に最後に付いた数字は何番？"],
+        ["{}にある当初の番号を教えてください。", "{}にある最新の番号を教えてください。"],
+        ["訂正前、{}は何番になっていましたか？", "訂正後、{}は何番になっていますか？"],
+        ["{}について、もともとの数字はどれでしたか？", "{}について、今の数字はどれですか？"],
+        ["{}の古い記載を数字でお願いします。", "{}の新しい記載を数字でお願いします。"],
+        ["初めの時点の{}の番号をください。", "現時点の{}の番号をください。"]
+      ],
+      "settings": [["私の予約番号は{id}です。", "予約番号が{id}に変わりました。"], ["駐車区画は{id}番です。", "係員から区画を{id}番に移すよう連絡がありました。"], ["入場用の暗証番号は{id}です。", "暗証番号を{id}に差し替えます。"], ["請求書には{id}と記載されています。", "訂正版の請求書には{id}と記載されています。"], ["窓口で{id}番を渡されました。", "窓口から新たに{id}番を受け取りました。"]],
+      "questions": [["最初の数字を読み上げて。", "最後の数字を読み上げて。"], ["元の値を教えて。", "現在の値を教えて。"], ["変更前は何番？", "変更後は何番？"], ["古い番号を答えて。", "新しい番号を答えて。"], ["初めに使っていた番号は？", "今使っている番号は？"], ["どの番号が取り消された？", "どの番号に差し替えられた？"], ["当初の数字はいくつ？", "最新の数字はいくつ？"], ["訂正以前の登録は何番ですか？", "訂正以降の登録は何番ですか？"]]
+    },
+    "dev": {
+      "settings": [["クリーニングの引換札は{id}です。", "店員が引換札を{id}に付け替えました。"]],
+      "questions": [["最初に札に書かれていた番号は？", "最後に札に書かれている番号は？"], ["変更前の札の番号をどうぞ。", "変更後の札の番号をどうぞ。"]]
+    },
+    "test": {
+      "settings": [["音響卓で私のマイクに{id}番のチャンネルが割り当てられました。", "技師がマイクを{id}番のチャンネルに移しました。"], ["美術館の目録で彫刻の登録番号は{id}です。", "学芸員が登録を{id}番に改めました。"]],
+      "questions": [["元の記録には何番とありましたか？", "現在の記録には何番とありますか？"], ["改訂する前の数字を読み返してください。", "改訂した後の数字を読み返してください。"], ["当初の割り当ては何番でしたか？", "今の割り当ては何番ですか？"], ["古いほうの登録番号はいくつでしたか？", "新しいほうの登録番号はいくつですか？"]]
+    }
+  },
+  "zh": {
+    "train": {
+      "subjects": ["这条记录", "我的登记", "这次分配", "这张单子", "我的申请", "那个条目"],
+      "contextual_questions": [
+        ["{}最先填的是几号？", "{}最后填的是几号？"],
+        ["请报出{}最初登记的号码。", "请报出{}最终登记的号码。"],
+        ["修改前，{}是什么编号？", "修改后，{}是什么编号？"],
+        ["{}原先使用的数字是哪个？", "{}现在使用的数字是哪个？"],
+        ["请读一下{}的旧编号。", "请读一下{}的新编号。"],
+        ["开始时{}是多少号？", "目前{}是多少号？"]
+      ],
+      "settings": [["我的预订编号是{id}。", "预订被重新编号为{id}。"], ["分给我的是{id}号停车位。", "管理员让我换到{id}号车位。"], ["进门用的密码是{id}。", "请把门禁密码改成{id}。"], ["这张发票的编号是{id}。", "修订后的发票编号是{id}。"], ["我在窗口领到了{id}号。", "工作人员又发给我{id}号。"]],
+      "questions": [["先说的是几号？", "后说的是几号？"], ["请读出原来的数值。", "请读出当前的数值。"], ["变更前是几号？", "变更后是几号？"], ["告诉我旧号码。", "告诉我新号码。"], ["起初用的是哪个编号？", "现在用的是哪个编号？"], ["哪个号码作废了？", "替换成了哪个号码？"], ["最开始我说了什么数字？", "最后我说了什么数字？"], ["请报出修改以前的编号。", "请报出修改以后的编号。"]]
+    },
+    "dev": {
+      "settings": [["我的洗衣单编号是{id}。", "洗衣店把标签重新编为{id}。"]],
+      "questions": [["标签上起初写的是几号？", "标签上最终写的是几号？"], ["更换前的标签号码是多少？", "更换后的标签号码是多少？"]]
+    },
+    "test": {
+      "settings": [["调音台把我的话筒接在{id}号通道上。", "技术员把这支话筒移到了{id}号通道。"], ["博物馆的目录把这件雕塑登记为{id}号。", "馆员已把它的登记号修订为{id}。"]],
+      "questions": [["原来的记录上写了几号？", "当前的记录上写了几号？"], ["请读一下修订之前登记的数字。", "请读一下修订之后登记的数字。"], ["起初分配的是哪一个编号？", "现在分配的是哪一个编号？"], ["旧的登记号具体是多少？", "新的登记号具体是多少？"]]
+    }
+  }
+}

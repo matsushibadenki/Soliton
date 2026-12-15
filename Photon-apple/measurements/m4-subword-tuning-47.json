@@ -1,0 +1,696 @@
+{
+  "hardware": "Apple M4, 32 GiB",
+  "mlx": "0.32.4",
+  "macos": "27.2.1",
+  "seed": 47,
+  "steps": 3600,
+  "batch": 8,
+  "length": 128,
+  "vocab": 512,
+  "corpus_sha256": "7306f37ca874d6f4619b4d8fa052ffec9f02438e3b3bb77e374a1f74837f3096",
+  "ids_sha256": "b8cbe31f5e849a82357bf8b78a290c9c80ea067d725eb76c41d64fc7026cd930",
+  "offsets_sha256": "55bef88e0e3ce7819bf64b1e3afec9889edc2c5bca0f89a20a0311cca3ad8efc",
+  "dtype": "float32",
+  "train_tokens": 3686400,
+  "train_bytes": 6585784,
+  "tokenizer_sha256": "0e0ca6c1a7b142cc06c97962c77b928ad8f22679f81fd5b08a3efda2d601bf2f",
+  "selection": "lowest development target bits per byte in each family",
+  "runs": {
+    "photon-2-0-0.0003": {
+      "config": {
+        "vocab": 512,
+        "width": 48,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 2,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.0003,
+      "seconds": 31.013,
+      "macs": 14658048,
+      "dev": {
+        "bits_per_byte": 1.761557353981446,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 23.156196942488275
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 12.768163810723125
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 305.51615585778984
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1539.9886368663751
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 246.53213013221028
+          }
+        }
+      }
+    },
+    "photon-2-0-0.001": {
+      "config": {
+        "vocab": 512,
+        "width": 48,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 2,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.001,
+      "seconds": 31.945,
+      "macs": 14658048,
+      "dev": {
+        "bits_per_byte": 1.8688706388097807,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 11.216420977275801
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 10.12973984818178
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 451.726730440829
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1516.2687456318179
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 268.25409478411063
+          }
+        }
+      }
+    },
+    "photon-2-0.3-0.0003": {
+      "config": {
+        "vocab": 512,
+        "width": 48,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 2,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0.3,
+      "lr": 0.0003,
+      "seconds": 39.812,
+      "macs": 14805504,
+      "dev": {
+        "bits_per_byte": 2.22851605416639,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 302.2962168683864
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 177.6020230039897
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 427.005047144302
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1546.547708453258
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 238.59639796306325
+          }
+        }
+      }
+    },
+    "photon-2-0.3-0.001": {
+      "config": {
+        "vocab": 512,
+        "width": 48,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 2,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0.3,
+      "lr": 0.001,
+      "seconds": 27.869,
+      "macs": 14805504,
+      "dev": {
+        "bits_per_byte": 3.1596263149843264,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 661.265796875644
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 515.6477837006383
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 669.355464524203
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1699.6584526301515
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 270.9010907704298
+          }
+        }
+      }
+    },
+    "photon-4-0-0.0003": {
+      "config": {
+        "vocab": 512,
+        "width": 64,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.0003,
+      "seconds": 23.662,
+      "macs": 14632448,
+      "dev": {
+        "bits_per_byte": 1.8975493481185601,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 164.7099503368515
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 153.9890857162123
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 350.7409338664671
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1382.3650459170626
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 240.43459669062722
+          }
+        }
+      }
+    },
+    "photon-4-0-0.001": {
+      "config": {
+        "vocab": 512,
+        "width": 64,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.001,
+      "seconds": 25.043,
+      "macs": 14632448,
+      "dev": {
+        "bits_per_byte": 2.020138380058013,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 196.9129284769141
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 178.65877796945284
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 456.159524104786
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1351.3669479599982
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 257.22898459892787
+          }
+        }
+      }
+    },
+    "photon-4-0.3-0.0003": {
+      "config": {
+        "vocab": 512,
+        "width": 64,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0.3,
+      "lr": 0.0003,
+      "seconds": 24.013,
+      "macs": 14763520,
+      "dev": {
+        "bits_per_byte": 2.1767596897492467,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 307.8076114220497
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 226.90813918648797
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 453.86722926518996
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1403.0375806885652
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 237.90514465479737
+          }
+        }
+      }
+    },
+    "photon-4-0.3-0.001": {
+      "config": {
+        "vocab": 512,
+        "width": 64,
+        "intermediate": 128,
+        "heads": 4,
+        "depth": 1,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0.3,
+      "lr": 0.001,
+      "seconds": 24.765,
+      "macs": 14763520,
+      "dev": {
+        "bits_per_byte": 2.0932479817040335,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 258.4065855817769
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 192.47125500472777
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 447.2392215283959
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1369.9204583488572
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 260.6060414347148
+          }
+        }
+      }
+    },
+    "transformer-0.0003": {
+      "config": {
+        "vocab": 512,
+        "width": 56,
+        "intermediate": 136,
+        "heads": 4,
+        "depth": 2,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.0003,
+      "seconds": 21.929,
+      "macs": 14579712,
+      "dev": {
+        "bits_per_byte": 1.3940352534999567,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 5.451166315322529
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 3.0739965756731347
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 210.62811286280416
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1224.4682419527282
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 240.37306852141978
+          }
+        }
+      }
+    },
+    "transformer-0.001": {
+      "config": {
+        "vocab": 512,
+        "width": 56,
+        "intermediate": 136,
+        "heads": 4,
+        "depth": 2,
+        "chunk": 4,
+        "prefix": 2,
+        "aligned_chunks": false
+      },
+      "alpha": 0,
+      "lr": 0.001,
+      "seconds": 19.835,
+      "macs": 14579712,
+      "dev": {
+        "bits_per_byte": 1.6658645858504086,
+        "groups": {
+          "en": {
+            "cases": 6,
+            "bytes": 258,
+            "bits": 1.1543155960648583
+          },
+          "ja": {
+            "cases": 6,
+            "bytes": 276,
+            "bits": 1.054879086196711
+          },
+          "zh": {
+            "cases": 6,
+            "bytes": 246,
+            "bits": 318.53828868481656
+          },
+          "prose": {
+            "cases": 6,
+            "bytes": 384,
+            "bits": 1375.2164563271351
+          },
+          "recall": {
+            "cases": 9,
+            "bytes": 44,
+            "bits": 316.4004800130804
+          }
+        }
+      }
+    }
+  },
+  "selected": {
+    "photon": "photon-2-0-0.0003",
+    "transformer": "transformer-0.0003"
+  },
+  "checkpoint_sha256": "1dc1f4aa427ed225214a681e31d59e05f3934cac60b050ac4053bc66365d64b3",
+  "holdout": {
+    "photon": {
+      "bits_per_byte": 1.3386742552994326,
+      "groups": {
+        "record": {
+          "cases": 18,
+          "bytes": 780,
+          "bits": 380.07084731939983,
+          "exact": 6
+        },
+        "rephrased": {
+          "cases": 9,
+          "bytes": 390,
+          "bits": 473.3790321441362,
+          "exact": 1
+        },
+        "recall": {
+          "cases": 9,
+          "bytes": 44,
+          "bits": 249.77223374346218,
+          "exact": 0
+        },
+        "prose": {
+          "cases": 6,
+          "bytes": 170,
+          "bits": 749.5030561274166,
+          "exact": 0
+        }
+      },
+      "exact": 7,
+      "cases": 42
+    },
+    "transformer": {
+      "bits_per_byte": 1.1254699456537314,
+      "groups": {
+        "record": {
+          "cases": 18,
+          "bytes": 780,
+          "bits": 223.7328654243791,
+          "exact": 12
+        },
+        "rephrased": {
+          "cases": 9,
+          "bytes": 390,
+          "bits": 390.08926281917604,
+          "exact": 0
+        },
+        "recall": {
+          "cases": 9,
+          "bytes": 44,
+          "bits": 211.41714793911402,
+          "exact": 0
+        },
+        "prose": {
+          "cases": 6,
+          "bytes": 170,
+          "bits": 732.4111286020949,
+          "exact": 0
+        }
+      },
+      "exact": 12,
+      "cases": 42
+    },
+    "published_byte": {
+      "bits_per_byte": 1.9481277276620335,
+      "groups": {
+        "record": {
+          "cases": 18,
+          "bytes": 780,
+          "bits": 1044.1043756998956,
+          "exact": 0
+        },
+        "rephrased": {
+          "cases": 9,
+          "bytes": 390,
+          "bits": 761.3028105686155,
+          "exact": 0
+        },
+        "recall": {
+          "cases": 9,
+          "bytes": 44,
+          "bits": 214.8908720953673,
+          "exact": 0
+        },
+        "prose": {
+          "cases": 6,
+          "bytes": 170,
+          "bits": 675.9107167203758,
+          "exact": 0
+        }
+      },
+      "exact": 0,
+      "cases": 42
+    }
+  },
+  "latency_to_64_bytes": {
+    "Unit 713 displays green. ": {
+      "photon": {
+        "output_ids": 32,
+        "trials_ms": [
+          14.011,
+          12.477,
+          13.527,
+          13.395,
+          11.98,
+          6.539
+        ],
+        "median_ms": 12.936
+      },
+      "transformer": {
+        "output_ids": 34,
+        "trials_ms": [
+          13.644,
+          6.35,
+          11.577,
+          9.948,
+          9.809,
+          5.18
+        ],
+        "median_ms": 9.878499999999999
+      },
+      "published_byte": {
+        "output_ids": 64,
+        "trials_ms": [
+          16.967,
+          12.274,
+          9.872,
+          12.829,
+          12.852,
+          5.819
+        ],
+        "median_ms": 12.5515
+      }
+    },
+    "端末713の表示は黄色です。": {
+      "photon": {
+        "output_ids": 29,
+        "trials_ms": [
+          5.393,
+          5.15,
+          6.523,
+          5.127,
+          6.038,
+          5.348
+        ],
+        "median_ms": 5.3705
+      },
+      "transformer": {
+        "output_ids": 28,
+        "trials_ms": [
+          4.209,
+          4.19,
+          4.18,
+          4.186,
+          4.16,
+          4.233
+        ],
+        "median_ms": 4.188000000000001
+      },
+      "published_byte": {
+        "output_ids": 64,
+        "trials_ms": [
+          6.55,
+          7.079,
+          6.118,
+          7.168,
+          6.189,
+          7.033
+        ],
+        "median_ms": 6.7915
+      }
+    },
+    "设备713显示红灯。": {
+      "photon": {
+        "output_ids": 50,
+        "trials_ms": [
+          10.434,
+          11.022,
+          10.088,
+          9.559,
+          12.712,
+          10.086
+        ],
+        "median_ms": 10.261
+      },
+      "transformer": {
+        "output_ids": 29,
+        "trials_ms": [
+          4.968,
+          5.166,
+          4.916,
+          6.447,
+          4.768,
+          6.017
+        ],
+        "median_ms": 5.067
+      },
+      "published_byte": {
+        "output_ids": 64,
+        "trials_ms": [
+          6.371,
+          6.672,
+          7.899,
+          6.636,
+          7.202,
+          6.709
+        ],
+        "median_ms": 6.6905
+      }
+    }
+  }
+}

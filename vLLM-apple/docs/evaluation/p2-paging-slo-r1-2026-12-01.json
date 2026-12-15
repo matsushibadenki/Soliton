@@ -1,0 +1,1266 @@
+{
+  "rows": [
+    {
+      "mode": "lru",
+      "language": "en",
+      "total_ms": 15097.079125,
+      "energy_joules": 0.62231224,
+      "joules_per_token": 0.0194472575,
+      "rss_bytes": 1290731520,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 5.8494205619999775,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 5,
+                "bytes_per_second": 14004.805968677127
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5197.40125,
+          "short_e2e_ms": 639.96625,
+          "short_ttft_ms": 427.148958,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1429897216,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 4946.440875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 4
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 6.4393086665004375,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5919.160958,
+          "short_e2e_ms": 510.300542,
+          "short_ttft_ms": 391.265125,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1290633216,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 5530.06875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.2049293334994218,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 590.127167,
+          "short_e2e_ms": 604.720417,
+          "short_ttft_ms": 392.498959,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1290764288,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 390.554625,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.5675831455009757,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 915.346125,
+          "short_e2e_ms": 642.174667,
+          "short_ttft_ms": 492.571125,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1290764288,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 684.4875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 36,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 2505,
+          "scheduler_admissions": 9
+        },
+        "cache": {
+          "fetches": 9,
+          "hits": 8,
+          "misses": 1,
+          "prompt_tokens": 4853,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 2348,
+          "submitted_prefill_tokens": 2505,
+          "removed_entries": 15,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 265814016,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 9,
+          "table_entries": 256000,
+          "shared_instances": 8,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "lru",
+      "language": "ja",
+      "total_ms": 11969.072667,
+      "energy_joules": 0.49712342,
+      "joules_per_token": 0.015535106875,
+      "rss_bytes": 1184923648,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 6.402977687999737,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 5,
+                "bytes_per_second": 12794.047393532534
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5828.179042,
+          "short_e2e_ms": 564.836708,
+          "short_ttft_ms": 398.811,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1291173888,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 5614.071333,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.6608566880004219,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 582.203708,
+          "short_e2e_ms": 1068.457042,
+          "short_ttft_ms": 865.710875,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1291173888,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 421.646833,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.8167008954997073,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 729.52975,
+          "short_e2e_ms": 1075.104167,
+          "short_ttft_ms": 855.869083,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1291173888,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 503.986875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 2.0524767505003183,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 922.098917,
+          "short_e2e_ms": 1118.828792,
+          "short_ttft_ms": 993.16975,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1291010048,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 727.546917,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 68,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 3850,
+          "scheduler_admissions": 17
+        },
+        "cache": {
+          "fetches": 17,
+          "hits": 16,
+          "misses": 1,
+          "prompt_tokens": 9701,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 5851,
+          "submitted_prefill_tokens": 3850,
+          "removed_entries": 31,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 267091968,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 17,
+          "table_entries": 256000,
+          "shared_instances": 16,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "lru",
+      "language": "zh",
+      "total_ms": 11342.290917,
+      "energy_joules": 0.508231307,
+      "joules_per_token": 0.01588222834375,
+      "rss_bytes": 1136885760,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 6.105145062500014,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5491.767875,
+          "short_e2e_ms": 600.591541,
+          "short_ttft_ms": 399.134541,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1185169408,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 5144.5285,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.4197168334994785,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 729.84875,
+          "short_e2e_ms": 681.412208,
+          "short_ttft_ms": 559.885,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1136541696,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 570.6065,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.6799987499998679,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 863.009375,
+          "short_e2e_ms": 806.096334,
+          "short_ttft_ms": 615.933,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1136820224,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 631.954167,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 2.1034648125005333,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 1241.411042,
+          "short_e2e_ms": 852.211334,
+          "short_ttft_ms": 589.242459,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 1136918528,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 925.290708,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 100,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 5179,
+          "scheduler_admissions": 25
+        },
+        "cache": {
+          "fetches": 25,
+          "hits": 24,
+          "misses": 1,
+          "prompt_tokens": 14533,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 9354,
+          "submitted_prefill_tokens": 5179,
+          "removed_entries": 47,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 265814016,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 25,
+          "table_entries": 256000,
+          "shared_instances": 24,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "semantic",
+      "language": "en",
+      "total_ms": 11594.3365,
+      "energy_joules": 0.510897095,
+      "joules_per_token": 0.01596553421875,
+      "rss_bytes": 651575296,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 5.87493831250049,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 10,
+                "bytes_per_second": 27887.95239796594
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5363.602792,
+          "short_e2e_ms": 497.573792,
+          "short_ttft_ms": 353.97025,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 728154112,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 5177.142125,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.584564604499974,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 877.54275,
+          "short_e2e_ms": 694.266875,
+          "short_ttft_ms": 480.891417,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 705511424,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 663.822291,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.749356958500357,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 1256.773458,
+          "short_e2e_ms": 475.407375,
+          "short_ttft_ms": 351.507583,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 705806336,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 858.75375,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 2.3388176249991375,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 1362.84175,
+          "short_e2e_ms": 959.967,
+          "short_ttft_ms": 492.134209,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 705806336,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 1083.576542,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 36,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 1781,
+          "scheduler_admissions": 9
+        },
+        "cache": {
+          "fetches": 9,
+          "hits": 3,
+          "misses": 6,
+          "prompt_tokens": 4853,
+          "skipped_short_inserts": 10,
+          "reused_tokens": 3072,
+          "submitted_prefill_tokens": 1781,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252182528,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252182528,
+            "evictions": 4,
+            "captures": 8,
+            "hits": 3,
+            "misses": 6,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 9,
+          "table_entries": 256000,
+          "shared_instances": 8,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "semantic",
+      "language": "ja",
+      "total_ms": 13911.606375,
+      "energy_joules": 0.538033622,
+      "joules_per_token": 0.0168135506875,
+      "rss_bytes": 410779648,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 6.75057170799937,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 66,
+                "bytes_per_second": 160185.54379899654
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 16,
+                "bytes_per_second": 38832.85910278704
+              }
+            }
+          },
+          "long_e2e_ms": 5941.857917,
+          "short_e2e_ms": 747.316625,
+          "short_ttft_ms": 452.4195,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 650297344,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 5617.709167,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 2.1363997705002475,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 1658.503,
+          "short_e2e_ms": 459.024833,
+          "short_ttft_ms": 301.428542,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 412565504,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 1489.651625,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 3.176200583499849,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 2386.195625,
+          "short_e2e_ms": 774.801542,
+          "short_ttft_ms": 561.5155,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 410828800,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 1827.201375,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.75077579200115,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 1418.004625,
+          "short_e2e_ms": 318.828042,
+          "short_ttft_ms": 204.202,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 410664960,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 1232.314625,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 68,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 3557,
+          "scheduler_admissions": 17
+        },
+        "cache": {
+          "fetches": 17,
+          "hits": 6,
+          "misses": 11,
+          "prompt_tokens": 9701,
+          "skipped_short_inserts": 18,
+          "reused_tokens": 6144,
+          "submitted_prefill_tokens": 3557,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252608512,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252608512,
+            "evictions": 9,
+            "captures": 16,
+            "hits": 6,
+            "misses": 11,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 17,
+          "table_entries": 256000,
+          "shared_instances": 16,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "semantic",
+      "language": "zh",
+      "total_ms": 10560.214708,
+      "energy_joules": 0.389556701,
+      "joules_per_token": 0.01217364690625,
+      "rss_bytes": 409501696,
+      "trials": [
+        {
+          "index": 0,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 5.975804187999529,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 5178.697584,
+          "short_e2e_ms": 785.066458,
+          "short_ttft_ms": 533.864875,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 411484160,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 4950.541792,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.3892157294994831,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 710.911083,
+          "short_e2e_ms": 663.161083,
+          "short_ttft_ms": 374.824791,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 409419776,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 578.724708,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.5510186459996476,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 880.7915,
+          "short_e2e_ms": 653.896834,
+          "short_ttft_ms": 416.133125,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 409468928,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 711.160709,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "paging": {
+            "available": true,
+            "source": "vm_stat",
+            "elapsed_seconds": 1.5972234999999273,
+            "scope": "system-wide paging; cumulative counters; diagnostic only",
+            "timing": "host monotonic midpoint estimates for vm_stat calls",
+            "page_size_bytes": 16384,
+            "rates": {
+              "pageouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapins": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              },
+              "swapouts": {
+                "pages": 0,
+                "bytes_per_second": 0.0
+              }
+            }
+          },
+          "long_e2e_ms": 977.113875,
+          "short_e2e_ms": 608.056834,
+          "short_ttft_ms": 403.106792,
+          "long_slo_passed": true,
+          "short_slo_passed": true,
+          "peak_rss_bytes": 409501696,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 776.14725,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 100,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 5317,
+          "scheduler_admissions": 25
+        },
+        "cache": {
+          "fetches": 25,
+          "hits": 9,
+          "misses": 16,
+          "prompt_tokens": 14533,
+          "skipped_short_inserts": 26,
+          "reused_tokens": 9216,
+          "submitted_prefill_tokens": 5317,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252182528,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252182528,
+            "evictions": 14,
+            "captures": 24,
+            "hits": 9,
+            "misses": 16,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 25,
+          "table_entries": 256000,
+          "shared_instances": 24,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    }
+  ],
+  "passed": true,
+  "compare_reuse": true,
+  "diverse_shorts": true,
+  "observe_paging": true,
+  "slo": {
+    "long_ttft_ms": 10000,
+    "long_e2e_ms": 20000,
+    "short_ttft_ms": 5000,
+    "short_e2e_ms": 10000
+  },
+  "scope": "live P2 HTTP; includes first request saving and later reuse; process energy",
+  "execution_order": [
+    "lru",
+    "semantic"
+  ],
+  "lru_shutdown_clean": true,
+  "semantic_shutdown_clean": true
+}

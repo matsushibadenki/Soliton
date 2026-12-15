@@ -1,0 +1,611 @@
+{
+  "rows": [
+    {
+      "mode": "semantic",
+      "language": "en",
+      "total_ms": 5300.910875,
+      "energy_joules": 1.17360626,
+      "joules_per_token": 0.036675195625,
+      "rss_bytes": 2021687296,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2021556224,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 2915.229875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2021638144,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 413.857125,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2021654528,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 398.272208,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2021720064,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 442.74425,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 36,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 1781,
+          "scheduler_admissions": 9
+        },
+        "cache": {
+          "fetches": 9,
+          "hits": 3,
+          "misses": 6,
+          "prompt_tokens": 4853,
+          "skipped_short_inserts": 10,
+          "reused_tokens": 3072,
+          "submitted_prefill_tokens": 1781,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252182528,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252182528,
+            "evictions": 4,
+            "captures": 8,
+            "hits": 3,
+            "misses": 6,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 9,
+          "table_entries": 256000,
+          "shared_instances": 8,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "semantic",
+      "language": "ja",
+      "total_ms": 5639.068084,
+      "energy_joules": 0.793235704,
+      "joules_per_token": 0.02478861575,
+      "rss_bytes": 2022014976,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2022014976,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 3045.289625,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2022014976,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 500.431959,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2022031360,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 421.208334,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2022047744,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 454.776458,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 68,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 3557,
+          "scheduler_admissions": 17
+        },
+        "cache": {
+          "fetches": 17,
+          "hits": 6,
+          "misses": 11,
+          "prompt_tokens": 9701,
+          "skipped_short_inserts": 18,
+          "reused_tokens": 6144,
+          "submitted_prefill_tokens": 3557,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252608512,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252608512,
+            "evictions": 9,
+            "captures": 16,
+            "hits": 6,
+            "misses": 11,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 17,
+          "table_entries": 256000,
+          "shared_instances": 16,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "semantic",
+      "language": "zh",
+      "total_ms": 5570.59675,
+      "energy_joules": 1.025807052,
+      "joules_per_token": 0.032056470375,
+      "rss_bytes": 2021982208,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2022064128,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 3135.227416,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 0
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2022014976,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 434.972291,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2022014976,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 436.441917,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2022014976,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 464.904334,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1024
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 100,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 5317,
+          "scheduler_admissions": 25
+        },
+        "cache": {
+          "fetches": 25,
+          "hits": 9,
+          "misses": 16,
+          "prompt_tokens": 14533,
+          "skipped_short_inserts": 26,
+          "reused_tokens": 9216,
+          "submitted_prefill_tokens": 5317,
+          "removed_entries": 0,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 512,
+          "cache_bytes": 252182528,
+          "cache_entries": 1,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "semantic_anchor_accounting",
+          "removal_reason": "semantic entry or byte budget resize",
+          "semantic_state": {
+            "enabled": true,
+            "capacity_entries": 4,
+            "capacity_bytes": 268435456,
+            "entry_count": 1,
+            "resident_bytes": 252182528,
+            "evictions": 14,
+            "captures": 24,
+            "hits": 9,
+            "misses": 16,
+            "restore_failures": 0,
+            "release_failures": 0,
+            "pending_releases": 0,
+            "dropped_release_handles": 0
+          }
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 25,
+          "table_entries": 256000,
+          "shared_instances": 24,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "lru",
+      "language": "en",
+      "total_ms": 6956.8055,
+      "energy_joules": 1.284428598,
+      "joules_per_token": 0.0401383936875,
+      "rss_bytes": 2015985664,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2015969280,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 2329.396375,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 4
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2016018432,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 3194.640792,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2016018432,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 167.681,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2016018432,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 161.939542,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 36,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 2505,
+          "scheduler_admissions": 9
+        },
+        "cache": {
+          "fetches": 9,
+          "hits": 8,
+          "misses": 1,
+          "prompt_tokens": 4853,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 2348,
+          "submitted_prefill_tokens": 2505,
+          "removed_entries": 15,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 265814016,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 9,
+          "table_entries": 256000,
+          "shared_instances": 8,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "lru",
+      "language": "ja",
+      "total_ms": 4897.376417,
+      "energy_joules": 0.77434689,
+      "joules_per_token": 0.0241983403125,
+      "rss_bytes": 2016002048,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2016165888,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 3187.271875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2016034816,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 173.717125,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2016034816,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 167.533333,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2016034816,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 180.631209,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 68,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 3850,
+          "scheduler_admissions": 17
+        },
+        "cache": {
+          "fetches": 17,
+          "hits": 16,
+          "misses": 1,
+          "prompt_tokens": 9701,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 5851,
+          "submitted_prefill_tokens": 3850,
+          "removed_entries": 31,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 267091968,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 17,
+          "table_entries": 256000,
+          "shared_instances": 16,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    },
+    {
+      "mode": "lru",
+      "language": "zh",
+      "total_ms": 5586.254417,
+      "energy_joules": 0.59117262,
+      "joules_per_token": 0.018474144375,
+      "rss_bytes": 2016051200,
+      "trials": [
+        {
+          "index": 0,
+          "peak_rss_bytes": 2016165888,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 3602.553375,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 5
+        },
+        {
+          "index": 1,
+          "peak_rss_bytes": 2016067584,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 200.236875,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 2,
+          "peak_rss_bytes": 2016083968,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 228.319125,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        },
+        {
+          "index": 3,
+          "peak_rss_bytes": 2016083968,
+          "short_output_tokens": 4,
+          "short_quality_passed": true,
+          "quality_passed": true,
+          "ttft_ms": 201.141333,
+          "output_tokens": 4,
+          "cached_prompt_tokens": 1158
+        }
+      ],
+      "diagnostics": {
+        "scheduler": {
+          "decode_steps": 100,
+          "multi_sequence_decode_steps": 0,
+          "maximum_decode_width": 1,
+          "submitted_prefill_tokens": 5179,
+          "scheduler_admissions": 25
+        },
+        "cache": {
+          "fetches": 25,
+          "hits": 24,
+          "misses": 1,
+          "prompt_tokens": 14533,
+          "skipped_short_inserts": 0,
+          "reused_tokens": 9354,
+          "submitted_prefill_tokens": 5179,
+          "removed_entries": 47,
+          "namespace": "cc1826e7ee31f267ffe22899af3fa1decb61bb01a0a5f822e913455428d5b03e",
+          "enabled": true,
+          "minimum_tokens": 0,
+          "cache_bytes": 265814016,
+          "cache_entries": 3,
+          "snapshot_consistency": "non_atomic",
+          "qualification": false,
+          "cache_bytes_source": "backend_lru_accounting",
+          "removal_reason": "prefix pruning or capacity eviction; not separated"
+        },
+        "compute_dtype": "float32",
+        "scheduler_budget_ms": 50,
+        "norm_weight_reuse": {
+          "weights_built": 105
+        },
+        "spm_tokenmap_reuse": {
+          "tables_built": 1,
+          "instances": 25,
+          "table_entries": 256000,
+          "shared_instances": 24,
+          "scope": "immutable table per tokenizer; independent streaming state; non-atomic counters"
+        },
+        "qualification": false,
+        "experimental": true
+      }
+    }
+  ],
+  "passed": true,
+  "compare_reuse": true,
+  "diverse_shorts": true,
+  "scope": "live P2 HTTP; includes first request saving and later reuse; process energy",
+  "execution_order": [
+    "semantic",
+    "lru"
+  ],
+  "semantic_shutdown_clean": true,
+  "lru_shutdown_clean": true
+}

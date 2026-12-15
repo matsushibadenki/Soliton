@@ -1,0 +1,577 @@
+{
+  "date": "2026-12-14",
+  "versions": {
+    "tauriRust": "2.13.1",
+    "tauriCli": "2.13.1",
+    "tauriJsApi": "2.13.0",
+    "tauriBuild": "2.8.1",
+    "rusqlite": "0.44.0",
+    "sqliteBundled": "3.55.0",
+    "lucideReact": "1.91.0",
+    "playwright": "1.66.0",
+    "app": "0.1.19",
+    "strataRetained": "0.2.29",
+    "strataRevision": "3f72fa282604d2405e00a73c928c5076bc0c0df0"
+  },
+  "strataHoldReason": "Official v0.2.30 known issues instruct Macs to keep v0.2.29 while Mac release files await signing/notarization",
+  "strataReleaseReference": "https://github.com/Niko1221/Strata/releases/tag/v0.2.30",
+  "vllmAppleLocalRevision": "95958936ca661d6d9016e367952a21aef6498575",
+  "vllmAppleOriginHeadObserved": "65b2aa26ad7f879637278a62e0acfa9f50c700c8",
+  "preservation": {
+    "runtimeSourceHashIdenticalCount": 104,
+    "strataInstallIdentical": true,
+    "vllmExistingDiffIdentical": true,
+    "strataPinIdentical": true,
+    "ordinaryModelsSettingsAndStateNotUsed": true
+  },
+  "cargoDelta": {
+    "removed": [
+      [
+        "android_system_properties",
+        "0.1.7"
+      ],
+      [
+        "aws-lc-rs",
+        "1.19.0"
+      ],
+      [
+        "aws-lc-sys",
+        "0.47.0"
+      ],
+      [
+        "bs58",
+        "0.5.1"
+      ],
+      [
+        "bytemuck",
+        "1.25.2"
+      ],
+      [
+        "cc",
+        "1.13.0"
+      ],
+      [
+        "chrono",
+        "0.4.45"
+      ],
+      [
+        "cookie",
+        "0.18.3"
+      ],
+      [
+        "cpufeatures",
+        "0.3.1"
+      ],
+      [
+        "find-msvc-tools",
+        "0.1.17"
+      ],
+      [
+        "fs_extra",
+        "1.3.0"
+      ],
+      [
+        "hashlink",
+        "0.12.2"
+      ],
+      [
+        "hex",
+        "0.4.3"
+      ],
+      [
+        "hybrid-array",
+        "0.4.15"
+      ],
+      [
+        "hyper-util",
+        "0.1.21"
+      ],
+      [
+        "iana-time-zone",
+        "0.1.65"
+      ],
+      [
+        "iana-time-zone-haiku",
+        "0.1.2"
+      ],
+      [
+        "indexmap",
+        "2.14.2"
+      ],
+      [
+        "jiff",
+        "0.2.46"
+      ],
+      [
+        "jiff",
+        "1.1.0"
+      ],
+      [
+        "jiff-core",
+        "0.1.8"
+      ],
+      [
+        "jiff-core",
+        "1.1.0"
+      ],
+      [
+        "jiff-static",
+        "0.2.46"
+      ],
+      [
+        "jiff-static",
+        "1.1.0"
+      ],
+      [
+        "jiff-tzdb",
+        "0.1.10"
+      ],
+      [
+        "jiff-tzdb",
+        "1.0.0"
+      ],
+      [
+        "jiff-tzdb-platform",
+        "0.1.3"
+      ],
+      [
+        "jiff-tzdb-platform",
+        "1.0.0"
+      ],
+      [
+        "libsqlite3-sys",
+        "0.40.0"
+      ],
+      [
+        "mio",
+        "1.2.5"
+      ],
+      [
+        "num-traits",
+        "0.2.19"
+      ],
+      [
+        "portable-atomic",
+        "1.15.0"
+      ],
+      [
+        "portable-atomic-util",
+        "0.2.8"
+      ],
+      [
+        "rand",
+        "0.10.4"
+      ],
+      [
+        "ref-cast",
+        "1.0.27"
+      ],
+      [
+        "ref-cast-impl",
+        "1.0.27"
+      ],
+      [
+        "rusqlite",
+        "0.43.0"
+      ],
+      [
+        "rustls",
+        "0.23.48"
+      ],
+      [
+        "schemars",
+        "0.9.0"
+      ],
+      [
+        "schemars",
+        "1.2.3"
+      ],
+      [
+        "siphasher",
+        "1.0.4"
+      ],
+      [
+        "socket2",
+        "0.6.5"
+      ],
+      [
+        "softbuffer",
+        "0.4.8"
+      ],
+      [
+        "sqlite-wasm-rs",
+        "0.6.3"
+      ],
+      [
+        "tauri",
+        "2.13.0"
+      ],
+      [
+        "tauri-build",
+        "2.8.0"
+      ],
+      [
+        "tauri-codegen",
+        "2.8.0"
+      ],
+      [
+        "tauri-macros",
+        "2.8.0"
+      ],
+      [
+        "tauri-plugin",
+        "2.8.0"
+      ],
+      [
+        "tauri-runtime",
+        "2.13.0"
+      ],
+      [
+        "tauri-runtime-wry",
+        "2.13.0"
+      ],
+      [
+        "tauri-utils",
+        "2.11.0"
+      ],
+      [
+        "tokio",
+        "1.54.1"
+      ],
+      [
+        "tracing-core",
+        "0.1.36"
+      ]
+    ],
+    "added": [
+      [
+        "aws-lc-rs",
+        "1.20.0"
+      ],
+      [
+        "aws-lc-sys",
+        "0.48.0"
+      ],
+      [
+        "cc",
+        "1.14.0"
+      ],
+      [
+        "cookie",
+        "0.18.4"
+      ],
+      [
+        "cpufeatures",
+        "0.3.2"
+      ],
+      [
+        "find-msvc-tools",
+        "0.1.18"
+      ],
+      [
+        "hashlink",
+        "0.12.3"
+      ],
+      [
+        "hybrid-array",
+        "0.4.16"
+      ],
+      [
+        "hyper-util",
+        "0.1.22"
+      ],
+      [
+        "indexmap",
+        "2.15.0"
+      ],
+      [
+        "libsqlite3-sys",
+        "0.41.0"
+      ],
+      [
+        "mio",
+        "1.2.6"
+      ],
+      [
+        "rand",
+        "0.10.5"
+      ],
+      [
+        "rusqlite",
+        "0.44.0"
+      ],
+      [
+        "rustls",
+        "0.23.49"
+      ],
+      [
+        "siphasher",
+        "1.0.5"
+      ],
+      [
+        "socket2",
+        "0.6.7"
+      ],
+      [
+        "sqlite-wasm-rs",
+        "0.7.0"
+      ],
+      [
+        "tauri",
+        "2.13.1"
+      ],
+      [
+        "tauri-build",
+        "2.8.1"
+      ],
+      [
+        "tauri-codegen",
+        "2.8.1"
+      ],
+      [
+        "tauri-macros",
+        "2.8.1"
+      ],
+      [
+        "tauri-plugin",
+        "2.8.1"
+      ],
+      [
+        "tauri-runtime",
+        "2.13.1"
+      ],
+      [
+        "tauri-runtime-wry",
+        "2.14.0"
+      ],
+      [
+        "tauri-utils",
+        "2.11.1"
+      ],
+      [
+        "tokio",
+        "1.54.2"
+      ],
+      [
+        "tracing-core",
+        "0.1.37"
+      ]
+    ]
+  },
+  "registryDirectCrateScan": [
+    {
+      "name": "axum",
+      "constraint": "0.8.9",
+      "latestStable": "0.8.9"
+    },
+    {
+      "name": "tokio",
+      "constraint": "1.54.1",
+      "latestStable": "1.54.2"
+    },
+    {
+      "name": "serde",
+      "constraint": "1",
+      "latestStable": "1.0.230"
+    },
+    {
+      "name": "serde_json",
+      "constraint": "1.0.154",
+      "latestStable": "1.0.157"
+    },
+    {
+      "name": "reqwest",
+      "constraint": "0.13.5",
+      "latestStable": "0.13.5"
+    },
+    {
+      "name": "tower-http",
+      "constraint": "0.7.1",
+      "latestStable": "0.7.1"
+    },
+    {
+      "name": "uuid",
+      "constraint": "1.29.1",
+      "latestStable": "1.29.3"
+    },
+    {
+      "name": "libc",
+      "constraint": "0.2",
+      "latestStable": "0.2.191"
+    },
+    {
+      "name": "tokio-stream",
+      "constraint": "0.1.19",
+      "latestStable": "0.1.19"
+    },
+    {
+      "name": "rusqlite",
+      "constraint": "0.43.0",
+      "latestStable": "0.44.0"
+    },
+    {
+      "name": "sha2",
+      "constraint": "0.11.1",
+      "latestStable": "0.11.3"
+    },
+    {
+      "name": "futures-util",
+      "constraint": "0.3",
+      "latestStable": "0.3.34"
+    },
+    {
+      "name": "tokio-tungstenite",
+      "constraint": "0.30.0",
+      "latestStable": "0.30.0"
+    },
+    {
+      "name": "base64",
+      "constraint": "0.23.1",
+      "latestStable": "0.23.1"
+    },
+    {
+      "name": "tauri",
+      "constraint": "2.13.1",
+      "latestStable": "2.13.1"
+    },
+    {
+      "name": "percent-encoding",
+      "constraint": "2",
+      "latestStable": "2.3.2"
+    },
+    {
+      "name": "tauri-plugin-dialog",
+      "constraint": "2.8.4",
+      "latestStable": "2.9.0"
+    },
+    {
+      "name": "semver",
+      "constraint": "1",
+      "latestStable": "1.0.28"
+    },
+    {
+      "name": "cc",
+      "constraint": "1",
+      "latestStable": "1.14.0"
+    },
+    {
+      "name": "tauri-build",
+      "constraint": "2.8.1",
+      "latestStable": "2.8.1"
+    }
+  ],
+  "cargoAdditionalCompatibleUpdates": 0,
+  "npmOutdated": {},
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "tests": {
+    "core": 227,
+    "desktop": 18,
+    "desktopIgnoredLiveChecks": 3,
+    "upstreamContracts": 3,
+    "macCompatibilityRunner": 47,
+    "distributionUnit": 7,
+    "nativeDistributionFiles": 68,
+    "relocatedPython": {
+      "python": "3.12.16",
+      "sentencepiece": "0.2.3",
+      "restrictedPath": true
+    },
+    "realInferenceRepeated": false,
+    "fullModelRegenerationRepeated": false,
+    "catalogTests": [
+      "test catalog::tests::distinguishes_invalid_and_unsupported_weights_and_ignores_partial_downloads ... ok",
+      "test catalog::tests::old_settings_remain_readable_and_custom_locations_are_bounded ... ok",
+      "test catalog::tests::managed_downloads_appear_without_a_custom_setting ... ok",
+      "test catalog::tests::deduplicates_hf_symlinks_hardlinks_and_cycles_but_preserves_sources ... ok",
+      "test catalog::tests::selected_config_discovers_external_native_and_pack_paths ... ok",
+      "test catalog::tests::scans_strata_relocated_data_and_limits_deep_trees ... ok",
+      "test catalog::tests::scans_all_providers_and_configured_locations_without_writing ... ok"
+    ]
+  },
+  "checks": {
+    "build": {
+      "sha256": "d29db749cfaa2abada3f47ffbffd9d9e58031f5c56e14c797674a38c476a1e28",
+      "lastLines": "tf           32.96 kB\ndist/assets/KaTeX_AMS-Regular-DMm9YOAa.woff              33.51 kB\ndist/assets/KaTeX_Main-Italic-3WenGoN9.ttf               33.58 kB\ndist/assets/KaTeX_Main-Bold-waoOVXN0.ttf                 51.33 kB\ndist/assets/KaTeX_Main-Regular-ypZvNtVU.ttf              53.58 kB\ndist/assets/KaTeX_AMS-Regular-DRggAlZN.ttf               63.63 kB\ndist/frontend-licenses.md                               112.12 kB\ndist/assets/pdf.worker.min-B5Yc7dP4.mjs               1,327.59 kB\ndist/assets/index-Cf304E00.css                           88.56 kB \u2502 gzip:  19.81 kB\ndist/assets/promptPdf-DqVh4OYb.js                       499.63 kB \u2502 gzip: 152.61 kB\ndist/assets/index-PMSmPgJI.js                           944.10 kB \u2502 gzip: 292.67 kB\n\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive \"use client\" in \"node_modules/lucide-react/dist/esm/Icon.mjs\" may not be preserved when bundling.\n   \u256d\u2500[ node_modules/lucide-react/dist/esm/Icon.mjs:2:1 ]\n   \u2502\n 2 \u2502 \"use client\";\n   \u2502 \u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500  \n   \u2502       \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 module level directive may not be preserved\n   \u2502 \n   \u2502 Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives\n\u2500\u2500\u2500\u256f\n\n[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive \"use client\" in \"node_modules/lucide-react/dist/esm/context.mjs\" may not be preserved when bundling.\n   \u256d\u2500[ node_modules/lucide-react/dist/esm/context.mjs:2:1 ]\n   \u2502\n 2 \u2502 \"use client\";\n   \u2502 \u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500  \n   \u2502       \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 module level directive may not be preserved\n   \u2502 \n   \u2502 Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives\n\u2500\u2500\u2500\u256f\n\n\u2713 built in 488ms\n"
+    },
+    "check": {
+      "sha256": "0af3ba213e3eff1389151a85f6d6c1a22e82ebdce5517d804ed0f3416b5de204",
+      "lastLines": " Downloading crates ...\n  Downloaded rusqlite v0.44.0\n  Downloaded libsqlite3-sys v0.41.0\n   Compiling libsqlite3-sys v0.41.0\nwarning: soliton@0.1.19: src/microphone.m:12:98: warning: unused parameter 'granted' [-Wunused-parameter]\nwarning: soliton@0.1.19:    12 |             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL granted) {}];\nwarning: soliton@0.1.19:       |                                                                                                  ^\nwarning: soliton@0.1.19: 1 warning generated.\n    Checking rusqlite v0.44.0\n    Checking studio-core v0.1.19 (/Users/Shared/Program/Tauri/Soliton/crates/studio-core)\n    Checking soliton v0.1.19 (/Users/Shared/Program/Tauri/Soliton/src-tauri)\n    Checking studio-server v0.1.19 (/Users/Shared/Program/Tauri/Soliton/crates/studio-server)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.52s\n"
+    },
+    "core": {
+      "sha256": "2b4613c42c1b99c4ab6976d86a91b655f1214a86208f536d441cd2009ada5004",
+      "lastLines": "changed_history ... ok\ntest tests::saves_document_and_restores_without_stale_windows_or_generation ... ok\ntest tests::managed_mlx_retries_only_explicit_pre_generation_busy ... ok\ntest tests::streamed_chat_publishes_complete_frames_and_appends_multilingual_content ... ok\ntest preparation::tests::successful_setup_applies_config_without_starting_engine ... ok\ntest token_budget::tests::budget_covers_templates_output_and_unsupported_shapes ... ok\ntest tests::failed_omni_ssd_slot_setup_persists_the_error_without_releasing_the_slot ... ok\ntest token_budget::tests::missing_counter_fails_closed_without_launching_inference ... ok\ntest token_budget::tests::preparation_never_counts_or_restarts_a_failed_worker ... ok\ntest token_budget::tests::bad_frames_and_dead_workers_require_restart ... ok\ntest vllm_inspect::tests::report_requires_bound_evidence_and_never_exposes_process_details ... ok\ntest vllm_inspect::tests::shared_diagnostic_disappears_after_settings_change_or_expiry ... ok\ntest tests::interrupted_omni_dispatch_before_headers_keeps_queued_slot_owned ... ok\ntest token_budget::tests::reuse_failure_and_stop_are_isolated ... ok\ntest preparation::tests::cancellation_and_failure_preserve_existing_engine_config ... ok\ntest token_budget::tests::cancelled_count_settles_its_partial_reply_before_the_next_request ... ok\ntest preparation::tests::preparation_and_repreparation_apply_memory_policy ... ok\ntest tests::stalled_or_oversized_engine_rejections_release_chat_without_retrying ... ok\ntest prefix_staging::tests::staging_rejects_links_nested_unknown_and_unbounded_inventories ... ok\ntest prefix_store::tests::eviction_handles_entry_limit_and_protects_recent_temporaries ... ok\ntest tests::state_sampling_shares_frames_and_reuses_unchanged_messages ... ok\n\ntest result: ok. 227 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.86s\n\n   Doc-tests studio_core\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    "desktop-tests": {
+      "sha256": "3ba55b228fd96d27ae37724ac3c327dfec1dea53464d0b806c712f047a619814",
+      "lastLines": "lic Hub metadata and probes a configured MLX-LM environment\ntest hub::tests::live_download_and_repeat ... ignored, downloads a public Hugging Face configuration\ntest hub::tests::live_hub_search_and_choices ... ignored, reads live public Hugging Face search and pinned GGUF inventory\ntest hub::tests::quantization_matches_complete_names_and_gguf_shards ... ok\ntest hub::tests::repository_paths_allow_nested_files_and_reject_unsafe_components ... ok\ntest hub::tests::resumed_ranges_distinguish_a_segment_from_the_complete_file ... ok\ntest hub::tests::pause_interrupts_pending_network_work_and_idle_timeout_resets_per_read ... ok\ntest hub::tests::gguf_choices_skip_incomplete_sets_and_report_the_selected_set_total ... ok\ntest installation::tests::classifies_space_and_permissions ... ok\ntest installation::tests::refuses_low_space_before_extraction ... ok\ntest installation::tests::rejects_unwritable_target ... ok\ntest hub::tests::capacity_counts_remaining_bytes_before_transferring_a_bundle ... ok\ntest hub::tests::verified_download_publishes_only_matching_bytes ... ok\ntest strata_migration::tests::migrates_only_reviewed_managed_config_with_existing_assets ... ok\ntest hub::tests::paused_body_and_capped_ranges_preserve_the_resumable_prefix ... ok\ntar: missing-manifest: Not found in archive\ntar: Error exit delayed from previous errors.\ntest bundled_engine_tests::failed_runtime_publish_restores_already_updated_sources ... ok\ntest bundled_engine_tests::metal_update_preserves_configuration_and_failed_extraction_keeps_old_runtime ... ok\ntest bundled_engine_tests::gemma_addon_upgrade_preserves_existing_models_and_config ... ok\ntest bundled_engine_tests::install_is_atomic_and_preserves_existing_tree ... ok\ntest strata_runtime::tests::installed_id_is_reusable_and_generated_files_survive_verification ... ok\ntest bundled_engine_tests::split_revision_update_keeps_sources_and_engine_together ... ok\n\ntest result: ok. 18 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.16s\n\n"
+    },
+    "core-compatible-tranche": {
+      "sha256": "82324ff906774a512aedcdcdcfa4de6cf3ae9287b7ec4b3e10b1ae0c37ceb65e",
+      "lastLines": "generation ... ok\ntest preparation::tests::shared_environment_is_never_used_for_setup_installation ... ok\ntest preparation::tests::successful_setup_applies_config_without_starting_engine ... ok\ntest tests::streamed_chat_publishes_complete_frames_and_appends_multilingual_content ... ok\ntest tests::failed_omni_ssd_slot_setup_persists_the_error_without_releasing_the_slot ... ok\ntest token_budget::tests::budget_covers_templates_output_and_unsupported_shapes ... ok\ntest tests::managed_mlx_retries_only_explicit_pre_generation_busy ... ok\ntest token_budget::tests::missing_counter_fails_closed_without_launching_inference ... ok\ntest token_budget::tests::preparation_never_counts_or_restarts_a_failed_worker ... ok\ntest tests::interrupted_omni_dispatch_before_headers_keeps_queued_slot_owned ... ok\ntest vllm_inspect::tests::report_requires_bound_evidence_and_never_exposes_process_details ... ok\ntest vllm_inspect::tests::shared_diagnostic_disappears_after_settings_change_or_expiry ... ok\ntest preparation::tests::cancellation_and_failure_preserve_existing_engine_config ... ok\ntest token_budget::tests::bad_frames_and_dead_workers_require_restart ... ok\ntest token_budget::tests::reuse_failure_and_stop_are_isolated ... ok\ntest token_budget::tests::cancelled_count_settles_its_partial_reply_before_the_next_request ... ok\ntest preparation::tests::preparation_and_repreparation_apply_memory_policy ... ok\ntest tests::stalled_or_oversized_engine_rejections_release_chat_without_retrying ... ok\ntest prefix_staging::tests::staging_rejects_links_nested_unknown_and_unbounded_inventories ... ok\ntest prefix_store::tests::eviction_handles_entry_limit_and_protects_recent_temporaries ... ok\ntest tests::state_sampling_shares_frames_and_reuses_unchanged_messages ... ok\n\ntest result: ok. 227 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.12s\n\n   Doc-tests studio_core\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    "desktop-tests-compatible-tranche": {
+      "sha256": "f091979cc8d4426b0122f08dedf40b82351f69f35493bdd89c81259d7d508890",
+      "lastLines": "lic Hub metadata and probes a configured MLX-LM environment\ntest hub::tests::live_download_and_repeat ... ignored, downloads a public Hugging Face configuration\ntest hub::tests::live_hub_search_and_choices ... ignored, reads live public Hugging Face search and pinned GGUF inventory\ntest hub::tests::quantization_matches_complete_names_and_gguf_shards ... ok\ntest hub::tests::repository_paths_allow_nested_files_and_reject_unsafe_components ... ok\ntest hub::tests::resumed_ranges_distinguish_a_segment_from_the_complete_file ... ok\ntest hub::tests::pause_interrupts_pending_network_work_and_idle_timeout_resets_per_read ... ok\ntest installation::tests::classifies_space_and_permissions ... ok\ntest installation::tests::refuses_low_space_before_extraction ... ok\ntest installation::tests::rejects_unwritable_target ... ok\ntest hub::tests::gguf_choices_skip_incomplete_sets_and_report_the_selected_set_total ... ok\ntest hub::tests::capacity_counts_remaining_bytes_before_transferring_a_bundle ... ok\ntest hub::tests::verified_download_publishes_only_matching_bytes ... ok\ntest hub::tests::paused_body_and_capped_ranges_preserve_the_resumable_prefix ... ok\ntest strata_migration::tests::migrates_only_reviewed_managed_config_with_existing_assets ... ok\ntar: missing-manifest: Not found in archive\ntar: Error exit delayed from previous errors.\ntest bundled_engine_tests::failed_runtime_publish_restores_already_updated_sources ... ok\ntest bundled_engine_tests::metal_update_preserves_configuration_and_failed_extraction_keeps_old_runtime ... ok\ntest bundled_engine_tests::gemma_addon_upgrade_preserves_existing_models_and_config ... ok\ntest bundled_engine_tests::install_is_atomic_and_preserves_existing_tree ... ok\ntest strata_runtime::tests::installed_id_is_reusable_and_generated_files_survive_verification ... ok\ntest bundled_engine_tests::split_revision_update_keeps_sources_and_engine_together ... ok\n\ntest result: ok. 18 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.13s\n\n"
+    },
+    "upstream": {
+      "sha256": "65ef3364cb0b6e8c097c7d614d4ef7a9bd869f17e64f87ca7e6d2e6755dea234",
+      "lastLines": "\n> soliton@0.1.19 test:upstream\n> python3 scripts/upstream-compatibility.py\n\n...\n----------------------------------------------------------------------\nRan 3 tests in 0.377s\n\nOK\n"
+    },
+    "mac": {
+      "sha256": "df31a6fbfe27832cc722b639c0e3bfa9bb8dcd71aec7dff7f8c379f682f0455a",
+      "lastLines": " {int8,q4_0,k8v4,fp16,fp8,k8v8}]\n                [--vision {yes,no,none,gpu,cpu}] [--vision-tokens N]\n                [--experimental-speed-projection on|off|GGUF] [--port PORT]\n                [--gpu GPU] [--gpus GPUS] [--gpu-roles LIST]\n                [--layer-split LAYER_SPLIT] [--no-remote-expert-opt]\n                [--host HOST] [--api-key API_KEY] [--no-browser] [--browser]\n                [--data-dir DATA_DIR] [--move-data] [--set-default-data-dir]\n                [--models-dir MODELS_DIR] [--feed URL|DIR]\n                [--gguf-dir GGUF_DIR] [--gguf-file ROLE=PATH]\n                [--prepared-beside-files] [--custom-label NAME] [--yes]\n                [--setup] [--no-start] [--output {human,jsonl}] [--update]\n                [--refresh-draft-layer CONFIG] [--rollback-engine] [--build]\n                [--source {auto,modelscope,huggingface}] [--set-source SOURCE]\n                [--prepare-pack PACK_DIR] [--inspect SOURCE [VARIANT ...]]\n                [--cuda {12,13,auto}] [--prebuilt PREBUILT] [--check]\n                [--calibrate]\n                [--draft-vocab {cjk,en,cyrillic,fr,latin,arabic}]\n                [--low-ram {auto,on,off,resident,mmap}]\n                [--resident-budget-gib N] [--tier auto|A|B|C]\n                [--vram-budget-gib N] [--ram-budget-gib N]\n                [--expert-skip {off,medium}] [--turbo-ssd] [--cpu-coexec N]\n                [--thinking on|off] [--loop on|off]\n                [--effort off|low|high|xhigh] [--ple q4|q8]\n                [--vram-reserve-mib N] [--peer-reserve-mib N]\n                [--mtp {on,off,auto}]\n                [--drafter {mtp,dflash2,dfly2,dspark,off}] [--parallel N]\n                [--replicas N] [--replica-profile]\n                [--kv-streaming {auto,on,off}] [--backend {cuda,hip,sycl}]\nsetup.py: error: --model UD-IQ1_S is a size of --family inkling-2-mini\n......................................\n----------------------------------------------------------------------\nRan 47 tests in 1.636s\n\nOK\n"
+    },
+    "distribution-unit": {
+      "sha256": "637ad693971420b70a01476cd5d51065ecc3c7af270c41cfe91899ec8c2db4bd",
+      "lastLines": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.006s\n\nOK\n"
+    },
+    "engines": {
+      "sha256": "ebca56dc542556ed1211b7b6316c66a5a3eaf5e72875c4936796a7662b578fdc",
+      "lastLines": "\n> soliton@0.1.19 test:engines\n> node scripts/engines-smoke.mjs\n\nPASS: Soliton branding, Strata\u2192Apple\u2192Strata stop/switch, readiness, shared chat/history/logs/metrics, private auth, shared metadata diagnostics and cache invalidation, active API stream lock, worker cleanup, EN/JA/ZH, 390/1440px, restart persistence\n"
+    },
+    "workspace": {
+      "sha256": "f1fdc07bd5c4c1f3cc4b5966f3a7881fadd60ac0b3ebe6db0db324386c185511",
+      "lastLines": "\n> soliton@0.1.19 test:workspace\n> node scripts/workspace-smoke.mjs\n\nPASS: two-view rail selection; draft retention; keyboard navigation; reload; invalid request; message preservation; EN/JA/ZH light/dark at 1440/390/320; floating-group content; no overlay/console errors. Native window lifecycle requires native QA.\n"
+    },
+    "docking": {
+      "sha256": "21696233fb50e00ff4196c64fb7d4f2ef6c366ebfd2c7d6831532f2644587f22",
+      "lastLines": "\n> soliton@0.1.19 test:docking\n> node scripts/split-docking-smoke.mjs\n\nPASS: horizontal/vertical split, merge, real edge/center drag, shared two-view geometry, pointer/keyboard resize, reload, isolated group projection, draft/message preservation, EN/JA/ZH light/dark at 1440/390/320, menu bounds, no blank/overlay/console errors.\n"
+    },
+    "floating": {
+      "sha256": "6771968f7a0c130958539d549b5c0154c365d001f1fb55b864ebd05f9179dc4c",
+      "lastLines": "\n> soliton@0.1.19 test:floating\n> node scripts/floating-docking-smoke.mjs\n\nPASS: real Rust host routing + cross-WebView drag payload transport, plain-text Cocoa fallback, floating-to-main split via placeholder, floating-to-floating merge, split inside retained floating host, partial return, direct merge to main, retired-host bookkeeping, invalid-payload rejection, message preservation, no overlay/console errors. Native OS pointer drag is not covered by this fixture.\n"
+    },
+    "reuse": {
+      "sha256": "85585068cd6527a440d7cc83ebcf18bc0fefe1be866e20d13a9b4e9f1cc3b597",
+      "lastLines": "\n> soliton@0.1.19 test:reuse\n> node scripts/reuse-smoke.mjs\n\nPASS: real API model selection, missing-shard refusal, existing-config activation, supervised local preparation without model downloads, 3 languages, 4 responsive selection footers.\n"
+    },
+    "roadmap": {
+      "sha256": "cbb5f2cbb2ea27987c77e670266e5117b223f3a3f9ba40b1c56608c64628a2aa",
+      "lastLines": "\n> soliton@0.1.19 test:roadmap\n> node scripts/roadmap-smoke.mjs\n\nPASS: setup diagnostics, config discovery/selection, no automatic download, consent enforcement, three dialog languages, dialog responsiveness, tabbed preferences and workspace, keyboard tab navigation.\n"
+    },
+    "desktop-build": {
+      "sha256": "fba94bd54811f24c08ed7a0f2264e4f96e6661acd7c846bc916310349cabedbc",
+      "lastLines": "diaTypeAudio completionHandler:^(BOOL granted) {}];\nwarning: soliton@0.1.19:       |                                                                                                  ^\nwarning: soliton@0.1.19: 1 warning generated.\n    Finished `release` profile [optimized] target(s) in 2m 54s\n       Built application at: /Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/soliton\n    Bundling Soliton.app (/Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app)\n     Signing with identity \"-\"\nSigning with identity \"-\"\nSigning /Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app/Contents/MacOS/soliton\n/Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app/Contents/MacOS/soliton: replacing existing signature\nSigning with identity \"-\"\nSigning /Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app\n/Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app: replacing existing signature\n        Warn skipping app notarization, no APPLE_ID & APPLE_PASSWORD & APPLE_TEAM_ID or APPLE_API_KEY & APPLE_API_ISSUER & APPLE_API_KEY_PATH environment variables found\n    Finished 1 bundle at:\n        /Users/Shared/Program/Tauri/Soliton/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app (119.28 MiB)\n\n\n> soliton@0.1.19 postdesktop:build\n> npm run check:distribution\n\n\n> soliton@0.1.19 check:distribution\n> .soliton-runtime/python-build/cpython-3.12.16-macos-aarch64-none/bin/python3 scripts/check-distribution.py\n\n{\"passed\": true, \"nativeFiles\": 68, \"errors\": [], \"output\": \"/Users/Shared/Program/Tauri/Soliton/.soliton-runtime/distribution-preflight.json\"}\nnpm notice\nnpm notice New major version of npm available! 11.20.0 -> 12.2.3\nnpm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3\nnpm notice To update run: npm install -g npm@12.2.3\nnpm notice\n"
+    },
+    "distribution": {
+      "sha256": "1b199968bfa471db649f9b0db463f860ae068d0aceab1b552c94739938d7a6d7",
+      "lastLines": "{\"passed\": true, \"nativeFiles\": 68, \"errors\": [], \"output\": \"docs/evaluation/dependency-distribution-20261214.json\"}\n"
+    }
+  },
+  "pending": [
+    "Strata 0.2.30 until Mac release files arrive",
+    "native/other-host GUI",
+    "real vLLM inference",
+    "new model families",
+    "public notarization"
+  ],
+  "signing": "ad-hoc; installed application not replaced",
+  "distributionEvidence": "dependency-distribution-20261214.json"
+}

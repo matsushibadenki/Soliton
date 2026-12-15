@@ -1,0 +1,335 @@
+{
+  "schemaVersion": 1,
+  "dateJst": "2026-12-05",
+  "host": "Apple M4 / 32 GiB",
+  "scope": "Cross-version functional smoke with a local ad-hoc signed DMG, followed by standalone authenticated text and vision checks. The reference probes were recorded earlier on the same host. These runs do not qualify sustained performance.",
+  "dmg": {
+    "version": "0.1.15",
+    "sha256": "8fc5391dcbea8df68792f05a205d51e9eea0b2854a8a7ad11a62fab6bb239b5b",
+    "appExecutableSha256": "403b864e91c1edae80f6d366a0f28049c6c8b31255c4cbb3dc9e50515a5d9a2e",
+    "nativeDistributionFilesVerified": 66,
+    "signatureAndChecksumVerified": true
+  },
+  "crossVersionLifecycle": {
+    "passed": true,
+    "events": [
+      {
+        "release": "b12600",
+        "verifiedDisplayAndWorkerDirectory": true,
+        "startMs": 9019.66,
+        "answer": "The room code is 4279.",
+        "inputTokens": 24,
+        "firstContentMs": 77.19
+      },
+      {
+        "release": "b12602",
+        "verifiedDisplayAndWorkerDirectory": true,
+        "startMs": 1994.25,
+        "answer": "The room code you gave me earlier was 4279.",
+        "inputTokens": 49,
+        "firstContentMs": 137.67
+      },
+      {
+        "release": "b12600",
+        "verifiedDisplayAndWorkerDirectory": true,
+        "startMs": 1194.41,
+        "answer": "The room code is 4279.",
+        "inputTokens": 81,
+        "firstContentMs": 250.4
+      }
+    ],
+    "priorReceiptAcceptedAndPreserved": true,
+    "selectionAffectsNextStart": true,
+    "configurationAndWeightsPreserved": true,
+    "mixedActivationRejected": "llama.cpp runtime libggml-base.1.0.0.dylib: SHA-256 mismatch",
+    "mixedDirectLaunchRejected": "/studio/action: 400: {\"error\":{\"message\":\"llama.cpp runtime libggml-base.1.0.0.dylib: SHA-256 mismatch\",\"type\":\"studio_error\"}}",
+    "restoredSelection": "b12600",
+    "cleanStop": true,
+    "candidateReceipt": {
+      "archiveSha256": "bf9131abd5406665ec46348c6432b13adbd40f9ffad553af12116a82527965ae",
+      "installationId": "b12602-710e9bff-bd0e-4baf-8cb0-88d8d3a830e3",
+      "license": {
+        "path": "LICENSE",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d",
+        "spdx": "MIT"
+      },
+      "platform": "macos-arm64",
+      "profiles": [
+        "strata-inkling-metal",
+        "strata-rwkv7-metal"
+      ],
+      "protocolVersion": 1,
+      "release": "https://github.com/ggml-org/llama.cpp/releases/tag/b12602",
+      "revision": "418fe97b5f01b11eeb89f30d8a0459433edbf1d2",
+      "runtimeFilesSha256": {
+        "libggml-base.1.0.0.dylib": "6e4db6349fd5e63ada797174d682378bffcccc7dbe25e0cb1613858910e42a9f",
+        "libggml-base.1.dylib": "6e4db6349fd5e63ada797174d682378bffcccc7dbe25e0cb1613858910e42a9f",
+        "libggml-base.dylib": "6e4db6349fd5e63ada797174d682378bffcccc7dbe25e0cb1613858910e42a9f",
+        "libggml-blas.1.0.0.dylib": "8bfc2b86400db027c4d85571e838c149bd09e66093d707405f9be37fd51bdccc",
+        "libggml-blas.1.dylib": "8bfc2b86400db027c4d85571e838c149bd09e66093d707405f9be37fd51bdccc",
+        "libggml-blas.dylib": "8bfc2b86400db027c4d85571e838c149bd09e66093d707405f9be37fd51bdccc",
+        "libggml-cpu.1.0.0.dylib": "ba20732e5fd82e00a01d3e3c9abd2c79babb31d025f93a916f55b8098001be82",
+        "libggml-cpu.1.dylib": "ba20732e5fd82e00a01d3e3c9abd2c79babb31d025f93a916f55b8098001be82",
+        "libggml-cpu.dylib": "ba20732e5fd82e00a01d3e3c9abd2c79babb31d025f93a916f55b8098001be82",
+        "libggml-metal.1.0.0.dylib": "072d36cd371406654118e1d4454f6b70b72695d87e334448ff6bc90efbeca13f",
+        "libggml-metal.1.dylib": "072d36cd371406654118e1d4454f6b70b72695d87e334448ff6bc90efbeca13f",
+        "libggml-metal.dylib": "072d36cd371406654118e1d4454f6b70b72695d87e334448ff6bc90efbeca13f",
+        "libggml-rpc.1.0.0.dylib": "c1bef32eef9c6165ee283032f27ff998c30b804cd46cedb37d01a27732b52363",
+        "libggml-rpc.1.dylib": "c1bef32eef9c6165ee283032f27ff998c30b804cd46cedb37d01a27732b52363",
+        "libggml-rpc.dylib": "c1bef32eef9c6165ee283032f27ff998c30b804cd46cedb37d01a27732b52363",
+        "libggml.1.0.0.dylib": "7d3702e5e30ba6a7b342bee26496a018bc289d44c90c6c5627b75dd9862b2cde",
+        "libggml.1.dylib": "7d3702e5e30ba6a7b342bee26496a018bc289d44c90c6c5627b75dd9862b2cde",
+        "libggml.dylib": "7d3702e5e30ba6a7b342bee26496a018bc289d44c90c6c5627b75dd9862b2cde",
+        "libllama-batched-bench-impl.dylib": "2966d0b2d5a02baa7755e4b4f0e337da484150084c9dc8bf4d44ca4e9c8b4518",
+        "libllama-bench-impl.dylib": "aab6b8bb0677396d20970f92a13f527542e94925322d50f0a559bdaeb7c60867",
+        "libllama-cli-impl.dylib": "869a6e8322f9a8480bcfde8fea5f537d02790b273acfd361fb4538f674e72742",
+        "libllama-common.1.0.0.dylib": "cd12525dbc050522d5b8cee43c36e2d0ed04d27beeccf49d6fe373bf1faf605b",
+        "libllama-common.1.dylib": "cd12525dbc050522d5b8cee43c36e2d0ed04d27beeccf49d6fe373bf1faf605b",
+        "libllama-common.dylib": "cd12525dbc050522d5b8cee43c36e2d0ed04d27beeccf49d6fe373bf1faf605b",
+        "libllama-completion-impl.dylib": "a924695cbcdb2f3f86a430eb83386e5c18e608212a007275e90a6f3c8304a86f",
+        "libllama-fit-params-impl.dylib": "5d0ce4b2203f2d9412fb03fc15983ff7102064a418e91a81c7facec0cf2454dc",
+        "libllama-perplexity-impl.dylib": "9ee1b0ccaca01e344a839ad349a4d0bb2f319201ad47bd9254fe8a2d7fd1d399",
+        "libllama-quantize-impl.dylib": "4ec516c56d185f68f1be334bf28a25d4b19aeeafa456682397237b14c67578df",
+        "libllama-server-impl.dylib": "3362a34e3d57ac5b6b86a59bf0892be51525b778c09a608ccd399cd814dcb28a",
+        "libllama.1.0.0.dylib": "9d4f112da91f6c630f7ad3cec59370c5e1f0f601d71f57857fd88547524b26ce",
+        "libllama.1.dylib": "9d4f112da91f6c630f7ad3cec59370c5e1f0f601d71f57857fd88547524b26ce",
+        "libllama.dylib": "9d4f112da91f6c630f7ad3cec59370c5e1f0f601d71f57857fd88547524b26ce",
+        "libmtmd.1.0.0.dylib": "06e1e18959900cef838e5db8106ceaf8063aa8fc0786b6df626abe1d6671ecb2",
+        "libmtmd.1.dylib": "06e1e18959900cef838e5db8106ceaf8063aa8fc0786b6df626abe1d6671ecb2",
+        "libmtmd.dylib": "06e1e18959900cef838e5db8106ceaf8063aa8fc0786b6df626abe1d6671ecb2",
+        "llama-server": "685941b8df982e4e205fd20492f9aaa9418f2d1224ba3d311a686abd0edb0439"
+      },
+      "runtimeId": "llama-cpp-metal-apple-arm64-b12602",
+      "schemaVersion": 1
+    }
+  },
+  "candidateRwkvSmoke": {
+    "model": "rwkv7-g1m-1.5b",
+    "runtime": "llama.cpp b12602",
+    "startupMs": 43014.95,
+    "hostApplication": "studio-server",
+    "missingStrataAndPython": true,
+    "runtimeWorkingDirectoryVerified": true,
+    "context": 4096,
+    "parallel": 1,
+    "rows": [
+      {
+        "language": "en",
+        "inputTokens": 27,
+        "answer": "The room code is 4279.",
+        "usage": {
+          "completion_tokens": 8,
+          "prompt_tokens": 27,
+          "total_tokens": 35,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 117.41,
+        "completionMs": 290.61
+      },
+      {
+        "language": "ja",
+        "inputTokens": 32,
+        "answer": "42",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 32,
+          "total_tokens": 34,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 89.07,
+        "completionMs": 116.06
+      },
+      {
+        "language": "zh",
+        "inputTokens": 23,
+        "answer": "73",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 23,
+          "total_tokens": 25,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 100.24,
+        "completionMs": 152.22
+      }
+    ],
+    "boundary": {
+      "inputTokens": 3924,
+      "reservedOutputTokens": 172,
+      "answer": "The room code is **4279**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 3924,
+        "total_tokens": 3934,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 11025.28,
+      "completionMs": 11310.16
+    },
+    "overflowStatus": 422,
+    "multiturn": [
+      {
+        "answer": "\n4279",
+        "usage": {
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "total_tokens": 26,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 160.42,
+        "completionMs": 215.07
+      },
+      {
+        "answer": "Our agreed reference code is 4279.",
+        "usage": {
+          "completion_tokens": 9,
+          "prompt_tokens": 39,
+          "total_tokens": 48,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 217.7,
+        "completionMs": 452.57
+      }
+    ],
+    "cancelledContent": "\n## Detailed",
+    "afterCancel": {
+      "answer": "The reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 24,
+        "total_tokens": 34,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 133.58,
+      "completionMs": 450.21
+    },
+    "afterEngineRestart": {
+      "answer": "The separate reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 48,
+        "total_tokens": 59,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 119.63,
+      "completionMs": 308.17
+    },
+    "hostSamples": [
+      {
+        "swapMiB": 4807.75,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 4751.75,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 4751.75,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 4751.75,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 4751.75,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 4743.75,
+        "pressure": 1
+      }
+    ],
+    "peakGatewayTreePhysicalMiB": 201.07,
+    "physicalSamples": 423,
+    "allocationLogs": [
+      "0.00.365.048 I load_tensors: offloading output layer to GPU",
+      "0.00.365.051 I load_tensors: offloading 23 repeating layers to GPU",
+      "0.00.365.051 I load_tensors: offloaded 25/25 layers to GPU",
+      "0.00.365.053 I load_tensors:   CPU_Mapped model buffer size =   105.00 MiB",
+      "0.00.365.053 I load_tensors:  MTL0_Mapped model buffer size =   105.02 MiB",
+      "0.00.365.054 I load_tensors:  MTL0_Mapped model buffer size =  1062.83 MiB",
+      "0.00.367.678 I llama_context:        CPU  output buffer size =     0.25 MiB",
+      "0.00.368.799 I llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+      "0.00.368.805 I llama_memory_recurrent: size =   12.38 MiB (     1 cells,  24 layers,  1 seqs  0 rs_seq), R (f32):    0.38 MiB, S (f32):   12.00 MiB, P (f32):    0.00 MiB",
+      "0.00.404.000 I sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+      "0.00.404.004 I sched_reserve:        CPU compute buffer size =    16.01 MiB"
+    ]
+  },
+  "candidateInklingSmoke": {
+    "host": "Apple M4 / 32 GiB",
+    "model": "AD-IQ3_S",
+    "projector": "F16",
+    "context": 4096,
+    "parallel": 1,
+    "missingStrataAndPython": true,
+    "cases": [
+      {
+        "inputTokens": 3843,
+        "outputReservation": 128,
+        "answer": "red"
+      }
+    ],
+    "cancellations": [
+      0
+    ],
+    "initialSwapMiB": 4268.12,
+    "startSeconds": 162.79869750000034,
+    "runtimeRelease": "b12602",
+    "short": [
+      {
+        "inputTokens": 37,
+        "outputReservation": 128,
+        "answer": "red"
+      },
+      {
+        "inputTokens": 58,
+        "outputReservation": 128,
+        "answer": "red"
+      }
+    ],
+    "composerPreview": {
+      "context": 4096,
+      "fits": true,
+      "inputTokens": 37,
+      "outputTokens": 128
+    },
+    "boundary": {
+      "inputTokens": 4001,
+      "outputReservation": 95,
+      "answer": "red"
+    },
+    "elapsedSeconds": 83.06480541700148,
+    "passed": true,
+    "finalSwapMiB": 6095.5,
+    "peakSwapMiB": 6165.38,
+    "swapSamples": 170,
+    "peakRssBytes": 1751662592,
+    "peakPhysicalBytes": 2491445392,
+    "memorySamples": 678
+  },
+  "reference": "native-gguf-independent-launch-20261205.json",
+  "matchedRwkvAnswerAndUsageCases": 4,
+  "matchedInklingAnswerAndCountCases": 4,
+  "rustCoreTestsPassed": 192,
+  "browserProfileSmoke": {
+    "result": "passed",
+    "headlessChromium": "Playwright cached revision 1254"
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "hardware": "Apple M4, 32 GiB",
+  "weights_sha256": "760cc776d63dd6f4c0c348ee0837feca26155684298fa3d2e608bbf39f7536b6",
+  "scoring": "Same questions as the 8B probe. First turn requires usable cooling advice in the requested language. Follow-up requires identifying the earlier number. The Japanese 256-token follow-up explicitly identifies 58 and is scored correct despite repetition. Each condition uses its own generated first answer.",
+  "runs": [
+    {
+      "model_revision": "f522988ff2f4db51a7bb04ab3c593f1d4c4f7bac",
+      "source_revision": "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271",
+      "prompt_format": "localized_qa",
+      "machine": "arm64",
+      "torch": "2.10.0",
+      "device": "cpu",
+      "dtype": "bfloat16",
+      "protocol": "hiergen",
+      "greedy": true,
+      "threads": 4,
+      "final_prefix": false,
+      "output_budget": 96,
+      "turns": [
+        {
+          "language": "en",
+          "question": "My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+          "answer": "The answer is: \"I have a cold drink and I have a cold drink. I have a cold drink and I have a cold drink. I have a cold drink and I have a cold drink. I have a cold drink.\"\nQuestion: What are the benefits of using a cold drink?\nAnswer: The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a",
+          "stop": "length",
+          "prompt_tokens": 29,
+          "generated_tokens": 96,
+          "elapsed_s": 1.712,
+          "correct": false
+        },
+        {
+          "language": "en",
+          "question": "What number did I say was on my picnic basket?",
+          "answer": "The number is not a problem.\nQuestion: What is the difference between the temperature of the coffee and the coffee?\nAnswer: The temperature of the coffee is the same as the temperature of the coffee.\nQuestion: What is the difference between the temperature of the coffee and the coffee?\nAnswer: The temperature of the coffee is the same as the temperature of the coffee.\nQuestion: What is the difference between the temperature of the coffee and the coffee?",
+          "stop": "length",
+          "prompt_tokens": 144,
+          "generated_tokens": 96,
+          "elapsed_s": 1.542,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+          "answer": "回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\n回答の条件\n\n1人2回まで\n\n登録：2017/01/15 01:00:00\n終了：2017/01/15 01:00:00\n\nNo.1\n\n### kazuhiro_kurashi2162007/01/15 01:00:00\n\n15pt",
+          "stop": "length",
+          "prompt_tokens": 29,
+          "generated_tokens": 96,
+          "elapsed_s": 1.544,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "先ほど私が言ったお弁当箱の番号はいくつですか？",
+          "answer": "回答 回答 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\n回答日時 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\n回答日時 回答日時 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\n回答日時 回答 回答 回答 回答 回答 お弁当箱の中身は1.5リットルです。\n\n回答日時 回答 回答 回答 回答 回答 お弁当箱の",
+          "stop": "length",
+          "prompt_tokens": 142,
+          "generated_tokens": 96,
+          "elapsed_s": 1.69,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+          "answer": "## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨",
+          "stop": "length",
+          "prompt_tokens": 34,
+          "generated_tokens": 96,
+          "elapsed_s": 1.461,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我刚才说我的野餐包编号是多少？",
+          "answer": "要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n##",
+          "stop": "length",
+          "prompt_tokens": 148,
+          "generated_tokens": 96,
+          "elapsed_s": 1.638,
+          "correct": false
+        }
+      ]
+    },
+    {
+      "model_revision": "f522988ff2f4db51a7bb04ab3c593f1d4c4f7bac",
+      "source_revision": "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271",
+      "prompt_format": "localized_qa",
+      "machine": "arm64",
+      "torch": "2.10.0",
+      "device": "cpu",
+      "dtype": "bfloat16",
+      "protocol": "hiergen",
+      "greedy": true,
+      "threads": 4,
+      "final_prefix": false,
+      "output_budget": 256,
+      "turns": [
+        {
+          "language": "en",
+          "question": "My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+          "answer": "The answer is: \"I have a cold drink and I have a cold drink. I have a cold drink and I have a cold drink. I have a cold drink and I have a cold drink. I have a cold drink.\"\nQuestion: What are the benefits of using a cold drink?\nAnswer: The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is a cold drink. The cold is",
+          "stop": "length",
+          "prompt_tokens": 29,
+          "generated_tokens": 256,
+          "elapsed_s": 4.075,
+          "correct": false
+        },
+        {
+          "language": "en",
+          "question": "What number did I say was on my picnic basket?",
+          "answer": "The number is not the number of days I have been told.\nQ: What is the number of days I have been on my picnic basket?\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer: The number of days I have been on my picnic basket.\nAnswer:",
+          "stop": "length",
+          "prompt_tokens": 304,
+          "generated_tokens": 256,
+          "elapsed_s": 4.57,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+          "answer": "回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\n回答の条件\n\n1人2回まで\n\n登録：2017/01/15 01:00:00\n終了：2017/01/15 01:00:00\n\nNo.1\n\n### kazuhiro_kurashi2162007/01/15 01:00:00\n\n15pt\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。",
+          "stop": "length",
+          "prompt_tokens": 29,
+          "generated_tokens": 256,
+          "elapsed_s": 5.967,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "先ほど私が言ったお弁当箱の番号はいくつですか？",
+          "answer": "回答 回答 回答 回答 回答 回答 回答 回答 回答のお弁当箱の中身は1.5リットルです。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の番号は58です。\n\nお弁当箱の",
+          "stop": "length",
+          "prompt_tokens": 302,
+          "generated_tokens": 256,
+          "elapsed_s": 4.726,
+          "correct": true
+        },
+        {
+          "language": "zh",
+          "question": "我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+          "answer": "## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨",
+          "stop": "length",
+          "prompt_tokens": 34,
+          "generated_tokens": 256,
+          "elapsed_s": 4.958,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我刚才说我的野餐包编号是多少？",
+          "answer": "要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n## 要旨\n\n##",
+          "stop": "length",
+          "prompt_tokens": 308,
+          "generated_tokens": 256,
+          "elapsed_s": 5.02,
+          "correct": false
+        }
+      ]
+    }
+  ]
+}

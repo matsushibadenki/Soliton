@@ -1,0 +1,541 @@
+{
+  "dateJst": "2026-12-05",
+  "host": "Apple M4 / 32 GiB",
+  "runtime": "Checksum-pinned arm64 llama.cpp b12600",
+  "protocol": {
+    "baseline": "Authenticated native POST /apply-template then POST /tokenize",
+    "candidate": "Authenticated native POST /v1/chat/completions/input_tokens",
+    "samplesPerArm": 12,
+    "armOrder": [
+      "old",
+      "new",
+      "new",
+      "old"
+    ],
+    "sampleMeaning": "Per-prompt host HTTP round trip including JSON encode/decode. Separate tests compared both counts with generation usage. This is not model response latency.",
+    "cases": [
+      "English short",
+      "Japanese short",
+      "Simplified Chinese short",
+      "system and multi-turn",
+      "literal chat markers",
+      "near 4096"
+    ]
+  },
+  "rwkv7": {
+    "model": "rwkv",
+    "runtime": "b12600",
+    "hostBefore": [
+      "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)",
+      "1"
+    ],
+    "hostAfter": [
+      "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)",
+      "1"
+    ],
+    "overflowCount": 24011,
+    "cases": [
+      {
+        "case": 0,
+        "count": 22,
+        "legacyCount": 22,
+        "generatedInput": 22,
+        "completion": 12,
+        "expectedAnswerFound": true,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 2.146
+          },
+          {
+            "route": "new",
+            "medianMs": 1.328
+          },
+          {
+            "route": "new",
+            "medianMs": 1.163
+          },
+          {
+            "route": "old",
+            "medianMs": 1.832
+          }
+        ]
+      },
+      {
+        "case": 1,
+        "count": 30,
+        "legacyCount": 30,
+        "generatedInput": 30,
+        "completion": 4,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 0.928
+          },
+          {
+            "route": "new",
+            "medianMs": 0.516
+          },
+          {
+            "route": "new",
+            "medianMs": 0.475
+          },
+          {
+            "route": "old",
+            "medianMs": 0.849
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "count": 27,
+        "legacyCount": 27,
+        "generatedInput": 27,
+        "completion": 9,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 1.299
+          },
+          {
+            "route": "new",
+            "medianMs": 0.632
+          },
+          {
+            "route": "new",
+            "medianMs": 0.513
+          },
+          {
+            "route": "old",
+            "medianMs": 1.414
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "count": 39,
+        "legacyCount": 39,
+        "generatedInput": 39,
+        "completion": 5,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 1.239
+          },
+          {
+            "route": "new",
+            "medianMs": 0.642
+          },
+          {
+            "route": "new",
+            "medianMs": 0.668
+          },
+          {
+            "route": "old",
+            "medianMs": 1.2
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "count": 34,
+        "legacyCount": 34,
+        "generatedInput": 34,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 1.143
+          },
+          {
+            "route": "new",
+            "medianMs": 0.544
+          },
+          {
+            "route": "new",
+            "medianMs": 0.504
+          },
+          {
+            "route": "old",
+            "medianMs": 0.94
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "count": 4046,
+        "legacyCount": 4046,
+        "generatedInput": 4046,
+        "completion": 9,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 6.927
+          },
+          {
+            "route": "new",
+            "medianMs": 2.039
+          },
+          {
+            "route": "new",
+            "medianMs": 1.966
+          },
+          {
+            "route": "old",
+            "medianMs": 3.147
+          }
+        ]
+      }
+    ],
+    "nearLimitMedianMs": {
+      "old": 5.037,
+      "new": 2.002
+    }
+  },
+  "rustCoreTests": 189,
+  "inkling": {
+    "model": "inkling",
+    "runtime": "b12600",
+    "hostBefore": [
+      "total = 2048.00M  used = 1094.81M  free = 953.19M  (encrypted)",
+      "1"
+    ],
+    "hostAfter": [
+      "total = 3072.00M  used = 2443.25M  free = 628.75M  (encrypted)",
+      "1"
+    ],
+    "overflowCount": 24014,
+    "cases": [
+      {
+        "case": 0,
+        "count": 25,
+        "legacyCount": 25,
+        "generatedInput": 25,
+        "completion": 24,
+        "expectedAnswerFound": false,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 17.959
+          },
+          {
+            "route": "new",
+            "medianMs": 14.017
+          },
+          {
+            "route": "new",
+            "medianMs": 24.057
+          },
+          {
+            "route": "old",
+            "medianMs": 28.758
+          }
+        ]
+      },
+      {
+        "case": 1,
+        "count": 30,
+        "legacyCount": 30,
+        "generatedInput": 30,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 19.547
+          },
+          {
+            "route": "new",
+            "medianMs": 12.279
+          },
+          {
+            "route": "new",
+            "medianMs": 11.045
+          },
+          {
+            "route": "old",
+            "medianMs": 16.499
+          }
+        ]
+      },
+      {
+        "case": 2,
+        "count": 28,
+        "legacyCount": 28,
+        "generatedInput": 28,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 12.152
+          },
+          {
+            "route": "new",
+            "medianMs": 13.012
+          },
+          {
+            "route": "new",
+            "medianMs": 8.551
+          },
+          {
+            "route": "old",
+            "medianMs": 27.041
+          }
+        ]
+      },
+      {
+        "case": 3,
+        "count": 41,
+        "legacyCount": 41,
+        "generatedInput": 41,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 7.151
+          },
+          {
+            "route": "new",
+            "medianMs": 3.837
+          },
+          {
+            "route": "new",
+            "medianMs": 15.31
+          },
+          {
+            "route": "old",
+            "medianMs": 6.261
+          }
+        ]
+      },
+      {
+        "case": 4,
+        "count": 38,
+        "legacyCount": 38,
+        "generatedInput": 38,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 3.66
+          },
+          {
+            "route": "new",
+            "medianMs": 6.691
+          },
+          {
+            "route": "new",
+            "medianMs": 3.349
+          },
+          {
+            "route": "old",
+            "medianMs": 4.274
+          }
+        ]
+      },
+      {
+        "case": 5,
+        "count": 4048,
+        "legacyCount": 4048,
+        "generatedInput": 4048,
+        "completion": 24,
+        "latency": [
+          {
+            "route": "old",
+            "medianMs": 35.253
+          },
+          {
+            "route": "new",
+            "medianMs": 25.16
+          },
+          {
+            "route": "new",
+            "medianMs": 24.148
+          },
+          {
+            "route": "old",
+            "medianMs": 30.0
+          }
+        ]
+      }
+    ],
+    "nearLimitMedianMs": {
+      "old": 32.627,
+      "new": 24.654
+    }
+  },
+  "nativeDmg": {
+    "version": "0.1.15",
+    "architecture": "arm64",
+    "signing": "local ad-hoc",
+    "sha256": "8992271ab8e0c29e1c1c4bdb46ce04d9003418d629a5883ed9145248489e8e16",
+    "runtimePreflightNativeFiles": 66,
+    "test": "Copied from read-only mounted DMG. Verified app signature and started with a fresh application data directory. Confirmed bundled Strata and Python provisioning before selecting the local pinned RWKV-7 runtime and weights.",
+    "rwkv7Gateway": {
+      "model": "rwkv7-g1m-1.5b",
+      "runtime": "llama.cpp b12600",
+      "startupMs": 2513.87,
+      "hostApplication": "Soliton.app",
+      "context": 4096,
+      "parallel": 1,
+      "rows": [
+        {
+          "language": "en",
+          "inputTokens": 27,
+          "answer": "The room code is 4279.",
+          "usage": {
+            "completion_tokens": 8,
+            "prompt_tokens": 27,
+            "total_tokens": 35,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "firstContentMs": 84.07,
+          "completionMs": 212.97
+        },
+        {
+          "language": "ja",
+          "inputTokens": 32,
+          "answer": "42",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 32,
+            "total_tokens": 34,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "firstContentMs": 85.71,
+          "completionMs": 107.96
+        },
+        {
+          "language": "zh",
+          "inputTokens": 23,
+          "answer": "73",
+          "usage": {
+            "completion_tokens": 2,
+            "prompt_tokens": 23,
+            "total_tokens": 25,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "firstContentMs": 136.98,
+          "completionMs": 211.68
+        }
+      ],
+      "boundary": {
+        "inputTokens": 3924,
+        "reservedOutputTokens": 172,
+        "answer": "The room code is **4279**.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 3924,
+          "total_tokens": 3934,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 19248.67,
+        "completionMs": 19766.92
+      },
+      "overflowStatus": 422,
+      "multiturn": [
+        {
+          "answer": "\n4279",
+          "usage": {
+            "completion_tokens": 4,
+            "prompt_tokens": 22,
+            "total_tokens": 26,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "firstContentMs": 341.28,
+          "completionMs": 429.62
+        },
+        {
+          "answer": "Our agreed reference code is 4279.",
+          "usage": {
+            "completion_tokens": 9,
+            "prompt_tokens": 39,
+            "total_tokens": 48,
+            "prompt_tokens_details": {
+              "cached_tokens": 0
+            }
+          },
+          "firstContentMs": 409.98,
+          "completionMs": 919.17
+        }
+      ],
+      "cancelledContent": "\n## Detailed",
+      "afterCancel": {
+        "answer": "The reference code is **8316**.",
+        "usage": {
+          "completion_tokens": 10,
+          "prompt_tokens": 24,
+          "total_tokens": 34,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 277.93,
+        "completionMs": 775.54
+      },
+      "afterEngineRestart": {
+        "answer": "The separate reference code is **8316**.",
+        "usage": {
+          "completion_tokens": 11,
+          "prompt_tokens": 48,
+          "total_tokens": 59,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 180.97,
+        "completionMs": 883.33
+      },
+      "hostSamples": [
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        },
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        },
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        },
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        },
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        },
+        {
+          "swapMiB": 2275.25,
+          "pressure": 1
+        }
+      ],
+      "peakGatewayTreePhysicalMiB": 213.8,
+      "physicalSamples": 776,
+      "allocationLogs": [
+        "0.00.333.352 I load_tensors: offloading output layer to GPU",
+        "0.00.333.357 I load_tensors: offloading 23 repeating layers to GPU",
+        "0.00.333.358 I load_tensors: offloaded 25/25 layers to GPU",
+        "0.00.333.364 I load_tensors:   CPU_Mapped model buffer size =   105.00 MiB",
+        "0.00.333.365 I load_tensors:  MTL0_Mapped model buffer size =   105.02 MiB",
+        "0.00.333.366 I load_tensors:  MTL0_Mapped model buffer size =  1062.83 MiB",
+        "0.00.335.099 I llama_context:        CPU  output buffer size =     0.25 MiB",
+        "0.00.336.531 I llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+        "0.00.336.538 I llama_memory_recurrent: size =   12.38 MiB (     1 cells,  24 layers,  1 seqs  0 rs_seq), R (f32):    0.38 MiB, S (f32):   12.00 MiB, P (f32):    0.00 MiB",
+        "0.00.362.708 I sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+        "0.00.362.711 I sched_reserve:        CPU compute buffer size =    16.01 MiB"
+      ]
+    }
+  }
+}

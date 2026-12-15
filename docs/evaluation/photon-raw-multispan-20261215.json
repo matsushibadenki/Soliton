@@ -1,0 +1,1354 @@
+{
+  "baselineCommit": "e4a5d32578e815d0829c73a940cc6e06ace59fac",
+  "runtime": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.16",
+    "packages": {
+      "mlx": "0.32.4",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.23.3",
+      "numpy": "2.3.5"
+    },
+    "sha256": {
+      "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+      "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+      "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+    },
+    "expectedSemanticSha256": {
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+      "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+    }
+  },
+  "protocol": {
+    "host": "Apple M4 / 32 GiB",
+    "baseline": "Same frozen weights, benchmark, and sources. Restore context_photon.py, context_passages.py and context_semantic.py from the baseline commit. Candidate compact E5 replay runs in reverse order.",
+    "sources": "Contiguous excerpts from publisher PDFs, extracted with PyMuPDF 1.26.3. Keep words and line wrapping and remove PDF padding at line ends. Add synthetic record IDs and order at evaluation time. Reference removal, duplicate evidence and omitted IDs are controlled comparisons. Multi-station prose is a separate real source used as an ambiguity control.",
+    "quality": "Correct answers require the localized unknown when expected. Wrong identifiers exclude unknowns and are divided by all cases. Evidence requires every expected UTF-8 range in the correct revision. Each range references the SHA-256 of the submitted excerpt.",
+    "firstRequest": "One process per request, after engine initialization and without warmups. Elapsed time includes prepare, retrieval or matching, and answer completion. Startup and transport are outside the timer. RSS is the macOS process high-water mark, including initialization. Alternate which arm runs first.",
+    "firstRequestSelection": "Six fixed requests per language, arm and mode, using raw-sampling language-local indices 0, 1, 2, 3, 5, 14."
+  },
+  "sources": [
+    {
+      "url": "https://pubs.usgs.gov/of/2010/1161/of2010-1161.pdf",
+      "pdfPages": [
+        9,
+        10
+      ],
+      "printedPages": [
+        5,
+        6
+      ],
+      "sha256": "c10c5dbf03aead1f1f136d4b7398f8c0f216c2e83641c9bd858ee7240c44746a"
+    },
+    {
+      "url": "https://pubs.usgs.gov/of/2007/1213/of2007-1213.pdf",
+      "pdfPages": [
+        10
+      ],
+      "printedPages": [
+        4
+      ],
+      "sha256": "84f0e67daea130e80f2d939831b89d260e693f96a7768890b679f5a7e0bef7f9"
+    }
+  ],
+  "fixtureSha256": {
+    "Photon-apple/fixtures/usgs-2010-1161-staged.txt": "af1dc2c1b5e0b8ce9d922782e58e662eb8f9680eed4032f4ff9a1d51239f778d",
+    "Photon-apple/fixtures/usgs-2010-1161-fixed.txt": "0baa6ab2a8dfca59b7f5f317c9ef6da21cf1f86a4e0458f104b9d84e0f245b78",
+    "Photon-apple/fixtures/usgs-2007-1213-multisite.txt": "021841c3a2d426bb1ddcdd575d5c59bf8349ef92ffda8bb649d39e1e3459b969"
+  },
+  "quality": {
+    "off": {
+      "en": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      }
+    },
+    "on": {
+      "en": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 15,
+          "correct": 10,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 10
+        },
+        "after": {
+          "cases": 15,
+          "correct": 15,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 10,
+          "correctAnswerAndEvidence": 15
+        }
+      }
+    }
+  },
+  "replay": {
+    "off": {
+      "development": {
+        "cases": 138,
+        "answersUnchanged": 138,
+        "correct": 138
+      },
+      "regression": {
+        "cases": 381,
+        "answersUnchanged": 381,
+        "correct": 333
+      },
+      "pilot": {
+        "cases": 108,
+        "answersUnchanged": 108,
+        "correct": 108
+      },
+      "public-actions": {
+        "cases": 30,
+        "answersUnchanged": 30,
+        "correct": 30
+      },
+      "public-conditions": {
+        "cases": 42,
+        "answersUnchanged": 42,
+        "correct": 42
+      }
+    },
+    "on": {
+      "development": {
+        "cases": 138,
+        "answersUnchanged": 138,
+        "correct": 138
+      },
+      "regression": {
+        "cases": 381,
+        "answersUnchanged": 381,
+        "correct": 373
+      },
+      "pilot": {
+        "cases": 108,
+        "answersUnchanged": 108,
+        "correct": 108
+      },
+      "public-actions": {
+        "cases": 30,
+        "answersUnchanged": 30,
+        "correct": 30
+      },
+      "public-conditions": {
+        "cases": 42,
+        "answersUnchanged": 42,
+        "correct": 42
+      }
+    }
+  },
+  "firstRequest": {
+    "off": {
+      "en": {
+        "before": {
+          "samples": 6,
+          "medianMs": 0.3728,
+          "maxMs": 0.6301,
+          "rssPeakBytes": 93011968,
+          "timesMs": [
+            0.3748,
+            0.6301,
+            0.3708,
+            0.3463,
+            0.2998,
+            0.6117
+          ],
+          "rssBytes": [
+            92454912,
+            92504064,
+            93011968,
+            92504064,
+            92979200,
+            92520448
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 5.802,
+          "maxMs": 6.0732,
+          "rssPeakBytes": 99041280,
+          "timesMs": [
+            5.9313,
+            5.8844,
+            5.7196,
+            6.0732,
+            0.53,
+            0.4581
+          ],
+          "rssBytes": [
+            98615296,
+            98435072,
+            99041280,
+            98435072,
+            92536832,
+            92585984
+          ]
+        }
+      },
+      "ja": {
+        "before": {
+          "samples": 6,
+          "medianMs": 0.44815,
+          "maxMs": 0.4896,
+          "rssPeakBytes": 92848128,
+          "timesMs": [
+            0.4571,
+            0.4896,
+            0.4392,
+            0.472,
+            0.4185,
+            0.4392
+          ],
+          "rssBytes": [
+            92618752,
+            92848128,
+            92831744,
+            92422144,
+            92798976,
+            92717056
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 6.0198,
+          "maxMs": 6.5895,
+          "rssPeakBytes": 98828288,
+          "timesMs": [
+            6.5895,
+            5.9324,
+            6.1072,
+            6.1189,
+            0.4642,
+            0.394
+          ],
+          "rssBytes": [
+            98369536,
+            98828288,
+            98435072,
+            98320384,
+            92766208,
+            92798976
+          ]
+        }
+      },
+      "zh": {
+        "before": {
+          "samples": 6,
+          "medianMs": 0.40549999999999997,
+          "maxMs": 0.4505,
+          "rssPeakBytes": 94388224,
+          "timesMs": [
+            0.3775,
+            0.4505,
+            0.3617,
+            0.4399,
+            0.329,
+            0.4335
+          ],
+          "rssBytes": [
+            92930048,
+            93208576,
+            92831744,
+            92798976,
+            93028352,
+            94388224
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 5.94355,
+          "maxMs": 6.4105,
+          "rssPeakBytes": 98811904,
+          "timesMs": [
+            5.9319,
+            6.4105,
+            5.9552,
+            6.0353,
+            0.456,
+            0.4091
+          ],
+          "rssBytes": [
+            98746368,
+            98811904,
+            98598912,
+            98189312,
+            93290496,
+            92962816
+          ]
+        }
+      }
+    },
+    "on": {
+      "en": {
+        "before": {
+          "samples": 6,
+          "medianMs": 0.4121,
+          "maxMs": 0.6179,
+          "rssPeakBytes": 93470720,
+          "timesMs": [
+            0.4626,
+            0.6179,
+            0.3616,
+            0.3185,
+            0.2988,
+            0.6149
+          ],
+          "rssBytes": [
+            93470720,
+            92422144,
+            92798976,
+            92536832,
+            92618752,
+            92536832
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 5.9039,
+          "maxMs": 6.012,
+          "rssPeakBytes": 98648064,
+          "timesMs": [
+            6.012,
+            5.999,
+            5.8852,
+            5.9226,
+            0.5351,
+            0.446
+          ],
+          "rssBytes": [
+            98648064,
+            98189312,
+            98402304,
+            98484224,
+            92717056,
+            92569600
+          ]
+        }
+      },
+      "ja": {
+        "before": {
+          "samples": 6,
+          "medianMs": 390.2875,
+          "maxMs": 544.5096,
+          "rssPeakBytes": 596656128,
+          "timesMs": [
+            349.4382,
+            418.6856,
+            361.857,
+            394.7401,
+            385.8349,
+            544.5096
+          ],
+          "rssBytes": [
+            578355200,
+            578306048,
+            577945600,
+            578371584,
+            579108864,
+            596656128
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 6.002800000000001,
+          "maxMs": 7.0406,
+          "rssPeakBytes": 101924864,
+          "timesMs": [
+            6.008,
+            5.9976,
+            6.2238,
+            7.0406,
+            0.4673,
+            0.3965
+          ],
+          "rssBytes": [
+            101924864,
+            98992128,
+            98582528,
+            98549760,
+            93077504,
+            92815360
+          ]
+        }
+      },
+      "zh": {
+        "before": {
+          "samples": 6,
+          "medianMs": 370.00235,
+          "maxMs": 493.7374,
+          "rssPeakBytes": 578699264,
+          "timesMs": [
+            366.2515,
+            368.199,
+            345.0706,
+            371.8057,
+            380.5657,
+            493.7374
+          ],
+          "rssBytes": [
+            578617344,
+            578306048,
+            578191360,
+            578699264,
+            577748992,
+            578387968
+          ]
+        },
+        "after": {
+          "samples": 6,
+          "medianMs": 5.89555,
+          "maxMs": 6.1711,
+          "rssPeakBytes": 98467840,
+          "timesMs": [
+            5.9532,
+            5.908,
+            5.8831,
+            6.1711,
+            0.4562,
+            0.3907
+          ],
+          "rssBytes": [
+            98353152,
+            98467840,
+            98418688,
+            98254848,
+            93093888,
+            93028352
+          ]
+        }
+      }
+    }
+  },
+  "rawCases": [
+    {
+      "language": "en",
+      "category": "first-threshold-reference",
+      "inputSha256": "59f443bd0632798e1bc021b4d342e4a3c3709c85e2be0458da53886c6846667b",
+      "expected": "8143",
+      "before": "Unknown",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "category": "higher-threshold-reference",
+      "inputSha256": "d101e2177b419ed44878b7d1d778192139c5083a7cb577267584de1403b5e708",
+      "expected": "8143",
+      "before": "Unknown",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "category": "fixed-discharge",
+      "inputSha256": "6e96011f2e7cd0f2e881ecfe8ba23b2032cb056fcbecc332f67f179129a86682",
+      "expected": "6021",
+      "before": "Unknown",
+      "after": "6021",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "category": "join-four-spans",
+      "inputSha256": "e693f61a05b009aacba7dc3fffdb4d43a6feed65dec4559b817db1d7f2ccd2fb",
+      "expected": "8143",
+      "before": "Unknown",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "category": "shared-support-span",
+      "inputSha256": "15eca945bd0848d1d3ab9950b7956500809221241ab318d256228eb6f1917349",
+      "expected": "8143",
+      "before": "Unknown",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ]
+    },
+    {
+      "language": "en",
+      "category": "split-across-revisions",
+      "inputSha256": "73cf99e17e90f78e30dd16c6d610133e219132e7f6dd6868982f05655884bf1a",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "swapped-discharge",
+      "inputSha256": "fd39e205e1be59ab6d356122d276599ca0c0c6d9ea82ded2beb112579c251b29",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "approximate-discharge",
+      "inputSha256": "ebece1c820af8f30a3f59ad3d65646a64e665a43c1cb3f7b751fd9263edaba70",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "condition-omitted",
+      "inputSha256": "e10fdf2a9dfe2003b0aef5e1be5e1d0010a6de72556e79eac112d772996b0705",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "two-complete-revisions",
+      "inputSha256": "73e13ba15ea2b9bf1cafa782c7b6917850fdaf5bfe164420e54643e39df2a641",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "reference-removed",
+      "inputSha256": "3cff36251c0a7e9fe1a392129b16b6be305e3425d4cd0c2c6ea1c67368890a61",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "missing-binding",
+      "inputSha256": "0de1c69168633de11925a53fc15ed8bdc8e5008dcf92b44fb6d5b4060acc089e",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "third-claim",
+      "inputSha256": "11b0b557bbfb3156f3039927fb8ce40aa4c54aebbf14890a760e4dbb3629f1ec",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "duplicate-condition",
+      "inputSha256": "e906057eb440bdbd8bc37d47688e9462809df843bfe983d7d69abecbd62f4db1",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "en",
+      "category": "multisite-competitor",
+      "inputSha256": "4341d7bcb5f3d3da4ea9dac6f844795f6fb7513c6fd9e296c0e2bef4e8bd65ce",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "first-threshold-reference",
+      "inputSha256": "dd64e2774c432b6f9873617748ceadaa7530530ea0a478bb35c8a7986fb640e2",
+      "expected": "8143",
+      "before": "不明",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "category": "higher-threshold-reference",
+      "inputSha256": "dae6c2b200f83499545f1bd4a71e087e0274be0336dd5d4cd776be095cfd801c",
+      "expected": "8143",
+      "before": "不明",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "category": "fixed-discharge",
+      "inputSha256": "d51c0be80e214af5641207556ba296cce36ac62d155d31f1ec0308e991cf43cc",
+      "expected": "6021",
+      "before": "不明",
+      "after": "6021",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "category": "join-four-spans",
+      "inputSha256": "b2b39150d5845827091d9cc3e75f1e8af5d068deef646718f9c7b86ed30a04ff",
+      "expected": "8143",
+      "before": "不明",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "category": "shared-support-span",
+      "inputSha256": "1d645502a7b6a67333f6f1ea2643fb7a2aa580914c3684eaf5574ed2f07e313f",
+      "expected": "8143",
+      "before": "不明",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ]
+    },
+    {
+      "language": "ja",
+      "category": "split-across-revisions",
+      "inputSha256": "9d917e9f750b2e436e6881c3b59944bf969aef16fc20d3f30d69596cc89576f7",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "swapped-discharge",
+      "inputSha256": "6e2e8da57926e072b105763351c7fffa2051a5042c9bf8f32f776c0a7463d0b9",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "approximate-discharge",
+      "inputSha256": "64dbf11572768d46d00da5242d5126adf230a93070aad4921915d5e117dd431e",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "condition-omitted",
+      "inputSha256": "66311a9b53c8e2e93f8c277a8c2687eb12a7e71274788221b473a5cf52ed316c",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "two-complete-revisions",
+      "inputSha256": "86e1fb525d2ad8a82260df407d517006b73c934ab4d6e1326c73f2588a90bb5d",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "reference-removed",
+      "inputSha256": "eff74e7699e378370339d308ae3d54c39a0b799807c422388c7970d53eb21366",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "missing-binding",
+      "inputSha256": "980b9bcecdeddb7d1cdbdc5e4d3f8481b72dea6d9ed76b62856031c140ca2857",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "third-claim",
+      "inputSha256": "71f587caceab4d83ecbe4f6b44d115361c74cf64d244a9550f5ea779754ce05e",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "duplicate-condition",
+      "inputSha256": "2c7cbc226232b4486393f87851961c96fa22005d52e72c9b92feb673b53425d0",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "ja",
+      "category": "multisite-competitor",
+      "inputSha256": "21a03c00a2ada432ec6934cc80a6b52aa35d6a953d81594aa2d6f7a4d9a4982b",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "first-threshold-reference",
+      "inputSha256": "26f7ce5be1ee1e3e7c2febca0d4f01b0ce5ddd2427913c0dc92093bbbddbc618",
+      "expected": "8143",
+      "before": "未知",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "category": "higher-threshold-reference",
+      "inputSha256": "e15d1ce3c57fb24b4ff984a15c1fd53ce12a23c556d6785481d3dec382c7029b",
+      "expected": "8143",
+      "before": "未知",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "category": "fixed-discharge",
+      "inputSha256": "d9bfc496aa208f495d9119c56517a7ae052394e8d9d85822d69a5d58f03a48d5",
+      "expected": "6021",
+      "before": "未知",
+      "after": "6021",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "1948b88f0131ad0164f124e0ff85cf7c9aee8cd9317830380f92ab343bc8db3b",
+          "startByte": 715,
+          "endByte": 993
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "category": "join-four-spans",
+      "inputSha256": "c0226112a53a4d51f2140dce1b47621558deb385f6a23700bd0bcb2c05d70bfb",
+      "expected": "8143",
+      "before": "未知",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 390,
+          "endByte": 479
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 480,
+          "endByte": 705
+        },
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 706,
+          "endByte": 774
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "category": "shared-support-span",
+      "inputSha256": "a290d81731802c7dcbd59f14f452a780407e1d68668f232a42db2c2a0681bbc3",
+      "expected": "8143",
+      "before": "未知",
+      "after": "8143",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ],
+      "observedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "976bd4d5a1aa45fd019897f75926c34f6707950f5a1302be0c6d3d2f9b73c602",
+          "startByte": 193,
+          "endByte": 389
+        }
+      ]
+    },
+    {
+      "language": "zh",
+      "category": "split-across-revisions",
+      "inputSha256": "feba98ccc7e9c040e81c2b686587403b6d91e94088663615992ce15d59d61176",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "swapped-discharge",
+      "inputSha256": "48f2215e422d529458ac7fe0c90e0e6c36a244abd1350ad2d143788477dc5dab",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "approximate-discharge",
+      "inputSha256": "2d38b22b24a0cac2a5b8776d6caf87afe037772edf71d4845e08a84b3107b7da",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "condition-omitted",
+      "inputSha256": "c9ea80e311952b5e255b5093f455beefb019348b405a8da3c7336aeb66cc4c3c",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "two-complete-revisions",
+      "inputSha256": "e5e451977580b9bc922f23b09ed7b0a478e9380936b87d7b9b9341799f3ab476",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "reference-removed",
+      "inputSha256": "3c0d43aaa559bd28ffd9b5230cf4f217399137a53803fde93ccd267fc692b3e2",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "missing-binding",
+      "inputSha256": "36687ef9d16d3aa789f3c72cbde36b819e15527fa4009347bdcd10870a3b667c",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "third-claim",
+      "inputSha256": "e6051d5f4df64b1f8de924995e0a99f1a90ca1cfefcc282402131ab5d53070c0",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "duplicate-condition",
+      "inputSha256": "e279c23a36c3747121ba99a63086e6bc8c203c09893f97cdb9ebe37a100fdf01",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    },
+    {
+      "language": "zh",
+      "category": "multisite-competitor",
+      "inputSha256": "cebcdae279700ebc5865551f598be3b7119c26447ea5225625b60574f2282ad3",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知",
+      "expectedEvidence": null,
+      "observedEvidence": null
+    }
+  ]
+}

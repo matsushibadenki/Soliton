@@ -1,0 +1,281 @@
+{
+  "quality_requests": 144,
+  "quality_passed": 144,
+  "preferred_default": "normal_lru",
+  "performance_qualified": false,
+  "groups": {
+    "en": {
+      "lru": {
+        "median_total_ms": 6956.8055,
+        "median_joules_per_token": 0.0363213406875,
+        "median_rss_bytes": 2015985664,
+        "peak_sampled_rss_bytes": 2016608256,
+        "retained_kv_bytes": [
+          265814016,
+          265814016,
+          265814016
+        ],
+        "reuse_tokens": [
+          [
+            4,
+            5,
+            1158,
+            1158
+          ],
+          [
+            4,
+            5,
+            1158,
+            1158
+          ],
+          [
+            4,
+            5,
+            1158,
+            1158
+          ]
+        ]
+      },
+      "semantic": {
+        "median_total_ms": 5300.910875,
+        "median_joules_per_token": 0.0341564891875,
+        "median_rss_bytes": 2021687296,
+        "peak_sampled_rss_bytes": 2021965824,
+        "retained_kv_bytes": [
+          252182528,
+          252182528,
+          252182528
+        ],
+        "reuse_tokens": [
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ]
+        ]
+      }
+    },
+    "ja": {
+      "lru": {
+        "median_total_ms": 4897.376417,
+        "median_joules_per_token": 0.0241983403125,
+        "median_rss_bytes": 2016002048,
+        "peak_sampled_rss_bytes": 2016591872,
+        "retained_kv_bytes": [
+          267091968,
+          267091968,
+          267091968
+        ],
+        "reuse_tokens": [
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ],
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ],
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ]
+        ]
+      },
+      "semantic": {
+        "median_total_ms": 5639.068084,
+        "median_joules_per_token": 0.02478861575,
+        "median_rss_bytes": 2022014976,
+        "peak_sampled_rss_bytes": 2022047744,
+        "retained_kv_bytes": [
+          252608512,
+          252608512,
+          252608512
+        ],
+        "reuse_tokens": [
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ]
+        ]
+      }
+    },
+    "zh": {
+      "lru": {
+        "median_total_ms": 5586.254417,
+        "median_joules_per_token": 0.018474144375,
+        "median_rss_bytes": 2016051200,
+        "peak_sampled_rss_bytes": 2016673792,
+        "retained_kv_bytes": [
+          265814016,
+          265814016,
+          265814016
+        ],
+        "reuse_tokens": [
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ],
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ],
+          [
+            5,
+            1158,
+            1158,
+            1158
+          ]
+        ]
+      },
+      "semantic": {
+        "median_total_ms": 5570.59675,
+        "median_joules_per_token": 0.032056470375,
+        "median_rss_bytes": 2021982208,
+        "peak_sampled_rss_bytes": 2022080512,
+        "retained_kv_bytes": [
+          252182528,
+          252182528,
+          252182528
+        ],
+        "reuse_tokens": [
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ],
+          [
+            0,
+            1024,
+            1024,
+            1024
+          ]
+        ]
+      }
+    }
+  },
+  "campaigns": [
+    {
+      "repeat": 1,
+      "order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "c55415fe738fab194d3b9ef24dcf00e7365d1a6d672ea89ad8942bee7d8dd075",
+      "lru": {
+        "total_ms": 13527.096458,
+        "joules_per_token": 0.033150101833333334
+      },
+      "semantic": {
+        "total_ms": 13937.242333999999,
+        "joules_per_token": 0.038228871
+      }
+    },
+    {
+      "repeat": 2,
+      "order": [
+        "semantic",
+        "lru"
+      ],
+      "report_sha256": "fc17fdd9c2fe449237a597fd050a3a21aa2fabade3267257f89d3ac8295e34ac",
+      "lru": {
+        "total_ms": 17440.436334,
+        "joules_per_token": 0.027603626125000003
+      },
+      "semantic": {
+        "total_ms": 16510.575709,
+        "joules_per_token": 0.031173427249999996
+      }
+    },
+    {
+      "repeat": 3,
+      "order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "a477587806cccf3fe7138bfaee527c40702f5c82451b9e9a6afbe4909761c5d4",
+      "lru": {
+        "total_ms": 22363.016959,
+        "joules_per_token": 0.01633621273958333
+      },
+      "semantic": {
+        "total_ms": 22284.412540999998,
+        "joules_per_token": 0.014999712843749999
+      }
+    }
+  ],
+  "limitations": [
+    "Three fresh-worker campaigns, execution order LRU/Semantic, Semantic/LRU, LRU/Semantic; large cross-campaign variation prevents a general performance claim.",
+    "Four long edits and four distinct short requests per language; EN/JA/ZH. Saving, lookup, consumption, HTTP and decode included. Startup and initial warmup excluded.",
+    "OS process energy per all emitted output tokens; device-wide coverage unverified.",
+    "RSS sampling and logical KV accounting are separate measures. Transient allocation peaks may be missed; long-run stability remains open.",
+    "Consume mode requires backend restored state independent of saved-handle ownership; P2 uses a copied working cache.",
+    "Initial admission failure campaign retained as diagnostic evidence and excluded from timing and energy selection."
+  ],
+  "aggregate": {
+    "lru": {
+      "total_ms": 17440.436334,
+      "joules_per_token": 0.027603626125000003
+    },
+    "semantic": {
+      "total_ms": 16510.575709,
+      "joules_per_token": 0.031173427249999996
+    }
+  },
+  "regression": {
+    "tests_run": 1641,
+    "skipped": 46,
+    "passed": true,
+    "openssl": "Homebrew OpenSSL 3 explicitly selected"
+  },
+  "source_sha256": {
+    "vllm_apple/semantic_cache.py": "3a736f68720aac1daa385ecabd7b162acffb90acf10861890b4c94f5b5394755",
+    "vllm_apple/semantic_state.py": "8142a91e92646a95a0553f1b2b1c62d24829a702ade09b3fac9b92f2f6388843",
+    "vllm_apple/service.py": "de4fef814702564e94812114e3b0ac9efda0afef0ea8064a30c66cf5f7d191ef",
+    "experiments/p2_mlx/semantic_cache.py": "4d19139ad12fa8f24c50a56f424bda4c63a7cbe184151aba531db0c305cbff47",
+    "scripts/probe_live_prefix.py": "33be9c3bf5ac87ea7e70abe23ecd0a9a5777564a550517180a49d0b5d5795470"
+  }
+}

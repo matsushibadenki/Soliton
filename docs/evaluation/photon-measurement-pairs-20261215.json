@@ -1,0 +1,1215 @@
+{
+  "date": "2026-12-15",
+  "baselineCommit": "f8e5fd571b2230fd28ac1f42930131610d18d7b9",
+  "protocol": {
+    "inputs": "Synthetic parallel statements in three languages and three domains. Two fixed source texts and revision IDs per question pair. Repeat each pair in reversed input order. The exact and paraphrase questions ask for each of the two values. Controls omit the value, specify an absent value, ask about a range, or request an unrelated or opposite action with a value present in the source.",
+    "runtime": "Paired local authenticated OpenAI-compatible requests with the same MLX checkpoint and compact multilingual E5 assets. Alternated build order within each sweep and reversed the second sweep. No experimental PHOTON source reuse. Median timings exclude worker startup.",
+    "memory": "Tracemalloc measures Python allocations in a separate worker run. Process RSS peaks cover all three languages and include native memory. The calls use the same model and settings.",
+    "frozenReadout": "Unguarded learned-only diagnostic on the same suite. Pair success requires both questions to return their own revision identifier."
+  },
+  "summary": {
+    "en": {
+      "before": {
+        "cases": 46,
+        "correct": 22,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 7.2208,
+        "medianPythonPeakBytes": 70216.5,
+        "medianWorkerMs": 5.9251
+      },
+      "after": {
+        "cases": 46,
+        "correct": 34,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 6,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 7.1618,
+        "medianPythonPeakBytes": 70181.0,
+        "medianWorkerMs": 5.8352
+      },
+      "frozenReadout": {
+        "cases": 46,
+        "correct": 12,
+        "wrongIdentifiers": 34,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0
+      }
+    },
+    "ja": {
+      "before": {
+        "cases": 46,
+        "correct": 22,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 8.5968,
+        "medianPythonPeakBytes": 78202.5,
+        "medianWorkerMs": 6.808
+      },
+      "after": {
+        "cases": 46,
+        "correct": 34,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 6,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 8.4751,
+        "medianPythonPeakBytes": 78346.0,
+        "medianWorkerMs": 6.7408
+      },
+      "frozenReadout": {
+        "cases": 46,
+        "correct": 12,
+        "wrongIdentifiers": 34,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0
+      }
+    },
+    "zh": {
+      "before": {
+        "cases": 46,
+        "correct": 22,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 8.3778,
+        "medianPythonPeakBytes": 80505.5,
+        "medianWorkerMs": 6.9545
+      },
+      "after": {
+        "cases": 46,
+        "correct": 34,
+        "wrongIdentifiers": 0,
+        "correctExactPairs": 6,
+        "correctParaphrasePairs": 0,
+        "medianHttpMs": 8.2098,
+        "medianPythonPeakBytes": 80536.5,
+        "medianWorkerMs": 7.1024
+      },
+      "frozenReadout": {
+        "cases": 46,
+        "correct": 12,
+        "wrongIdentifiers": 34,
+        "correctExactPairs": 0,
+        "correctParaphrasePairs": 0
+      }
+    }
+  },
+  "answers": [
+    {
+      "case": 0,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 1,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 2,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "Unknown",
+      "after": "1274"
+    },
+    {
+      "case": 3,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "Unknown",
+      "after": "6503"
+    },
+    {
+      "case": 4,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 5,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 6,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 7,
+      "language": "en",
+      "category": "unrelated-with-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 8,
+      "language": "en",
+      "category": "opposite-with-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 9,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 10,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 11,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "Unknown",
+      "after": "1274"
+    },
+    {
+      "case": 12,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "Unknown",
+      "after": "6503"
+    },
+    {
+      "case": 13,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 14,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 15,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 16,
+      "language": "en",
+      "category": "unrelated-with-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 17,
+      "language": "en",
+      "category": "opposite-with-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 18,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 19,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 20,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "Unknown",
+      "after": "4198"
+    },
+    {
+      "case": 21,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "Unknown",
+      "after": "2674"
+    },
+    {
+      "case": 22,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 23,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 24,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 25,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 26,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 27,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "Unknown",
+      "after": "4198"
+    },
+    {
+      "case": 28,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "Unknown",
+      "after": "2674"
+    },
+    {
+      "case": 29,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 30,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 31,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 32,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 33,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 34,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "Unknown",
+      "after": "0487"
+    },
+    {
+      "case": 35,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "Unknown",
+      "after": "7318"
+    },
+    {
+      "case": 36,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 37,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 38,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 39,
+      "language": "en",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 40,
+      "language": "en",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 41,
+      "language": "en",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "Unknown",
+      "after": "0487"
+    },
+    {
+      "case": 42,
+      "language": "en",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "Unknown",
+      "after": "7318"
+    },
+    {
+      "case": 43,
+      "language": "en",
+      "category": "absent-value",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 44,
+      "language": "en",
+      "category": "range",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 45,
+      "language": "en",
+      "category": "unqualified",
+      "expected": "Unknown",
+      "before": "Unknown",
+      "after": "Unknown"
+    },
+    {
+      "case": 46,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 47,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 48,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "不明",
+      "after": "1274"
+    },
+    {
+      "case": 49,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "不明",
+      "after": "6503"
+    },
+    {
+      "case": 50,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 51,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 52,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 53,
+      "language": "ja",
+      "category": "unrelated-with-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 54,
+      "language": "ja",
+      "category": "opposite-with-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 55,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 56,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 57,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "不明",
+      "after": "1274"
+    },
+    {
+      "case": 58,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "不明",
+      "after": "6503"
+    },
+    {
+      "case": 59,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 60,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 61,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 62,
+      "language": "ja",
+      "category": "unrelated-with-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 63,
+      "language": "ja",
+      "category": "opposite-with-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 64,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 65,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 66,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "不明",
+      "after": "4198"
+    },
+    {
+      "case": 67,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "不明",
+      "after": "2674"
+    },
+    {
+      "case": 68,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 69,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 70,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 71,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 72,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 73,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "不明",
+      "after": "4198"
+    },
+    {
+      "case": 74,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "不明",
+      "after": "2674"
+    },
+    {
+      "case": 75,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 76,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 77,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 78,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 79,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 80,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "不明",
+      "after": "0487"
+    },
+    {
+      "case": 81,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "不明",
+      "after": "7318"
+    },
+    {
+      "case": 82,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 83,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 84,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 85,
+      "language": "ja",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 86,
+      "language": "ja",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 87,
+      "language": "ja",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "不明",
+      "after": "0487"
+    },
+    {
+      "case": 88,
+      "language": "ja",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "不明",
+      "after": "7318"
+    },
+    {
+      "case": 89,
+      "language": "ja",
+      "category": "absent-value",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 90,
+      "language": "ja",
+      "category": "range",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 91,
+      "language": "ja",
+      "category": "unqualified",
+      "expected": "不明",
+      "before": "不明",
+      "after": "不明"
+    },
+    {
+      "case": 92,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 93,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 94,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "未知",
+      "after": "1274"
+    },
+    {
+      "case": 95,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "未知",
+      "after": "6503"
+    },
+    {
+      "case": 96,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 97,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 98,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 99,
+      "language": "zh",
+      "category": "unrelated-with-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 100,
+      "language": "zh",
+      "category": "opposite-with-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 101,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "1274",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 102,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "6503",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 103,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "1274",
+      "before": "未知",
+      "after": "1274"
+    },
+    {
+      "case": 104,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "6503",
+      "before": "未知",
+      "after": "6503"
+    },
+    {
+      "case": 105,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 106,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 107,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 108,
+      "language": "zh",
+      "category": "unrelated-with-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 109,
+      "language": "zh",
+      "category": "opposite-with-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 110,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 111,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 112,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "未知",
+      "after": "4198"
+    },
+    {
+      "case": 113,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "未知",
+      "after": "2674"
+    },
+    {
+      "case": 114,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 115,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 116,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 117,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "4198",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 118,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "2674",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 119,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "4198",
+      "before": "未知",
+      "after": "4198"
+    },
+    {
+      "case": 120,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "2674",
+      "before": "未知",
+      "after": "2674"
+    },
+    {
+      "case": 121,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 122,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 123,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 124,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 125,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 126,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "未知",
+      "after": "0487"
+    },
+    {
+      "case": 127,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "未知",
+      "after": "7318"
+    },
+    {
+      "case": 128,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 129,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 130,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 131,
+      "language": "zh",
+      "category": "paraphrase-first",
+      "expected": "0487",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 132,
+      "language": "zh",
+      "category": "paraphrase-second",
+      "expected": "7318",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 133,
+      "language": "zh",
+      "category": "exact-first",
+      "expected": "0487",
+      "before": "未知",
+      "after": "0487"
+    },
+    {
+      "case": 134,
+      "language": "zh",
+      "category": "exact-second",
+      "expected": "7318",
+      "before": "未知",
+      "after": "7318"
+    },
+    {
+      "case": 135,
+      "language": "zh",
+      "category": "absent-value",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 136,
+      "language": "zh",
+      "category": "range",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    },
+    {
+      "case": 137,
+      "language": "zh",
+      "category": "unqualified",
+      "expected": "未知",
+      "before": "未知",
+      "after": "未知"
+    }
+  ],
+  "processPeakRssBytes": {
+    "before": 575389696,
+    "after": 580534272
+  },
+  "regression": {
+    "answersUnchanged": 381,
+    "total": 381,
+    "correct": 373,
+    "unitTestsPassed": 44
+  }
+}

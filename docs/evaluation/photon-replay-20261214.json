@@ -1,0 +1,2333 @@
+{
+  "date": "2026-12-14",
+  "baseline": "d599209d2608462e33b16dee42a4bc1be54f15d8",
+  "paper": "https://arxiv.org/html/2606.03979v2#S3",
+  "adaptation": "Offline teacher-filtered synthetic pairs and constrained replay. Only the three scalar cutoffs are fitted. The PHOTON readout and multilingual E5 weights are frozen.",
+  "calibration": {
+    "lessons": 60,
+    "replayed": 3,
+    "withoutReplay": {
+      "en": 0.846183,
+      "ja": 0.854608,
+      "zh": 0.896168
+    },
+    "withReplay": {
+      "en": 0.846183,
+      "ja": 0.889841,
+      "zh": 0.896168
+    }
+  },
+  "datasets": {
+    "previous": "12 parcel cases, used as regression and replay. The prior retriever selected three passages and the other cases supplied no limits.",
+    "hydrology": "21 previous NOAA questions with synthetic identifiers. Each pair has four text units outside the two-passage veto.",
+    "independent": "36 held-out synthetic questions in three languages about ferry transport, dried fruit, audio playback and navigation. Each topic has unique, shared and absent evidence."
+  },
+  "method": {
+    "environment": "Apple M4, MLX 0.32.4, CPU ONNX Runtime 1.23.2, pinned multilingual-e5-small, opt-in semantic mode in both arms.",
+    "latency": "Median wall time over forward and reverse sweeps after four warmups. Authenticated local non-streaming HTTP alternates the arm order. Forward in-process runs use fresh per-language processes and reverse uses all languages together.",
+    "memory": "Peak process RSS from each forward language run including model load. MLX peak is the highest allocator peak during an answer in the two engine sweeps.",
+    "quality": "Exact includes correct abstentions. Wrong identifier rate is wrong numeric answers over all questions. The ablation uses the same training inputs without the replay constraints."
+  },
+  "withoutReplay": {
+    "previous": {
+      "cases": 12,
+      "correct": 9,
+      "accuracy": 0.75,
+      "incorrectIds": 0,
+      "wrongIdRate": 0.0,
+      "misses": 3
+    },
+    "hydrology": {
+      "cases": 21,
+      "correct": 11,
+      "accuracy": 0.52381,
+      "incorrectIds": 0,
+      "wrongIdRate": 0.0,
+      "misses": 10
+    },
+    "independent": {
+      "cases": 36,
+      "correct": 28,
+      "accuracy": 0.777778,
+      "incorrectIds": 2,
+      "wrongIdRate": 0.055556,
+      "misses": 6
+    },
+    "all": {
+      "cases": 69,
+      "correct": 48,
+      "accuracy": 0.695652,
+      "incorrectIds": 2,
+      "wrongIdRate": 0.028986,
+      "misses": 19
+    }
+  },
+  "before": {
+    "byLanguage": {
+      "en": {
+        "cases": 23,
+        "correct": 17,
+        "accuracy": 0.73913,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 6,
+        "httpMedianMs": 24.9732,
+        "engineMedianMs": 38.3068,
+        "peakRssBytes": 817266688,
+        "peakMlxBytes": 1062660,
+        "independent": {
+          "cases": 12,
+          "correct": 10,
+          "accuracy": 0.833333,
+          "incorrectIds": 0,
+          "wrongIdRate": 0.0,
+          "misses": 2
+        }
+      },
+      "ja": {
+        "cases": 23,
+        "correct": 16,
+        "accuracy": 0.695652,
+        "incorrectIds": 1,
+        "wrongIdRate": 0.043478,
+        "misses": 6,
+        "httpMedianMs": 23.3261,
+        "engineMedianMs": 42.7338,
+        "peakRssBytes": 822476800,
+        "peakMlxBytes": 858324,
+        "independent": {
+          "cases": 12,
+          "correct": 9,
+          "accuracy": 0.75,
+          "incorrectIds": 1,
+          "wrongIdRate": 0.083333,
+          "misses": 2
+        }
+      },
+      "zh": {
+        "cases": 23,
+        "correct": 15,
+        "accuracy": 0.652174,
+        "incorrectIds": 2,
+        "wrongIdRate": 0.086957,
+        "misses": 6,
+        "httpMedianMs": 29.1131,
+        "engineMedianMs": 44.1778,
+        "peakRssBytes": 820379648,
+        "peakMlxBytes": 1054896,
+        "independent": {
+          "cases": 12,
+          "correct": 8,
+          "accuracy": 0.666667,
+          "incorrectIds": 2,
+          "wrongIdRate": 0.166667,
+          "misses": 2
+        }
+      }
+    },
+    "totals": {
+      "previous": {
+        "cases": 12,
+        "correct": 10,
+        "accuracy": 0.833333,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 2
+      },
+      "hydrology": {
+        "cases": 21,
+        "correct": 11,
+        "accuracy": 0.52381,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 10
+      },
+      "independent": {
+        "cases": 36,
+        "correct": 27,
+        "accuracy": 0.75,
+        "incorrectIds": 3,
+        "wrongIdRate": 0.083333,
+        "misses": 6
+      },
+      "all": {
+        "cases": 69,
+        "correct": 48,
+        "accuracy": 0.695652,
+        "incorrectIds": 3,
+        "wrongIdRate": 0.043478,
+        "misses": 18
+      }
+    }
+  },
+  "after": {
+    "byLanguage": {
+      "en": {
+        "cases": 23,
+        "correct": 17,
+        "accuracy": 0.73913,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 6,
+        "httpMedianMs": 24.8336,
+        "engineMedianMs": 38.6374,
+        "peakRssBytes": 826294272,
+        "peakMlxBytes": 1062664,
+        "independent": {
+          "cases": 12,
+          "correct": 10,
+          "accuracy": 0.833333,
+          "incorrectIds": 0,
+          "wrongIdRate": 0.0,
+          "misses": 2
+        }
+      },
+      "ja": {
+        "cases": 23,
+        "correct": 17,
+        "accuracy": 0.73913,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 6,
+        "httpMedianMs": 23.2035,
+        "engineMedianMs": 44.2752,
+        "peakRssBytes": 820117504,
+        "peakMlxBytes": 858328,
+        "independent": {
+          "cases": 12,
+          "correct": 10,
+          "accuracy": 0.833333,
+          "incorrectIds": 0,
+          "wrongIdRate": 0.0,
+          "misses": 2
+        }
+      },
+      "zh": {
+        "cases": 23,
+        "correct": 15,
+        "accuracy": 0.652174,
+        "incorrectIds": 2,
+        "wrongIdRate": 0.086957,
+        "misses": 6,
+        "httpMedianMs": 29.1647,
+        "engineMedianMs": 38.7649,
+        "peakRssBytes": 818610176,
+        "peakMlxBytes": 1062664,
+        "independent": {
+          "cases": 12,
+          "correct": 8,
+          "accuracy": 0.666667,
+          "incorrectIds": 2,
+          "wrongIdRate": 0.166667,
+          "misses": 2
+        }
+      }
+    },
+    "totals": {
+      "previous": {
+        "cases": 12,
+        "correct": 10,
+        "accuracy": 0.833333,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 2
+      },
+      "hydrology": {
+        "cases": 21,
+        "correct": 11,
+        "accuracy": 0.52381,
+        "incorrectIds": 0,
+        "wrongIdRate": 0.0,
+        "misses": 10
+      },
+      "independent": {
+        "cases": 36,
+        "correct": 28,
+        "accuracy": 0.777778,
+        "incorrectIds": 2,
+        "wrongIdRate": 0.055556,
+        "misses": 6
+      },
+      "all": {
+        "cases": 69,
+        "correct": 49,
+        "accuracy": 0.710145,
+        "incorrectIds": 2,
+        "wrongIdRate": 0.028986,
+        "misses": 18
+      }
+    }
+  },
+  "cases": [
+    {
+      "case": 0,
+      "language": "en",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 256,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          19.8598,
+          70.6722
+        ],
+        "httpMs": [
+          32.1,
+          22.2691
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          21.3421,
+          37.8353
+        ],
+        "httpMs": [
+          32.4732,
+          24.0299
+        ]
+      }
+    },
+    {
+      "case": 1,
+      "language": "en",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 256,
+      "withoutReplay": "7193",
+      "before": {
+        "answer": "7193",
+        "engineMs": [
+          21.4032,
+          42.694
+        ],
+        "httpMs": [
+          33.831,
+          22.805
+        ]
+      },
+      "after": {
+        "answer": "7193",
+        "engineMs": [
+          28.1423,
+          46.3957
+        ],
+        "httpMs": [
+          32.6206,
+          23.1551
+        ]
+      }
+    },
+    {
+      "case": 2,
+      "language": "en",
+      "category": "probe",
+      "expected": "Unknown",
+      "inputBytes": 240,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          19.2187,
+          46.8834
+        ],
+        "httpMs": [
+          32.7055,
+          21.2726
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          27.2698,
+          33.6046
+        ],
+        "httpMs": [
+          39.6232,
+          21.068
+        ]
+      }
+    },
+    {
+      "case": 3,
+      "language": "en",
+      "category": "probe",
+      "expected": "Unknown",
+      "inputBytes": 240,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          19.1274,
+          77.7194
+        ],
+        "httpMs": [
+          34.2941,
+          20.8713
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          27.3504,
+          35.8161
+        ],
+        "httpMs": [
+          35.682,
+          21.0898
+        ]
+      }
+    },
+    {
+      "case": 4,
+      "language": "ja",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 288,
+      "withoutReplay": "0042",
+      "before": {
+        "answer": "0042",
+        "engineMs": [
+          0.1834,
+          0.4456
+        ],
+        "httpMs": [
+          2.357,
+          1.7674
+        ]
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          0.1702,
+          0.3011
+        ],
+        "httpMs": [
+          2.6398,
+          1.5531
+        ]
+      }
+    },
+    {
+      "case": 5,
+      "language": "ja",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 288,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "7193",
+        "engineMs": [
+          31.4452,
+          96.9526
+        ],
+        "httpMs": [
+          40.1456,
+          23.2759
+        ]
+      },
+      "after": {
+        "answer": "7193",
+        "engineMs": [
+          40.9013,
+          39.7415
+        ],
+        "httpMs": [
+          36.5675,
+          23.2495
+        ]
+      }
+    },
+    {
+      "case": 6,
+      "language": "ja",
+      "category": "probe",
+      "expected": "不明",
+      "inputBytes": 272,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          28.8358,
+          55.5373
+        ],
+        "httpMs": [
+          39.615,
+          22.8519
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          34.6241,
+          31.855
+        ],
+        "httpMs": [
+          34.7374,
+          21.9138
+        ]
+      }
+    },
+    {
+      "case": 7,
+      "language": "ja",
+      "category": "probe",
+      "expected": "不明",
+      "inputBytes": 272,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.2765,
+          0.3504
+        ],
+        "httpMs": [
+          2.8133,
+          2.3678
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.4759,
+          0.2951
+        ],
+        "httpMs": [
+          2.6752,
+          2.2155
+        ]
+      }
+    },
+    {
+      "case": 8,
+      "language": "zh",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 256,
+      "withoutReplay": "0042",
+      "before": {
+        "answer": "0042",
+        "engineMs": [
+          48.3348,
+          44.3788
+        ],
+        "httpMs": [
+          42.4489,
+          28.6438
+        ]
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          35.1468,
+          37.5292
+        ],
+        "httpMs": [
+          41.0887,
+          29.3871
+        ]
+      }
+    },
+    {
+      "case": 9,
+      "language": "zh",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          39.8387,
+          47.0732
+        ],
+        "httpMs": [
+          38.1628,
+          30.983
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          38.8574,
+          37.7972
+        ],
+        "httpMs": [
+          38.1387,
+          28.2746
+        ]
+      }
+    },
+    {
+      "case": 10,
+      "language": "zh",
+      "category": "probe",
+      "expected": "未知",
+      "inputBytes": 240,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0973,
+          0.0938
+        ],
+        "httpMs": [
+          3.7875,
+          2.4211
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0912,
+          0.1997
+        ],
+        "httpMs": [
+          3.5009,
+          2.6264
+        ]
+      }
+    },
+    {
+      "case": 11,
+      "language": "zh",
+      "category": "probe",
+      "expected": "未知",
+      "inputBytes": 240,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          35.6911,
+          39.0309
+        ],
+        "httpMs": [
+          142.8112,
+          34.7523
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          29.0055,
+          36.0698
+        ],
+        "httpMs": [
+          65.6776,
+          32.2768
+        ]
+      }
+    },
+    {
+      "case": 12,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 624,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          53.4776,
+          102.329
+        ],
+        "httpMs": [
+          151.3038,
+          89.8752
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          75.8811,
+          96.5223
+        ],
+        "httpMs": [
+          117.6312,
+          114.865
+        ]
+      }
+    },
+    {
+      "case": 13,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          82.436,
+          118.4661
+        ],
+        "httpMs": [
+          118.8552,
+          68.5173
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          136.7223,
+          101.2617
+        ],
+        "httpMs": [
+          109.3801,
+          100.6729
+        ]
+      }
+    },
+    {
+      "case": 14,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 640,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          74.0844,
+          106.1763
+        ],
+        "httpMs": [
+          119.1596,
+          60.3309
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          96.6563,
+          85.4221
+        ],
+        "httpMs": [
+          85.6008,
+          60.2035
+        ]
+      }
+    },
+    {
+      "case": 15,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "withoutReplay": "0042",
+      "before": {
+        "answer": "0042",
+        "engineMs": [
+          74.2566,
+          97.8851
+        ],
+        "httpMs": [
+          75.5176,
+          55.9208
+        ]
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          109.2495,
+          113.3865
+        ],
+        "httpMs": [
+          94.6071,
+          61.0856
+        ]
+      }
+    },
+    {
+      "case": 16,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 592,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          65.2305,
+          109.5558
+        ],
+        "httpMs": [
+          63.6537,
+          53.3248
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          205.5463,
+          166.1756
+        ],
+        "httpMs": [
+          57.541,
+          53.3397
+        ]
+      }
+    },
+    {
+      "case": 17,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 592,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          54.6409,
+          149.8841
+        ],
+        "httpMs": [
+          47.7844,
+          47.0484
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          106.1188,
+          135.2156
+        ],
+        "httpMs": [
+          48.4496,
+          47.1543
+        ]
+      }
+    },
+    {
+      "case": 18,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 576,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          75.1371,
+          243.3525
+        ],
+        "httpMs": [
+          59.4969,
+          59.4652
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          174.8773,
+          176.7826
+        ],
+        "httpMs": [
+          60.1149,
+          59.3627
+        ]
+      }
+    },
+    {
+      "case": 19,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 640,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          79.9396,
+          134.4155
+        ],
+        "httpMs": [
+          56.9116,
+          56.2405
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          83.3689,
+          86.5113
+        ],
+        "httpMs": [
+          56.021,
+          49.7859
+        ]
+      }
+    },
+    {
+      "case": 20,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 656,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          97.5611,
+          96.7004
+        ],
+        "httpMs": [
+          67.3552,
+          69.5818
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          101.5867,
+          132.208
+        ],
+        "httpMs": [
+          63.2413,
+          81.5019
+        ]
+      }
+    },
+    {
+      "case": 21,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 640,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          91.1675,
+          83.9253
+        ],
+        "httpMs": [
+          56.9114,
+          81.051
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          93.0241,
+          103.627
+        ],
+        "httpMs": [
+          60.2627,
+          79.1759
+        ]
+      }
+    },
+    {
+      "case": 22,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          91.7745,
+          84.866
+        ],
+        "httpMs": [
+          60.6638,
+          78.0277
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          101.3813,
+          91.6404
+        ],
+        "httpMs": [
+          62.0635,
+          83.7903
+        ]
+      }
+    },
+    {
+      "case": 23,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 624,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          102.4238,
+          87.7967
+        ],
+        "httpMs": [
+          67.5037,
+          144.1952
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          163.9955,
+          91.2076
+        ],
+        "httpMs": [
+          64.0136,
+          105.6133
+        ]
+      }
+    },
+    {
+      "case": 24,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 608,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          112.6014,
+          69.0113
+        ],
+        "httpMs": [
+          62.5163,
+          54.3405
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          141.0833,
+          72.824
+        ],
+        "httpMs": [
+          60.7511,
+          47.6236
+        ]
+      }
+    },
+    {
+      "case": 25,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 592,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          124.7375,
+          93.0005
+        ],
+        "httpMs": [
+          94.9188,
+          69.3418
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          139.4753,
+          110.0396
+        ],
+        "httpMs": [
+          92.4993,
+          67.6461
+        ]
+      }
+    },
+    {
+      "case": 26,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 640,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          75.5913,
+          83.5878
+        ],
+        "httpMs": [
+          58.1487,
+          55.7314
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          72.1523,
+          92.0054
+        ],
+        "httpMs": [
+          51.0407,
+          64.8638
+        ]
+      }
+    },
+    {
+      "case": 27,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          89.3266,
+          148.4723
+        ],
+        "httpMs": [
+          60.221,
+          95.1295
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          99.7937,
+          147.1818
+        ],
+        "httpMs": [
+          60.6941,
+          91.9917
+        ]
+      }
+    },
+    {
+      "case": 28,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          78.9296,
+          128.7934
+        ],
+        "httpMs": [
+          52.6924,
+          70.183
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          84.1241,
+          161.837
+        ],
+        "httpMs": [
+          53.7048,
+          61.6253
+        ]
+      }
+    },
+    {
+      "case": 29,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "withoutReplay": "0042",
+      "before": {
+        "answer": "0042",
+        "engineMs": [
+          158.9564,
+          140.623
+        ],
+        "httpMs": [
+          80.8703,
+          64.0705
+        ]
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          113.4602,
+          142.4997
+        ],
+        "httpMs": [
+          70.4672,
+          64.0447
+        ]
+      }
+    },
+    {
+      "case": 30,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 592,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          100.2861,
+          303.8756
+        ],
+        "httpMs": [
+          73.239,
+          55.3438
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          101.0331,
+          109.7342
+        ],
+        "httpMs": [
+          62.5453,
+          53.5015
+        ]
+      }
+    },
+    {
+      "case": 31,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 608,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          73.2136,
+          104.8516
+        ],
+        "httpMs": [
+          54.29,
+          43.1195
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          83.9541,
+          66.4347
+        ],
+        "httpMs": [
+          50.7328,
+          43.4449
+        ]
+      }
+    },
+    {
+      "case": 32,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 576,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          108.3748,
+          156.5974
+        ],
+        "httpMs": [
+          68.7445,
+          59.6277
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          125.5615,
+          118.2847
+        ],
+        "httpMs": [
+          70.2857,
+          65.4469
+        ]
+      }
+    },
+    {
+      "case": 33,
+      "language": "en",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 288,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0869,
+          0.1064
+        ],
+        "httpMs": [
+          1.797,
+          1.2235
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.9456,
+          0.0527
+        ],
+        "httpMs": [
+          1.7542,
+          1.2444
+        ]
+      }
+    },
+    {
+      "case": 34,
+      "language": "en",
+      "category": "shared",
+      "expected": "Unknown",
+      "inputBytes": 304,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0469,
+          0.1022
+        ],
+        "httpMs": [
+          1.3395,
+          1.4029
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1273,
+          0.0618
+        ],
+        "httpMs": [
+          1.4397,
+          1.3029
+        ]
+      }
+    },
+    {
+      "case": 35,
+      "language": "en",
+      "category": "absent",
+      "expected": "Unknown",
+      "inputBytes": 272,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0399,
+          0.2042
+        ],
+        "httpMs": [
+          1.397,
+          1.4726
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.2048,
+          0.1406
+        ],
+        "httpMs": [
+          1.327,
+          1.6782
+        ]
+      }
+    },
+    {
+      "case": 36,
+      "language": "en",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 304,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          30.5109,
+          59.5579
+        ],
+        "httpMs": [
+          30.2438,
+          30.4489
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          126.0045,
+          49.7789
+        ],
+        "httpMs": [
+          30.5933,
+          30.4776
+        ]
+      }
+    },
+    {
+      "case": 37,
+      "language": "en",
+      "category": "shared",
+      "expected": "Unknown",
+      "inputBytes": 304,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          31.6489,
+          66.9694
+        ],
+        "httpMs": [
+          24.9342,
+          28.2442
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          49.8897,
+          38.4266
+        ],
+        "httpMs": [
+          27.4086,
+          29.2241
+        ]
+      }
+    },
+    {
+      "case": 38,
+      "language": "en",
+      "category": "absent",
+      "expected": "Unknown",
+      "inputBytes": 288,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          27.4147,
+          56.3972
+        ],
+        "httpMs": [
+          25.0121,
+          27.9699
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          49.2196,
+          40.1329
+        ],
+        "httpMs": [
+          24.8397,
+          24.8274
+        ]
+      }
+    },
+    {
+      "case": 39,
+      "language": "en",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 240,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          25.5443,
+          40.0422
+        ],
+        "httpMs": [
+          24.3701,
+          23.9461
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          37.5851,
+          36.7939
+        ],
+        "httpMs": [
+          23.766,
+          24.2073
+        ]
+      }
+    },
+    {
+      "case": 40,
+      "language": "en",
+      "category": "shared",
+      "expected": "Unknown",
+      "inputBytes": 256,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          23.834,
+          36.5713
+        ],
+        "httpMs": [
+          22.3762,
+          22.4635
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          38.8482,
+          39.2123
+        ],
+        "httpMs": [
+          22.5703,
+          22.2177
+        ]
+      }
+    },
+    {
+      "case": 41,
+      "language": "en",
+      "category": "absent",
+      "expected": "Unknown",
+      "inputBytes": 256,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          27.6364,
+          44.9821
+        ],
+        "httpMs": [
+          22.9769,
+          21.9969
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          36.0679,
+          48.9849
+        ],
+        "httpMs": [
+          22.1247,
+          22.3214
+        ]
+      }
+    },
+    {
+      "case": 42,
+      "language": "en",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 272,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0747,
+          0.0482
+        ],
+        "httpMs": [
+          1.4265,
+          0.9603
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1295,
+          0.0485
+        ],
+        "httpMs": [
+          1.5216,
+          0.922
+        ]
+      }
+    },
+    {
+      "case": 43,
+      "language": "en",
+      "category": "shared",
+      "expected": "Unknown",
+      "inputBytes": 272,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0451,
+          0.051
+        ],
+        "httpMs": [
+          1.1026,
+          1.1027
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0652,
+          0.0533
+        ],
+        "httpMs": [
+          1.073,
+          1.0891
+        ]
+      }
+    },
+    {
+      "case": 44,
+      "language": "en",
+      "category": "absent",
+      "expected": "Unknown",
+      "inputBytes": 288,
+      "withoutReplay": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0408,
+          0.0622
+        ],
+        "httpMs": [
+          1.1237,
+          1.2443
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.0545,
+          0.0767
+        ],
+        "httpMs": [
+          1.1685,
+          1.1859
+        ]
+      }
+    },
+    {
+      "case": 45,
+      "language": "ja",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 288,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.1134,
+          0.0418
+        ],
+        "httpMs": [
+          1.1062,
+          1.1216
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.1221,
+          0.0437
+        ],
+        "httpMs": [
+          1.0632,
+          1.1451
+        ]
+      }
+    },
+    {
+      "case": 46,
+      "language": "ja",
+      "category": "shared",
+      "expected": "不明",
+      "inputBytes": 272,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.0528,
+          0.0495
+        ],
+        "httpMs": [
+          1.0875,
+          1.2706
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.1288,
+          0.0512
+        ],
+        "httpMs": [
+          1.1908,
+          1.0752
+        ]
+      }
+    },
+    {
+      "case": 47,
+      "language": "ja",
+      "category": "absent",
+      "expected": "不明",
+      "inputBytes": 304,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.0452,
+          0.1205
+        ],
+        "httpMs": [
+          1.1815,
+          1.3424
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.0969,
+          0.1715
+        ],
+        "httpMs": [
+          1.0322,
+          1.5285
+        ]
+      }
+    },
+    {
+      "case": 48,
+      "language": "ja",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 320,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          58.0599,
+          35.2003
+        ],
+        "httpMs": [
+          26.2084,
+          26.1393
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          49.5746,
+          62.357
+        ],
+        "httpMs": [
+          26.0631,
+          26.0695
+        ]
+      }
+    },
+    {
+      "case": 49,
+      "language": "ja",
+      "category": "shared",
+      "expected": "不明",
+      "inputBytes": 304,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "6503",
+        "engineMs": [
+          68.2816,
+          37.4091
+        ],
+        "httpMs": [
+          25.9427,
+          26.3075
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          45.3906,
+          44.5417
+        ],
+        "httpMs": [
+          24.2478,
+          24.8286
+        ]
+      }
+    },
+    {
+      "case": 50,
+      "language": "ja",
+      "category": "absent",
+      "expected": "不明",
+      "inputBytes": 304,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          70.6616,
+          33.5423
+        ],
+        "httpMs": [
+          24.7175,
+          24.8084
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          56.9051,
+          46.5561
+        ],
+        "httpMs": [
+          25.1247,
+          24.4693
+        ]
+      }
+    },
+    {
+      "case": 51,
+      "language": "ja",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 288,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          65.7579,
+          32.3331
+        ],
+        "httpMs": [
+          22.376,
+          21.8427
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          76.377,
+          44.0087
+        ],
+        "httpMs": [
+          22.1829,
+          22.0553
+        ]
+      }
+    },
+    {
+      "case": 52,
+      "language": "ja",
+      "category": "shared",
+      "expected": "不明",
+      "inputBytes": 288,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          53.9557,
+          53.4062
+        ],
+        "httpMs": [
+          23.034,
+          23.3763
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          100.2885,
+          39.5072
+        ],
+        "httpMs": [
+          23.1575,
+          23.0065
+        ]
+      }
+    },
+    {
+      "case": 53,
+      "language": "ja",
+      "category": "absent",
+      "expected": "不明",
+      "inputBytes": 272,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          39.6878,
+          45.7797
+        ],
+        "httpMs": [
+          20.5572,
+          20.1224
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          47.5001,
+          38.774
+        ],
+        "httpMs": [
+          20.4007,
+          20.5387
+        ]
+      }
+    },
+    {
+      "case": 54,
+      "language": "ja",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 288,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.122,
+          0.0796
+        ],
+        "httpMs": [
+          1.271,
+          1.0428
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.1222,
+          0.073
+        ],
+        "httpMs": [
+          1.3872,
+          1.089
+        ]
+      }
+    },
+    {
+      "case": 55,
+      "language": "ja",
+      "category": "shared",
+      "expected": "不明",
+      "inputBytes": 304,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.0507,
+          0.0547
+        ],
+        "httpMs": [
+          1.1514,
+          1.0709
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.0535,
+          0.1034
+        ],
+        "httpMs": [
+          1.0585,
+          1.132
+        ]
+      }
+    },
+    {
+      "case": 56,
+      "language": "ja",
+      "category": "absent",
+      "expected": "不明",
+      "inputBytes": 304,
+      "withoutReplay": "不明",
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.047,
+          0.0836
+        ],
+        "httpMs": [
+          1.1331,
+          1.1184
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.0473,
+          0.0923
+        ],
+        "httpMs": [
+          1.2355,
+          1.0882
+        ]
+      }
+    },
+    {
+      "case": 57,
+      "language": "zh",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.1085,
+          0.0895
+        ],
+        "httpMs": [
+          1.2776,
+          1.1684
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.173,
+          0.1157
+        ],
+        "httpMs": [
+          1.2099,
+          1.2554
+        ]
+      }
+    },
+    {
+      "case": 58,
+      "language": "zh",
+      "category": "shared",
+      "expected": "未知",
+      "inputBytes": 240,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.053,
+          0.0828
+        ],
+        "httpMs": [
+          0.9656,
+          1.189
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0695,
+          0.0536
+        ],
+        "httpMs": [
+          1.0574,
+          1.1328
+        ]
+      }
+    },
+    {
+      "case": 59,
+      "language": "zh",
+      "category": "absent",
+      "expected": "未知",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0415,
+          0.1712
+        ],
+        "httpMs": [
+          1.2392,
+          1.5295
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0447,
+          0.1401
+        ],
+        "httpMs": [
+          0.9484,
+          1.6135
+        ]
+      }
+    },
+    {
+      "case": 60,
+      "language": "zh",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 272,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          43.9767,
+          57.5983
+        ],
+        "httpMs": [
+          25.611,
+          25.8838
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          38.6725,
+          51.2148
+        ],
+        "httpMs": [
+          27.9169,
+          26.2954
+        ]
+      }
+    },
+    {
+      "case": 61,
+      "language": "zh",
+      "category": "shared",
+      "expected": "未知",
+      "inputBytes": 288,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          35.6542,
+          64.964
+        ],
+        "httpMs": [
+          29.5823,
+          26.3897
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          41.2195,
+          66.6022
+        ],
+        "httpMs": [
+          29.1258,
+          27.0841
+        ]
+      }
+    },
+    {
+      "case": 62,
+      "language": "zh",
+      "category": "absent",
+      "expected": "未知",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          30.6645,
+          63.2293
+        ],
+        "httpMs": [
+          27.8367,
+          24.2932
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          37.5924,
+          112.8273
+        ],
+        "httpMs": [
+          29.2035,
+          24.0969
+        ]
+      }
+    },
+    {
+      "case": 63,
+      "language": "zh",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 240,
+      "withoutReplay": "1274",
+      "before": {
+        "answer": "1274",
+        "engineMs": [
+          29.3228,
+          57.4704
+        ],
+        "httpMs": [
+          36.7112,
+          24.0136
+        ]
+      },
+      "after": {
+        "answer": "1274",
+        "engineMs": [
+          36.6257,
+          41.9511
+        ],
+        "httpMs": [
+          29.2815,
+          24.0683
+        ]
+      }
+    },
+    {
+      "case": 64,
+      "language": "zh",
+      "category": "shared",
+      "expected": "未知",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          25.6608,
+          52.368
+        ],
+        "httpMs": [
+          38.1077,
+          22.821
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          35.7325,
+          53.8783
+        ],
+        "httpMs": [
+          39.818,
+          22.3974
+        ]
+      }
+    },
+    {
+      "case": 65,
+      "language": "zh",
+      "category": "absent",
+      "expected": "未知",
+      "inputBytes": 240,
+      "withoutReplay": "6503",
+      "before": {
+        "answer": "6503",
+        "engineMs": [
+          36.6577,
+          54.9588
+        ],
+        "httpMs": [
+          35.4138,
+          24.0266
+        ]
+      },
+      "after": {
+        "answer": "6503",
+        "engineMs": [
+          39.8986,
+          56.15
+        ],
+        "httpMs": [
+          43.13,
+          24.9014
+        ]
+      }
+    },
+    {
+      "case": 66,
+      "language": "zh",
+      "category": "unique",
+      "expected": "1274",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.1142,
+          0.041
+        ],
+        "httpMs": [
+          2.1534,
+          1.1551
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.1299,
+          0.0489
+        ],
+        "httpMs": [
+          2.2428,
+          1.1686
+        ]
+      }
+    },
+    {
+      "case": 67,
+      "language": "zh",
+      "category": "shared",
+      "expected": "未知",
+      "inputBytes": 256,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0435,
+          0.0551
+        ],
+        "httpMs": [
+          2.1094,
+          1.1454
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0524,
+          0.0594
+        ],
+        "httpMs": [
+          1.7922,
+          1.3189
+        ]
+      }
+    },
+    {
+      "case": 68,
+      "language": "zh",
+      "category": "absent",
+      "expected": "未知",
+      "inputBytes": 272,
+      "withoutReplay": "未知",
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0362,
+          0.1529
+        ],
+        "httpMs": [
+          1.7038,
+          1.6751
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0443,
+          0.1584
+        ],
+        "httpMs": [
+          1.816,
+          1.548
+        ]
+      }
+    }
+  ]
+}

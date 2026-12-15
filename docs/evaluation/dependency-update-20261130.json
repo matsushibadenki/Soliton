@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-30",
+  "checkoutCommit": "124c1c27b66fac48224fb59efcc2bfff89af174f",
+  "workingTreeModified": true,
+  "protectedImplementationFilesUnchanged": {
+    "crates/studio-core/src/lib.rs": true,
+    "crates/studio-core/src/tests.rs": true,
+    "src/main.tsx": true,
+    "src/state-events.ts": true
+  },
+  "strataLocalInstallGuideMergedAndPreserved": true,
+  "strataRevision": "4560d03793482ef367294cfbd86a4df8d5679e72",
+  "npmAudit": {
+    "advisory": "GHSA-238p-pmpm-9mq7",
+    "sourceRecord": 1241206,
+    "severity": "low",
+    "affectedRange": ">=0.11.0 <0.18.2",
+    "patchedVersion": "0.18.2",
+    "beforeCopies": [
+      {
+        "path": "node_modules/katex",
+        "version": "0.19.1",
+        "affected": false
+      },
+      {
+        "path": "node_modules/micromark-extension-math/node_modules/katex",
+        "version": "0.16.47",
+        "affected": true,
+        "parents": [
+          "remark-math@6.0.0",
+          "micromark-extension-math@3.1.0"
+        ]
+      }
+    ],
+    "assessmentManifestSha256": "bade759e5a3836f99baa2167ebd1eebbc959662c16494ff030b7e7651b514222",
+    "assessmentLockSha256": "327da9f0249c01bf51909cbd2d4568557ac049b797f8379f68ee807a1aa4adcc",
+    "assessmentFilesModified": true,
+    "afterCopies": [
+      {
+        "path": "node_modules/katex",
+        "version": "0.19.1",
+        "origin": "https://registry.npmjs.org/katex/-/katex-0.19.1.tgz"
+      }
+    ],
+    "afterCounts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "scope": "checkout dependency assessment and upgrade; application exploitability was not established; no provider dismissal or deployed installation was changed"
+  },
+  "fileDigests": {
+    "package.json": "fa991c0ec6279b4519733459fc925945fe9089e80e67b8f13e4eb58bad1fcadc",
+    "package-lock.json": "e9e6e47d68cde6b2935f39cfe6414ecd84844f479b09cd063ca435082b0d9636",
+    "Cargo.lock": "92f9fd7dcc898c88ae5ce273ab63b2b4557befa332f8497b90ada6e9497e2d6a"
+  },
+  "checks": {
+    "studioCore": {
+      "passed": 187,
+      "failed": 0
+    },
+    "desktopUnit": {
+      "passed": 10,
+      "failed": 0,
+      "ignored": 1,
+      "ignoredReason": "live Hugging Face download fixture"
+    },
+    "upstreamContract": 3,
+    "upstreamMacCompatibilityRunner": 47,
+    "distributionUnit": 7,
+    "engineFixture": "passed",
+    "workspaceFixture": "passed",
+    "dockingFixture": "passed",
+    "floatingFixture": "passed",
+    "reuseFixture": "supervised tiny local preparation passed without model downloads",
+    "roadmapFixture": "passed",
+    "mathAndMarkdown": "inline/display math, GFM tables, literal code, inherited-trust regression and micromark HTML adapter passed",
+    "cleanNpmCi": "passed with ignore-scripts in a separate directory",
+    "desktopBuild": "passed",
+    "distributionNativeFiles": 66
+  },
+  "vllmAppleHead": "bbf159e7d097831c8f8adf7d58bb57163d37bb89",
+  "deployed": false
+}

@@ -1,0 +1,59 @@
+{
+ "en": {
+  "unrelated": ["Summarize both entries.", "Who changed the number?", "Why did they reassign it?", "Compare the old number with the new number.", "What time did this change happen?", "What's the difference between them?", "Was the number changed?", "Explain how the reassignment works.", "Read back both numbers.", "Which person made the change?", "Give the date of the revision.", "Thank you."],
+  "terms": [["archived", "live"], ["obsolete", "effective"], ["originally", "currently"], ["historical", "active"], ["cancelled", "in force"], ["withdrawn", "valid"], ["retired", "in use"], ["earliest", "latest"], ["old", "new"], ["before", "after"], ["previous", "current"], ["at the start", "now"], ["prior to relabelling", "following relabelling"], ["at first", "today"]],
+  "relations": [["before", "after"], ["prior to", "following"], ["earlier", "later"], ["previously", "now"], ["yesterday", "today"], ["earliest", "latest"], ["first", "second"], ["first notice", "replacement notice"], ["was originally", "is currently"]],
+  "subjects": ["permit number", "filing code", "job reference", "index number", "record ID", "counter number"],
+  "actions": ["Read back the", "Please repeat the", "Tell me the", "Copy out the", "Report the"],
+  "markers": [["before the reassignment", "after the reassignment"], ["before it was reissued", "after it was reissued"], ["prior to that change", "following that change"], ["as originally filed", "as subsequently amended"], ["on the retired form", "on the valid form"], ["for the archived entry", "for the active entry"], ["from the first notice", "from the replacement notice"], ["in the initial version", "in the latest version"]],
+  "named": [["original", "current"],["former", "replacement"],["superseded", "updated"],["previous", "new"]],
+  "use": [["To reconstruct the record we had at the start", "To retrieve the record we should use now"],["When searching the old register", "When searching the live register"],["To check the withdrawn assignment", "To check the revised assignment"]],
+  "ask": ["which number do I supply?", "what digits should I key in?", "which reference do I search for?"],
+  "dev": {
+   "settings": [["The print shop marked my proof as sheet {id}.", "The compositor relabelled that proof as sheet {id}."]],
+   "questions": [["Repeat the sheet number before the new label went on.", "Repeat the sheet number after the new label went on."],["For the archived proof, what number do I send?", "For the proof now in use, what number do I send?"],["What was printed on the earlier label?", "What is printed on the replacement label?"]]
+  },
+  "test": {
+   "settings": [["The film editor logged our shot on reel {id}.", "The editor transferred that shot to reel {id}."],["The potter stamped the firing batch with {id}.", "The workshop restamped that firing batch with {id}."]],
+   "questions": [["Please read out the identifier from before it was relabelled.", "Please read out the identifier from after it was relabelled."],["I am restoring the withdrawn entry. What digits should I transcribe?", "I am restoring the active entry. What digits should I transcribe?"],["Which number belongs on a copy of the earliest slip?", "Which number belongs on a copy of the latest slip?"],["Before the switch, which reference would the clerk have used?", "After the switch, which reference would the clerk have used?"]]
+  }
+ },
+ "ja": {
+  "unrelated": ["両方の記録をまとめて。", "番号を変更したのは誰ですか？", "変更した理由は？", "元の番号と今の番号を比較して。", "何時に変更されましたか？", "差はいくつですか？", "番号は変更されましたか？", "手続きを説明して。", "両方の数字を読み上げて。", "変更した人を教えて。", "訂正した日付は？", "ありがとう。"],
+  "terms": [["以前", "以後"], ["前", "後"], ["まえ", "あと"], ["変更前", "変更後"], ["初版", "新版"], ["過去", "現在"], ["失効", "有効"], ["古い", "新しい"], ["旧", "新"], ["返却済み", "使用中"], ["取り外した", "取り付けた"], ["当初", "現行"], ["最初", "最新"], ["初回", "改訂版"], ["昨日", "今日"], ["廃止", "現用"]],
+  "relations": [["前", "後"], ["まえ", "あと"], ["以前", "以降"], ["初め", "最後"], ["当時", "現在"], ["初回", "更新後"], ["最初", "最新"], ["当初", "現時点"], ["昨日", "今"], ["廃止済み", "現行"], ["旧版", "改訂版"]],
+  "subjects": ["受付番号", "管理コード", "整理番号", "登録番号", "識別番号", "伝票番号"],
+  "actions": ["を読み上げてください。", "を復唱して。", "を教えてください。", "を転記してください。", "を数字で答えて。"],
+  "markers": [["振り直される前の", "振り直された後の"],["振り直すまえの", "振り直したあとの"],["再発行より前の", "再発行より後の"],["変更する以前の", "変更した以降の"],["取り消された票の", "有効な票の"],["保存してある旧記録の", "運用中の記録の"],["最初の案内の", "差し替えた案内の"],["初版の", "改訂版の"]],
+  "named": [["元々の","現在の"],["かつての","新たな"],["以前の","更新後の"],["旧","新"]],
+  "use": [["最初の状態の記録を復元するには", "今使う記録を呼び出すには"],["過去の台帳を検索するときは", "現用の台帳を検索するときは"],["失効した割り当てを調べる場合は", "修正済みの割り当てを調べる場合は"]],
+  "ask": ["どの番号を渡せばいい？", "何番を入力しますか？", "どの数字を転記しますか？"],
+  "dev": {
+   "settings": [["印刷所で校正紙に{id}番の札を付けました。", "組版係がその校正紙に{id}番の札を付け直しました。"]],
+   "questions": [["貼り替える前に校正紙にあった番号を読んで。", "貼り替えた後に校正紙にある番号を読んで。"],["古い校正紙を探すために何番を送りますか？", "現用の校正紙を探すために何番を送りますか？"],["取り外した札に印刷されていた数字は？", "付け替えた札に印刷されている数字は？"]]
+  },
+  "test": {
+   "settings": [["映画の編集者は撮影素材をリール{id}に記録しました。", "編集者がその素材をリール{id}に移しました。"],["陶芸工房で窯の焼成ロットに{id}と刻印しました。", "工房ではその焼成ロットを{id}と打ち直しました。"]],
+   "questions": [["付け直す前に表示されていた識別子を読み返して。", "付け直した後に表示されている識別子を読み返して。"],["失効した登録を復元します。どの数字を書き写せばよいですか？", "有効な登録を復元します。どの数字を書き写せばよいですか？"],["初版の控えを作るにはどの番号を使いますか？", "改訂版の控えを作るにはどの番号を使いますか？"],["切り替える前なら、担当者は何番で照会しましたか？", "切り替えた後なら、担当者は何番で照会しますか？"]]
+  }
+ },
+ "zh": {
+  "unrelated": ["请总结这两条记录。", "谁改了号码？", "为什么要修改？", "比较原来的号码和现在的号码。", "几点修改的？", "它们相差多少？", "号码变过吗？", "请解释重新分配的过程。", "请说出两个号码。", "是谁重新登记的？", "告诉我修改的日期。", "谢谢你。"],
+  "terms": [["以前", "以后"], ["之前", "之后"], ["变更前", "变更后"], ["过期", "生效"], ["失效", "有效"], ["退役", "在用"], ["老", "新"], ["旧", "新"], ["存档", "现行"], ["最初", "当前"], ["起初", "如今"], ["初版", "修订版"], ["首次", "最新"], ["历史", "目前"], ["昨天", "今天"]],
+  "relations": [["前", "后"], ["之前", "之后"], ["以前", "以后"], ["此前", "此后"], ["起初", "如今"], ["最初", "最新"], ["最早", "最后"], ["原先", "现在"], ["昨日", "今天"], ["首次", "更新后"]],
+  "subjects": ["受理编号","管理代码","参考号","登记号","识别码","单据编号"],
+  "actions": ["请报出","请复述","告诉我","请抄下","读一下"],
+  "markers": [["重新分配之前的","重新分配之后的"],["重发以前的","重发以后的"],["变更之前的","变更之后的"],["最早登记的","稍后修订的"],["作废单据上的","有效单据上的"],["历史档案中的","当前记录中的"],["首次通知里的","替换通知里的"],["初版中的","最新版中的"]],
+  "named": [["原先的","当前的"],["之前的","更新的"],["旧的","新的"],["作废的","生效的"]],
+  "use": [["为了还原最早的登记", "为了读取现在使用的登记"],["查询往期台账时", "查询现行台账时"],["核实已经撤销的分配时", "核实已经修订的分配时"]],
+  "ask": ["该提供哪个号码？","要键入哪串数字？","要抄录几号？"],
+  "dev": {
+   "settings": [["印刷厂给我的校样挂上了{id}号标签。", "排字员把同一份校样的标签换成了{id}号。"]],
+   "questions": [["请复述换标签前的校样号。","请复述换标签后的校样号。"],["为了找到存档的校样，我该发几号？","为了找到正在用的校样，我该发几号？"],["取下的标签上印着哪串数字？","换上的标签上印着哪串数字？"]]
+  },
+  "test": {
+   "settings": [["电影剪辑师把镜头记在编号{id}的胶卷上。","剪辑师把该镜头转存到了{id}号胶卷。"],["陶艺坊在烧制批次上盖了{id}号印记。","工坊又在该烧制批次上重印了{id}号。"]],
+   "questions": [["请念一下换标前所显示的标识号。","请念一下换标后所显示的标识号。"],["我要还原失效的条目，应抄录哪些数字？","我要还原生效的条目，应抄录哪些数字？"],["复制初版凭条时要采用哪个号？","复制修订版凭条时要采用哪个号？"],["切换之前，经办人会用几号查阅？","切换之后，经办人会用几号查阅？"]]
+  }
+ }
+}

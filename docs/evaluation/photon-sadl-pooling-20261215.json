@@ -1,0 +1,681 @@
+{
+  "paper": "https://arxiv.org/html/2611.21596v1#S3.SS2",
+  "backboneSha256": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+  "readoutSha256": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+  "protocol": {
+    "data": "Synthetic headingless logistics replay and new archive templates. No weight updates.",
+    "features": "Frozen separate readout, whole source vs all units with labelled IDs, retaining the whole source if none. Both extractors always read the original source.",
+    "geometry": "All sources and the subset from answerable requests. Separate control with four-digit strings masked and revision prefixes held constant, zero role features. The actual predictions retain the original digits and roles.",
+    "guarded": "In-process sections and guarded answer after prepare, one pass without source reuse. Separate tracemalloc pass. Excludes startup, transport and native memory.",
+    "comparison": "Same MLX runtime and inputs. The two unguarded probe outputs were identical across commits and appear once. Timings are descriptive medians for this run only.",
+    "quality": "Correct includes required abstentions. Wrong identifier rate divides incorrect non-unknown answers by all cases. The two source probes compare the same answerable cases with labelled extraction."
+  },
+  "logistics": {
+    "en": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.002961154293208413,
+          "effectiveRank": 3.745473216682227,
+          "excitation": 0.008194357575437418
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.0030010645573043055,
+            "effectiveRank": 3.7229862490319343,
+            "excitation": 0.00559137318908861
+          },
+          "keyTransmission": 0.25445361801064215,
+          "valueTransmission": 0.28991171369125274
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 7,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 9,
+          "accuracy": 0.34615384615384615,
+          "wrongIdentifiers": 17,
+          "wrongIdentifierRate": 0.6538461538461539,
+          "correctAbstentions": 2
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.009794302649027847,
+          "effectiveRank": 3.541229630479811,
+          "excitation": 0.02372259038768568
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.010199600599300154,
+            "effectiveRank": 4.536916438620259,
+            "excitation": 0.017190553101159918
+          },
+          "keyTransmission": 0.24622567096317594,
+          "valueTransmission": 0.27835049660767797
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 6,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 8,
+          "accuracy": 0.3076923076923077,
+          "wrongIdentifiers": 18,
+          "wrongIdentifierRate": 0.6923076923076923,
+          "correctAbstentions": 2
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.16799950000000002,
+          "medianPythonPeakBytes": 11305.5
+        },
+        "after": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.16327049999999999,
+          "medianPythonPeakBytes": 11329.0
+        }
+      }
+    },
+    "ja": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.017652817021855494,
+          "effectiveRank": 1.9237199148309672,
+          "excitation": 0.032057649657122024
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.02966924686287402,
+            "effectiveRank": 1.6062096010482254,
+            "excitation": 0.02845791794939655
+          },
+          "keyTransmission": 0.15114573418915422,
+          "valueTransmission": 0.19616693266951962
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 7,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 11,
+          "accuracy": 0.4230769230769231,
+          "wrongIdentifiers": 15,
+          "wrongIdentifierRate": 0.5769230769230769,
+          "correctAbstentions": 4
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.021786068222715116,
+          "effectiveRank": 4.36683433972922,
+          "excitation": 0.04738789217426952
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.023076761621468128,
+            "effectiveRank": 5.975747170999328,
+            "excitation": 0.03530478500757162
+          },
+          "keyTransmission": 0.2608868260165537,
+          "valueTransmission": 0.281784658783105
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 3,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 5,
+          "accuracy": 0.19230769230769232,
+          "wrongIdentifiers": 21,
+          "wrongIdentifierRate": 0.8076923076923077,
+          "correctAbstentions": 2
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.0950625,
+          "medianPythonPeakBytes": 12284.5
+        },
+        "after": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.0929165,
+          "medianPythonPeakBytes": 12284.5
+        }
+      }
+    },
+    "zh": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.017822198298427933,
+          "effectiveRank": 2.1496447638199676,
+          "excitation": 0.03295772760037252
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.022419593247996302,
+            "effectiveRank": 1.948278968351405,
+            "excitation": 0.025290444600217118
+          },
+          "keyTransmission": 0.17670329139119267,
+          "valueTransmission": 0.2315489402871298
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 6,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 8,
+          "accuracy": 0.3076923076923077,
+          "wrongIdentifiers": 18,
+          "wrongIdentifierRate": 0.6923076923076923,
+          "correctAbstentions": 2
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 24,
+          "width": 128,
+          "variationFraction": 0.02088582361884213,
+          "effectiveRank": 4.991896460584762,
+          "excitation": 0.047389161334251154
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.022905415112712418,
+            "effectiveRank": 6.272342948468021,
+            "excitation": 0.03562732273342267
+          },
+          "keyTransmission": 0.2632748908783649,
+          "valueTransmission": 0.28065555526622243
+        },
+        "supported": 12,
+        "correctSourceOnSupported": 4,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 26,
+        "originalExtraction": {
+          "cases": 26,
+          "correct": 14,
+          "accuracy": 0.5384615384615384,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14
+        },
+        "fieldExtraction": {
+          "cases": 26,
+          "correct": 7,
+          "accuracy": 0.2692307692307692,
+          "wrongIdentifiers": 19,
+          "wrongIdentifierRate": 0.7307692307692307,
+          "correctAbstentions": 3
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.10262450000000001,
+          "medianPythonPeakBytes": 11463.5
+        },
+        "after": {
+          "cases": 26,
+          "correct": 26,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 14,
+          "failuresByLayout": {},
+          "medianMs": 0.0983335,
+          "medianPythonPeakBytes": 11463.5
+        }
+      }
+    }
+  },
+  "archive": {
+    "en": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.0005324668206213531,
+          "effectiveRank": 1.9947023195771703,
+          "excitation": 0.001314189005775161
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.0004548941048440476,
+            "effectiveRank": 2.2413173568829468,
+            "excitation": 0.0008648884423044446
+          },
+          "keyTransmission": 0.14907155141783754,
+          "valueTransmission": 0.15628488627408654
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 4,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 9,
+          "accuracy": 0.32142857142857145,
+          "wrongIdentifiers": 7,
+          "wrongIdentifierRate": 0.25,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 12,
+          "accuracy": 0.42857142857142855,
+          "wrongIdentifiers": 16,
+          "wrongIdentifierRate": 0.5714285714285714,
+          "correctAbstentions": 8
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.006808780937624093,
+          "effectiveRank": 1.8796095682411813,
+          "excitation": 0.014050812939044774
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.01418897792967108,
+            "effectiveRank": 2.6642078289422813,
+            "excitation": 0.02046656847944391
+          },
+          "keyTransmission": 0.10201980064264629,
+          "valueTransmission": 0.10188338636257405
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 5,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 9,
+          "accuracy": 0.32142857142857145,
+          "wrongIdentifiers": 7,
+          "wrongIdentifierRate": 0.25,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 13,
+          "accuracy": 0.4642857142857143,
+          "wrongIdentifiers": 15,
+          "wrongIdentifierRate": 0.5357142857142857,
+          "correctAbstentions": 8
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 28,
+          "correct": 12,
+          "accuracy": 0.42857142857142855,
+          "wrongIdentifiers": 4,
+          "wrongIdentifierRate": 0.14285714285714285,
+          "correctAbstentions": 8,
+          "failuresByLayout": {
+            "date": 4,
+            "cost": 4,
+            "both": 4,
+            "missing": 4
+          },
+          "medianMs": 0.0234375,
+          "medianPythonPeakBytes": 7040.0
+        },
+        "after": {
+          "cases": 28,
+          "correct": 28,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 12,
+          "failuresByLayout": {},
+          "medianMs": 0.023979,
+          "medianPythonPeakBytes": 7040.0
+        }
+      }
+    },
+    "ja": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.0006335846633284191,
+          "effectiveRank": 2.6420100943122167,
+          "excitation": 0.0015660825595530871
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.0005715106100912784,
+            "effectiveRank": 2.7532672163492684,
+            "excitation": 0.0010859984890991966
+          },
+          "keyTransmission": 0.14324665962262584,
+          "valueTransmission": 0.1706262667782085
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 8,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 10,
+          "accuracy": 0.35714285714285715,
+          "wrongIdentifiers": 6,
+          "wrongIdentifierRate": 0.21428571428571427,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 16,
+          "accuracy": 0.5714285714285714,
+          "wrongIdentifiers": 12,
+          "wrongIdentifierRate": 0.42857142857142855,
+          "correctAbstentions": 8
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.02121070101583775,
+          "effectiveRank": 1.2682892498675895,
+          "excitation": 0.028108047131274017
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.042823138839475125,
+            "effectiveRank": 1.7581456538748181,
+            "excitation": 0.036907374743934886
+          },
+          "keyTransmission": 0.09364785883810722,
+          "valueTransmission": 0.08484680713634518
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 8,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 10,
+          "accuracy": 0.35714285714285715,
+          "wrongIdentifiers": 6,
+          "wrongIdentifierRate": 0.21428571428571427,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 16,
+          "accuracy": 0.5714285714285714,
+          "wrongIdentifiers": 12,
+          "wrongIdentifierRate": 0.42857142857142855,
+          "correctAbstentions": 8
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 28,
+          "correct": 12,
+          "accuracy": 0.42857142857142855,
+          "wrongIdentifiers": 4,
+          "wrongIdentifierRate": 0.14285714285714285,
+          "correctAbstentions": 8,
+          "failuresByLayout": {
+            "date": 4,
+            "cost": 4,
+            "both": 4,
+            "missing": 4
+          },
+          "medianMs": 0.016833,
+          "medianPythonPeakBytes": 6912.0
+        },
+        "after": {
+          "cases": 28,
+          "correct": 28,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 12,
+          "failuresByLayout": {},
+          "medianMs": 0.017771,
+          "medianPythonPeakBytes": 6912.0
+        }
+      }
+    },
+    "zh": {
+      "whole": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.005799435696460172,
+          "effectiveRank": 1.5094124723394267,
+          "excitation": 0.011506893979358897
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.005476458074475335,
+            "effectiveRank": 1.4333649721564263,
+            "excitation": 0.008357139123444261
+          },
+          "keyTransmission": 0.0946676873452819,
+          "valueTransmission": 0.11030244711841261
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 9,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 10,
+          "accuracy": 0.35714285714285715,
+          "wrongIdentifiers": 6,
+          "wrongIdentifierRate": 0.21428571428571427,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 17,
+          "accuracy": 0.6071428571428571,
+          "wrongIdentifiers": 11,
+          "wrongIdentifierRate": 0.39285714285714285,
+          "correctAbstentions": 8
+        }
+      },
+      "passages": {
+        "supportedSourceGeometry": {
+          "samples": 32,
+          "width": 128,
+          "variationFraction": 0.01715403233787297,
+          "effectiveRank": 1.434631986501151,
+          "excitation": 0.025781251984028815
+        },
+        "sourceGeometry": {
+          "pooled": {
+            "samples": 56,
+            "width": 128,
+            "variationFraction": 0.044660264721446616,
+            "effectiveRank": 1.7690208856676721,
+            "excitation": 0.03792402999545962
+          },
+          "keyTransmission": 0.10201102113257778,
+          "valueTransmission": 0.0886831220950403
+        },
+        "supported": 16,
+        "correctSourceOnSupported": 5,
+        "modelAbstentions": 0,
+        "selectedButNoRawIdentifier": 20,
+        "originalExtraction": {
+          "cases": 28,
+          "correct": 9,
+          "accuracy": 0.32142857142857145,
+          "wrongIdentifiers": 7,
+          "wrongIdentifierRate": 0.25,
+          "correctAbstentions": 8
+        },
+        "fieldExtraction": {
+          "cases": 28,
+          "correct": 13,
+          "accuracy": 0.4642857142857143,
+          "wrongIdentifiers": 15,
+          "wrongIdentifierRate": 0.5357142857142857,
+          "correctAbstentions": 8
+        }
+      },
+      "guarded": {
+        "before": {
+          "cases": 28,
+          "correct": 12,
+          "accuracy": 0.42857142857142855,
+          "wrongIdentifiers": 4,
+          "wrongIdentifierRate": 0.14285714285714285,
+          "correctAbstentions": 8,
+          "failuresByLayout": {
+            "date": 4,
+            "cost": 4,
+            "both": 4,
+            "missing": 4
+          },
+          "medianMs": 0.016542,
+          "medianPythonPeakBytes": 7337.5
+        },
+        "after": {
+          "cases": 28,
+          "correct": 28,
+          "accuracy": 1.0,
+          "wrongIdentifiers": 0,
+          "wrongIdentifierRate": 0.0,
+          "correctAbstentions": 12,
+          "failuresByLayout": {},
+          "medianMs": 0.0175415,
+          "medianPythonPeakBytes": 7337.5
+        }
+      }
+    }
+  },
+  "date": "2026-12-15",
+  "baselineCommit": "b6677fcfc240f1b23cb11d270203d779fa7ec254",
+  "implementationCommit": "3bbb37e7b3dcc9e1bd0c590752e41ec2b12dcc51",
+  "verification": {
+    "testsPassed": 42,
+    "guardedHeldOutRevisionsCorrect": 72,
+    "guardedHeldOutRevisionsTotal": 72
+  },
+  "interpretation": [
+    "The original raw extractor suppressed all 78 logistics results. The model itself selected a source on every request.",
+    "Using only labelled units for encoding decreased correct source selections from 20 to 13 of 36 supported logistics requests and from 21 to 18 of 48 supported archive requests. Keep the packaged model and input layout.",
+    "The guarded fix concerns explicit revision extraction only. The archive templates test the change on synthetic inputs and do not estimate performance on publisher documents."
+  ]
+}

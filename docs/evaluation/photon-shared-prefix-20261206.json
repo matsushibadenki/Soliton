@@ -1,0 +1,221 @@
+{
+  "date": "2026-12-06",
+  "passed": true,
+  "scope": "Direct supervised backend, no shared API qualification or PHOTON implementation",
+  "model": "Gemma 2 2B 4-bit",
+  "runtime": "MLX-LM 0.32.2",
+  "hardware": {
+    "chip": "Apple M4",
+    "unifiedMemoryGiB": 32
+  },
+  "settings": {
+    "context": 4096,
+    "prefillStep": 512,
+    "kvCacheMiB": 1536,
+    "allocatorCacheMiB": 512,
+    "concurrency": 1,
+    "reservedOutputTokens": 64
+  },
+  "fixturesSha256": "69d234cd08ba72b8f402e58d7a6805307f60b3b8f3bc5cc69cff33384268a3bc",
+  "sharedApi": {
+    "status": "pending",
+    "reason": "Existing qualification evidence expired and the shared API refused to start the isolated profile"
+  },
+  "tokenizerSeedBranchCommonTokens": {
+    "en": 3920,
+    "ja": 3922,
+    "zh": 3918
+  },
+  "tokenizerColdBranchCommonTokens": {
+    "en": 8,
+    "ja": 8,
+    "zh": 8
+  },
+  "summary": {
+    "cold": {
+      "requests": 3,
+      "promptTokens": 11802,
+      "cachedTokens": 16,
+      "responseMedianMs": 7205.96
+    },
+    "seed": {
+      "requests": 3,
+      "promptTokens": 11806,
+      "cachedTokens": 24,
+      "responseMedianMs": 7003.91
+    },
+    "branch": {
+      "requests": 3,
+      "promptTokens": 11802,
+      "cachedTokens": 11760,
+      "responseMedianMs": 375.74
+    }
+  },
+  "initialSwap": "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)",
+  "finalSwap": "total = 0.00M  used = 0.00M  free = 0.00M  (encrypted)",
+  "shutdownClean": true,
+  "samples": [
+    {
+      "language": "en",
+      "phase": "cold",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3935,
+      "completionTokens": 10,
+      "cachedTokens": 0,
+      "responseMs": 7205.956,
+      "mlxPeakActiveBytes": 2461869066,
+      "retainedKvBytes": 420126720,
+      "hostAvailableBytes": 8451637248,
+      "backgroundCpu": {
+        "averageBusyPercent": 16.087,
+        "peakBusyPercent": 31.549,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 16.232
+    },
+    {
+      "language": "en",
+      "phase": "seed",
+      "answer": "READY \n",
+      "promptTokens": 3938,
+      "completionTokens": 4,
+      "cachedTokens": 8,
+      "responseMs": 6786.986,
+      "mlxPeakActiveBytes": 2879284238,
+      "retainedKvBytes": 839933952,
+      "hostAvailableBytes": 7708688384,
+      "backgroundCpu": {
+        "averageBusyPercent": 14.717,
+        "peakBusyPercent": 35.739,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 5.236
+    },
+    {
+      "language": "en",
+      "phase": "branch",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3935,
+      "completionTokens": 10,
+      "cachedTokens": 3920,
+      "responseMs": 368.016,
+      "mlxPeakActiveBytes": 3207980004,
+      "retainedKvBytes": 1260060672,
+      "hostAvailableBytes": 7645593600,
+      "backgroundCpu": {
+        "averageBusyPercent": 19.491,
+        "peakBusyPercent": 21.218,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 14.684
+    },
+    {
+      "language": "ja",
+      "phase": "seed",
+      "answer": "READY \n",
+      "promptTokens": 3937,
+      "completionTokens": 4,
+      "cachedTokens": 8,
+      "responseMs": 7003.914,
+      "mlxPeakActiveBytes": 3320570894,
+      "retainedKvBytes": 1259634688,
+      "hostAvailableBytes": 7858372608,
+      "backgroundCpu": {
+        "averageBusyPercent": 24.321,
+        "peakBusyPercent": 54.791,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 21.218
+    },
+    {
+      "language": "ja",
+      "phase": "branch",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3937,
+      "completionTokens": 10,
+      "cachedTokens": 3922,
+      "responseMs": 375.739,
+      "mlxPeakActiveBytes": 3320570894,
+      "retainedKvBytes": 1260167168,
+      "hostAvailableBytes": 8013758464,
+      "backgroundCpu": {
+        "averageBusyPercent": 27.314,
+        "peakBusyPercent": 27.314,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 14.252
+    },
+    {
+      "language": "ja",
+      "phase": "cold",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3937,
+      "completionTokens": 10,
+      "cachedTokens": 8,
+      "responseMs": 7202.439,
+      "mlxPeakActiveBytes": 3321422862,
+      "retainedKvBytes": 1260380160,
+      "hostAvailableBytes": 7891156992,
+      "backgroundCpu": {
+        "averageBusyPercent": 23.38,
+        "peakBusyPercent": 42.326,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 21.738
+    },
+    {
+      "language": "zh",
+      "phase": "cold",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3930,
+      "completionTokens": 10,
+      "cachedTokens": 8,
+      "responseMs": 7268.033,
+      "mlxPeakActiveBytes": 3330040844,
+      "retainedKvBytes": 1260273664,
+      "hostAvailableBytes": 8376320000,
+      "backgroundCpu": {
+        "averageBusyPercent": 14.523,
+        "peakBusyPercent": 33.094,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 33.094
+    },
+    {
+      "language": "zh",
+      "phase": "seed",
+      "answer": "READY \n",
+      "promptTokens": 3931,
+      "completionTokens": 4,
+      "cachedTokens": 8,
+      "responseMs": 7131.921,
+      "mlxPeakActiveBytes": 3330040844,
+      "retainedKvBytes": 1258995712,
+      "hostAvailableBytes": 8531017728,
+      "backgroundCpu": {
+        "averageBusyPercent": 13.833,
+        "peakBusyPercent": 47.702,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 13.585
+    },
+    {
+      "language": "zh",
+      "phase": "branch",
+      "answer": "STRATA-7391 \n",
+      "promptTokens": 3930,
+      "completionTokens": 10,
+      "cachedTokens": 3918,
+      "responseMs": 376.806,
+      "mlxPeakActiveBytes": 3330040844,
+      "retainedKvBytes": 1258250240,
+      "hostAvailableBytes": 8412233728,
+      "backgroundCpu": {
+        "averageBusyPercent": 20.012,
+        "peakBusyPercent": 20.012,
+        "sustainedHighSeconds": 0
+      },
+      "backgroundCpuBefore": 9.282
+    }
+  ]
+}

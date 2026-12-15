@@ -1,0 +1,226 @@
+.roundtable {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel);
+  overflow: auto;
+}
+.roundtable-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.roundtable select,
+.roundtable textarea,
+.roundtable-dialog-body input:not([type="checkbox"]),
+.roundtable-dialog-body textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  min-width: 0;
+  padding: 7px 9px;
+}
+.roundtable-toolbar select {
+  flex: 1 1 11rem;
+  max-width: 28rem;
+}
+.roundtable select {
+  padding-right: 30px;
+}
+.roundtable-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem);
+  min-height: 0;
+}
+.roundtable-chat {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.roundtable-transcript {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.roundtable-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.roundtable-empty svg {
+  flex: none;
+}
+.roundtable-message {
+  width: fit-content;
+  max-width: min(100%, 66rem);
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  overflow-wrap: anywhere;
+}
+.roundtable-message.user {
+  align-self: flex-end;
+  max-width: min(90%, 52rem);
+  background: var(--user-message-bg);
+}
+.roundtable-message.chatgpt .message-author {
+  color: var(--success);
+}
+.roundtable-message.gemini .message-author {
+  color: var(--engine-color);
+}
+.roundtable-compose {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+.roundtable-compose textarea {
+  width: 100%;
+  min-height: 64px;
+  max-height: 200px;
+  resize: vertical;
+}
+.roundtable-compose select {
+  width: auto;
+  min-width: 8rem;
+}
+.roundtable-compose .primary {
+  align-self: flex-end;
+}
+.roundtable-handoff {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+  background: var(--tabs);
+}
+.roundtable-handoff-heading,
+.roundtable-actions,
+.roundtable-scope {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.roundtable-scope {
+  flex-wrap: nowrap;
+}
+.roundtable-scope input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.roundtable-handoff h2 {
+  margin: 0;
+  font-size: 14px;
+}
+.roundtable-handoff button {
+  justify-content: space-between;
+}
+.roundtable-info {
+  position: relative;
+  display: inline-flex;
+  color: var(--muted);
+}
+.roundtable-tooltip {
+  display: none;
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  right: -2rem;
+  width: 10rem;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--menu);
+  color: var(--text);
+  font-size: 12px;
+}
+.roundtable-info:is(:hover, :focus-visible) .roundtable-tooltip {
+  display: block;
+}
+.roundtable-share {
+  width: min(680px, calc(100vw - 32px));
+}
+.app-dialog.roundtable-share,
+.app-dialog.roundtable-create,
+.app-dialog.roundtable-delete {
+  overflow: auto;
+}
+.roundtable-dialog-body {
+  padding: 12px 16px 16px;
+  display: grid;
+  gap: 10px;
+}
+.roundtable-dialog-body p {
+  margin: 0;
+}
+.roundtable-dialog-body label:not(.roundtable-scope) {
+  display: grid;
+  gap: 6px;
+}
+.roundtable-dialog-body textarea {
+  width: 100%;
+  resize: vertical;
+}
+.roundtable-actions {
+  flex-wrap: wrap;
+}
+.roundtable-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  padding: 5px;
+}
+@media (max-width: 620px) {
+  .workspace-mode-tabs {
+    flex-wrap: wrap;
+    padding-inline: 8px;
+  }
+  .workspace-mode-tabs > button {
+    padding-inline: 6px;
+  }
+  .roundtable-body {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+  }
+  .roundtable-transcript {
+    max-height: 45dvh;
+  }
+  .roundtable-handoff {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .roundtable-handoff-heading {
+    grid-column: 1 / -1;
+  }
+  .roundtable-tooltip {
+    right: auto;
+    left: 0;
+  }
+}

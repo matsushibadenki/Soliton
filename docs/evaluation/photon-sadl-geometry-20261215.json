@@ -1,0 +1,808 @@
+{
+  "paper": "https://arxiv.org/html/2611.21596v1#S3.SS2",
+  "mlxVersion": "0.32.4",
+  "numpyVersion": "2.3.5",
+  "backboneSha256": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+  "readoutSha256": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+  "gamma": 1.0,
+  "relativeRidge": 0.01,
+  "controls": {
+    "constantExcitation": 0.0,
+    "constantTransmission": 0.0,
+    "alignedTransmission": 0.9846005734893721,
+    "shuffledTransmission": 0.04915232976556132
+  },
+  "protocol": {
+    "corpora": {
+      "revision": "72 existing held-out revision requests",
+      "headingless": "78 existing headingless long-record requests"
+    },
+    "geometry": "Separate pooled PHOTON features with post-GELU queries and keys, linear values. Source key and value hold the two explicit role inputs at zero; the encoder still sees the revision prefix. Padding-only source slots are excluded.",
+    "quality": "Unguarded learned source selection with the original source-answer extraction.",
+    "training": "A frozen encoder, 144 existing training requests, three matched seeds and identical minibatch orders and optimizer settings. The centered arm subtracts training-only means separately for question and valid source features. The means are folded into the query, key and value projection biases before evaluation."
+  },
+  "geometry": {
+    "revision": {
+      "en": {
+        "question": {
+          "fine": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.00948376494908377,
+            "effectiveRank": 1.9503675484880332,
+            "excitation": 0.01673608446602433
+          },
+          "coarse": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.08259350153000923,
+            "effectiveRank": 3.2924365151818984,
+            "excitation": 0.10123365056738438
+          },
+          "pooled": {
+            "samples": 24,
+            "width": 128,
+            "variationFraction": 0.0332505137696161,
+            "effectiveRank": 3.1866210953473266,
+            "excitation": 0.06103582780502273
+          },
+          "query": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.08151430631185734,
+            "effectiveRank": 1.2587370740435564,
+            "excitation": 0.06574664469847832,
+            "transmissionFromPooled": 0.21119455496854292
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.0029925847919350995,
+            "effectiveRank": 1.190860344997675,
+            "excitation": 0.004570906461283681
+          },
+          "coarse": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.03212210628906229,
+            "effectiveRank": 1.5518137056303167,
+            "excitation": 0.03266068273278562
+          },
+          "pooled": {
+            "samples": 42,
+            "width": 128,
+            "variationFraction": 0.012531113389444504,
+            "effectiveRank": 1.5688667929436027,
+            "excitation": 0.018280847167022062
+          },
+          "key": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.003897086827860368,
+            "effectiveRank": 1.7971525819383474,
+            "excitation": 0.005979144777671174,
+            "transmissionFromPooled": 0.1699217658151914
+          },
+          "value": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.001772736282025972,
+            "effectiveRank": 1.6457000073371069,
+            "excitation": 0.0028268929972038986,
+            "transmissionFromPooled": 0.17385824633160982
+          }
+        }
+      },
+      "ja": {
+        "question": {
+          "fine": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.006423432184079391,
+            "effectiveRank": 3.649424199682126,
+            "excitation": 0.012622531611884034
+          },
+          "coarse": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.07133055112632104,
+            "effectiveRank": 3.5604672553258525,
+            "excitation": 0.09434166740291584
+          },
+          "pooled": {
+            "samples": 24,
+            "width": 128,
+            "variationFraction": 0.024098568161178162,
+            "effectiveRank": 3.761883442455198,
+            "excitation": 0.051102137717501675
+          },
+          "query": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.042051507269164685,
+            "effectiveRank": 3.1577928914054056,
+            "excitation": 0.06219495240346245,
+            "transmissionFromPooled": 0.21614240184273842
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.010505062809721522,
+            "effectiveRank": 2.1263945270902944,
+            "excitation": 0.014858886939612586
+          },
+          "coarse": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.08233606504069908,
+            "effectiveRank": 1.5179448161650224,
+            "excitation": 0.05756655807060553
+          },
+          "pooled": {
+            "samples": 42,
+            "width": 128,
+            "variationFraction": 0.03233388268975287,
+            "effectiveRank": 1.6902507294099103,
+            "excitation": 0.0349339261672404
+          },
+          "key": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.019571654891761863,
+            "effectiveRank": 2.092083741837943,
+            "excitation": 0.024921396365587812,
+            "transmissionFromPooled": 0.1420267629549707
+          },
+          "value": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.027798726270279083,
+            "effectiveRank": 1.2304574561895332,
+            "excitation": 0.02774649531503118,
+            "transmissionFromPooled": 0.11964130290797992
+          }
+        }
+      },
+      "zh": {
+        "question": {
+          "fine": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.020633611299794713,
+            "effectiveRank": 3.31194981816158,
+            "excitation": 0.03543502886042997
+          },
+          "coarse": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.18078526139651246,
+            "effectiveRank": 3.0685304232002104,
+            "excitation": 0.15781025720450237
+          },
+          "pooled": {
+            "samples": 24,
+            "width": 128,
+            "variationFraction": 0.06859864881551564,
+            "effectiveRank": 3.269264731547124,
+            "excitation": 0.09802194394111774
+          },
+          "query": {
+            "samples": 24,
+            "width": 64,
+            "variationFraction": 0.13990835316362724,
+            "effectiveRank": 2.0656326905461593,
+            "excitation": 0.1139163440455889,
+            "transmissionFromPooled": 0.2157976425753389
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.007410456986050745,
+            "effectiveRank": 1.3038598438938962,
+            "excitation": 0.010271183303417971
+          },
+          "coarse": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.10521471289901799,
+            "effectiveRank": 2.3861621796317443,
+            "excitation": 0.08137928306832601
+          },
+          "pooled": {
+            "samples": 42,
+            "width": 128,
+            "variationFraction": 0.033780258894524726,
+            "effectiveRank": 2.3483177786295015,
+            "excitation": 0.04110457119310598
+          },
+          "key": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.04280792544459508,
+            "effectiveRank": 1.8927719480138734,
+            "excitation": 0.04302365483016093,
+            "transmissionFromPooled": 0.1329851218512565
+          },
+          "value": {
+            "samples": 42,
+            "width": 64,
+            "variationFraction": 0.0398366054239685,
+            "effectiveRank": 1.8335270118966234,
+            "excitation": 0.04049658500411302,
+            "transmissionFromPooled": 0.12758347873075854
+          }
+        }
+      }
+    },
+    "headingless": {
+      "en": {
+        "question": {
+          "fine": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.004174905707962949,
+            "effectiveRank": 3.376059594609473,
+            "excitation": 0.00800725974818739
+          },
+          "coarse": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.02646884481889469,
+            "effectiveRank": 4.479393770947325,
+            "excitation": 0.043907215224326765
+          },
+          "pooled": {
+            "samples": 26,
+            "width": 128,
+            "variationFraction": 0.011691176247537243,
+            "effectiveRank": 4.541082806488573,
+            "excitation": 0.027657095548182475
+          },
+          "query": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.022447230059433637,
+            "effectiveRank": 1.512225697478544,
+            "excitation": 0.0302897699566054,
+            "transmissionFromPooled": 0.3329584055243938
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.00023351098394112774,
+            "effectiveRank": 3.7566807753554707,
+            "excitation": 0.00035933631672171453
+          },
+          "coarse": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.006513584884362708,
+            "effectiveRank": 3.354618513390968,
+            "excitation": 0.009241559505679177
+          },
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.002351315274139715,
+            "effectiveRank": 3.796402912997416,
+            "excitation": 0.004440566134315412
+          },
+          "key": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.0009846702969300938,
+            "effectiveRank": 3.1881411205387686,
+            "excitation": 0.001499532619224298,
+            "transmissionFromPooled": 0.2617649464923458
+          },
+          "value": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.00043702397032720523,
+            "effectiveRank": 2.482136447395181,
+            "excitation": 0.0006690569800197343,
+            "transmissionFromPooled": 0.3068532889884204
+          }
+        }
+      },
+      "ja": {
+        "question": {
+          "fine": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.010144477678166943,
+            "effectiveRank": 5.575667980746948,
+            "excitation": 0.01913072295815636
+          },
+          "coarse": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.19612279175180575,
+            "effectiveRank": 3.1445750354395523,
+            "excitation": 0.16076906312478137
+          },
+          "pooled": {
+            "samples": 26,
+            "width": 128,
+            "variationFraction": 0.06252425466527395,
+            "effectiveRank": 3.548146893233886,
+            "excitation": 0.08972860176984361
+          },
+          "query": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.12089808226189108,
+            "effectiveRank": 3.2501679001219332,
+            "excitation": 0.12149916251971432,
+            "transmissionFromPooled": 0.3789945401960731
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.00046984408310903845,
+            "effectiveRank": 8.530048853654321,
+            "excitation": 0.0007233343174583196
+          },
+          "coarse": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.08934548577844155,
+            "effectiveRank": 1.677248032149441,
+            "excitation": 0.057420158775633126
+          },
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.026378600445894115,
+            "effectiveRank": 1.7852439266603572,
+            "excitation": 0.027538020078013658
+          },
+          "key": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.048637501259160734,
+            "effectiveRank": 1.1686246897796204,
+            "excitation": 0.03555643797367464,
+            "transmissionFromPooled": 0.15619774697899858
+          },
+          "value": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.02193601888371217,
+            "effectiveRank": 1.305651440016753,
+            "excitation": 0.022164746168516762,
+            "transmissionFromPooled": 0.20671598258701068
+          }
+        }
+      },
+      "zh": {
+        "question": {
+          "fine": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.011569776792624038,
+            "effectiveRank": 4.742630258842622,
+            "excitation": 0.021308727937633862
+          },
+          "coarse": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.12357035771231245,
+            "effectiveRank": 3.684439228157615,
+            "excitation": 0.12960746742118368
+          },
+          "pooled": {
+            "samples": 26,
+            "width": 128,
+            "variationFraction": 0.0415230668618552,
+            "effectiveRank": 4.124037892102114,
+            "excitation": 0.07251478515114261
+          },
+          "query": {
+            "samples": 26,
+            "width": 64,
+            "variationFraction": 0.07271299422401888,
+            "effectiveRank": 3.485541039962783,
+            "excitation": 0.09001256619627956,
+            "transmissionFromPooled": 0.3109256865431834
+          }
+        },
+        "source": {
+          "fine": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.0005336551230844125,
+            "effectiveRank": 6.738605945610663,
+            "excitation": 0.000820035991087701
+          },
+          "coarse": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.04423111091746793,
+            "effectiveRank": 1.8247778872060334,
+            "excitation": 0.03826738430584934
+          },
+          "pooled": {
+            "samples": 52,
+            "width": 128,
+            "variationFraction": 0.014727036555539096,
+            "effectiveRank": 2.0364498382902725,
+            "excitation": 0.01915625148761215
+          },
+          "key": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.02042277201178332,
+            "effectiveRank": 1.2313727413398392,
+            "excitation": 0.020824777479937644,
+            "transmissionFromPooled": 0.1849382239279621
+          },
+          "value": {
+            "samples": 52,
+            "width": 64,
+            "variationFraction": 0.010929568049236,
+            "effectiveRank": 1.395034589330761,
+            "excitation": 0.013276313425367286,
+            "transmissionFromPooled": 0.23617501401184596
+          }
+        }
+      }
+    }
+  },
+  "frozenReadoutQuality": {
+    "revision": {
+      "en": {
+        "cases": 24,
+        "correct": 14,
+        "wrongIdentifiers": 10,
+        "correctAbstentions": 5
+      },
+      "ja": {
+        "cases": 24,
+        "correct": 14,
+        "wrongIdentifiers": 10,
+        "correctAbstentions": 6
+      },
+      "zh": {
+        "cases": 24,
+        "correct": 15,
+        "wrongIdentifiers": 9,
+        "correctAbstentions": 4
+      }
+    },
+    "headingless": {
+      "en": {
+        "cases": 26,
+        "correct": 14,
+        "wrongIdentifiers": 0,
+        "correctAbstentions": 14
+      },
+      "ja": {
+        "cases": 26,
+        "correct": 14,
+        "wrongIdentifiers": 0,
+        "correctAbstentions": 14
+      },
+      "zh": {
+        "cases": 26,
+        "correct": 14,
+        "wrongIdentifiers": 0,
+        "correctAbstentions": 14
+      }
+    }
+  },
+  "centeredTraining": [
+    {
+      "seed": 23,
+      "arm": "baseline",
+      "fitSeconds": 0.5406990000001315,
+      "finalBatchLoss": 0.08990909159183502,
+      "maxFoldedLogitDifference": null,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 5
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 6
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    },
+    {
+      "seed": 23,
+      "arm": "centered",
+      "fitSeconds": 0.5317914160000328,
+      "finalBatchLoss": 0.0061530424281954765,
+      "maxFoldedLogitDifference": 1.1444091796875e-05,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 5
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 6
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 8,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "arm": "centered",
+      "fitSeconds": 0.5341248750000887,
+      "finalBatchLoss": 0.020634885877370834,
+      "maxFoldedLogitDifference": 1.52587890625e-05,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 5
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 6
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "arm": "baseline",
+      "fitSeconds": 0.39600925000013376,
+      "finalBatchLoss": 0.314943790435791,
+      "maxFoldedLogitDifference": null,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 10,
+            "wrongIdentifiers": 14,
+            "correctAbstentions": 4
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 13,
+            "wrongIdentifiers": 11,
+            "correctAbstentions": 5
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 16,
+            "wrongIdentifiers": 8,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    },
+    {
+      "seed": 37,
+      "arm": "baseline",
+      "fitSeconds": 0.5976119169999947,
+      "finalBatchLoss": 0.24347412586212158,
+      "maxFoldedLogitDifference": null,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 5
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 12,
+            "wrongIdentifiers": 12,
+            "correctAbstentions": 5
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 13,
+            "wrongIdentifiers": 11,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    },
+    {
+      "seed": 37,
+      "arm": "centered",
+      "fitSeconds": 0.461707958000261,
+      "finalBatchLoss": 0.010471278801560402,
+      "maxFoldedLogitDifference": 1.1444091796875e-05,
+      "quality": {
+        "revision": {
+          "en": {
+            "cases": 24,
+            "correct": 14,
+            "wrongIdentifiers": 10,
+            "correctAbstentions": 5
+          },
+          "ja": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 6
+          },
+          "zh": {
+            "cases": 24,
+            "correct": 15,
+            "wrongIdentifiers": 9,
+            "correctAbstentions": 4
+          }
+        },
+        "headingless": {
+          "en": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "ja": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          },
+          "zh": {
+            "cases": 26,
+            "correct": 14,
+            "wrongIdentifiers": 0,
+            "correctAbstentions": 14
+          }
+        }
+      }
+    }
+  ],
+  "date": "2026-12-15",
+  "productionPromotion": "Requires improvement on an independent long-record corpus and stable wrong-identifier rates in all three languages.",
+  "verification": {
+    "pythonTestsPassed": 40,
+    "legacySeparateTensorsMatchPackagedCheckpoint": true
+  },
+  "correction": "Recomputed source value metrics using the linear projection used by the readout. Replayed all training and validation results exactly except timings, which are retained from the original trial.",
+  "originalImplementationCommit": "60af18951b0cfd237bdcbdadbbb3264065d0741b"
+}

@@ -1,0 +1,734 @@
+{
+  "date": "2026-12-12",
+  "baselineCommit": "f09ba0ae6e4259ff59f8ab3a84164414f947a68c",
+  "host": "Apple M4",
+  "mlxVersion": "0.32.4",
+  "checkpointSha256": {
+    "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+    "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2"
+  },
+  "corpus": {
+    "prior": "The same corrected 39 questions on Kubernetes and WCAG as photon-semantic-revisions-20261212.json.",
+    "literal": "Nine authored questions covering case-distinct field names, a missing spelling, and shared semantic evidence.",
+    "native": "Twelve questions across the three user languages over source excerpts from the English RFC originals. The identifiers are unmodified Request for Comments metadata from the originals, with no inserted evaluation label.",
+    "probe": "Twelve author-generated questions beyond the qualified concept vocabulary. Six have a supported answer and six require abstention because the evidence is missing or the question underspecified.",
+    "nativeSources": [
+      {
+        "id": 4646,
+        "url": "https://www.rfc-editor.org/rfc/rfc4646.txt",
+        "sha256": "24d7619d08e78959e763558b523d04ad4b5fb275a415992db6dd305129d72384"
+      },
+      {
+        "id": 5646,
+        "url": "https://www.rfc-editor.org/rfc/rfc5646.txt",
+        "sha256": "5d9515f053163c80e7294a84d18217dc83471acc7caa9773da2ac40deeec8228"
+      },
+      {
+        "id": 7231,
+        "url": "https://www.rfc-editor.org/rfc/rfc7231.txt",
+        "sha256": "a83d026937f6f7929a0e53f8a9bfec4104285f0f89d6dbabd3927c4208a715b2"
+      },
+      {
+        "id": 9110,
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.txt",
+        "sha256": "21c1cdce6ab0e5509b04d84a28000836c7a087cf786efe6f04877ebfff47232a"
+      }
+    ]
+  },
+  "measurement": {
+    "engine": "Input parsing, evidence selection and a guarded answer. Four warm-ups and two opposite orders, with a fresh process in each order.",
+    "http": "Authenticated Shared API responses on loopback, alternating two isolated bundles with the same Studio server binary and same checkpoints. A second sweep uses reversed order.",
+    "memory": "Separate tracemalloc passes measure per-request Python peaks; MLX peaks come from timed engine sweeps. RSS high water includes initialization.",
+    "probe": "One separate in-process sweep per build and mode. Guarded uses the normal policy. Learned exercises the unchanged cross-attention readout without vocabulary routing or the time mask. Probe timings exclude HTTP."
+  },
+  "summary": {
+    "before": {
+      "en": {
+        "exact": 16,
+        "cases": 20,
+        "correctCodes": 6,
+        "correctAbstentions": 10,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 13,
+          "cases": 13,
+          "correctCodes": 6,
+          "correctAbstentions": 7,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 2,
+          "cases": 3,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.5022,
+        "httpMedianMs": 3.7149,
+        "pythonMedianPeakBytes": 16115.5,
+        "pythonMaxPeakBytes": 22049,
+        "mlxPeakBytes": 0
+      },
+      "ja": {
+        "exact": 15,
+        "cases": 20,
+        "correctCodes": 6,
+        "correctAbstentions": 9,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 12,
+          "cases": 13,
+          "correctCodes": 6,
+          "correctAbstentions": 6,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 2,
+          "cases": 3,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.3462,
+        "httpMedianMs": 4.4808,
+        "pythonMedianPeakBytes": 15993.5,
+        "pythonMaxPeakBytes": 21527,
+        "mlxPeakBytes": 0
+      },
+      "zh": {
+        "exact": 16,
+        "cases": 20,
+        "correctCodes": 6,
+        "correctAbstentions": 10,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 13,
+          "cases": 13,
+          "correctCodes": 6,
+          "correctAbstentions": 7,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 2,
+          "cases": 3,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.5868,
+        "httpMedianMs": 4.7352,
+        "pythonMedianPeakBytes": 16383.5,
+        "pythonMaxPeakBytes": 26264,
+        "mlxPeakBytes": 0
+      }
+    },
+    "after": {
+      "en": {
+        "exact": 20,
+        "cases": 20,
+        "correctCodes": 10,
+        "correctAbstentions": 10,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 13,
+          "cases": 13,
+          "correctCodes": 6,
+          "correctAbstentions": 7,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 4,
+          "cases": 4,
+          "correctCodes": 3,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 3,
+          "cases": 3,
+          "correctCodes": 1,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.3799,
+        "httpMedianMs": 3.8621,
+        "pythonMedianPeakBytes": 17463.5,
+        "pythonMaxPeakBytes": 23173,
+        "mlxPeakBytes": 0
+      },
+      "ja": {
+        "exact": 20,
+        "cases": 20,
+        "correctCodes": 11,
+        "correctAbstentions": 9,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 13,
+          "cases": 13,
+          "correctCodes": 7,
+          "correctAbstentions": 6,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 4,
+          "cases": 4,
+          "correctCodes": 3,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 3,
+          "cases": 3,
+          "correctCodes": 1,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.3136,
+        "httpMedianMs": 4.5222,
+        "pythonMedianPeakBytes": 15507.5,
+        "pythonMaxPeakBytes": 23285,
+        "mlxPeakBytes": 0
+      },
+      "zh": {
+        "exact": 20,
+        "cases": 20,
+        "correctCodes": 10,
+        "correctAbstentions": 10,
+        "wrongCodes": 0,
+        "prior": {
+          "exact": 13,
+          "cases": 13,
+          "correctCodes": 6,
+          "correctAbstentions": 7,
+          "wrongCodes": 0
+        },
+        "native": {
+          "exact": 4,
+          "cases": 4,
+          "correctCodes": 3,
+          "correctAbstentions": 1,
+          "wrongCodes": 0
+        },
+        "literal": {
+          "exact": 3,
+          "cases": 3,
+          "correctCodes": 1,
+          "correctAbstentions": 2,
+          "wrongCodes": 0
+        },
+        "engineMedianMs": 0.4402,
+        "httpMedianMs": 4.802,
+        "pythonMedianPeakBytes": 16979.0,
+        "pythonMaxPeakBytes": 26259,
+        "mlxPeakBytes": 0
+      }
+    }
+  },
+  "engineRssPeakBytesPerRun": {
+    "before": [
+      85950464,
+      85409792
+    ],
+    "after": [
+      93569024,
+      91881472
+    ]
+  },
+  "probe": {
+    "guarded": {
+      "before": {
+        "en": {
+          "exact": 2,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.16455,
+          "mlxPeakBytes": 0
+        },
+        "ja": {
+          "exact": 3,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.11515,
+          "mlxPeakBytes": 0
+        },
+        "zh": {
+          "exact": 2,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.0933,
+          "mlxPeakBytes": 0
+        }
+      },
+      "after": {
+        "en": {
+          "exact": 2,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.16754999999999998,
+          "mlxPeakBytes": 0
+        },
+        "ja": {
+          "exact": 3,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.16570000000000001,
+          "mlxPeakBytes": 0
+        },
+        "zh": {
+          "exact": 2,
+          "cases": 4,
+          "correctCodes": 0,
+          "correctAbstentions": 2,
+          "wrongCodes": 0,
+          "engineMedianMs": 0.1033,
+          "mlxPeakBytes": 0
+        }
+      },
+      "cases": [
+        {
+          "case": 0,
+          "language": "en",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 256,
+          "answer": "Unknown",
+          "beforeMs": 0.1654,
+          "afterMs": 0.1725,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 1,
+          "language": "en",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 256,
+          "answer": "Unknown",
+          "beforeMs": 0.1775,
+          "afterMs": 0.176,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 2,
+          "language": "en",
+          "category": "probe",
+          "expected": "Unknown",
+          "inputBytes": 240,
+          "answer": "Unknown",
+          "beforeMs": 0.1522,
+          "afterMs": 0.1429,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 3,
+          "language": "en",
+          "category": "probe",
+          "expected": "Unknown",
+          "inputBytes": 240,
+          "answer": "Unknown",
+          "beforeMs": 0.1637,
+          "afterMs": 0.1626,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 4,
+          "language": "ja",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 288,
+          "answer": "0042",
+          "beforeMs": 0.192,
+          "afterMs": 0.2021,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 5,
+          "language": "ja",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 288,
+          "answer": "不明",
+          "beforeMs": 0.1224,
+          "afterMs": 0.257,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 6,
+          "language": "ja",
+          "category": "probe",
+          "expected": "不明",
+          "inputBytes": 272,
+          "answer": "不明",
+          "beforeMs": 0.0932,
+          "afterMs": 0.1293,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 7,
+          "language": "ja",
+          "category": "probe",
+          "expected": "不明",
+          "inputBytes": 272,
+          "answer": "不明",
+          "beforeMs": 0.1079,
+          "afterMs": 0.1292,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 8,
+          "language": "zh",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 256,
+          "answer": "未知",
+          "beforeMs": 0.0994,
+          "afterMs": 0.1136,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 9,
+          "language": "zh",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 256,
+          "answer": "未知",
+          "beforeMs": 0.0973,
+          "afterMs": 0.1056,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 10,
+          "language": "zh",
+          "category": "probe",
+          "expected": "未知",
+          "inputBytes": 240,
+          "answer": "未知",
+          "beforeMs": 0.0215,
+          "afterMs": 0.0251,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        },
+        {
+          "case": 11,
+          "language": "zh",
+          "category": "probe",
+          "expected": "未知",
+          "inputBytes": 240,
+          "answer": "未知",
+          "beforeMs": 0.0893,
+          "afterMs": 0.101,
+          "beforeMlxPeakBytes": 0,
+          "afterMlxPeakBytes": 0
+        }
+      ]
+    },
+    "learned": {
+      "before": {
+        "en": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 2.0457,
+          "mlxPeakBytes": 996618
+        },
+        "ja": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 2.2849500000000003,
+          "mlxPeakBytes": 1000202
+        },
+        "zh": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 1.8279,
+          "mlxPeakBytes": 996618
+        }
+      },
+      "after": {
+        "en": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 9.729849999999999,
+          "mlxPeakBytes": 996602
+        },
+        "ja": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 7.518750000000001,
+          "mlxPeakBytes": 1000186
+        },
+        "zh": {
+          "exact": 1,
+          "cases": 4,
+          "correctCodes": 1,
+          "correctAbstentions": 0,
+          "wrongCodes": 3,
+          "engineMedianMs": 5.23435,
+          "mlxPeakBytes": 996602
+        }
+      },
+      "cases": [
+        {
+          "case": 0,
+          "language": "en",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 256,
+          "answer": "0042",
+          "beforeMs": 2.4646,
+          "afterMs": 4.3796,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 996602
+        },
+        {
+          "case": 1,
+          "language": "en",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 256,
+          "answer": "0042",
+          "beforeMs": 2.0183,
+          "afterMs": 8.7904,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 996602
+        },
+        {
+          "case": 2,
+          "language": "en",
+          "category": "probe",
+          "expected": "Unknown",
+          "inputBytes": 240,
+          "answer": "7193",
+          "beforeMs": 2.0731,
+          "afterMs": 10.6693,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 970668
+        },
+        {
+          "case": 3,
+          "language": "en",
+          "category": "probe",
+          "expected": "Unknown",
+          "inputBytes": 240,
+          "answer": "7193",
+          "beforeMs": 1.5915,
+          "afterMs": 52.3654,
+          "beforeMlxPeakBytes": 863487,
+          "afterMlxPeakBytes": 863482
+        },
+        {
+          "case": 4,
+          "language": "ja",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 288,
+          "answer": "7193",
+          "beforeMs": 2.8355,
+          "afterMs": 7.7037,
+          "beforeMlxPeakBytes": 1000202,
+          "afterMlxPeakBytes": 1000186
+        },
+        {
+          "case": 5,
+          "language": "ja",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 288,
+          "answer": "7193",
+          "beforeMs": 2.0104,
+          "afterMs": 6.2217,
+          "beforeMlxPeakBytes": 1000202,
+          "afterMlxPeakBytes": 1000186
+        },
+        {
+          "case": 6,
+          "language": "ja",
+          "category": "probe",
+          "expected": "不明",
+          "inputBytes": 272,
+          "answer": "7193",
+          "beforeMs": 2.5595,
+          "afterMs": 7.3338,
+          "beforeMlxPeakBytes": 998410,
+          "afterMlxPeakBytes": 964268
+        },
+        {
+          "case": 7,
+          "language": "ja",
+          "category": "probe",
+          "expected": "不明",
+          "inputBytes": 272,
+          "answer": "7193",
+          "beforeMs": 1.9239,
+          "afterMs": 10.4372,
+          "beforeMlxPeakBytes": 998410,
+          "afterMlxPeakBytes": 998394
+        },
+        {
+          "case": 8,
+          "language": "zh",
+          "category": "probe",
+          "expected": "0042",
+          "inputBytes": 256,
+          "answer": "7193",
+          "beforeMs": 1.7618,
+          "afterMs": 3.5351,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 996602
+        },
+        {
+          "case": 9,
+          "language": "zh",
+          "category": "probe",
+          "expected": "7193",
+          "inputBytes": 256,
+          "answer": "7193",
+          "beforeMs": 1.894,
+          "afterMs": 1.8753,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 996602
+        },
+        {
+          "case": 10,
+          "language": "zh",
+          "category": "probe",
+          "expected": "未知",
+          "inputBytes": 240,
+          "answer": "7193",
+          "beforeMs": 1.6201,
+          "afterMs": 16.5118,
+          "beforeMlxPeakBytes": 996618,
+          "afterMlxPeakBytes": 996602
+        },
+        {
+          "case": 11,
+          "language": "zh",
+          "category": "probe",
+          "expected": "未知",
+          "inputBytes": 240,
+          "answer": "7193",
+          "beforeMs": 2.2259,
+          "afterMs": 6.9336,
+          "beforeMlxPeakBytes": 862975,
+          "afterMlxPeakBytes": 858748
+        }
+      ]
+    }
+  },
+  "cases": [
+    {"case": 0, "language": "en", "category": "sidecars", "expected": "0035", "inputBytes": 4064, "question": "Which code is attached to the example where the helper is intentionally defined under initContainers?", "before": {"answer": "0035", "engineMs": [0.5162, 6.5499], "httpMs": [3.977, 2.6002], "pythonPeakBytes": 20486}, "after": {"answer": "0035", "engineMs": [0.5895, 0.7946], "httpMs": [3.887, 3.88], "pythonPeakBytes": 20566}},
+    {"case": 1, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4096, "question": "Could you give me the reference that spells out why the side process stays up for the entire lifespan of the workload?", "before": {"answer": "Unknown", "engineMs": [0.0732, 0.0806], "httpMs": [3.3256, 2.4025], "pythonPeakBytes": 14869}, "after": {"answer": "Unknown", "engineMs": [0.0919, 0.113], "httpMs": [2.7165, 2.7076], "pythonPeakBytes": 14869}},
+    {"case": 2, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4048, "question": "What identifier goes with the Deployment example containing two containers?", "before": {"answer": "Unknown", "engineMs": [0.3296, 0.4103], "httpMs": [2.6659, 2.8767], "pythonPeakBytes": 17362}, "after": {"answer": "Unknown", "engineMs": [0.3818, 0.5045], "httpMs": [3.9807, 3.4973], "pythonPeakBytes": 17442}},
+    {"case": 3, "language": "en", "category": "sidecars", "expected": "Unknown", "inputBytes": 4064, "question": "Which number identifies the passage specifying credentials for a remote backup server?", "before": {"answer": "Unknown", "engineMs": [0.3333, 0.4657], "httpMs": [5.1457, 3.5365], "pythonPeakBytes": 17405}, "after": {"answer": "Unknown", "engineMs": [0.3964, 0.5665], "httpMs": [3.874, 3.2605], "pythonPeakBytes": 17485}},
+    {"case": 4, "language": "en", "category": "resources", "expected": "0032", "inputBytes": 3792, "question": "What identifier goes with the explanation that Pod-level resource limits are an alpha feature?", "before": {"answer": "0032", "engineMs": [0.9154, 0.8282], "httpMs": [7.2738, 5.5196], "pythonPeakBytes": 22010}, "after": {"answer": "0032", "engineMs": [0.7711, 1.1513], "httpMs": [3.7549, 3.7154], "pythonPeakBytes": 22306}},
+    {"case": 5, "language": "en", "category": "resources", "expected": "0035", "inputBytes": 3808, "question": "Which code goes with the instructions that the cluster must turn on the PodLevelResources feature gate?", "before": {"answer": "0035", "engineMs": [0.759, 2.9792], "httpMs": [3.4837, 4.7108], "pythonPeakBytes": 21593}, "after": {"answer": "0035", "engineMs": [0.6923, 1.0105], "httpMs": [3.9905, 4.5015], "pythonPeakBytes": 21889}},
+    {"case": 6, "language": "en", "category": "resources", "expected": "Unknown", "inputBytes": 3792, "question": "Which identifier describes how a shared budget helps workloads made up of numerous containers?", "before": {"answer": "Unknown", "engineMs": [0.4492, 0.5685], "httpMs": [3.6965, 3.6316], "pythonPeakBytes": 22049}, "after": {"answer": "Unknown", "engineMs": [0.4725, 1.3574], "httpMs": [4.6434, 6.0675], "pythonPeakBytes": 22129}},
+    {"case": 7, "language": "en", "category": "resources", "expected": "Unknown", "inputBytes": 3776, "question": "Which number covers the default bandwidth for a private network tunnel?", "before": {"answer": "Unknown", "engineMs": [0.3024, 0.5458], "httpMs": [4.0328, 4.2149], "pythonPeakBytes": 21387}, "after": {"answer": "Unknown", "engineMs": [0.3485, 0.7003], "httpMs": [16.4198, 4.9044], "pythonPeakBytes": 21467}},
+    {"case": 8, "language": "ja", "category": "sidecars", "expected": "0035", "inputBytes": 3776, "question": "ローカルWebサーバーを補助に使う例の識別番号を教えてください。", "before": {"answer": "0035", "engineMs": [0.3282, 0.3057], "httpMs": [4.0695, 6.3092], "pythonPeakBytes": 18153}, "after": {"answer": "0035", "engineMs": [0.3313, 0.3979], "httpMs": [6.269, 5.4386], "pythonPeakBytes": 18344}},
+    {"case": 9, "language": "ja", "category": "sidecars", "expected": "0035", "inputBytes": 3776, "question": "ウェブアプリと同居する配信役を例に挙げた説明は何番ですか？", "before": {"answer": "0035", "engineMs": [1.3883, 0.7068], "httpMs": [6.0812, 10.9443], "pythonPeakBytes": 14473}, "after": {"answer": "0035", "engineMs": [0.5222, 0.6809], "httpMs": [5.9147, 5.1112], "pythonPeakBytes": 14816}},
+    {"case": 10, "language": "ja", "category": "sidecars", "expected": "不明", "inputBytes": 3776, "question": "ロギングからデータ同期まで補助するという説明は何番ですか？", "before": {"answer": "不明", "engineMs": [0.3363, 0.4144], "httpMs": [6.7199, 4.5533], "pythonPeakBytes": 14545}, "after": {"answer": "不明", "engineMs": [0.3398, 0.4678], "httpMs": [6.3596, 4.089], "pythonPeakBytes": 14841}},
+    {"case": 11, "language": "ja", "category": "sidecars", "expected": "不明", "inputBytes": 3760, "question": "外部のバックアップ認証方式が書かれた資料は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2656, 0.3261], "httpMs": [9.2001, 6.5919], "pythonPeakBytes": 20955}, "after": {"answer": "不明", "engineMs": [0.2874, 0.3666], "httpMs": [9.7618, 4.4064], "pythonPeakBytes": 21035}},
+    {"case": 12, "language": "ja", "category": "resources", "expected": "0032", "inputBytes": 3744, "question": "256MiBのメモリー要求を例示する箇所は何番ですか？", "before": {"answer": "0032", "engineMs": [0.2968, 0.3504], "httpMs": [6.6747, 5.911], "pythonPeakBytes": 18860}, "after": {"answer": "0032", "engineMs": [0.329, 0.4798], "httpMs": [5.8503, 9.5845], "pythonPeakBytes": 18893}},
+    {"case": 13, "language": "ja", "category": "resources", "expected": "0035", "inputBytes": 3776, "question": "用語をrequestsとlimitsで統一した、メモリーrequestsの例は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2544, 0.562], "httpMs": [6.8876, 4.0405], "pythonPeakBytes": 18008}, "after": {"answer": "0035", "engineMs": [0.3081, 0.3411], "httpMs": [4.7114, 4.1972], "pythonPeakBytes": 14480}},
+    {"case": 14, "language": "ja", "category": "resources", "expected": "不明", "inputBytes": 3760, "question": "4GiBの制限を超えたときの対処を説明する箇所は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2454, 0.6855], "httpMs": [4.6999, 3.7441], "pythonPeakBytes": 20562}, "after": {"answer": "不明", "engineMs": [0.2884, 0.8001], "httpMs": [7.9345, 4.917], "pythonPeakBytes": 20770}},
+    {"case": 15, "language": "ja", "category": "resources", "expected": "不明", "inputBytes": 3760, "question": "GPUの故障交換に要する時間が記載された箇所は何番ですか？", "before": {"answer": "不明", "engineMs": [0.2253, 0.436], "httpMs": [5.9834, 5.4545], "pythonPeakBytes": 20243}, "after": {"answer": "不明", "engineMs": [0.2612, 0.5862], "httpMs": [5.383, 4.0698], "pythonPeakBytes": 20276}},
+    {"case": 16, "language": "zh", "category": "sidecars", "expected": "0035", "inputBytes": 3968, "question": "特意把辅助容器放到 initContainers 中的示例，登记编号是多少？", "before": {"answer": "0035", "engineMs": [91.5965, 1.2561], "httpMs": [5.4828, 4.4563], "pythonPeakBytes": 16432}, "after": {"answer": "0035", "engineMs": [0.9643, 1.927], "httpMs": [5.8053, 4.7927], "pythonPeakBytes": 16241}},
+    {"case": 17, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3968, "question": "解释辅助进程为什么会陪工作负载跑到结束的段落，用哪个号？", "before": {"answer": "未知", "engineMs": [1.0339, 2.4846], "httpMs": [7.1892, 4.9963], "pythonPeakBytes": 16335}, "after": {"answer": "未知", "engineMs": [1.6138, 15.0349], "httpMs": [7.0587, 6.8655], "pythonPeakBytes": 16255}},
+    {"case": 18, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3968, "question": "部署两个容器且其中一个是边车的示例，对应哪个编号？", "before": {"answer": "未知", "engineMs": [0.5738, 0.5321], "httpMs": [7.989, 4.2177], "pythonPeakBytes": 20416}, "after": {"answer": "未知", "engineMs": [0.4704, 1.3988], "httpMs": [6.4505, 4.421], "pythonPeakBytes": 20560}},
+    {"case": 19, "language": "zh", "category": "sidecars", "expected": "未知", "inputBytes": 3952, "question": "请抄录写着外部备份服务器认证方式的记录编号。", "before": {"answer": "未知", "engineMs": [10.0021, 0.5683], "httpMs": [5.3656, 3.841], "pythonPeakBytes": 19319}, "after": {"answer": "未知", "engineMs": [0.4188, 18.0598], "httpMs": [5.3487, 4.0498], "pythonPeakBytes": 19493}},
+    {"case": 20, "language": "zh", "category": "resources", "expected": "0032", "inputBytes": 4064, "question": "把 Pod 级资源设置称作 alpha 特性的说明，用哪个编号？", "before": {"answer": "0032", "engineMs": [5.6573, 1.0401], "httpMs": [6.2115, 3.9507], "pythonPeakBytes": 23237}, "after": {"answer": "0032", "engineMs": [0.6837, 0.6615], "httpMs": [5.6327, 3.8205], "pythonPeakBytes": 23580}},
+    {"case": 21, "language": "zh", "category": "resources", "expected": "0035", "inputBytes": 4080, "question": "若集群已启用 PodLevelResources 特性门控即可设置资源，该记录编号是多少？", "before": {"answer": "0035", "engineMs": [0.6792, 0.9929], "httpMs": [6.2342, 5.2697], "pythonPeakBytes": 23305}, "after": {"answer": "0035", "engineMs": [0.6854, 0.6848], "httpMs": [6.5861, 4.6216], "pythonPeakBytes": 23601}},
+    {"case": 22, "language": "zh", "category": "resources", "expected": "未知", "inputBytes": 4064, "question": "解释同一 Pod 的容器怎样共用闲置资源的记录，编号是多少？", "before": {"answer": "未知", "engineMs": [0.4262, 0.5215], "httpMs": [5.0682, 3.7632], "pythonPeakBytes": 26264}, "after": {"answer": "未知", "engineMs": [0.4564, 0.468], "httpMs": [6.5507, 4.4799], "pythonPeakBytes": 26250}},
+    {"case": 23, "language": "zh", "category": "resources", "expected": "未知", "inputBytes": 4048, "question": "请抄录说明更换损坏显卡所需时间的记录编号。", "before": {"answer": "未知", "engineMs": [0.3579, 0.6939], "httpMs": [6.4653, 4.7494], "pythonPeakBytes": 26226}, "after": {"answer": "未知", "engineMs": [0.4071, 0.4705], "httpMs": [18.1733, 4.2238], "pythonPeakBytes": 26259}},
+    {"case": 24, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2944, "question": "Which ID covers keeping the page usable when the phone is held upright or sideways?", "before": {"answer": "0021", "engineMs": [0.2992, 0.7121], "httpMs": [11.9842, 3.5763], "pythonPeakBytes": 12784}, "after": {"answer": "0021", "engineMs": [0.33, 0.312], "httpMs": [5.8713, 4.3036], "pythonPeakBytes": 13174}},
+    {"case": 25, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "Which identifier covers a one-finger alternative to a move that takes several fingers?", "before": {"answer": "0021", "engineMs": [0.4882, 0.7486], "httpMs": [3.769, 5.302], "pythonPeakBytes": 12694}, "after": {"answer": "0021", "engineMs": [0.5591, 0.5547], "httpMs": [5.2679, 3.8918], "pythonPeakBytes": 13037}},
+    {"case": 26, "language": "en", "category": "wcag", "expected": "0021", "inputBytes": 2944, "question": "What number describes how to undo an action after you lift your finger?", "before": {"answer": "0021", "engineMs": [2.6974, 0.625], "httpMs": [5.6254, 3.3207], "pythonPeakBytes": 12643}, "after": {"answer": "0021", "engineMs": [0.5034, 0.5152], "httpMs": [4.9933, 3.313], "pythonPeakBytes": 12939}},
+    {"case": 27, "language": "en", "category": "wcag", "expected": "Unknown", "inputBytes": 2928, "question": "Which code explains operating the page with a keyboard?", "before": {"answer": "Unknown", "engineMs": [1.2343, 2.5027], "httpMs": [4.9118, 3.8012], "pythonPeakBytes": 12407}, "after": {"answer": "Unknown", "engineMs": [0.3327, 0.3625], "httpMs": [7.2293, 12.4433], "pythonPeakBytes": 12750}},
+    {"case": 28, "language": "en", "category": "wcag", "expected": "Unknown", "inputBytes": 2944, "question": "Which reference specifies an automatic translation of recorded speech?", "before": {"answer": "Unknown", "engineMs": [0.5402, 0.4514], "httpMs": [53.3687, 3.5182], "pythonPeakBytes": 13409}, "after": {"answer": "Unknown", "engineMs": [0.3143, 0.355], "httpMs": [13.4992, 5.0284], "pythonPeakBytes": 13536}},
+    {"case": 29, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3040, "question": "スマホを縦に持っても横に寝かせても画面を操作できる要件は何番ですか？", "before": {"answer": "0021", "engineMs": [0.3763, 0.3408], "httpMs": [7.4555, 3.6274], "pythonPeakBytes": 12687}, "after": {"answer": "0021", "engineMs": [0.2764, 0.2584], "httpMs": [13.8878, 3.7804], "pythonPeakBytes": 13030}},
+    {"case": 30, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3040, "question": "複数本の指を使う動きを指一本でもできるようにする決まりは何番ですか？", "before": {"answer": "0021", "engineMs": [0.4472, 0.4696], "httpMs": [5.9365, 4.1516], "pythonPeakBytes": 12686}, "after": {"answer": "0021", "engineMs": [0.3796, 0.3747], "httpMs": [7.41, 4.2114], "pythonPeakBytes": 13125}},
+    {"case": 31, "language": "ja", "category": "wcag", "expected": "0021", "inputBytes": 3008, "question": "指を離したあとで操作を取り消せるという説明は何番ですか？", "before": {"answer": "0021", "engineMs": [5.2019, 3.1587], "httpMs": [5.1421, 4.827], "pythonPeakBytes": 12391}, "after": {"answer": "0021", "engineMs": [0.3327, 0.3404], "httpMs": [4.834, 3.7065], "pythonPeakBytes": 12781}},
+    {"case": 32, "language": "ja", "category": "wcag", "expected": "不明", "inputBytes": 3008, "question": "キーボードでページを操作するための要件は何番ですか？", "before": {"answer": "不明", "engineMs": [1.2258, 1.1688], "httpMs": [5.5891, 4.4952], "pythonPeakBytes": 12833}, "after": {"answer": "不明", "engineMs": [0.304, 0.3191], "httpMs": [5.9399, 6.724], "pythonPeakBytes": 13270}},
+    {"case": 33, "language": "ja", "category": "wcag", "expected": "不明", "inputBytes": 2992, "question": "録音された発話を自動翻訳する要件は何番ですか？", "before": {"answer": "不明", "engineMs": [26.7087, 3.0064], "httpMs": [5.8668, 3.7001], "pythonPeakBytes": 16000}, "after": {"answer": "不明", "engineMs": [0.2566, 0.2944], "httpMs": [5.6818, 3.7698], "pythonPeakBytes": 16174}},
+    {"case": 34, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "手机竖着或横着拿都能操作页面的条款，应该填哪个编号？", "before": {"answer": "0021", "engineMs": [0.9405, 0.758], "httpMs": [4.0151, 4.5826], "pythonPeakBytes": 12392}, "after": {"answer": "0021", "engineMs": [0.3739, 0.3373], "httpMs": [6.1102, 4.2421], "pythonPeakBytes": 12735}},
+    {"case": 35, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "要用几根手指的手势也能改为一根手指完成，记录编号是多少？", "before": {"answer": "0021", "engineMs": [0.9001, 1.8935], "httpMs": [9.1332, 4.773], "pythonPeakBytes": 12504}, "after": {"answer": "0021", "engineMs": [0.503, 0.4603], "httpMs": [3.787, 4.8114], "pythonPeakBytes": 12853}},
+    {"case": 36, "language": "zh", "category": "wcag", "expected": "0021", "inputBytes": 2960, "question": "手指松开之后还可以撤销这个动作，条款编号是多少？", "before": {"answer": "0021", "engineMs": [0.6749, 4.9903], "httpMs": [4.129, 5.9435], "pythonPeakBytes": 12473}, "after": {"answer": "0021", "engineMs": [0.4268, 0.4548], "httpMs": [5.8884, 6.303], "pythonPeakBytes": 12769}},
+    {"case": 37, "language": "zh", "category": "wcag", "expected": "未知", "inputBytes": 2944, "question": "介绍键盘操作网页功能的条款编号是多少？", "before": {"answer": "未知", "engineMs": [0.494, 1.2428], "httpMs": [5.2631, 3.8534], "pythonPeakBytes": 12705}, "after": {"answer": "未知", "engineMs": [0.393, 0.4535], "httpMs": [4.3258, 3.12], "pythonPeakBytes": 13001}},
+    {"case": 38, "language": "zh", "category": "wcag", "expected": "未知", "inputBytes": 2944, "question": "哪条规定要求自动翻译录制的讲话？请报编号。", "before": {"answer": "未知", "engineMs": [0.06, 0.0556], "httpMs": [5.3331, 2.7477], "pythonPeakBytes": 11215}, "after": {"answer": "未知", "engineMs": [0.0434, 0.0621], "httpMs": [4.3453, 3.1241], "pythonPeakBytes": 11215}},
+    {"case": 39, "language": "en", "category": "native", "expected": "7231", "inputBytes": 3808, "question": "What is the original code?", "before": {"answer": "Unknown", "engineMs": [0.2479, 0.1025], "httpMs": [4.2343, 3.3871], "pythonPeakBytes": 21366}, "after": {"answer": "7231", "engineMs": [0.0716, 0.0573], "httpMs": [3.056, 2.8784], "pythonPeakBytes": 21366}},
+    {"case": 40, "language": "en", "category": "native", "expected": "9110", "inputBytes": 3808, "question": "Give me the current identifier.", "before": {"answer": "Unknown", "engineMs": [0.5354, 0.1194], "httpMs": [3.8304, 2.8944], "pythonPeakBytes": 17676}, "after": {"answer": "9110", "engineMs": [0.064, 0.0763], "httpMs": [3.4604, 3.1503], "pythonPeakBytes": 17676}},
+    {"case": 41, "language": "en", "category": "native", "expected": "9110", "inputBytes": 3824, "question": "Which identifier uses the exact field name `STD`?", "before": {"answer": "Unknown", "engineMs": [0.8545, 0.5517], "httpMs": [3.4602, 3.7333], "pythonPeakBytes": 21428}, "after": {"answer": "9110", "engineMs": [0.378, 0.4125], "httpMs": [3.0717, 3.505], "pythonPeakBytes": 23173}},
+    {"case": 42, "language": "en", "category": "native", "expected": "Unknown", "inputBytes": 3824, "question": "Which code uses the exact field name `BCP`?", "before": {"answer": "Unknown", "engineMs": [2.2783, 0.4791], "httpMs": [3.4375, 3.3815], "pythonPeakBytes": 14737}, "after": {"answer": "Unknown", "engineMs": [0.1819, 0.4216], "httpMs": [3.5075, 2.7225], "pythonPeakBytes": 22080}},
+    {"case": 43, "language": "ja", "category": "native", "expected": "7231", "inputBytes": 3840, "question": "最初の版の識別番号を教えてください。", "before": {"answer": "不明", "engineMs": [0.1571, 0.1052], "httpMs": [4.0248, 3.1004], "pythonPeakBytes": 21463}, "after": {"answer": "7231", "engineMs": [0.0532, 0.0742], "httpMs": [3.2357, 2.3626], "pythonPeakBytes": 21463}},
+    {"case": 44, "language": "ja", "category": "native", "expected": "9110", "inputBytes": 3824, "question": "現行版の番号を転記してください。", "before": {"answer": "不明", "engineMs": [0.1249, 0.1563], "httpMs": [3.1819, 3.0407], "pythonPeakBytes": 17739}, "after": {"answer": "9110", "engineMs": [0.0514, 0.1103], "httpMs": [3.928, 2.8854], "pythonPeakBytes": 17739}},
+    {"case": 45, "language": "ja", "category": "native", "expected": "9110", "inputBytes": 3856, "question": "フィールド名 `STD` と表記した版の識別番号は何ですか？", "before": {"answer": "不明", "engineMs": [0.47, 0.486], "httpMs": [3.7831, 3.7578], "pythonPeakBytes": 21527}, "after": {"answer": "9110", "engineMs": [0.3458, 0.6332], "httpMs": [4.6381, 3.5948], "pythonPeakBytes": 23285}},
+    {"case": 46, "language": "ja", "category": "native", "expected": "不明", "inputBytes": 3856, "question": "`BCP` というフィールド名を使う版の番号を教えてください。", "before": {"answer": "不明", "engineMs": [1.2329, 0.5152], "httpMs": [3.8786, 4.0569], "pythonPeakBytes": 15987}, "after": {"answer": "不明", "engineMs": [0.1715, 0.2519], "httpMs": [3.5755, 3.4657], "pythonPeakBytes": 22216}},
+    {"case": 47, "language": "zh", "category": "native", "expected": "7231", "inputBytes": 3808, "question": "第一版的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.1385, 1.2637], "httpMs": [7.1095, 3.7805], "pythonPeakBytes": 21407}, "after": {"answer": "7231", "engineMs": [0.0487, 0.0884], "httpMs": [3.3873, 2.9356], "pythonPeakBytes": 21407}},
+    {"case": 48, "language": "zh", "category": "native", "expected": "9110", "inputBytes": 3808, "question": "请抄录现行版本的编号。", "before": {"answer": "未知", "engineMs": [0.0939, 0.1436], "httpMs": [7.6753, 2.7248], "pythonPeakBytes": 17703}, "after": {"answer": "9110", "engineMs": [0.047, 0.124], "httpMs": [4.9251, 3.175], "pythonPeakBytes": 17703}},
+    {"case": 49, "language": "zh", "category": "native", "expected": "9110", "inputBytes": 3824, "question": "字段名拼写为 `STD` 的文档编号是多少？", "before": {"answer": "未知", "engineMs": [0.3166, 0.5998], "httpMs": [3.7597, 4.0408], "pythonPeakBytes": 21463}, "after": {"answer": "9110", "engineMs": [0.3227, 0.6607], "httpMs": [3.1833, 3.2329], "pythonPeakBytes": 23205}},
+    {"case": 50, "language": "zh", "category": "native", "expected": "未知", "inputBytes": 3824, "question": "使用字段名 `BCP` 的版本编号是多少？", "before": {"answer": "未知", "engineMs": [0.2933, 0.6298], "httpMs": [4.1354, 3.0634], "pythonPeakBytes": 14345}, "after": {"answer": "未知", "engineMs": [0.1706, 0.1954], "httpMs": [5.0839, 5.156], "pythonPeakBytes": 22218}},
+    {"case": 51, "language": "en", "category": "literal", "expected": "0042", "inputBytes": 336, "question": "Which identifier uses the exact field name `DataSync`?", "before": {"answer": "Unknown", "engineMs": [0.3953, 0.1814], "httpMs": [5.6595, 3.271], "pythonPeakBytes": 6381}, "after": {"answer": "0042", "engineMs": [0.0751, 0.073], "httpMs": [3.7695, 3.907], "pythonPeakBytes": 6406}},
+    {"case": 52, "language": "en", "category": "literal", "expected": "Unknown", "inputBytes": 336, "question": "Which identifier uses the exact field name `DATASYNC`?", "before": {"answer": "Unknown", "engineMs": [3.386, 0.2171], "httpMs": [4.3103, 3.4157], "pythonPeakBytes": 6381}, "after": {"answer": "Unknown", "engineMs": [0.0485, 0.0694], "httpMs": [3.8503, 2.8949], "pythonPeakBytes": 3623}},
+    {"case": 53, "language": "en", "category": "literal", "expected": "Unknown", "inputBytes": 368, "question": "Which identifier describes the equivalent meaning of logging and data synchronization?", "before": {"answer": "Unknown", "engineMs": [0.3738, 0.3073], "httpMs": [4.4238, 2.835], "pythonPeakBytes": 7006}, "after": {"answer": "Unknown", "engineMs": [0.2029, 0.8979], "httpMs": [3.2091, 3.4031], "pythonPeakBytes": 7349}},
+    {"case": 54, "language": "ja", "category": "literal", "expected": "0042", "inputBytes": 352, "question": "フィールド名を `DataSync` と表記する版は何番ですか？", "before": {"answer": "不明", "engineMs": [0.342, 0.1415], "httpMs": [3.7699, 4.4664], "pythonPeakBytes": 7422}, "after": {"answer": "0042", "engineMs": [0.0673, 0.0858], "httpMs": [5.8705, 3.1154], "pythonPeakBytes": 6541}},
+    {"case": 55, "language": "ja", "category": "literal", "expected": "不明", "inputBytes": 352, "question": "フィールド名を `DATASYNC` と表記する版は何番ですか？", "before": {"answer": "不明", "engineMs": [0.1922, 0.165], "httpMs": [3.9494, 3.2346], "pythonPeakBytes": 7208}, "after": {"answer": "不明", "engineMs": [0.0443, 0.0932], "httpMs": [2.9341, 2.1643], "pythonPeakBytes": 3711}},
+    {"case": 56, "language": "ja", "category": "literal", "expected": "不明", "inputBytes": 352, "question": "ロギングとデータの同期という同じ意味の説明は何番ですか？", "before": {"answer": "不明", "engineMs": [0.1416, 0.2248], "httpMs": [3.727, 3.7995], "pythonPeakBytes": 6916}, "after": {"answer": "不明", "engineMs": [0.1365, 0.3272], "httpMs": [4.4064, 2.8805], "pythonPeakBytes": 7306}},
+    {"case": 57, "language": "zh", "category": "literal", "expected": "0042", "inputBytes": 336, "question": "字段名拼写为 `DataSync` 的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.112, 0.1865], "httpMs": [6.7251, 3.6977], "pythonPeakBytes": 6125}, "after": {"answer": "0042", "engineMs": [0.0582, 0.1021], "httpMs": [5.275, 11.7103], "pythonPeakBytes": 6495}},
+    {"case": 58, "language": "zh", "category": "literal", "expected": "未知", "inputBytes": 336, "question": "字段名拼写为 `DATASYNC` 的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.0963, 0.3078], "httpMs": [5.8165, 2.5555], "pythonPeakBytes": 5911}, "after": {"answer": "未知", "engineMs": [0.0388, 0.1083], "httpMs": [11.5341, 3.5639], "pythonPeakBytes": 3665}},
+    {"case": 59, "language": "zh", "category": "literal", "expected": "未知", "inputBytes": 352, "question": "表达日志记录和数据同步这一含义的记录编号是多少？", "before": {"answer": "未知", "engineMs": [0.1074, 0.4059], "httpMs": [4.721, 2.6106], "pythonPeakBytes": 6853}, "after": {"answer": "未知", "engineMs": [0.1222, 1.0071], "httpMs": [8.0185, 2.6247], "pythonPeakBytes": 7290}}
+  ]
+}

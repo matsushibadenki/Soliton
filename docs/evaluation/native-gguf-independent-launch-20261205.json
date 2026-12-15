@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "dateJst": "2026-12-05",
+  "host": "Apple M4 / 32 GiB",
+  "scope": "Functional smoke on headless Studio and an ad-hoc signed local DMG. The standard DMG still provisions its bundled Strata and Python. The native profiles were deliberately pointed at nonexistent Strata and Python paths.",
+  "dmg": {
+    "version": "0.1.15",
+    "sha256": "eef8ac4cada95b7a0fee3021319d6d2da485fb316593a798970a1254341d5984",
+    "appExecutableSha256": "e5d2ca148f88af34991d92e9236ceab0d1059ad578d0a1fa2fddcdb904d879cb",
+    "nativeDistributionFilesVerified": 66,
+    "checksumAndAppSignatureVerified": true
+  },
+  "rwkvHeadless": {
+    "model": "rwkv7-g1m-1.5b",
+    "runtime": "llama.cpp b12600",
+    "startupMs": 11303.07,
+    "hostApplication": "studio-server",
+    "missingStrataAndPython": true,
+    "runtimeWorkingDirectoryVerified": true,
+    "context": 4096,
+    "parallel": 1,
+    "rows": [
+      {
+        "language": "en",
+        "inputTokens": 27,
+        "answer": "The room code is 4279.",
+        "usage": {
+          "completion_tokens": 8,
+          "prompt_tokens": 27,
+          "total_tokens": 35,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 76.36,
+        "completionMs": 200.09
+      },
+      {
+        "language": "ja",
+        "inputTokens": 32,
+        "answer": "42",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 32,
+          "total_tokens": 34,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 73.01,
+        "completionMs": 91.42
+      },
+      {
+        "language": "zh",
+        "inputTokens": 23,
+        "answer": "73",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 23,
+          "total_tokens": 25,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 70.28,
+        "completionMs": 88.6
+      }
+    ],
+    "boundary": {
+      "inputTokens": 3924,
+      "reservedOutputTokens": 172,
+      "answer": "The room code is **4279**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 3924,
+        "total_tokens": 3934,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 4787.12,
+      "completionMs": 4945.03
+    },
+    "overflowStatus": 422,
+    "multiturn": [
+      {
+        "answer": "\n4279",
+        "usage": {
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "total_tokens": 26,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 91.71,
+        "completionMs": 126.59
+      },
+      {
+        "answer": "Our agreed reference code is 4279.",
+        "usage": {
+          "completion_tokens": 9,
+          "prompt_tokens": 39,
+          "total_tokens": 48,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 104.89,
+        "completionMs": 252.11
+      }
+    ],
+    "cancelledContent": "\n## Detailed",
+    "afterCancel": {
+      "answer": "The reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 24,
+        "total_tokens": 34,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 88.79,
+      "completionMs": 239.18
+    },
+    "afterEngineRestart": {
+      "answer": "The separate reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 48,
+        "total_tokens": 59,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 118.42,
+      "completionMs": 294.92
+    },
+    "hostSamples": [
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 3687.38,
+        "pressure": 1
+      }
+    ],
+    "peakGatewayTreePhysicalMiB": 187.28,
+    "physicalSamples": 191,
+    "allocationLogs": [
+      "0.00.172.963 I load_tensors: offloading output layer to GPU",
+      "0.00.172.967 I load_tensors: offloading 23 repeating layers to GPU",
+      "0.00.172.967 I load_tensors: offloaded 25/25 layers to GPU",
+      "0.00.172.970 I load_tensors:   CPU_Mapped model buffer size =   105.00 MiB",
+      "0.00.172.972 I load_tensors:  MTL0_Mapped model buffer size =   105.02 MiB",
+      "0.00.172.972 I load_tensors:  MTL0_Mapped model buffer size =  1062.83 MiB",
+      "0.00.174.059 I llama_context:        CPU  output buffer size =     0.25 MiB",
+      "0.00.174.850 I llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+      "0.00.174.855 I llama_memory_recurrent: size =   12.38 MiB (     1 cells,  24 layers,  1 seqs  0 rs_seq), R (f32):    0.38 MiB, S (f32):   12.00 MiB, P (f32):    0.00 MiB",
+      "0.00.188.886 I sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+      "0.00.188.890 I sched_reserve:        CPU compute buffer size =    16.01 MiB"
+    ]
+  },
+  "rwkvPackaged": {
+    "model": "rwkv7-g1m-1.5b",
+    "runtime": "llama.cpp b12600",
+    "startupMs": 1528.05,
+    "hostApplication": "Soliton.app",
+    "missingStrataAndPython": true,
+    "runtimeWorkingDirectoryVerified": true,
+    "context": 4096,
+    "parallel": 1,
+    "rows": [
+      {
+        "language": "en",
+        "inputTokens": 27,
+        "answer": "The room code is 4279.",
+        "usage": {
+          "completion_tokens": 8,
+          "prompt_tokens": 27,
+          "total_tokens": 35,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 76.07,
+        "completionMs": 195.15
+      },
+      {
+        "language": "ja",
+        "inputTokens": 32,
+        "answer": "42",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 32,
+          "total_tokens": 34,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 74.91,
+        "completionMs": 94.16
+      },
+      {
+        "language": "zh",
+        "inputTokens": 23,
+        "answer": "73",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 23,
+          "total_tokens": 25,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 71.15,
+        "completionMs": 89.34
+      }
+    ],
+    "boundary": {
+      "inputTokens": 3924,
+      "reservedOutputTokens": 172,
+      "answer": "The room code is **4279**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 3924,
+        "total_tokens": 3934,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 6291.62,
+      "completionMs": 6472.26
+    },
+    "overflowStatus": 422,
+    "multiturn": [
+      {
+        "answer": "\n4279",
+        "usage": {
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "total_tokens": 26,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 119.67,
+        "completionMs": 156.09
+      },
+      {
+        "answer": "Our agreed reference code is 4279.",
+        "usage": {
+          "completion_tokens": 9,
+          "prompt_tokens": 39,
+          "total_tokens": 48,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 134.1,
+        "completionMs": 287.19
+      }
+    ],
+    "cancelledContent": "\n## Detailed",
+    "afterCancel": {
+      "answer": "The reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 24,
+        "total_tokens": 34,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 114.27,
+      "completionMs": 283.85
+    },
+    "afterEngineRestart": {
+      "answer": "The separate reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 48,
+        "total_tokens": 59,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 137.94,
+      "completionMs": 313.62
+    },
+    "hostSamples": [
+      {
+        "swapMiB": 6270.69,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 6262.69,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 6262.69,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 6262.69,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 6262.69,
+        "pressure": 1
+      },
+      {
+        "swapMiB": 6262.69,
+        "pressure": 1
+      }
+    ],
+    "peakGatewayTreePhysicalMiB": 213.74,
+    "physicalSamples": 243,
+    "allocationLogs": [
+      "0.00.156.492 I load_tensors: offloading output layer to GPU",
+      "0.00.156.495 I load_tensors: offloading 23 repeating layers to GPU",
+      "0.00.156.496 I load_tensors: offloaded 25/25 layers to GPU",
+      "0.00.156.497 I load_tensors:   CPU_Mapped model buffer size =   105.00 MiB",
+      "0.00.156.497 I load_tensors:  MTL0_Mapped model buffer size =   105.02 MiB",
+      "0.00.156.497 I load_tensors:  MTL0_Mapped model buffer size =  1062.83 MiB",
+      "0.00.157.399 I llama_context:        CPU  output buffer size =     0.25 MiB",
+      "0.00.158.097 I llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+      "0.00.158.101 I llama_memory_recurrent: size =   12.38 MiB (     1 cells,  24 layers,  1 seqs  0 rs_seq), R (f32):    0.38 MiB, S (f32):   12.00 MiB, P (f32):    0.00 MiB",
+      "0.00.169.527 I sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+      "0.00.169.529 I sched_reserve:        CPU compute buffer size =    16.01 MiB"
+    ]
+  },
+  "inklingVisionHeadless": {
+    "host": "Apple M4 / 32 GiB",
+    "model": "AD-IQ3_S",
+    "projector": "F16",
+    "context": 4096,
+    "parallel": 1,
+    "missingStrataAndPython": true,
+    "cases": [
+      {
+        "inputTokens": 3843,
+        "outputReservation": 128,
+        "answer": "red"
+      }
+    ],
+    "cancellations": [
+      0
+    ],
+    "initialSwapMiB": 3687.38,
+    "startSeconds": 126.57731516700005,
+    "short": [
+      {
+        "inputTokens": 37,
+        "outputReservation": 128,
+        "answer": "red"
+      },
+      {
+        "inputTokens": 58,
+        "outputReservation": 128,
+        "answer": "red"
+      }
+    ],
+    "composerPreview": {
+      "context": 4096,
+      "fits": true,
+      "inputTokens": 37,
+      "outputTokens": 128
+    },
+    "boundary": {
+      "inputTokens": 4001,
+      "outputReservation": 95,
+      "answer": "red"
+    },
+    "elapsedSeconds": 53.49675650000063,
+    "passed": true,
+    "finalSwapMiB": 6270.69,
+    "peakSwapMiB": 6294.69,
+    "swapSamples": 101,
+    "peakRssBytes": 2539929600,
+    "peakPhysicalBytes": 2489856072,
+    "memorySamples": 401
+  },
+  "legacyStrataPythonMockPackaged": {
+    "passed": true,
+    "mock": true,
+    "authenticated": true,
+    "startupMs": 510.46,
+    "modelAlias": "qwen3.8-flash-next",
+    "cleanStop": true
+  },
+  "rustCoreTestsPassed": 190,
+  "timingScope": "Functional runs under live desktop load. The Inkling run overlapped the app build and DMG packaging; no performance comparison or new sustained qualification."
+}

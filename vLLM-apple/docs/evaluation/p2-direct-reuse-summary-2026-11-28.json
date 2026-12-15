@@ -1,0 +1,208 @@
+{
+  "quality_requests": 144,
+  "quality_passed": 144,
+  "preferred_for_measured_mix": "lru",
+  "performance_qualified": false,
+  "groups": {
+    "en": {
+      "lru": {
+        "total_ms": [
+          6136.511708,
+          7817.289084,
+          8077.686916
+        ],
+        "median_total_ms": 7817.289084,
+        "joules_per_token": [
+          0.050855652625,
+          0.0537184020625,
+          0.0374871950625
+        ],
+        "median_joules_per_token": 0.050855652625,
+        "median_rss_bytes": 2019033088,
+        "sampled_peak_rss_bytes": 2019622912,
+        "retained_kv_bytes": [
+          265814016,
+          265814016,
+          265814016
+        ]
+      },
+      "semantic": {
+        "total_ms": [
+          6503.946791,
+          7215.932458,
+          8275.636875
+        ],
+        "median_total_ms": 7215.932458,
+        "joules_per_token": [
+          0.03389834803125,
+          0.0436724528125,
+          0.0370584655
+        ],
+        "median_joules_per_token": 0.0370584655,
+        "median_rss_bytes": 2016477184,
+        "sampled_peak_rss_bytes": 2018623488,
+        "retained_kv_bytes": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "ja": {
+      "lru": {
+        "total_ms": [
+          4361.03275,
+          5157.915792,
+          5363.92325
+        ],
+        "median_total_ms": 5157.915792,
+        "joules_per_token": [
+          0.03424998915625,
+          0.0388456203125,
+          0.0354859005
+        ],
+        "median_joules_per_token": 0.0354859005,
+        "median_rss_bytes": 2019065856,
+        "sampled_peak_rss_bytes": 2019737600,
+        "retained_kv_bytes": [
+          267091968,
+          267091968,
+          267091968
+        ]
+      },
+      "semantic": {
+        "total_ms": [
+          7079.75425,
+          7822.607709,
+          9343.351959
+        ],
+        "median_total_ms": 7822.607709,
+        "joules_per_token": [
+          0.04554011415625,
+          0.03601036609375,
+          0.0358736808125
+        ],
+        "median_joules_per_token": 0.03601036609375,
+        "median_rss_bytes": 2016411648,
+        "sampled_peak_rss_bytes": 2018820096,
+        "retained_kv_bytes": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "zh": {
+      "lru": {
+        "total_ms": [
+          4046.378833,
+          6123.664958,
+          5805.754875
+        ],
+        "median_total_ms": 5805.754875,
+        "joules_per_token": [
+          0.03277289246875,
+          0.013679936625,
+          0.02403871203125
+        ],
+        "median_joules_per_token": 0.02403871203125,
+        "median_rss_bytes": 2019065856,
+        "sampled_peak_rss_bytes": 2019770368,
+        "retained_kv_bytes": [
+          265814016,
+          265814016,
+          265814016
+        ]
+      },
+      "semantic": {
+        "total_ms": [
+          7783.717834,
+          8673.71325,
+          9535.343459
+        ],
+        "median_total_ms": 8673.71325,
+        "joules_per_token": [
+          0.03388321590625,
+          0.0468789309375,
+          0.04146025046875
+        ],
+        "median_joules_per_token": 0.04146025046875,
+        "median_rss_bytes": 2016624640,
+        "sampled_peak_rss_bytes": 2018787328,
+        "retained_kv_bytes": [
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "campaigns": [
+    {
+      "repeat": 1,
+      "execution_order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "e37d946a1d8f00e82e823dce808d23e8b3b43695af98e99867db125c53dd918b",
+      "lru": {
+        "total_ms": 14543.923291000001,
+        "joules_per_token": 0.03929284475
+      },
+      "semantic": {
+        "total_ms": 21367.418875,
+        "joules_per_token": 0.037773892697916665
+      }
+    },
+    {
+      "repeat": 2,
+      "execution_order": [
+        "semantic",
+        "lru"
+      ],
+      "report_sha256": "e5445ba8f2be5c79c71768ccf3903b2f1bc49a71d05d345a11d5de9b26b38b09",
+      "lru": {
+        "total_ms": 19098.869834,
+        "joules_per_token": 0.035414653
+      },
+      "semantic": {
+        "total_ms": 23712.253417,
+        "joules_per_token": 0.04218724994791667
+      }
+    },
+    {
+      "repeat": 3,
+      "execution_order": [
+        "lru",
+        "semantic"
+      ],
+      "report_sha256": "8972b33ed0f2a84a56fe625aaef1b788dffdfed29c450743e09f6e3fa77834ff",
+      "lru": {
+        "total_ms": 19247.365040999997,
+        "joules_per_token": 0.032337269197916664
+      },
+      "semantic": {
+        "total_ms": 27154.332293,
+        "joules_per_token": 0.038130798927083334
+      }
+    }
+  ],
+  "limitations": [
+    "Three campaigns in LRU/Semantic, Semantic/LRU, LRU/Semantic order. Time ranges overlap in English and vary between campaigns; no standard performance certification.",
+    "Same model/template/dtype namespace per campaign, one fresh worker per mode; short requests vary by language and revision.",
+    "Each language: four long edited requests and four short requests. Totals include initial saving, lookup, restore, HTTP and decode; model load and initial short warmup excluded.",
+    "J/token is OS process energy divided by all reported long+short output tokens. Device-wide coverage unverified.",
+    "RSS is sampled per request plus post-workload. KV bytes reflect retained logical accounting, distinct from physical RSS. Long-run memory and broad task accuracy remain open.",
+    "This comparison evaluates existing LRU defaults versus the semantic bridge with its 512-token threshold and 256-token snapshot boundaries; it does not isolate those policy choices."
+  ],
+  "aggregate": {
+    "lru": {
+      "total_ms": 19098.869834,
+      "joules_per_token": 0.035414653
+    },
+    "semantic": {
+      "total_ms": 23712.253417,
+      "joules_per_token": 0.038130798927083334
+    }
+  }
+}

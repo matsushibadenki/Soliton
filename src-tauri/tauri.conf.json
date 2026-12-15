@@ -1,0 +1,67 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Soliton",
+  "version": "0.1.19",
+  "identifier": "dev.soliton.desktop",
+  "build": {
+    "beforeDevCommand": "npm run bundle:python && npm run bundle:engine && npm exec vite build -- --logLevel error && npm run dev",
+    "devUrl": "http://127.0.0.1:5180",
+    "beforeBuildCommand": "npm run bundle:python && npm run bundle:engine && npm run bundle:metal && npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "dragDropEnabled": false,
+        "title": "Soliton",
+        "width": 1440,
+        "height": 960,
+        "minWidth": 720,
+        "minHeight": 540
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:*; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "app",
+      "dmg"
+    ],
+    "icon": ["icons/icon.icns", "icons/icon.png"],
+    "macOS": {
+      "minimumSystemVersion": "15.0",
+      "infoPlist": "Info.plist",
+      "entitlements": "Entitlements.plist",
+      "signingIdentity": "-"
+    },
+    "resources": {
+      "../Photon-apple/mlx_chat_worker.py": "photon/mlx_chat_worker.py",
+      "../Photon-apple/cpu_reader.py": "photon/cpu_reader.py",
+      "../Photon-apple/cpu_chat.py": "photon/cpu_chat.py",
+      "../Photon-apple/studio_worker.py": "photon/studio_worker.py",
+      "../Photon-apple/context_worker.py": "photon/context_worker.py",
+      "../Photon-apple/context_photon.py": "photon/context_photon.py",
+      "../Photon-apple/context_passages.py": "photon/context_passages.py",
+      "../Photon-apple/context_tables.py": "photon/context_tables.py",
+      "../Photon-apple/context_semantic.py": "photon/context_semantic.py",
+      "../Photon-apple/temporal_terms.py": "photon/temporal_terms.py",
+      "../Photon-apple/record_ack.py": "photon/record_ack.py",
+      "../Photon-apple/document_reading.py": "photon/document_reading.py",
+      "../Photon-apple/numeric_evidence.py": "photon/numeric_evidence.py",
+      "../Photon-apple/run.py": "photon/run.py",
+      "../Photon-apple/photon.py": "photon/photon.py",
+      "../Photon-apple/checkpoints/long-reading-fp16.safetensors": "photon/checkpoints/long-reading-fp16.safetensors",
+      "../Photon-apple/checkpoints/context-readout.safetensors": "photon/checkpoints/context-readout.safetensors",
+      "../Photon-apple/checkpoints/paper-subword/temporal-terms.json": "photon/checkpoints/paper-subword/temporal-terms.json",
+      "../dist/frontend-licenses.md": "third-party/frontend-licenses.md",
+      "../public/katex-font-license.txt": "third-party/katex-font-license.txt",
+      "../public/remark-math-license.txt": "third-party/remark-math-license.txt",
+      "resources/strata.tar.gz": "strata.tar.gz",
+      "resources/python.tar.gz": "python.tar.gz"
+    }
+  }
+}

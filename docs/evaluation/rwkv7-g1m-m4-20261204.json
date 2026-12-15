@@ -1,0 +1,353 @@
+{
+  "host": "Apple M4 / 32 GiB",
+  "dateJst": "2026-12-04",
+  "checkpointRevision": "951a4e07b6d5a1a6362f335d670708dd0627341c",
+  "checkpointSha256": "b0185a37690a897475dba1ce93b48d87190091e6060407ad4ab0dae8044edead",
+  "protocol": "Isolated Rust gateway with read-only model and runtime; direct pilots via the same b12600 Metal server with no prefix cache. Serial requests; model restarted for each direct context. Direct pilot samples host swap/pressure before and after each request.",
+  "footprintMeaning": "Darwin process physical-footprint accounting. Native mapped weight buffers are reported separately and are not estimated by adding this counter to the model size.",
+  "managedGateway": {
+    "model": "rwkv7-g1m-1.5b",
+    "runtime": "llama.cpp b12600",
+    "startupMs": 18002.11,
+    "context": 4096,
+    "parallel": 1,
+    "rows": [
+      {
+        "language": "en",
+        "inputTokens": 27,
+        "answer": "The room code is 4279.",
+        "usage": {
+          "completion_tokens": 8,
+          "prompt_tokens": 27,
+          "total_tokens": 35,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 80.03,
+        "completionMs": 204.86
+      },
+      {
+        "language": "ja",
+        "inputTokens": 32,
+        "answer": "42",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 32,
+          "total_tokens": 34,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 80.42,
+        "completionMs": 100.57
+      },
+      {
+        "language": "zh",
+        "inputTokens": 23,
+        "answer": "73",
+        "usage": {
+          "completion_tokens": 2,
+          "prompt_tokens": 23,
+          "total_tokens": 25,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 80.58,
+        "completionMs": 101.21
+      }
+    ],
+    "boundary": {
+      "inputTokens": 3924,
+      "reservedOutputTokens": 172,
+      "answer": "The room code is **4279**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 3924,
+        "total_tokens": 3934,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 10886.66,
+      "completionMs": 11193.56
+    },
+    "overflowStatus": 422,
+    "multiturn": [
+      {
+        "answer": "\n4279",
+        "usage": {
+          "completion_tokens": 4,
+          "prompt_tokens": 22,
+          "total_tokens": 26,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 171.83,
+        "completionMs": 219.71
+      },
+      {
+        "answer": "Our agreed reference code is 4279.",
+        "usage": {
+          "completion_tokens": 9,
+          "prompt_tokens": 39,
+          "total_tokens": 48,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 203.56,
+        "completionMs": 541.8
+      }
+    ],
+    "cancelledContent": "\n## Detailed",
+    "afterCancel": {
+      "answer": "The reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 10,
+        "prompt_tokens": 24,
+        "total_tokens": 34,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 126.29,
+      "completionMs": 444.24
+    },
+    "afterEngineRestart": {
+      "answer": "The separate reference code is **8316**.",
+      "usage": {
+        "completion_tokens": 11,
+        "prompt_tokens": 48,
+        "total_tokens": 59,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 110.21,
+      "completionMs": 291.43
+    },
+    "hostSamples": [
+      {
+        "swapMiB": 4200.44,
+        "pressure": 2
+      },
+      {
+        "swapMiB": 4192.44,
+        "pressure": 2
+      },
+      {
+        "swapMiB": 4192.44,
+        "pressure": 2
+      },
+      {
+        "swapMiB": 4192.44,
+        "pressure": 2
+      },
+      {
+        "swapMiB": 4192.44,
+        "pressure": 2
+      },
+      {
+        "swapMiB": 4192.44,
+        "pressure": 2
+      }
+    ],
+    "peakGatewayTreePhysicalMiB": 183.19,
+    "physicalSamples": 456,
+    "allocationLogs": [
+      "0.00.227.696 I load_tensors: offloading output layer to GPU",
+      "0.00.227.700 I load_tensors: offloading 23 repeating layers to GPU",
+      "0.00.227.700 I load_tensors: offloaded 25/25 layers to GPU",
+      "0.00.227.703 I load_tensors:   CPU_Mapped model buffer size =   105.00 MiB",
+      "0.00.227.704 I load_tensors:  MTL0_Mapped model buffer size =   105.02 MiB",
+      "0.00.227.705 I load_tensors:  MTL0_Mapped model buffer size =  1062.83 MiB",
+      "0.00.228.987 I llama_context:        CPU  output buffer size =     0.25 MiB",
+      "0.00.229.879 I llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+      "0.00.229.885 I llama_memory_recurrent: size =   12.38 MiB (     1 cells,  24 layers,  1 seqs  0 rs_seq), R (f32):    0.38 MiB, S (f32):   12.00 MiB, P (f32):    0.00 MiB",
+      "0.00.246.601 I sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+      "0.00.246.603 I sched_reserve:        CPU compute buffer size =    16.01 MiB"
+    ]
+  },
+  "directContextPilot": {
+    "parallel": 1,
+    "cached": false,
+    "hostBefore": {
+      "swapMiB": 4216.44,
+      "pressure": 2
+    },
+    "runs": [
+      {
+        "context": 4096,
+        "position": "early",
+        "correct": true,
+        "expected": "2947",
+        "before": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is **2947**.",
+        "usage": {
+          "completion_tokens": 13,
+          "prompt_tokens": 4026,
+          "total_tokens": 4039,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 4919.15,
+        "completionMs": 5135.01
+      },
+      {
+        "context": 4096,
+        "position": "late",
+        "correct": true,
+        "expected": "7631",
+        "before": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is **7631**.",
+        "usage": {
+          "completion_tokens": 13,
+          "prompt_tokens": 4027,
+          "total_tokens": 4040,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 5104.5,
+        "completionMs": 5310.85,
+        "nativeAllocation": [
+          "load_tensors: offloaded 25/25 layers to GPU",
+          "llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+          "sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+          "sched_reserve:        CPU compute buffer size =    16.01 MiB"
+        ]
+      },
+      {
+        "context": 16384,
+        "position": "early",
+        "correct": true,
+        "expected": "2947",
+        "before": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is 2947.",
+        "usage": {
+          "completion_tokens": 11,
+          "prompt_tokens": 16313,
+          "total_tokens": 16324,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 20338.03,
+        "completionMs": 20510.85
+      },
+      {
+        "context": 16384,
+        "position": "late",
+        "correct": true,
+        "expected": "7631",
+        "before": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is 7631.",
+        "usage": {
+          "completion_tokens": 11,
+          "prompt_tokens": 16314,
+          "total_tokens": 16325,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 23759.07,
+        "completionMs": 23959.02,
+        "nativeAllocation": [
+          "load_tensors: offloaded 25/25 layers to GPU",
+          "llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+          "sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+          "sched_reserve:        CPU compute buffer size =    16.01 MiB"
+        ]
+      },
+      {
+        "context": 32768,
+        "position": "early",
+        "correct": true,
+        "expected": "2947",
+        "before": {
+          "swapMiB": 4216.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4208.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is 2947.",
+        "usage": {
+          "completion_tokens": 11,
+          "prompt_tokens": 32703,
+          "total_tokens": 32714,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 67372.32,
+        "completionMs": 67646.7
+      },
+      {
+        "context": 32768,
+        "position": "late",
+        "correct": true,
+        "expected": "7631",
+        "before": {
+          "swapMiB": 4208.44,
+          "pressure": 2
+        },
+        "after": {
+          "swapMiB": 4200.44,
+          "pressure": 2
+        },
+        "answer": "The library's assigned verification code is 7631.",
+        "usage": {
+          "completion_tokens": 11,
+          "prompt_tokens": 32704,
+          "total_tokens": 32715,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          }
+        },
+        "firstContentMs": 79377.16,
+        "completionMs": 79691.22,
+        "nativeAllocation": [
+          "load_tensors: offloaded 25/25 layers to GPU",
+          "llama_memory_recurrent:       MTL0 RS buffer size =    12.38 MiB",
+          "sched_reserve:       MTL0 compute buffer size =    88.00 MiB",
+          "sched_reserve:        CPU compute buffer size =    16.01 MiB"
+        ]
+      }
+    ]
+  },
+  "browser": "Chromium 1280 x 800: visible profile and 4,096 context; composer token preview and real streamed response."
+}

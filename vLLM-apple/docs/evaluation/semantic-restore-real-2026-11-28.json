@@ -1,0 +1,129 @@
+{
+  "rows": [
+    {
+      "cycle": 0,
+      "mode": "full",
+      "prefill_ms": 2227.425625,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.28278384,
+      "joules_per_token": 0.07069596,
+      "rss_before": 2159394816,
+      "rss_after": 2160328704,
+      "allocator_active": 1829691922,
+      "allocator_cache": 2736603188,
+      "reused_tokens": 0
+    },
+    {
+      "cycle": 0,
+      "mode": "fallback",
+      "prefill_ms": 1118.276792,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.070405815,
+      "joules_per_token": 0.01760145375,
+      "rss_before": 2160328704,
+      "rss_after": 2160345088,
+      "allocator_active": 1693377042,
+      "allocator_cache": 2962473012,
+      "reused_tokens": 524
+    },
+    {
+      "cycle": 1,
+      "mode": "fallback",
+      "prefill_ms": 1196.4695,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.082985631,
+      "joules_per_token": 0.02074640775,
+      "rss_before": 2160377856,
+      "rss_after": 2160377856,
+      "allocator_active": 1693377042,
+      "allocator_cache": 3102900276,
+      "reused_tokens": 524
+    },
+    {
+      "cycle": 1,
+      "mode": "full",
+      "prefill_ms": 2222.445959,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.132681628,
+      "joules_per_token": 0.033170407,
+      "rss_before": 2160377856,
+      "rss_after": 2160410624,
+      "allocator_active": 1829691922,
+      "allocator_cache": 2966585396,
+      "reused_tokens": 0
+    },
+    {
+      "cycle": 2,
+      "mode": "full",
+      "prefill_ms": 2316.452833,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.181890233,
+      "joules_per_token": 0.04547255825,
+      "rss_before": 2160427008,
+      "rss_after": 2160459776,
+      "allocator_active": 1829691922,
+      "allocator_cache": 2966585396,
+      "reused_tokens": 0
+    },
+    {
+      "cycle": 2,
+      "mode": "fallback",
+      "prefill_ms": 1196.341375,
+      "output_tokens": [
+        235284,
+        235248,
+        108,
+        107
+      ],
+      "quality_passed": true,
+      "energy_joules": 0.073406166,
+      "joules_per_token": 0.0183515415,
+      "rss_before": 2160459776,
+      "rss_after": 2160508928,
+      "allocator_active": 1693377042,
+      "allocator_cache": 3102900276,
+      "reused_tokens": 524
+    }
+  ],
+  "passed": true,
+  "scope": "single worker, greedy arithmetic, exact-prefix snapshots",
+  "energy_source": "Darwin process ri_energy_nj, process accounting; device-wide energy coverage unverified",
+  "limitations": [
+    "Three pairs, one worker, one arithmetic prompt; no broad accuracy or long-run qualification.",
+    "Prefill includes restore and snapshot copying for fallback; snapshot creation is outside timing.",
+    "RSS and allocator observations share retained snapshots and MLX cache; non-atomic, no isolated peak memory comparison.",
+    "Energy is OS process accounting for prefill plus decode, includes emitted special tokens in denominator; device-wide energy coverage unverified.",
+    "Deepest handle intentionally released to force shorter exact-prefix restore.",
+    "Reproduce by compiling scripts/probe_process_energy.c with cc and passing executable via --energy-probe."
+  ]
+}

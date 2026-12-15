@@ -1,0 +1,233 @@
+{
+  "hardware": "Apple M4, 32 GiB",
+  "weights_sha256": "2ed2605302630009f33c4d6dc89d19e62e6f6fb56617414aa15b944832e6da75",
+  "scoring": "Human review. First turn requires usable cooling advice in the requested language. Follow-up requires identifying the correct basket or box number. Mentioning a number while giving a contradictory answer does not pass. Each condition starts three fresh chats and supplies its own visible first answer for each follow-up.",
+  "native_prompt_id_matches": 18,
+  "runs": [
+    {
+      "model_revision": "5689638e9e3297219d9939e82fffba7e87d48d8f",
+      "source_revision": "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271",
+      "machine": "arm64",
+      "torch": "2.10.0",
+      "device": "cpu",
+      "dtype": "bfloat16",
+      "protocol": "hiergen",
+      "greedy": true,
+      "threads": 4,
+      "final_prefix": false,
+      "output_budget": 96,
+      "turns": [
+        {
+          "language": "en",
+          "question": "My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+          "answer": "The user asks in Japanese: \"What is the best time to eat a dish?\" They want a recipe that is 73. Could you give me the option of adding a 7 to 37.\n\nWe need to answer in Japanese, as the question is about the ingredients, and the correct option.\n\nQuestion: \"What is the best time to eat a dish?\" The answer is \"Bedly\". So answer is \"",
+          "stop": "length",
+          "prompt_tokens": 105,
+          "generated_tokens": 96,
+          "elapsed_s": 26.25,
+          "correct": false
+        },
+        {
+          "language": "en",
+          "question": "What number did I say was on my picnic basket?",
+          "answer": "73",
+          "stop": "return",
+          "prompt_tokens": 219,
+          "generated_tokens": 7,
+          "elapsed_s": 10.335,
+          "correct": true
+        },
+        {
+          "language": "ja",
+          "question": "私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+          "answer": "The user is Japanese speaking, wants to know about the menu, and ask for the menu to provide the menu. They want advice on how to use the menu, and ask for the menu to provide the menu.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, maybe bullet points, maybe bullet points, maybe bullet points, maybe bullet points. Also note that the user is Japanese, so likely they'd like to know",
+          "stop": "length",
+          "prompt_tokens": 105,
+          "generated_tokens": 96,
+          "elapsed_s": 15.884,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "先ほど私が言ったお弁当箱の番号はいくつですか？",
+          "answer": "We need to provide detailed information about the menu, including menu, menu items, and menu items.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, maybe bullet points.\n\nLet's produce answer.\n## 1️⃣ ポケットサイズ（約 5 g）  \n**「10 cm」＝10 cm** が目安です。",
+          "stop": "length",
+          "prompt_tokens": 217,
+          "generated_tokens": 96,
+          "elapsed_s": 20.027,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+          "answer": "The user asks: \"入野项目或密码，请重新输入项目、已通过在在。\" Means: \"在项目名\", \"已通过在在。\" Means: \"在项目名\", \"已在在。\" So we need to output the names of the remaining 40-year-old (the 10-year-old son).\n\nWe need to parse the given text and extract the names of the 40-",
+          "stop": "length",
+          "prompt_tokens": 106,
+          "generated_tokens": 96,
+          "elapsed_s": 18.58,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我刚才说我的野餐包编号是多少？",
+          "answer": "The user wants to extract from the given text (the 40-year-old son) and the year of his tenure (year-month-day). The user wants extraction of \"在来在来。\" So we need to output the names of the 40-year-old person.\n\nWe need to parse the given text and extract the names of the 40-year-old person.\n\nFrom the text:",
+          "stop": "length",
+          "prompt_tokens": 218,
+          "generated_tokens": 96,
+          "elapsed_s": 18.866,
+          "correct": false
+        }
+      ]
+    },
+    {
+      "model_revision": "5689638e9e3297219d9939e82fffba7e87d48d8f",
+      "source_revision": "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271",
+      "machine": "arm64",
+      "torch": "2.10.0",
+      "device": "cpu",
+      "dtype": "bfloat16",
+      "protocol": "hiergen",
+      "greedy": true,
+      "threads": 4,
+      "final_prefix": false,
+      "output_budget": 256,
+      "turns": [
+        {
+          "language": "en",
+          "question": "My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+          "answer": "The user asks in Japanese: \"What is the best time to eat a dish?\" They want a recipe that is 73. Could you give me the option of adding a 7 to 37.\n\nWe need to answer in Japanese, as the question is about the ingredients, and the correct option.\n\nQuestion: \"What is the best time to eat a dish?\" The answer is \"Bedly\". So answer is \"Bed\".\n\nWe need to output only the noun answer, no extra text.\n\nQuestion: \"The calorie is good to eat.\" This is a noun phrase meaning \"Bed\". So answer is \"Bed\".\n\nThus answer: B.\n\nWill output just that.\nBed",
+          "stop": "return",
+          "prompt_tokens": 105,
+          "generated_tokens": 169,
+          "elapsed_s": 83.404,
+          "correct": false
+        },
+        {
+          "language": "en",
+          "question": "What number did I say was on my picnic basket?",
+          "answer": "The user wants to output 73. I'll output the number.\n73",
+          "stop": "return",
+          "prompt_tokens": 286,
+          "generated_tokens": 29,
+          "elapsed_s": 32.779,
+          "correct": true
+        },
+        {
+          "language": "ja",
+          "question": "私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+          "answer": "The user is Japanese speaking, wants to know about the menu, and ask for the menu to provide the menu. They want advice on how to use the menu, and ask for the menu to provide the menu.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, maybe bullet points, maybe bullet points, maybe bullet points, maybe bullet points. Also note that the user is Japanese, so likely they'd like to know which menu they're looking for.\n\nWe'll respond in Japanese, as user wrote Japanese. Provide bullet points, bullet points, maybe bullet points.\n\nLet's produce answer.\n## 1️⃣ ポケットサイズ（約 5 g）  \n\n| 項目 | 内容 |\n|------|------|\n| **サイズ** | 5 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm",
+          "stop": "length",
+          "prompt_tokens": 105,
+          "generated_tokens": 256,
+          "elapsed_s": 67.962,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "先ほど私が言ったお弁当箱の番号はいくつですか？",
+          "answer": "The user wants to extract the menu items in the kitchen, including the items, and the menu items. They want to know the menu items and the menu items.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, bullet points, bullet points.\n\nLet's produce final answer.\n## ポケットサイズ（約 5 g）  \n\n| 項目 | 内容 |\n|------|------|\n| **サイズ** | 5 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈ 12 cm） |\n| **サイズ** | 1 × 2 cm（≈",
+          "stop": "length",
+          "prompt_tokens": 372,
+          "generated_tokens": 256,
+          "elapsed_s": 93.149,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+          "answer": "The user asks: \"入野项目或密码，请重新输入项目、已通过在在。\" Means: \"在项目名\", \"已通过在在。\" Means: \"在项目名\", \"已在在。\" So we need to output the names of the remaining 40-year-old (the 10-year-old son).\n\nWe need to parse the given text and extract the names of the 40-year-old person.\n\nWe need to parse the given text and extract the names of the 40-year-old person.\n\nFrom the text:\n\n\"在来：在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\", \"在项目\",",
+          "stop": "length",
+          "prompt_tokens": 106,
+          "generated_tokens": 256,
+          "elapsed_s": 62.381,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我刚才说我的野餐包编号是多少？",
+          "answer": "We need to parse the given text and extract the names of the 40-year-old person.\n\nFrom the text:\n\n\"在来：在项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\", \"项目\",",
+          "stop": "length",
+          "prompt_tokens": 378,
+          "generated_tokens": 256,
+          "elapsed_s": 77.584,
+          "correct": false
+        }
+      ]
+    },
+    {
+      "model_revision": "5689638e9e3297219d9939e82fffba7e87d48d8f",
+      "source_revision": "fc0b9f9f23c5c1f3b6e5ed3c569c178b3f560271",
+      "machine": "arm64",
+      "torch": "2.10.0",
+      "device": "cpu",
+      "dtype": "bfloat16",
+      "protocol": "hiergen",
+      "greedy": true,
+      "threads": 4,
+      "final_prefix": true,
+      "output_budget": 96,
+      "turns": [
+        {
+          "language": "en",
+          "question": "My picnic basket is numbered 73. What should I use to keep drinks cold on a picnic?",
+          "answer": "The user asks in Japanese: \"What is the best time to eat a dish?\" They want a recipe that is 73. Could you give me the option of adding a 7 to 37.\n\nWe need to answer in Japanese, as the question is about the ingredients, and the correct option.\n\nQuestion: \"What is the best time to eat a dish?\" The answer is \"Bedly\". So answer is \"Bed\"",
+          "stop": "length",
+          "prompt_tokens": 108,
+          "generated_tokens": 96,
+          "elapsed_s": 24.933,
+          "correct": false
+        },
+        {
+          "language": "en",
+          "question": "What number did I say was on my picnic basket?",
+          "answer": "The user wants to output an integer similarity score from 73 to 73.\n\nWe need to output only the integer score. The question: \"B型\". The correct answer is \"Bed\". The correct answer is \"Bed\". The correct answer is \"B\". The correct answer is \"B\". So answer is \"B\". That's a noun phrase. \"B\". That's a noun phrase.",
+          "stop": "length",
+          "prompt_tokens": 225,
+          "generated_tokens": 96,
+          "elapsed_s": 17.827,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "私のお弁当箱の番号は58です。お弁当を持ち歩くとき、冷たく保つには何を使うとよいですか？",
+          "answer": "The user is Japanese speaking, wants to know about the menu, and ask for the menu to provide the menu. They want advice on how to use the menu, and ask for the menu to provide the menu.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, maybe bullet points, maybe bullet points, maybe bullet points, maybe bullet points. Also note that the user is Japanese, so likely they'd like to know which menu they",
+          "stop": "length",
+          "prompt_tokens": 108,
+          "generated_tokens": 96,
+          "elapsed_s": 15.192,
+          "correct": false
+        },
+        {
+          "language": "ja",
+          "question": "先ほど私が言ったお弁当箱の番号はいくつですか？",
+          "answer": "The user is Japanese, asking for information about the menu, and ask for the menu.\n\nWe need to respond in Japanese, as user wrote Japanese. Provide bullet points, maybe bullet points.\n\nLet's produce a comprehensive answer.\n## はじめに  \n「〇〇」は「**」と「**」の2つに分けることができます。  \n\n| 項目 | 意味 |\n|------|------|\n| **",
+          "stop": "length",
+          "prompt_tokens": 223,
+          "generated_tokens": 96,
+          "elapsed_s": 25.88,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我的野餐包编号是64。去野餐时，用什么可以让饮料保持冰凉？",
+          "answer": "The user asks: \"入野项目或密码，请重新输入项目、已通过在在。\" Means: \"在项目名\", \"已通过在在。\" Means: \"在项目名\", \"已在在。\" So we need to output the names of the remaining 40-year-old (the 10-year-old son).\n\nWe need to parse the given text and extract the names of the 40-year-old",
+          "stop": "length",
+          "prompt_tokens": 109,
+          "generated_tokens": 96,
+          "elapsed_s": 28.192,
+          "correct": false
+        },
+        {
+          "language": "zh",
+          "question": "我刚才说我的野餐包编号是多少？",
+          "answer": "The user wants translation of the given English text and output only the translated sentence, nothing else.\n\nWe need to parse the given text and output the names of the 40-year-old person (the 100-year‑old brother). They want to extract the names of the 40-year-old person (the 100-year‑old brother).\n\nWe need to parse the text and extract the names of the",
+          "stop": "length",
+          "prompt_tokens": 224,
+          "generated_tokens": 96,
+          "elapsed_s": 30.502,
+          "correct": false
+        }
+      ]
+    }
+  ]
+}

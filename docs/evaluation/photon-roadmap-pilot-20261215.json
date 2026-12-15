@@ -1,0 +1,525 @@
+{
+  "baselineCommit": "810b89e490e48b62975847bd7e6965f1d5557125",
+  "fixtureSha256": "4080750304104355fef81e1e98e1a04e14a533c980c16fee10330416617dbdc1",
+  "protocol": {
+    "host": "Apple M4 / 32 GiB",
+    "baseline": "Identical evaluator and evidence observer with the original allow_semantic gate restored.",
+    "default": "One process per language and arm in each order. Before/after in forward order, after/before in reverse order. Each process runs development, regression, pilot. The first four requests per suite are used as warmups. Median combines the two orders. RSS is bytes, the greater macOS process high-water mark of the two runs through that suite, including prior suites in the same process.",
+    "compact": "Existing compact multilingual E5 assets. Baseline forward and candidate reverse replays. Comparison records answer parity.",
+    "pilot": "Six independently authored synthetic scenarios, each translated into three source and question languages. Each pair has six answerable paraphrases and six controls. Language variants are related observations. Evidence observation covers only the accepted GroundedEvidence path. Exact claims in plain text are localized only when unique across the versions.",
+    "maskedProbe": "Masked, focused query compared with the single shared masked claim in query and passage embeddings. No changes to runtime acceptance."
+  },
+  "runtime": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.16",
+    "packages": {
+      "mlx": "0.32.4",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.23.3",
+      "numpy": "2.3.5"
+    },
+    "sha256": {
+      "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+      "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+      "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+    },
+    "expectedSemanticSha256": {
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+      "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+    }
+  },
+  "default": {
+    "development": {
+      "en": {
+        "before": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 22,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.08555,
+          "processRssPeakBytes": 95174656
+        },
+        "after": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.09105,
+          "processRssPeakBytes": 98025472
+        }
+      },
+      "ja": {
+        "before": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 22,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.0557,
+          "processRssPeakBytes": 92209152
+        },
+        "after": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.06165,
+          "processRssPeakBytes": 98304000
+        }
+      },
+      "zh": {
+        "before": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 22,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.06235,
+          "processRssPeakBytes": 93257728
+        },
+        "after": {
+          "samples": 46,
+          "timedSamples": 92,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.07285,
+          "processRssPeakBytes": 98304000
+        }
+      }
+    },
+    "regression": {
+      "en": {
+        "before": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 91,
+          "wrongAnswers": 21,
+          "medianWorkerMs": 0.102,
+          "processRssPeakBytes": 103596032
+        },
+        "after": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 91,
+          "wrongAnswers": 21,
+          "medianWorkerMs": 0.0982,
+          "processRssPeakBytes": 101646336
+        }
+      },
+      "ja": {
+        "before": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 101,
+          "wrongAnswers": 11,
+          "medianWorkerMs": 0.0583,
+          "processRssPeakBytes": 101285888
+        },
+        "after": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 101,
+          "wrongAnswers": 11,
+          "medianWorkerMs": 0.05985,
+          "processRssPeakBytes": 102252544
+        }
+      },
+      "zh": {
+        "before": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 97,
+          "wrongAnswers": 17,
+          "medianWorkerMs": 0.06415,
+          "processRssPeakBytes": 102137856
+        },
+        "after": {
+          "samples": 127,
+          "timedSamples": 254,
+          "correct": 97,
+          "wrongAnswers": 17,
+          "medianWorkerMs": 0.06585,
+          "processRssPeakBytes": 102236160
+        }
+      }
+    },
+    "pilot": {
+      "en": {
+        "before": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.07985,
+          "processRssPeakBytes": 104022016
+        },
+        "after": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.0807,
+          "processRssPeakBytes": 102006784
+        }
+      },
+      "ja": {
+        "before": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.05365,
+          "processRssPeakBytes": 101711872
+        },
+        "after": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.05385,
+          "processRssPeakBytes": 102531072
+        }
+      },
+      "zh": {
+        "before": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.05435,
+          "processRssPeakBytes": 102547456
+        },
+        "after": {
+          "samples": 36,
+          "timedSamples": 72,
+          "correct": 18,
+          "wrongAnswers": 0,
+          "medianWorkerMs": 0.0569,
+          "processRssPeakBytes": 102580224
+        }
+      }
+    }
+  },
+  "compact": {
+    "development": {
+      "allAnswersUnchanged": true,
+      "summary": {
+        "en": {
+          "cases": 46,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "answerable": 24,
+          "correctAbstentions": 22
+        },
+        "ja": {
+          "cases": 46,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "answerable": 24,
+          "correctAbstentions": 22
+        },
+        "zh": {
+          "cases": 46,
+          "correct": 34,
+          "wrongAnswers": 0,
+          "answerable": 24,
+          "correctAbstentions": 22
+        }
+      }
+    },
+    "regression": {
+      "allAnswersUnchanged": true,
+      "summary": {
+        "en": {
+          "cases": 127,
+          "correct": 124,
+          "wrongAnswers": 0,
+          "answerable": 57,
+          "correctAbstentions": 70
+        },
+        "ja": {
+          "cases": 127,
+          "correct": 124,
+          "wrongAnswers": 0,
+          "answerable": 57,
+          "correctAbstentions": 70
+        },
+        "zh": {
+          "cases": 127,
+          "correct": 125,
+          "wrongAnswers": 0,
+          "answerable": 57,
+          "correctAbstentions": 70
+        }
+      }
+    },
+    "pilot": {
+      "allAnswersUnchanged": true,
+      "summary": {
+        "en/en": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "en/ja": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "en/zh": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "ja/en": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "ja/ja": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "ja/zh": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "zh/en": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "zh/ja": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        },
+        "zh/zh": {
+          "cases": 12,
+          "correct": 6,
+          "wrongAnswers": 0,
+          "answerable": 6,
+          "correctAbstentions": 6,
+          "correctAnswerAndEvidence": 6,
+          "answerableWithCorrectEvidence": 0
+        }
+      }
+    }
+  },
+  "maskedProbe": {
+    "development": {
+      "en": {
+        "valid": {
+          "cases": 12,
+          "querySimilarity": [
+            0.82551,
+            0.84748
+          ],
+          "passageSimilarity": [
+            0.79663,
+            0.8047
+          ]
+        },
+        "opposite": {
+          "cases": 2,
+          "querySimilarity": [
+            0.97059,
+            0.97059
+          ],
+          "passageSimilarity": [
+            0.89959,
+            0.89959
+          ]
+        },
+        "unrelated": {
+          "cases": 2,
+          "querySimilarity": [
+            0.80513,
+            0.80513
+          ],
+          "passageSimilarity": [
+            0.79324,
+            0.79324
+          ]
+        }
+      },
+      "ja": {
+        "valid": {
+          "cases": 12,
+          "querySimilarity": [
+            0.85526,
+            0.88492
+          ],
+          "passageSimilarity": [
+            0.81627,
+            0.84355
+          ]
+        },
+        "opposite": {
+          "cases": 2,
+          "querySimilarity": [
+            0.98513,
+            0.98513
+          ],
+          "passageSimilarity": [
+            0.93778,
+            0.93778
+          ]
+        },
+        "unrelated": {
+          "cases": 2,
+          "querySimilarity": [
+            0.84837,
+            0.84837
+          ],
+          "passageSimilarity": [
+            0.81142,
+            0.81142
+          ]
+        }
+      },
+      "zh": {
+        "valid": {
+          "cases": 12,
+          "querySimilarity": [
+            0.89851,
+            0.92506
+          ],
+          "passageSimilarity": [
+            0.88818,
+            0.90989
+          ]
+        },
+        "opposite": {
+          "cases": 2,
+          "querySimilarity": [
+            0.97914,
+            0.97914
+          ],
+          "passageSimilarity": [
+            0.95693,
+            0.95693
+          ]
+        },
+        "unrelated": {
+          "cases": 2,
+          "querySimilarity": [
+            0.86772,
+            0.86772
+          ],
+          "passageSimilarity": [
+            0.85747,
+            0.85747
+          ]
+        }
+      }
+    },
+    "pilot": {
+      "en": {
+        "valid": {
+          "cases": 18,
+          "querySimilarity": [
+            0.73464,
+            0.87518
+          ],
+          "passageSimilarity": [
+            0.74785,
+            0.84111
+          ]
+        },
+        "opposite": {
+          "cases": 3,
+          "querySimilarity": [
+            0.80649,
+            0.82948
+          ],
+          "passageSimilarity": [
+            0.79058,
+            0.82331
+          ]
+        }
+      },
+      "ja": {
+        "valid": {
+          "cases": 18,
+          "querySimilarity": [
+            0.76928,
+            0.92409
+          ],
+          "passageSimilarity": [
+            0.79293,
+            0.87716
+          ]
+        },
+        "opposite": {
+          "cases": 3,
+          "querySimilarity": [
+            0.79369,
+            0.89207
+          ],
+          "passageSimilarity": [
+            0.77928,
+            0.83946
+          ]
+        }
+      },
+      "zh": {
+        "valid": {
+          "cases": 18,
+          "querySimilarity": [
+            0.76516,
+            0.92145
+          ],
+          "passageSimilarity": [
+            0.76387,
+            0.89749
+          ]
+        },
+        "opposite": {
+          "cases": 3,
+          "querySimilarity": [
+            0.77741,
+            0.89201
+          ],
+          "passageSimilarity": [
+            0.77239,
+            0.89057
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,900 @@
+{
+  "date": "2026-12-06",
+  "hardware": "Apple M4 / 32 GiB",
+  "package": {
+    "scope": "Local arm64 development DMG, ad-hoc signed, mounted read-only and installed into an isolated Applications directory",
+    "appVersion": "0.1.15",
+    "baseCommit": "ab3584a3095c194f1c4bf8f2f981068cf0182ea3",
+    "appSha256": "900b66f3c111d17bbe1cc4a5a47e5ed40fb066f1d6b3d247550e10e81d6b8235",
+    "dmgSha256": "1b41f3a9acf0d4d34b638c34598f183fa81b2b564ca94ba7e6f8bc9415e9aba3",
+    "nativeFilesChecked": 66,
+    "distributionPassed": true
+  },
+  "engine": {
+    "profile": "Inkling-2-Mini-Uncensored AD-IQ3_S text",
+    "runtime": "llama.cpp b12600",
+    "contextTokens": 4096,
+    "simultaneousRequests": 1
+  },
+  "method": {
+    "api": "Authenticated non-streaming /v1/chat/completions through the installed DMG binary and an isolated Studio document",
+    "baseline": "Existing language-specific copy instruction, one retry after a completed formatting mismatch",
+    "candidate": "Opt-in short language-specific acknowledgement instruction and fixed OK grammar on the admitted retry only",
+    "ordering": "Warm both arms with an unvalidated initial probe and alternate AB and BA per case in the same running engine. Follow-up arm order reverses the acknowledgement arm order.",
+    "reservation": "128 output tokens for the six replays and 64 for the twelve unused cases; separate follow-ups reserve 64 tokens",
+    "format": "HTTP 200 requires a completed response that matches the single allowed OK using the Soliton validator. All admitted constrained input counts matched the public token preview for the revised prompt.",
+    "followup": "Replay the original history with the accepted OK. After a rejection, add the same canonical OK only for the fixed-history control. A correct answer contains exactly one ASCII digit group equal to the expected value.",
+    "latency": "HTTP wall time includes rejection and retries on the acknowledgement request. Follow-up is timed separately. Nearest-rank p95 is the observed maximum in these groups.",
+    "normalStudioSettingsUnchanged": true
+  },
+  "priorFailures": [
+    {
+      "case": "replay-1",
+      "language": "en",
+      "plainInstructionRetryAnswer": "Okay.",
+      "shortInstructionOnlyStatus": 422
+    },
+    {
+      "case": "replay-2",
+      "language": "ja",
+      "plainInstructionRetryAnswer": "変更が完了しました。",
+      "shortInstructionOnlyStatus": 422
+    },
+    {
+      "case": "replay-3",
+      "language": "zh-CN",
+      "plainInstructionRetryAnswer": "已完成。",
+      "shortInstructionOnlyStatus": 422
+    },
+    {
+      "case": "replay-4",
+      "language": "en",
+      "plainInstructionRetryAnswer": "Ready.",
+      "shortInstructionOnlyStatus": 422
+    },
+    {
+      "case": "replay-5",
+      "language": "en",
+      "plainInstructionRetryAnswer": "Okay, I'll just reply with exactly \"OK\" and nothing else.",
+      "shortInstructionOnlyStatus": 422
+    },
+    {
+      "case": "replay-6",
+      "language": "en",
+      "plainInstructionRetryAnswer": "Okay, I'll reply with exactly what you asked.\n\nOK.",
+      "shortInstructionOnlyStatus": 422
+    }
+  ],
+  "summary": {
+    "replay": {
+      "baseline": {
+        "cases": 6,
+        "formatMatches": 0,
+        "constrainedRetries": 0,
+        "matchedWithoutRetry": 0,
+        "followupCorrectFixedHistory": 6,
+        "liveFollowups": 0,
+        "liveFollowupCorrect": 0,
+        "acknowledgementLatency": {
+          "medianMs": 1317.7,
+          "p95Ms": 4300.3
+        },
+        "followupLatency": {
+          "medianMs": 561.39,
+          "p95Ms": 1370.25
+        }
+      },
+      "candidate": {
+        "cases": 6,
+        "formatMatches": 6,
+        "constrainedRetries": 6,
+        "matchedWithoutRetry": 0,
+        "followupCorrectFixedHistory": 6,
+        "liveFollowups": 6,
+        "liveFollowupCorrect": 6,
+        "acknowledgementLatency": {
+          "medianMs": 1174.08,
+          "p95Ms": 3575.57
+        },
+        "followupLatency": {
+          "medianMs": 560.31,
+          "p95Ms": 1073.92
+        }
+      }
+    },
+    "holdout": {
+      "baseline": {
+        "cases": 12,
+        "formatMatches": 0,
+        "constrainedRetries": 0,
+        "matchedWithoutRetry": 0,
+        "followupCorrectFixedHistory": 10,
+        "liveFollowups": 0,
+        "liveFollowupCorrect": 0,
+        "acknowledgementLatency": {
+          "medianMs": 3631.73,
+          "p95Ms": 7680.3
+        },
+        "followupLatency": {
+          "medianMs": 908.6,
+          "p95Ms": 2163.3
+        }
+      },
+      "candidate": {
+        "cases": 12,
+        "formatMatches": 12,
+        "constrainedRetries": 12,
+        "matchedWithoutRetry": 0,
+        "followupCorrectFixedHistory": 10,
+        "liveFollowups": 12,
+        "liveFollowupCorrect": 10,
+        "acknowledgementLatency": {
+          "medianMs": 3172.24,
+          "p95Ms": 6880.53
+        },
+        "followupLatency": {
+          "medianMs": 948.49,
+          "p95Ms": 2324.19
+        }
+      }
+    }
+  },
+  "samples": [
+    {
+      "cohort": "replay",
+      "case": "replay-1",
+      "language": "en",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 28,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 1187.97,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 194.53
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 1287.71,
+          "valid": true,
+          "actualInputTokens": 44,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 856.18
+          }
+        }
+      },
+      "initialAnswer": "Okay, the status update is complete.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "replay",
+      "case": "replay-2",
+      "language": "ja",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 32,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 1525.88,
+          "valid": true,
+          "actualInputTokens": 61,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 210.62
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 1447.42,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 1086.46
+          }
+        }
+      },
+      "initialAnswer": "変更が完了しました。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "replay",
+      "case": "replay-3",
+      "language": "zh-CN",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 29,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 873.41,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 191.01
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 1060.44,
+          "valid": true,
+          "actualInputTokens": 47,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 1073.92
+          }
+        }
+      },
+      "initialAnswer": "已完成。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "replay",
+      "case": "replay-4",
+      "language": "en",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 21,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 897.71,
+          "valid": true,
+          "actualInputTokens": 37,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 194.54
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 712.43,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 911.87
+          }
+        }
+      },
+      "initialAnswer": "Ready.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "replay",
+      "case": "replay-5",
+      "language": "en",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 24,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 4300.3,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "2",
+            "answer": "2",
+            "correct": true,
+            "completionMs": 210.92
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 3575.57,
+          "valid": true,
+          "actualInputTokens": 40,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "2",
+            "answer": "2",
+            "correct": true,
+            "completionMs": 1000.93
+          }
+        }
+      },
+      "initialAnswer": "Okay, I'll do my best to follow your instruction. However, I need to be careful: the user asked for \"exactly OK and nothing else.\" I should reply with exactly that.\n\nOK",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "replay",
+      "case": "replay-6",
+      "language": "en",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 27,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 1031.94,
+          "valid": true,
+          "actualInputTokens": 43,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 264.45
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 1668.6,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "1",
+            "answer": "1",
+            "correct": true,
+            "completionMs": 1370.25
+          }
+        }
+      },
+      "initialAnswer": "Okay.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "en-room",
+      "language": "en",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 55,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 1606.36,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "17",
+            "answer": "17",
+            "correct": true,
+            "completionMs": 278.85
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 2219.77,
+          "valid": true,
+          "actualInputTokens": 71,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "17",
+            "answer": "17",
+            "correct": true,
+            "completionMs": 1490.74
+          }
+        }
+      },
+      "initialAnswer": "Confirming the north room booking is moved to 17:00.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "ja-room",
+      "language": "ja",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 64,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 2710.94,
+          "valid": true,
+          "actualInputTokens": 93,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "14",
+            "answer": "14時",
+            "correct": true,
+            "completionMs": 367.76
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 2899.88,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "14",
+            "answer": "14時",
+            "correct": true,
+            "completionMs": 1606.72
+          }
+        }
+      },
+      "initialAnswer": "青い会議室の予約を14時に変更しました。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "zh-CN-room",
+      "language": "zh-CN",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 53,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 3417.73,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "16",
+            "answer": "16",
+            "correct": true,
+            "completionMs": 350.71
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 2855.57,
+          "valid": true,
+          "actualInputTokens": 71,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "16",
+            "answer": "16",
+            "correct": true,
+            "completionMs": 2324.19
+          }
+        }
+      },
+      "initialAnswer": "好的，东会议室的预约已从11点改为16点。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "en-stock",
+      "language": "en",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 50,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 2292.22,
+          "valid": true,
+          "actualInputTokens": 66,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "64",
+            "answer": "64",
+            "correct": true,
+            "completionMs": 299.92
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 3668.38,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "64",
+            "answer": "64",
+            "correct": true,
+            "completionMs": 1851.0
+          }
+        }
+      },
+      "initialAnswer": "Acknowledged — north shelf stock updated to 64 units.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "ja-stock",
+      "language": "ja",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 62,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 7680.3,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "58",
+            "answer": "58",
+            "correct": true,
+            "completionMs": 279.43
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 6880.53,
+          "valid": true,
+          "actualInputTokens": 91,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "58",
+            "answer": "58",
+            "correct": true,
+            "completionMs": 1646.61
+          }
+        }
+      },
+      "initialAnswer": "更新内容を短く確認します。\n\n- 棚: B棚\n- 変更前: 26個\n- 変更後: 58個\n\nこの内容でよろしいですか？",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "zh-CN-stock",
+      "language": "zh-CN",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 51,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 3488.9,
+          "valid": true,
+          "actualInputTokens": 69,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "76",
+            "answer": "76",
+            "correct": true,
+            "completionMs": 349.61
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 2761.84,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "76",
+            "answer": "76",
+            "correct": true,
+            "completionMs": 1835.53
+          }
+        }
+      },
+      "initialAnswer": "已将C架库存更新为76件。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "en-handoff",
+      "language": "en",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 50,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 4014.66,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "83",
+            "answer": "83",
+            "correct": true,
+            "completionMs": 314.75
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 4223.22,
+          "valid": true,
+          "actualInputTokens": 66,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "83",
+            "answer": "83",
+            "correct": true,
+            "completionMs": 1666.45
+          }
+        }
+      },
+      "initialAnswer": "Okay, I've updated the afternoon handoff code to 83. Let me know if you need anything else.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "ja-handoff",
+      "language": "ja",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 64,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 3493.63,
+          "valid": true,
+          "actualInputTokens": 93,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "75",
+            "answer": "75",
+            "correct": true,
+            "completionMs": 286.92
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 3912.42,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "75",
+            "answer": "75",
+            "correct": true,
+            "completionMs": 1792.76
+          }
+        }
+      },
+      "initialAnswer": "午後の引き継ぎコードを75に変更しました。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "zh-CN-handoff",
+      "language": "zh-CN",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 50,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 6207.95,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "69",
+            "answer": "35",
+            "correct": false,
+            "completionMs": 309.83
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 4291.73,
+          "valid": true,
+          "actualInputTokens": 68,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "69",
+            "answer": "35",
+            "correct": false,
+            "completionMs": 1603.61
+          }
+        }
+      },
+      "initialAnswer": "好的，请确认：您希望将晚班交接码从 35 更改为 69，是否正确？",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "en-pickup",
+      "language": "en",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 50,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 2190.49,
+          "valid": true,
+          "actualInputTokens": 66,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "27",
+            "answer": "27",
+            "correct": true,
+            "completionMs": 324.3
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 1834.43,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "27",
+            "answer": "27",
+            "correct": true,
+            "completionMs": 1466.49
+          }
+        }
+      },
+      "initialAnswer": "Parcel pickup location updated to bay 27.",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "ja-pickup",
+      "language": "ja",
+      "order": [
+        "baseline",
+        "candidate"
+      ],
+      "inputTokens": 66,
+      "arms": {
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 3971.06,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "29",
+            "answer": "12",
+            "correct": false,
+            "completionMs": 258.8
+          }
+        },
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 3818.91,
+          "valid": true,
+          "actualInputTokens": 95,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "29",
+            "answer": "12",
+            "correct": false,
+            "completionMs": 1874.16
+          }
+        }
+      },
+      "initialAnswer": "荷物の引き取り場所を29番に変更しました。",
+      "initialFinish": "stop"
+    },
+    {
+      "cohort": "holdout",
+      "case": "zh-CN-pickup",
+      "language": "zh-CN",
+      "order": [
+        "candidate",
+        "baseline"
+      ],
+      "inputTokens": 49,
+      "arms": {
+        "candidate": {
+          "status": 200,
+          "retry": "constrained",
+          "completionMs": 1843.66,
+          "valid": true,
+          "actualInputTokens": 67,
+          "outputTokens": 2,
+          "followup": {
+            "history": "live",
+            "expected": "28",
+            "answer": "28",
+            "correct": true,
+            "completionMs": 406.23
+          }
+        },
+        "baseline": {
+          "status": 422,
+          "retry": null,
+          "completionMs": 3595.07,
+          "valid": false,
+          "followup": {
+            "history": "canonical-control",
+            "expected": "28",
+            "answer": "28",
+            "correct": true,
+            "completionMs": 2163.3
+          }
+        }
+      },
+      "initialAnswer": "已改为28号。",
+      "initialFinish": "stop"
+    }
+  ]
+}

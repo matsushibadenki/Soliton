@@ -1,0 +1,124 @@
+{
+  "date": "2026-11-30",
+  "applied": {
+    "ruff": [
+      "0.17.5",
+      "0.17.6"
+    ]
+  },
+  "registry": {
+    "ruff": {
+      "version": "0.17.6",
+      "python": ">=3.7"
+    },
+    "setuptools": {
+      "version": "84.2.1",
+      "python": ">=3.10"
+    },
+    "pyinstaller": {
+      "version": "6.22.3",
+      "python": "<3.16,>=3.8"
+    },
+    "mlx": {
+      "version": "0.32.5",
+      "python": ">=3.10"
+    },
+    "mlx-lm": {
+      "version": "0.32.2",
+      "python": ">=3.11"
+    },
+    "mlx-gen": {
+      "version": "0.40.4",
+      "python": ">=3.10"
+    },
+    "transformers": {
+      "version": "5.24.1",
+      "python": ">=3.11.0"
+    },
+    "tokenizers": {
+      "version": "0.23.3",
+      "python": ">=3.10"
+    },
+    "torch": {
+      "version": "2.15.0",
+      "python": ">=3.11"
+    },
+    "torchao": {
+      "version": "0.18.0",
+      "python": null
+    },
+    "numpy": {
+      "version": "2.5.5",
+      "python": ">=3.12"
+    },
+    "coremltools": {
+      "version": "9.0",
+      "python": null
+    },
+    "diffusers": {
+      "version": "0.43.0",
+      "python": ">=3.11.0"
+    },
+    "mflux": {
+      "version": "0.24.0",
+      "python": ">=3.11"
+    },
+    "vllm-project/vllm-metal": {
+      "version": "v0.34.0",
+      "prerelease": false
+    },
+    "actions/checkout": {
+      "version": "v7.0.1",
+      "prerelease": false
+    },
+    "actions/setup-python": {
+      "version": "v7.1.0",
+      "prerelease": false
+    },
+    "actions/upload-artifact": {
+      "version": "v7.0.2",
+      "prerelease": false
+    }
+  },
+  "lint": {
+    "old": 0,
+    "new": 0,
+    "introduced": 0,
+    "removed": 0
+  },
+  "python_tests": {
+    "count": 1641,
+    "seconds": 58.434,
+    "passed": true,
+    "skipped": 46
+  },
+  "compile_python": [
+    "3.10",
+    "3.12"
+  ],
+  "swift_tests": {
+    "count": 38,
+    "passed": true
+  },
+  "mac_sample": {
+    "passed": true,
+    "seconds": 7.51
+  },
+  "wheel_install_cli": "passed",
+  "candidate_pip_check": "passed",
+  "preserved_user_python_sha256": {
+    "experiments/p2_mlx/cache.py": "90af233a5b8cb4a2e4681292f9ada451c05584ec52cf87cba3604698641e790f",
+    "experiments/p2_mlx/server.py": "db00c97a390f374b588aa4ae4936f6d7685a70adc1cda6aec696bd2680196467",
+    "tests/test_p2_identity_cache.py": "f82aea6dcd39957b6bd0848535772c69b040b97b2a84f92645d396545cf5a197",
+    "tests/test_semantic_cache.py": "f36f000caf4a8e603728230ddd0038debbe8467c13d2ee1291f66dfcb80a3360",
+    "vllm_apple/semantic_cache.py": "3a736f68720aac1daa385ecabd7b162acffb90acf10861890b4c94f5b5394755",
+    "vllm_apple/semantic_state.py": "8142a91e92646a95a0553f1b2b1c62d24829a702ade09b3fac9b92f2f6388843",
+    "vllm_apple/service.py": "de4fef814702564e94812114e3b0ac9efda0afef0ea8064a30c66cf5f7d191ef"
+  },
+  "backend_environment_modified": false,
+  "backend_newly_qualified": false,
+  "existing_homebrew_torch_conflict": {
+    "required": "2.14.0",
+    "installed": "2.16.0.dev20261013"
+  }
+}

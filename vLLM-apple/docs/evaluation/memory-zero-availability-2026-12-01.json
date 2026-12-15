@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-01",
+  "scope": "available memory zero observation and acquisition error handling",
+  "source_sha256": {
+    "vllm_apple/hardware.py": "f21476fe9daf56c64b1d91a384aed9933ee93a9a20839b7d659da1d8fe9ef986",
+    "tests/test_hardware.py": "1000e8e88c0c2791cbc32faadb72c2b76e2ab542f6fe41db1fc61bb46bb699ab"
+  },
+  "targeted": {
+    "tests_run": 11,
+    "passed": true
+  },
+  "regression_initial": {
+    "tests_run": 1645,
+    "failures": 1,
+    "errors": 1,
+    "skipped": 46,
+    "elapsed_seconds": 397.369,
+    "failures_detail": [
+      "daemon lifecycle readiness deadline expired with session token absent",
+      "PermissionError while signaling owned child process group during invalid-field cleanup"
+    ],
+    "log_sha256": "847592708bbfeb4e39a2369b867bc07138020859e234fe16673900a0902fe663"
+  },
+  "failed_test_retry": {
+    "tests_run": 2,
+    "passed": true,
+    "elapsed_seconds": 4.354
+  },
+  "regression_final": {
+    "tests_run": 1645,
+    "passed": true,
+    "skipped": 46,
+    "elapsed_seconds": 120.988,
+    "openssl": "Homebrew OpenSSL 3",
+    "log_sha256": "65273451b457f23e0ed56952df027c1e75eff61f13cb4beb73218992f256c874"
+  },
+  "vm_stat_live_smoke": {
+    "parsed": true,
+    "observed_available_bytes": 7842889728,
+    "parser_cap_bytes": 1099511627776
+  },
+  "limitations": [
+    "Zero availability uses controlled vm_stat input. Live smoke uses normal OS state.",
+    "Real memory-pressure fault injection, GPU performance, and energy improvements remain unqualified.",
+    "The initial two failures did not reproduce individually or in the full retry; their root causes remain undetermined."
+  ]
+}

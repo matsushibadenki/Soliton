@@ -1,0 +1,7 @@
+{%- set names = {'system': 'System', 'user': 'User', 'assistant': 'Bot'} -%}
+{%- for turn in messages -%}
+    {{- names[turn.role] + '✿' + turn.content | trim + '✿\n' -}}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+    {{- 'Bot✿<think></think>' -}}
+{%- endif -%}

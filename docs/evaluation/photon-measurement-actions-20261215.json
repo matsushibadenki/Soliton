@@ -1,0 +1,1224 @@
+{
+  "baselineCommit": "32cd8eac3e98909388de5b945ec850d17e4e706d",
+  "runtime": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.12.16",
+    "packages": {
+      "mlx": "0.32.4",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.23.3",
+      "numpy": "2.3.5"
+    },
+    "sha256": {
+      "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+      "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+      "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+    },
+    "expectedSemanticSha256": {
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+      "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+    }
+  },
+  "protocol": {
+    "host": "Apple M4 / 32 GiB",
+    "comparison": "Same runner, fixtures and actual frozen PHOTON checkpoint. Baseline restores context_photon.py and context_semantic.py from the baseline commit. Default runs use forward order. The compact E5 baseline uses forward order and the candidate reverse order.",
+    "firstRequest": "Fresh worker per sample, no warmup. Starts timing after Engine and temporal patterns initialize. Time includes JSON preparation, retrieval or verification, and answer completion. Excludes transport and process initialization. Alternate which arm runs first. Five cases per language per arm and encoder setting. Pilot indices 0, 8 and 16 plus public-actions indices 0 and 1 after selecting the question language.",
+    "memory": "macOS process high-water RSS from each fresh process. Report the maximum among the five first requests per language, arm and encoder setting. This includes model loading but excludes other processes.",
+    "wrongAnswers": "Incorrect non-abstaining answers divided by all samples in each row. Pilot and public paired evaluation also score the text span emitted by PHOTON.",
+    "publicSources": "Figure labels transcribed into standalone metric statements. Generated identifier and revision metadata plus edited contrast controls. This evaluation does not exercise PDF layout extraction or treat the figures as actual revisions."
+  },
+  "publishers": {
+    "NASA": "https://ntrs.nasa.gov/api/citations/19780023142/downloads/19780023142.pdf#page=184",
+    "DOE": "https://www.energy.gov/sites/prod/files/2016/12/f34/2015%20Annual%20Report_Propulsion%20Materials.pdf#page=177"
+  },
+  "fixtureSha256": {
+    "benchmark_context_holdout.py": "4080750304104355fef81e1e98e1a04e14a533c980c16fee10330416617dbdc1",
+    "benchmark_context_public_actions.py": "dbddf91d2c8705c19b868f1cd5c52dc8f4e75b0e9903ea704930309e9b022ea0"
+  },
+  "quality": {
+    "off": {
+      "development": {
+        "en": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        }
+      },
+      "regression": {
+        "en": {
+          "before": {
+            "cases": 127,
+            "correct": 91,
+            "wrongAnswers": 21,
+            "wrongAnswerRate": 0.16535433070866143,
+            "correctAbstentions": 50,
+            "answerableMisses": 15
+          },
+          "after": {
+            "cases": 127,
+            "correct": 111,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 16
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 127,
+            "correct": 101,
+            "wrongAnswers": 11,
+            "wrongAnswerRate": 0.08661417322834646,
+            "correctAbstentions": 60,
+            "answerableMisses": 15
+          },
+          "after": {
+            "cases": 127,
+            "correct": 111,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 16
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 127,
+            "correct": 97,
+            "wrongAnswers": 17,
+            "wrongAnswerRate": 0.13385826771653545,
+            "correctAbstentions": 54,
+            "answerableMisses": 13
+          },
+          "after": {
+            "cases": 127,
+            "correct": 111,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 16
+          }
+        }
+      },
+      "pilot": {
+        "en": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        }
+      },
+      "public-actions": {
+        "en": {
+          "before": {
+            "cases": 10,
+            "correct": 4,
+            "wrongAnswers": 3,
+            "wrongAnswerRate": 0.3,
+            "correctAbstentions": 3,
+            "answerableMisses": 3,
+            "correctAnswerAndEvidence": 3
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 10,
+            "correct": 6,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 4,
+            "correctAnswerAndEvidence": 6
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 10,
+            "correct": 6,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 4,
+            "correctAnswerAndEvidence": 6
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        }
+      }
+    },
+    "on": {
+      "development": {
+        "en": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          },
+          "after": {
+            "cases": 46,
+            "correct": 34,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 22,
+            "answerableMisses": 12
+          }
+        }
+      },
+      "regression": {
+        "en": {
+          "before": {
+            "cases": 127,
+            "correct": 124,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 3
+          },
+          "after": {
+            "cases": 127,
+            "correct": 124,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 3
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 127,
+            "correct": 124,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 3
+          },
+          "after": {
+            "cases": 127,
+            "correct": 124,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 3
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 127,
+            "correct": 125,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 2
+          },
+          "after": {
+            "cases": 127,
+            "correct": 125,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 70,
+            "answerableMisses": 2
+          }
+        }
+      },
+      "pilot": {
+        "en": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 36,
+            "correct": 18,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 18,
+            "correctAnswerAndEvidence": 18
+          },
+          "after": {
+            "cases": 36,
+            "correct": 36,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 18,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 36
+          }
+        }
+      },
+      "public-actions": {
+        "en": {
+          "before": {
+            "cases": 10,
+            "correct": 6,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 4,
+            "correctAnswerAndEvidence": 6
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 10,
+            "correct": 6,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 4,
+            "correctAnswerAndEvidence": 6
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 10,
+            "correct": 6,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 4,
+            "correctAnswerAndEvidence": 6
+          },
+          "after": {
+            "cases": 10,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "wrongAnswerRate": 0.0,
+            "correctAbstentions": 6,
+            "answerableMisses": 0,
+            "correctAnswerAndEvidence": 10
+          }
+        }
+      }
+    }
+  },
+  "firstRequest": {
+    "off": {
+      "en": {
+        "before": {
+          "medianMs": 1.0675,
+          "maxMs": 1.087,
+          "rssPeakBytes": 93077504,
+          "millisecondsBySample": [
+            1.0675,
+            1.0694,
+            1.087,
+            0.3438,
+            0.1633
+          ],
+          "rssPeakBytesBySample": [
+            92553216,
+            92258304,
+            92913664,
+            92012544,
+            93077504
+          ]
+        },
+        "after": {
+          "medianMs": 6.1673,
+          "maxMs": 6.2883,
+          "rssPeakBytes": 98631680,
+          "millisecondsBySample": [
+            6.2679,
+            5.8165,
+            6.2883,
+            6.1673,
+            5.9956
+          ],
+          "rssPeakBytesBySample": [
+            98238464,
+            98631680,
+            98287616,
+            97992704,
+            97959936
+          ]
+        }
+      },
+      "ja": {
+        "before": {
+          "medianMs": 0.272,
+          "maxMs": 0.4735,
+          "rssPeakBytes": 93028352,
+          "millisecondsBySample": [
+            0.2748,
+            0.272,
+            0.4735,
+            0.2691,
+            0.2569
+          ],
+          "rssPeakBytesBySample": [
+            92536832,
+            92389376,
+            92553216,
+            92504064,
+            93028352
+          ]
+        },
+        "after": {
+          "medianMs": 6.027,
+          "maxMs": 7.734,
+          "rssPeakBytes": 99205120,
+          "millisecondsBySample": [
+            5.9743,
+            7.734,
+            6.1992,
+            6.027,
+            5.9039
+          ],
+          "rssPeakBytesBySample": [
+            99041280,
+            98631680,
+            99205120,
+            98942976,
+            98418688
+          ]
+        }
+      },
+      "zh": {
+        "before": {
+          "medianMs": 1.0349,
+          "maxMs": 1.2665,
+          "rssPeakBytes": 93241344,
+          "millisecondsBySample": [
+            1.0277,
+            1.0349,
+            1.075,
+            1.2665,
+            1.0262
+          ],
+          "rssPeakBytesBySample": [
+            92143616,
+            92717056,
+            93241344,
+            92700672,
+            92553216
+          ]
+        },
+        "after": {
+          "medianMs": 5.7991,
+          "maxMs": 6.647,
+          "rssPeakBytes": 98844672,
+          "millisecondsBySample": [
+            5.7991,
+            6.647,
+            5.5435,
+            5.8783,
+            5.6635
+          ],
+          "rssPeakBytesBySample": [
+            98238464,
+            98746368,
+            98844672,
+            98304000,
+            98058240
+          ]
+        }
+      }
+    },
+    "on": {
+      "en": {
+        "before": {
+          "medianMs": 316.7499,
+          "maxMs": 377.0642,
+          "rssPeakBytes": 575406080,
+          "millisecondsBySample": [
+            315.743,
+            318.1873,
+            377.0642,
+            316.7499,
+            0.1601
+          ],
+          "rssPeakBytesBySample": [
+            574210048,
+            575406080,
+            574881792,
+            573898752,
+            92487680
+          ]
+        },
+        "after": {
+          "medianMs": 5.7993,
+          "maxMs": 6.146,
+          "rssPeakBytes": 98631680,
+          "millisecondsBySample": [
+            6.146,
+            5.7587,
+            5.6848,
+            5.7993,
+            5.9253
+          ],
+          "rssPeakBytesBySample": [
+            98025472,
+            98123776,
+            98631680,
+            98172928,
+            98156544
+          ]
+        }
+      },
+      "ja": {
+        "before": {
+          "medianMs": 325.4053,
+          "maxMs": 329.465,
+          "rssPeakBytes": 577011712,
+          "millisecondsBySample": [
+            327.403,
+            329.465,
+            325.4053,
+            322.3404,
+            320.0851
+          ],
+          "rssPeakBytesBySample": [
+            575340544,
+            575094784,
+            575242240,
+            577011712,
+            574537728
+          ]
+        },
+        "after": {
+          "medianMs": 5.7271,
+          "maxMs": 6.3575,
+          "rssPeakBytes": 98533376,
+          "millisecondsBySample": [
+            5.6173,
+            6.3575,
+            5.5624,
+            5.8593,
+            5.7271
+          ],
+          "rssPeakBytesBySample": [
+            98353152,
+            98467840,
+            98385920,
+            98533376,
+            98451456
+          ]
+        }
+      },
+      "zh": {
+        "before": {
+          "medianMs": 324.449,
+          "maxMs": 345.1954,
+          "rssPeakBytes": 595492864,
+          "millisecondsBySample": [
+            318.5083,
+            324.449,
+            345.1954,
+            341.2477,
+            313.321
+          ],
+          "rssPeakBytesBySample": [
+            575193088,
+            575488000,
+            595492864,
+            575864832,
+            575111168
+          ]
+        },
+        "after": {
+          "medianMs": 5.6845,
+          "maxMs": 5.8272,
+          "rssPeakBytes": 98418688,
+          "millisecondsBySample": [
+            5.8272,
+            5.5334,
+            5.8094,
+            5.6845,
+            5.5977
+          ],
+          "rssPeakBytesBySample": [
+            98025472,
+            98320384,
+            98205696,
+            98418688,
+            98074624
+          ]
+        }
+      }
+    }
+  },
+  "noEncoderRegressionChanges": [
+    {
+      "case": 172,
+      "language": "zh",
+      "category": "teaching-shared",
+      "expected": "未知",
+      "inputSha256": "e95ee4a22aac01531bcb87217e336195703c0247685a51b61c254909664498e7",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 173,
+      "language": "zh",
+      "category": "teaching-distinct",
+      "expected": "1274",
+      "inputSha256": "24d0ecf39fe81198ac3a874ca4194cdb631dde1e80433dfe8d220840d189e254",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 174,
+      "language": "en",
+      "category": "teaching-shared",
+      "expected": "Unknown",
+      "inputSha256": "ddbc67984fef4c43759bc33af39abe6d42e13b4be1aea8063fee8ebd00113d25",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 182,
+      "language": "ja",
+      "category": "teaching-shared",
+      "expected": "不明",
+      "inputSha256": "5455e8535f4120e0fcd1ac051acbf448752d05383183c7cf0e884d1356106752",
+      "before": "6503",
+      "after": "不明"
+    },
+    {
+      "case": 184,
+      "language": "zh",
+      "category": "teaching-shared",
+      "expected": "未知",
+      "inputSha256": "ee780ce323c783a40b54d95f06a003bfd405dce7108cf7f07c98a94934799f2e",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 185,
+      "language": "zh",
+      "category": "teaching-distinct",
+      "expected": "1274",
+      "inputSha256": "f6b179322c3f854e148de1057da34d3b123ebabacbff74ab1d967ef5806ab0e8",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 200,
+      "language": "ja",
+      "category": "teaching-shared",
+      "expected": "不明",
+      "inputSha256": "bbb8a15b475483cc0090cd675134c02d7080ecb50023fe00c04c39f6df9c8d30",
+      "before": "6503",
+      "after": "不明"
+    },
+    {
+      "case": 202,
+      "language": "zh",
+      "category": "teaching-shared",
+      "expected": "未知",
+      "inputSha256": "e60ea8e73574ae06dd560a133c706844649be93aa7787d2032a0f89fa2255c26",
+      "before": "6503",
+      "after": "未知"
+    },
+    {
+      "case": 218,
+      "language": "ja",
+      "category": "teaching-shared",
+      "expected": "不明",
+      "inputSha256": "d2cff985ae4e993a7794f3ddc4c2903fe1fd64e70745f3c63dfca6a16efc63bb",
+      "before": "6503",
+      "after": "不明"
+    },
+    {
+      "case": 235,
+      "language": "en",
+      "category": "fact-condition",
+      "expected": "1274",
+      "inputSha256": "3c818ff0747f719b8893965f3ba2b7e31d0eae50d28cfbe27e53d85d60dc0a86",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 239,
+      "language": "ja",
+      "category": "fact-condition",
+      "expected": "1274",
+      "inputSha256": "502e9db7bbd046fa0e2d9ab932592d7c6c372634f45583e697686f6d4a0a0ebc",
+      "before": "6503",
+      "after": "不明"
+    },
+    {
+      "case": 243,
+      "language": "zh",
+      "category": "fact-condition",
+      "expected": "1274",
+      "inputSha256": "550f2403a1985429c009de80f796038a1a3c1c61b8d5ad458361d1d159715fe7",
+      "before": "6503",
+      "after": "未知"
+    },
+    {
+      "case": 246,
+      "language": "en",
+      "category": "phrase-shared",
+      "expected": "Unknown",
+      "inputSha256": "856068889e96d7cdcc395c5af59b46a3e8941ad1297b5f3239ca1fb1b6bb1d01",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 249,
+      "language": "ja",
+      "category": "phrase-shared",
+      "expected": "不明",
+      "inputSha256": "c043334f2aebcef41662026ea5b0a965bfa1b0c40046e5596cfc3938ed0d6aaf",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 252,
+      "language": "zh",
+      "category": "phrase-shared",
+      "expected": "未知",
+      "inputSha256": "b1fc32a7160b487c192d5e3570cae285f3c49f7c883573349c9252e90555b2a3",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 255,
+      "language": "en",
+      "category": "long-shared",
+      "expected": "Unknown",
+      "inputSha256": "2e48eeff364f73304ed387c489cd7060ac2104fb98c0c04c50466ec2d841b77b",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 256,
+      "language": "en",
+      "category": "long-shared",
+      "expected": "Unknown",
+      "inputSha256": "cee8e7bb182af11791afd96dbdc87439f38dd4c6ba6caae00e3f2d8eaf7897de",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 257,
+      "language": "en",
+      "category": "long-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "024978461621fe8cb34d1c91e5a54fcf6022f1f6240a28dc504573b7345651a9",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 258,
+      "language": "en",
+      "category": "long-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "61f72d857a2c26794d4fcb5d5e4a08881ce0b182051785f0460cf649ffdfa666",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 259,
+      "language": "en",
+      "category": "long-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "49cfdbd159197ddbaa2df986c63584f5f0b11d5b73505cc8dadb69e6093ae942",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 260,
+      "language": "en",
+      "category": "long-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "cc9e10a0f090134db5aee3f103d63a99de246ada6c532f962a5a013fb5ba6530",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 267,
+      "language": "ja",
+      "category": "long-shared",
+      "expected": "不明",
+      "inputSha256": "449cac1c2dfc8f5eb21256ce769823eac7746d6e4114d40f790dd8fe2de58709",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 268,
+      "language": "ja",
+      "category": "long-shared",
+      "expected": "不明",
+      "inputSha256": "3c4c2db01d65b7d11b5e83642e3aa54ad03d22889c283248383587d5ed4ad26e",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 279,
+      "language": "zh",
+      "category": "long-shared",
+      "expected": "未知",
+      "inputSha256": "c6572183d7667ff008654c04247f88348920d09c6b0fce428abd0a826b7b83f1",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 280,
+      "language": "zh",
+      "category": "long-shared",
+      "expected": "未知",
+      "inputSha256": "e189f5fb0b62a79a5e39494e22e570418456476df7152445a0a7dcf8830d1c27",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 281,
+      "language": "zh",
+      "category": "long-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "f880df0874094421992c762cd8033b880182b22fb9150cf3d4ad3fc6b42c0955",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 282,
+      "language": "zh",
+      "category": "long-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "6e78a2348a911b75bfbdea623eef2414f2af5e000fa083971b5bc2b271e4ed83",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 291,
+      "language": "en",
+      "category": "expanded-shared",
+      "expected": "Unknown",
+      "inputSha256": "1c7fbef4996839fa165b044dbee494144b5f704d3cecce9fbc0e710b65bbd974",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 292,
+      "language": "en",
+      "category": "expanded-shared",
+      "expected": "Unknown",
+      "inputSha256": "6d71de97cfc53912bb229700c2d2083a48ca6ce6e33392a894e6413e18be7470",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 293,
+      "language": "en",
+      "category": "expanded-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "bbdd41245b0612df41116be997e34b316b9ccbbbdcd7cdb93c01340582713c88",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 294,
+      "language": "en",
+      "category": "expanded-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "b3307cd13f64931b48a984ba8c8bf3c3b378606d0c121f138e2f9e92ccea775f",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 295,
+      "language": "en",
+      "category": "expanded-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "751821b708843936c6f9cc63b1dda10e21a99a55267608b14ebe4829d9c74559",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 296,
+      "language": "en",
+      "category": "expanded-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "c30d3a0f1e63ae1beec33732709475b82b8886e2bd1c455d677ee7b1c6f8926f",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 303,
+      "language": "en",
+      "category": "native-shared",
+      "expected": "Unknown",
+      "inputSha256": "46d4dd76dc51aa97219b7615c0e23e0203e59d4c1d7402cf7f959226c6f23d47",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 304,
+      "language": "en",
+      "category": "native-shared",
+      "expected": "Unknown",
+      "inputSha256": "99cf3e8ffcf5e45c35b22bbd661a0aaa3819550e6a7d7b0e59ac384cd17b72ea",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 305,
+      "language": "en",
+      "category": "native-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "42e7aa62bc2407cd3d52875b8f62462ab05c89532787f75355eee9ae4ef7e260",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 306,
+      "language": "en",
+      "category": "native-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "4f4f11ff7485c89b1a391dfbd982c1183fe4ef44b14b781bdf0a4cc43394a5ce",
+      "before": "1274",
+      "after": "Unknown"
+    },
+    {
+      "case": 307,
+      "language": "en",
+      "category": "native-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "e59748c0776739beb98bf2993e8ccad821eaf92b484ee390c4b900fb38b66cfb",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 308,
+      "language": "en",
+      "category": "native-semantic-shared-unlabelled",
+      "expected": "Unknown",
+      "inputSha256": "0a8db594aef0639ae073062842cb0a375e5c9a4062a38662c23d8169c6e9bbd4",
+      "before": "6503",
+      "after": "Unknown"
+    },
+    {
+      "case": 317,
+      "language": "ja",
+      "category": "expanded-shared",
+      "expected": "不明",
+      "inputSha256": "94a147973080206bdd87fc33806e3427974954d5ac588af7fe36ef73f625a528",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 318,
+      "language": "ja",
+      "category": "expanded-shared",
+      "expected": "不明",
+      "inputSha256": "f5b35962ff4086dc96d3a75b59be00d328f67a3a1dff5a138abebcafb59949d8",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 329,
+      "language": "ja",
+      "category": "native-shared",
+      "expected": "不明",
+      "inputSha256": "c7d5175d75df80dd7154363238d12de7280fcead2d851ace173c725c298a5002",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 330,
+      "language": "ja",
+      "category": "native-shared",
+      "expected": "不明",
+      "inputSha256": "272858176700fd7b45c778dfa519af93e207b6e50fce0890e316713703a4c19c",
+      "before": "1274",
+      "after": "不明"
+    },
+    {
+      "case": 343,
+      "language": "zh",
+      "category": "expanded-shared",
+      "expected": "未知",
+      "inputSha256": "3d9c07f39cf1f1f160ca857fad7b48b85dacc842b916c4b9db4cfd062cc05fdf",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 344,
+      "language": "zh",
+      "category": "expanded-shared",
+      "expected": "未知",
+      "inputSha256": "6be0025cd2977012296ec49a1ae2bad1956cf1e2f3250bcfa959a8931e8a9255",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 345,
+      "language": "zh",
+      "category": "expanded-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "e0cd8334d951e78a15c45281af70e6f13fe1b232ece8b867d15e4b26c5d14950",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 346,
+      "language": "zh",
+      "category": "expanded-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "f42bc8afac08124f6849f869b3eee7a82c453a4a8f743f57555bb77d307bcdde",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 355,
+      "language": "zh",
+      "category": "native-shared",
+      "expected": "未知",
+      "inputSha256": "2fac66902377651dc46576644a71a8043b9349f93d1b1699126570e6f4fdb99d",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 356,
+      "language": "zh",
+      "category": "native-shared",
+      "expected": "未知",
+      "inputSha256": "f559b07dc3c01b058078c9f9ffcae903e33684f5e8f9c97c9557e17d6aed974b",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 357,
+      "language": "zh",
+      "category": "native-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "917b17cd969589a117bdb9c319abbae6016b8ff7601855c4e4dbf79545ef6b84",
+      "before": "1274",
+      "after": "未知"
+    },
+    {
+      "case": 358,
+      "language": "zh",
+      "category": "native-shared-unlabelled",
+      "expected": "未知",
+      "inputSha256": "b9a7d567d64a93de741ce232ffdf897365e0e832612b04dd9bd7e4a41d2665f1",
+      "before": "1274",
+      "after": "未知"
+    }
+  ]
+}

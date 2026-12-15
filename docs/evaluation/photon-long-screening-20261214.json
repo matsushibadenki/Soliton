@@ -1,0 +1,2612 @@
+{
+  "date": "2026-12-14",
+  "baselineCommit": "48cda48ba561c39abf8028f8f40899389e9a8b4c",
+  "environment": "Apple M4, local compact E5, ONNX Runtime 1.23.2 CPU, MLX 0.32.4",
+  "corpora": {
+    "prior207": "The 171 earlier cases and 36 previously qualified long-record cases.",
+    "earlier-long": "The existing 36 long-record requests, used as a matched-quality latency comparison.",
+    "extended": "78 controlled requests using extra background excerpts, shared identifiers inherited from synthetic RFC-shaped headers, or both. Excerpts carrying relevant evidence appear at the end of each revision. Each pair is tried in both submission orders."
+  },
+  "measurement": {
+    "http": "Authenticated local HTTP with existing compact assets, four priming requests and two sweeps alternating which arm answers first. First-source-order medians count the first orientation of each pair per sweep, omitting primed pairs. These are warm-worker, fresh-input measurements.",
+    "memory": "Peak process RSS of a fresh 95-case mixed engine run for each language and arm. Both arms ran the same inputs, including cases where the earlier engine skipped the over-limit semantic comparison.",
+    "quality": "Exact includes correct abstentions. A wrong numeric answer counts toward the wrong identifier rate."
+  },
+  "remaining": "The English and Simplified Chinese low-overlap native-header paraphrases still abstained in both source orders. The shortlist evaluates every excerpt within the existing input size and per-excerpt token budgets, then verifies leading candidates rather than claiming exhaustive semantic equivalence.",
+  "summary": {
+    "before": {
+      "languages": {
+        "en": {
+          "mixedWorkloadPeakRssBytes": 595197952,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 59.2841,
+            "httpMedianMs": 2.5659,
+            "engineMedianMs": 0.9442
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 12,
+            "accuracy": 0.461538,
+            "wrongIdentifiers": 12,
+            "wrongIdentifierRate": 0.461538,
+            "httpFirstSourceOrderMedianMs": 2.1639,
+            "httpMedianMs": 2.1914,
+            "engineMedianMs": 0.6956
+          }
+        },
+        "ja": {
+          "mixedWorkloadPeakRssBytes": 587857920,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 62.8872,
+            "httpMedianMs": 2.5571,
+            "engineMedianMs": 0.4316
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 20,
+            "accuracy": 0.769231,
+            "wrongIdentifiers": 4,
+            "wrongIdentifierRate": 0.153846,
+            "httpFirstSourceOrderMedianMs": 1.9321,
+            "httpMedianMs": 1.9719,
+            "engineMedianMs": 0.3381
+          }
+        },
+        "zh": {
+          "mixedWorkloadPeakRssBytes": 590446592,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 56.1091,
+            "httpMedianMs": 27.5663,
+            "engineMedianMs": 25.2791
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 16,
+            "accuracy": 0.615385,
+            "wrongIdentifiers": 8,
+            "wrongIdentifierRate": 0.307692,
+            "httpFirstSourceOrderMedianMs": 2.1399,
+            "httpMedianMs": 2.0428,
+            "engineMedianMs": 0.3272
+          }
+        }
+      },
+      "prior207": {
+        "cases": 207,
+        "correct": 179,
+        "accuracy": 0.864734,
+        "wrongIdentifiers": 0,
+        "wrongIdentifierRate": 0.0
+      },
+      "earlier-long": {
+        "cases": 36,
+        "correct": 36,
+        "accuracy": 1.0,
+        "wrongIdentifiers": 0,
+        "wrongIdentifierRate": 0.0
+      },
+      "extended": {
+        "cases": 78,
+        "correct": 48,
+        "accuracy": 0.615385,
+        "wrongIdentifiers": 24,
+        "wrongIdentifierRate": 0.307692
+      }
+    },
+    "after": {
+      "languages": {
+        "en": {
+          "mixedWorkloadPeakRssBytes": 588382208,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 46.8946,
+            "httpMedianMs": 4.0268,
+            "engineMedianMs": 0.9816
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 24,
+            "accuracy": 0.923077,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 60.224,
+            "httpMedianMs": 4.0042,
+            "engineMedianMs": 1.3327
+          }
+        },
+        "ja": {
+          "mixedWorkloadPeakRssBytes": 588759040,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 55.0487,
+            "httpMedianMs": 2.5615,
+            "engineMedianMs": 0.8235
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 26,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 63.7482,
+            "httpMedianMs": 2.7094,
+            "engineMedianMs": 0.7629
+          }
+        },
+        "zh": {
+          "mixedWorkloadPeakRssBytes": 586825728,
+          "mixedWorkloadCount": 95,
+          "earlier-long": {
+            "cases": 12,
+            "correct": 12,
+            "accuracy": 1.0,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 51.6137,
+            "httpMedianMs": 23.8226,
+            "engineMedianMs": 23.4238
+          },
+          "extended": {
+            "cases": 26,
+            "correct": 24,
+            "accuracy": 0.923077,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "httpFirstSourceOrderMedianMs": 64.5761,
+            "httpMedianMs": 26.9209,
+            "engineMedianMs": 24.9919
+          }
+        }
+      },
+      "prior207": {
+        "cases": 207,
+        "correct": 179,
+        "accuracy": 0.864734,
+        "wrongIdentifiers": 0,
+        "wrongIdentifierRate": 0.0
+      },
+      "earlier-long": {
+        "cases": 36,
+        "correct": 36,
+        "accuracy": 1.0,
+        "wrongIdentifiers": 0,
+        "wrongIdentifierRate": 0.0
+      },
+      "extended": {
+        "cases": 78,
+        "correct": 74,
+        "accuracy": 0.948718,
+        "wrongIdentifiers": 0,
+        "wrongIdentifierRate": 0.0
+      }
+    }
+  },
+  "cases": {
+    "earlier-long": [
+      {
+        "case": 0,
+        "language": "en",
+        "category": "long-shared",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.8624,
+            2.1275
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            63.6562,
+            1.7715
+          ]
+        }
+      },
+      {
+        "case": 1,
+        "language": "en",
+        "category": "long-shared",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.507,
+            2.7402
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            4.3216,
+            36.9441
+          ]
+        }
+      },
+      {
+        "case": 2,
+        "language": "en",
+        "category": "long-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.393,
+            2.4186
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            84.1057,
+            2.0034
+          ]
+        }
+      },
+      {
+        "case": 3,
+        "language": "en",
+        "category": "long-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.3294,
+            2.9555
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            4.7128,
+            33.6616
+          ]
+        }
+      },
+      {
+        "case": 4,
+        "language": "en",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            68.7814,
+            2.6249
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            61.2485,
+            2.5947
+          ]
+        }
+      },
+      {
+        "case": 5,
+        "language": "en",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            3.2495,
+            52.4443
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            3.732,
+            48.8721
+          ]
+        }
+      },
+      {
+        "case": 6,
+        "language": "en",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 1200,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            66.1238,
+            2.9331
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            42.9491,
+            2.7237
+          ]
+        }
+      },
+      {
+        "case": 7,
+        "language": "en",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 1200,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.4321,
+            52.0409
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.3833,
+            44.9171
+          ]
+        }
+      },
+      {
+        "case": 8,
+        "language": "en",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            69.6298,
+            2.9621
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            58.7021,
+            2.4021
+          ]
+        }
+      },
+      {
+        "case": 9,
+        "language": "en",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3687,
+            73.1034
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.2582,
+            57.3175
+          ]
+        }
+      },
+      {
+        "case": 10,
+        "language": "en",
+        "category": "long-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.319,
+            1.1199
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.2911,
+            1.1723
+          ]
+        }
+      },
+      {
+        "case": 11,
+        "language": "en",
+        "category": "long-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1216,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.2145,
+            1.3397
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.0944,
+            1.226
+          ]
+        }
+      },
+      {
+        "case": 12,
+        "language": "ja",
+        "category": "long-shared",
+        "expected": "不明",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            81.9027,
+            2.5558
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            67.4526,
+            2.6434
+          ]
+        }
+      },
+      {
+        "case": 13,
+        "language": "ja",
+        "category": "long-shared",
+        "expected": "不明",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            2.3085,
+            82.5757
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            2.5317,
+            64.883
+          ]
+        }
+      },
+      {
+        "case": 14,
+        "language": "ja",
+        "category": "long-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.2384,
+            1.3426
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.326,
+            1.3429
+          ]
+        }
+      },
+      {
+        "case": 15,
+        "language": "ja",
+        "category": "long-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.2258,
+            1.8221
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.1141,
+            2.1986
+          ]
+        }
+      },
+      {
+        "case": 16,
+        "language": "ja",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1232,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            65.2947,
+            69.7049
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            65.5877,
+            67.4133
+          ]
+        }
+      },
+      {
+        "case": 17,
+        "language": "ja",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1232,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            66.604,
+            66.9308
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            65.6115,
+            66.6739
+          ]
+        }
+      },
+      {
+        "case": 18,
+        "language": "ja",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 1232,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            58.9239,
+            2.1888
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            47.6753,
+            1.9946
+          ]
+        }
+      },
+      {
+        "case": 19,
+        "language": "ja",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 1232,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3583,
+            60.4796
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.5913,
+            49.3173
+          ]
+        }
+      },
+      {
+        "case": 20,
+        "language": "ja",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            74.9845,
+            2.6587
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            66.1478,
+            2.3306
+          ]
+        }
+      },
+      {
+        "case": 21,
+        "language": "ja",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.5583,
+            78.077
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.4677,
+            60.7801
+          ]
+        }
+      },
+      {
+        "case": 22,
+        "language": "ja",
+        "category": "long-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1280,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.6164,
+            1.367
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.6973,
+            1.4652
+          ]
+        }
+      },
+      {
+        "case": 23,
+        "language": "ja",
+        "category": "long-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1280,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.5401,
+            1.5972
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.464,
+            1.4675
+          ]
+        }
+      },
+      {
+        "case": 24,
+        "language": "zh",
+        "category": "long-shared",
+        "expected": "未知",
+        "inputBytes": 976,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            72.2674,
+            2.3664
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            58.5265,
+            2.348
+          ]
+        }
+      },
+      {
+        "case": 25,
+        "language": "zh",
+        "category": "long-shared",
+        "expected": "未知",
+        "inputBytes": 976,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            2.2928,
+            76.5992
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            2.707,
+            58.9212
+          ]
+        }
+      },
+      {
+        "case": 26,
+        "language": "zh",
+        "category": "long-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 960,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            70.2257,
+            2.6009
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            55.1205,
+            2.7522
+          ]
+        }
+      },
+      {
+        "case": 27,
+        "language": "zh",
+        "category": "long-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 960,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            2.086,
+            80.4392
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            2.6022,
+            57.2166
+          ]
+        }
+      },
+      {
+        "case": 28,
+        "language": "zh",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 944,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            56.0587,
+            57.4098
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            55.1367,
+            61.999
+          ]
+        }
+      },
+      {
+        "case": 29,
+        "language": "zh",
+        "category": "long-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 944,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            56.5751,
+            53.5956
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            53.7031,
+            53.0831
+          ]
+        }
+      },
+      {
+        "case": 30,
+        "language": "zh",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 944,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            54.2942,
+            2.3906
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            46.1673,
+            2.2852
+          ]
+        }
+      },
+      {
+        "case": 31,
+        "language": "zh",
+        "category": "long-different-condition",
+        "expected": "1274",
+        "inputBytes": 944,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2085,
+            56.1595
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.3406,
+            45.0266
+          ]
+        }
+      },
+      {
+        "case": 32,
+        "language": "zh",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 928,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            58.3748,
+            2.1225
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            50.1444,
+            2.2535
+          ]
+        }
+      },
+      {
+        "case": 33,
+        "language": "zh",
+        "category": "long-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 928,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.283,
+            52.5317
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.1197,
+            44.893
+          ]
+        }
+      },
+      {
+        "case": 34,
+        "language": "zh",
+        "category": "long-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 944,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.4697,
+            1.1985
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.3514,
+            1.2253
+          ]
+        }
+      },
+      {
+        "case": 35,
+        "language": "zh",
+        "category": "long-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 944,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.1575,
+            1.3815
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.1458,
+            1.2984
+          ]
+        }
+      }
+    ],
+    "extended": [
+      {
+        "case": 0,
+        "language": "en",
+        "category": "expanded-shared",
+        "expected": "Unknown",
+        "inputBytes": 2080,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.3758,
+            2.2764
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            54.3059,
+            2.2528
+          ]
+        }
+      },
+      {
+        "case": 1,
+        "language": "en",
+        "category": "expanded-shared",
+        "expected": "Unknown",
+        "inputBytes": 2080,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.8792,
+            3.0519
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.871,
+            75.1352
+          ]
+        }
+      },
+      {
+        "case": 2,
+        "language": "en",
+        "category": "expanded-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2048,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.4394,
+            2.1944
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            71.4176,
+            2.2076
+          ]
+        }
+      },
+      {
+        "case": 3,
+        "language": "en",
+        "category": "expanded-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2048,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            3.191,
+            2.4085
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            3.9735,
+            69.8658
+          ]
+        }
+      },
+      {
+        "case": 4,
+        "language": "en",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "6503",
+          "httpMs": [
+            2.2578,
+            2.1885
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            93.6485,
+            2.2233
+          ]
+        }
+      },
+      {
+        "case": 5,
+        "language": "en",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "6503",
+          "httpMs": [
+            3.9477,
+            2.8862
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            4.0348,
+            64.5602
+          ]
+        }
+      },
+      {
+        "case": 6,
+        "language": "en",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            3.4002,
+            2.3848
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            76.4529,
+            2.1242
+          ]
+        }
+      },
+      {
+        "case": 7,
+        "language": "en",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.5288,
+            2.2438
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            4.0935,
+            67.07
+          ]
+        }
+      },
+      {
+        "case": 8,
+        "language": "en",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 2016,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.7388,
+            2.1425
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            79.21,
+            2.3151
+          ]
+        }
+      },
+      {
+        "case": 9,
+        "language": "en",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 2016,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.9837,
+            2.9759
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            3.3353,
+            85.736
+          ]
+        }
+      },
+      {
+        "case": 10,
+        "language": "en",
+        "category": "expanded-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2016,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.234,
+            1.3006
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.3812,
+            1.242
+          ]
+        }
+      },
+      {
+        "case": 11,
+        "language": "en",
+        "category": "expanded-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 2016,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.2464,
+            1.3053
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.1072,
+            1.2964
+          ]
+        }
+      },
+      {
+        "case": 12,
+        "language": "en",
+        "category": "native-shared",
+        "expected": "Unknown",
+        "inputBytes": 1376,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.5398,
+            2.0842
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            59.1701,
+            1.9286
+          ]
+        }
+      },
+      {
+        "case": 13,
+        "language": "en",
+        "category": "native-shared",
+        "expected": "Unknown",
+        "inputBytes": 1376,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3962,
+            3.0448
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.7257,
+            63.2657
+          ]
+        }
+      },
+      {
+        "case": 14,
+        "language": "en",
+        "category": "native-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.7074,
+            1.9904
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            49.7384,
+            1.8384
+          ]
+        }
+      },
+      {
+        "case": 15,
+        "language": "en",
+        "category": "native-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3958,
+            2.6225
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.4689,
+            52.9261
+          ]
+        }
+      },
+      {
+        "case": 16,
+        "language": "en",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "6503",
+          "httpMs": [
+            1.6554,
+            2.2514
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            46.0371,
+            1.8835
+          ]
+        }
+      },
+      {
+        "case": 17,
+        "language": "en",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "6503",
+          "httpMs": [
+            2.1978,
+            2.5128
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.0663,
+            49.5188
+          ]
+        }
+      },
+      {
+        "case": 18,
+        "language": "en",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.7982,
+            2.2333
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            46.1084,
+            1.8965
+          ]
+        }
+      },
+      {
+        "case": 19,
+        "language": "en",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1296,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.9974,
+            2.3968
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.5638,
+            51.3691
+          ]
+        }
+      },
+      {
+        "case": 20,
+        "language": "en",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.6801,
+            1.9232
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            61.2778,
+            1.9301
+          ]
+        }
+      },
+      {
+        "case": 21,
+        "language": "en",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3343,
+            2.7948
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.6073,
+            67.2709
+          ]
+        }
+      },
+      {
+        "case": 22,
+        "language": "en",
+        "category": "native-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.2542,
+            1.3009
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.5312,
+            1.3704
+          ]
+        }
+      },
+      {
+        "case": 23,
+        "language": "en",
+        "category": "native-target-unlabelled",
+        "expected": "Unknown",
+        "inputBytes": 1264,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.2473,
+            2.084
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.1879,
+            2.0685
+          ]
+        }
+      },
+      {
+        "case": 24,
+        "language": "en",
+        "category": "expanded-native-paraphrase",
+        "expected": "6503",
+        "inputBytes": 2160,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            1.7909,
+            2.1812
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            84.8416,
+            27.169
+          ]
+        }
+      },
+      {
+        "case": 25,
+        "language": "en",
+        "category": "expanded-native-paraphrase",
+        "expected": "6503",
+        "inputBytes": 2160,
+        "before": {
+          "answer": "Unknown",
+          "httpMs": [
+            2.7249,
+            2.7649
+          ]
+        },
+        "after": {
+          "answer": "Unknown",
+          "httpMs": [
+            26.0699,
+            91.8377
+          ]
+        }
+      },
+      {
+        "case": 26,
+        "language": "ja",
+        "category": "expanded-shared",
+        "expected": "不明",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.8905,
+            2.3316
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            92.7322,
+            2.1105
+          ]
+        }
+      },
+      {
+        "case": 27,
+        "language": "ja",
+        "category": "expanded-shared",
+        "expected": "不明",
+        "inputBytes": 2032,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2255,
+            2.7618
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            2.6876,
+            97.0889
+          ]
+        }
+      },
+      {
+        "case": 28,
+        "language": "ja",
+        "category": "expanded-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.1946,
+            1.3497
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.2766,
+            1.3647
+          ]
+        }
+      },
+      {
+        "case": 29,
+        "language": "ja",
+        "category": "expanded-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.1776,
+            2.122
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.1595,
+            2.0115
+          ]
+        }
+      },
+      {
+        "case": 30,
+        "language": "ja",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1936,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.4022,
+            1.9702
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            69.297,
+            18.2057
+          ]
+        }
+      },
+      {
+        "case": 31,
+        "language": "ja",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1936,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            2.5591,
+            2.6106
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            18.7654,
+            76.9929
+          ]
+        }
+      },
+      {
+        "case": 32,
+        "language": "ja",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 1936,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.8703,
+            2.0501
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            69.001,
+            1.9784
+          ]
+        }
+      },
+      {
+        "case": 33,
+        "language": "ja",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 1936,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.204,
+            2.7408
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.5238,
+            74.7257
+          ]
+        }
+      },
+      {
+        "case": 34,
+        "language": "ja",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.5363,
+            1.9157
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            83.3908,
+            1.9519
+          ]
+        }
+      },
+      {
+        "case": 35,
+        "language": "ja",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.122,
+            2.4804
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.8974,
+            89.9117
+          ]
+        }
+      },
+      {
+        "case": 36,
+        "language": "ja",
+        "category": "expanded-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.4127,
+            1.3636
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.5116,
+            1.8399
+          ]
+        }
+      },
+      {
+        "case": 37,
+        "language": "ja",
+        "category": "expanded-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 2000,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.3959,
+            1.6927
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.3256,
+            1.4141
+          ]
+        }
+      },
+      {
+        "case": 38,
+        "language": "ja",
+        "category": "native-shared",
+        "expected": "不明",
+        "inputBytes": 1392,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.4392,
+            2.2114
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            71.3415,
+            1.8219
+          ]
+        }
+      },
+      {
+        "case": 39,
+        "language": "ja",
+        "category": "native-shared",
+        "expected": "不明",
+        "inputBytes": 1392,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.1018,
+            2.2864
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            2.7311,
+            74.6082
+          ]
+        }
+      },
+      {
+        "case": 40,
+        "language": "ja",
+        "category": "native-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1344,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.2134,
+            1.406
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.2295,
+            1.387
+          ]
+        }
+      },
+      {
+        "case": 41,
+        "language": "ja",
+        "category": "native-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1344,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.1133,
+            1.9736
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.0423,
+            1.713
+          ]
+        }
+      },
+      {
+        "case": 42,
+        "language": "ja",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1280,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            463.4174,
+            71.056
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            58.9297,
+            68.9682
+          ]
+        }
+      },
+      {
+        "case": 43,
+        "language": "ja",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1280,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            59.2734,
+            71.2348
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            61.0766,
+            63.95
+          ]
+        }
+      },
+      {
+        "case": 44,
+        "language": "ja",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2282,
+            1.9689
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            47.6898,
+            1.7511
+          ]
+        }
+      },
+      {
+        "case": 45,
+        "language": "ja",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.1748,
+            2.4853
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.4642,
+            49.3384
+          ]
+        }
+      },
+      {
+        "case": 46,
+        "language": "ja",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.6575,
+            1.9175
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            63.1737,
+            1.7372
+          ]
+        }
+      },
+      {
+        "case": 47,
+        "language": "ja",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.1365,
+            2.3439
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.3417,
+            63.5465
+          ]
+        }
+      },
+      {
+        "case": 48,
+        "language": "ja",
+        "category": "native-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.2489,
+            1.3302
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.4412,
+            1.4083
+          ]
+        }
+      },
+      {
+        "case": 49,
+        "language": "ja",
+        "category": "native-target-unlabelled",
+        "expected": "不明",
+        "inputBytes": 1328,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.3389,
+            1.6025
+          ]
+        },
+        "after": {
+          "answer": "不明",
+          "httpMs": [
+            1.3234,
+            2.0263
+          ]
+        }
+      },
+      {
+        "case": 50,
+        "language": "ja",
+        "category": "expanded-native-paraphrase",
+        "expected": "6503",
+        "inputBytes": 2080,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            1.7081,
+            1.6648
+          ]
+        },
+        "after": {
+          "answer": "6503",
+          "httpMs": [
+            96.0979,
+            29.1318
+          ]
+        }
+      },
+      {
+        "case": 51,
+        "language": "ja",
+        "category": "expanded-native-paraphrase",
+        "expected": "6503",
+        "inputBytes": 2080,
+        "before": {
+          "answer": "不明",
+          "httpMs": [
+            2.7332,
+            2.0843
+          ]
+        },
+        "after": {
+          "answer": "6503",
+          "httpMs": [
+            28.88,
+            96.362
+          ]
+        }
+      },
+      {
+        "case": 52,
+        "language": "zh",
+        "category": "expanded-shared",
+        "expected": "未知",
+        "inputBytes": 1616,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.7715,
+            1.9664
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            79.5596,
+            1.799
+          ]
+        }
+      },
+      {
+        "case": 53,
+        "language": "zh",
+        "category": "expanded-shared",
+        "expected": "未知",
+        "inputBytes": 1616,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.4348,
+            2.3252
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            2.7477,
+            78.3753
+          ]
+        }
+      },
+      {
+        "case": 54,
+        "language": "zh",
+        "category": "expanded-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1584,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.8361,
+            2.13
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            87.7502,
+            1.8644
+          ]
+        }
+      },
+      {
+        "case": 55,
+        "language": "zh",
+        "category": "expanded-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1584,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.1718,
+            2.3339
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            3.0242,
+            71.8555
+          ]
+        }
+      },
+      {
+        "case": 56,
+        "language": "zh",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1552,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.6844,
+            1.9423
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            66.9864,
+            22.1512
+          ]
+        }
+      },
+      {
+        "case": 57,
+        "language": "zh",
+        "category": "expanded-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1552,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            2.7867,
+            2.2978
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            24.3114,
+            72.7328
+          ]
+        }
+      },
+      {
+        "case": 58,
+        "language": "zh",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 1584,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.326,
+            1.9128
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            70.1175,
+            1.8229
+          ]
+        }
+      },
+      {
+        "case": 59,
+        "language": "zh",
+        "category": "expanded-different-condition",
+        "expected": "1274",
+        "inputBytes": 1584,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2717,
+            2.2285
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.733,
+            64.9964
+          ]
+        }
+      },
+      {
+        "case": 60,
+        "language": "zh",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1536,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.6343,
+            1.9398
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            76.1222,
+            1.7558
+          ]
+        }
+      },
+      {
+        "case": 61,
+        "language": "zh",
+        "category": "expanded-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 1536,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2181,
+            2.2752
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.7912,
+            70.1492
+          ]
+        }
+      },
+      {
+        "case": 62,
+        "language": "zh",
+        "category": "expanded-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1568,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.4678,
+            1.1868
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.7442,
+            1.2863
+          ]
+        }
+      },
+      {
+        "case": 63,
+        "language": "zh",
+        "category": "expanded-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1568,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.9267,
+            1.3148
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.5624,
+            1.316
+          ]
+        }
+      },
+      {
+        "case": 64,
+        "language": "zh",
+        "category": "native-shared",
+        "expected": "未知",
+        "inputBytes": 1072,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.5425,
+            1.8493
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            67.1963,
+            1.7332
+          ]
+        }
+      },
+      {
+        "case": 65,
+        "language": "zh",
+        "category": "native-shared",
+        "expected": "未知",
+        "inputBytes": 1072,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2702,
+            2.1998
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            2.6352,
+            63.4787
+          ]
+        }
+      },
+      {
+        "case": 66,
+        "language": "zh",
+        "category": "native-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1024,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.8107,
+            1.5311
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            64.1558,
+            1.6871
+          ]
+        }
+      },
+      {
+        "case": 67,
+        "language": "zh",
+        "category": "native-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1024,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.2562,
+            3.1555
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            2.118,
+            60.1733
+          ]
+        }
+      },
+      {
+        "case": 68,
+        "language": "zh",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 992,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            60.253,
+            51.7192
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            57.9628,
+            52.381
+          ]
+        }
+      },
+      {
+        "case": 69,
+        "language": "zh",
+        "category": "native-semantic-shared-unlabelled",
+        "expected": "未知",
+        "inputBytes": 992,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            61.1998,
+            427.9968
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            58.3432,
+            49.4133
+          ]
+        }
+      },
+      {
+        "case": 70,
+        "language": "zh",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1056,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.5282,
+            1.7442
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            56.58,
+            1.4518
+          ]
+        }
+      },
+      {
+        "case": 71,
+        "language": "zh",
+        "category": "native-different-condition",
+        "expected": "1274",
+        "inputBytes": 1056,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.7526,
+            2.1192
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.4715,
+            49.4383
+          ]
+        }
+      },
+      {
+        "case": 72,
+        "language": "zh",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 976,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            1.3757,
+            1.7796
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            60.4752,
+            1.5337
+          ]
+        }
+      },
+      {
+        "case": 73,
+        "language": "zh",
+        "category": "native-unrelated-unlabelled",
+        "expected": "1274",
+        "inputBytes": 976,
+        "before": {
+          "answer": "1274",
+          "httpMs": [
+            2.3279,
+            2.1607
+          ]
+        },
+        "after": {
+          "answer": "1274",
+          "httpMs": [
+            2.7424,
+            45.8412
+          ]
+        }
+      },
+      {
+        "case": 74,
+        "language": "zh",
+        "category": "native-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1008,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.3402,
+            1.1195
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.6578,
+            1.1694
+          ]
+        }
+      },
+      {
+        "case": 75,
+        "language": "zh",
+        "category": "native-target-unlabelled",
+        "expected": "未知",
+        "inputBytes": 1008,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.3458,
+            1.8135
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            1.2412,
+            1.9666
+          ]
+        }
+      },
+      {
+        "case": 76,
+        "language": "zh",
+        "category": "expanded-native-paraphrase",
+        "expected": "1274",
+        "inputBytes": 1712,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            1.4456,
+            1.7835
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            100.3306,
+            29.5304
+          ]
+        }
+      },
+      {
+        "case": 77,
+        "language": "zh",
+        "category": "expanded-native-paraphrase",
+        "expected": "1274",
+        "inputBytes": 1712,
+        "before": {
+          "answer": "未知",
+          "httpMs": [
+            2.8327,
+            2.5394
+          ]
+        },
+        "after": {
+          "answer": "未知",
+          "httpMs": [
+            31.9292,
+            85.2763
+          ]
+        }
+      }
+    ]
+  }
+}

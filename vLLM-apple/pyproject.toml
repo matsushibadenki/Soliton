@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-apple"
+version = "0.1.0"
+description = "Memory-aware Apple Silicon runtime control plane for vLLM"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "vLLM-Apple contributors" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.7"]
+coreml = ["numpy>=1.26,<3"]
+
+[project.scripts]
+vllm-apple-local-text = "vllm_apple.local_text:main"
+vllm-apple = "vllm_apple.cli:main"
+vllm-appled = "vllm_apple.daemon:main"
+vllm-apple-soak = "vllm_apple.soak:main"
+vllm-apple-optimize = "vllm_apple.optimizer.cli:main"
+vllm-apple-v2-measure = "vllm_apple.vllm_metal_v2_helper:main"
+vllm-apple-mlx-server = "vllm_apple.mlx_server:main"
+vllm-apple-qwen4-convert-worker = "vllm_apple.qwen4_mlx_conversion_worker:main"
+vllm-apple-release-manifest = "vllm_apple.release_manifest:main"
+vllm-apple-diffusers-worker = "vllm_apple.diffusers_generation_worker:main"
+vllm-apple-mflux-worker = "vllm_apple.mflux_generation_worker:main"
+vllm-apple-mlx-gen-worker = "vllm_apple.mlx_gen_generation_worker:main"
+vllm-apple-device-placement = "vllm_apple.device_placement_cli:main"
+
+[tool.setuptools.packages.find]
+include = ["vllm_apple*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

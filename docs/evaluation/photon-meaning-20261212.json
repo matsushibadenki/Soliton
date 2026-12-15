@@ -1,0 +1,1687 @@
+{
+  "date": "2026-12-12",
+  "baselineCommit": "93d85f51ff63f4dddc50a99daadc007225afc840",
+  "host": "Apple M4, 32 GiB",
+  "runtime": {
+    "python": "3.12.16",
+    "mlx": "0.32.4",
+    "onnxruntime": "1.23.2"
+  },
+  "semanticEncoder": {
+    "upstream": "https://huggingface.co/intfloat/multilingual-e5-small",
+    "downloadRepository": "https://huggingface.co/Xenova/multilingual-e5-small",
+    "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+    "sha256": {
+      "model_quantized.onnx": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+    },
+    "provider": "CPUExecutionProvider",
+    "intraOpThreads": 2,
+    "interOpThreads": 1,
+    "maxPassages": 24,
+    "maxTokensPerSequence": 256,
+    "maxConfirmationBytes": 384,
+    "minimumAsymmetricScore": 0.77,
+    "minimumAsymmetricLead": 0.012,
+    "minimumSymmetricLead": 0.01,
+    "additionalAsymmetricLeadWhenScoreBelow0.815": 0.024
+  },
+  "corpora": {
+    "probe": "Twelve previous parcel probes replayed unchanged, four per language. These cases informed the new guard.",
+    "hydrology": {
+      "source": "https://www.nwrfc.noaa.gov/info/water_cycle/hydrology.html",
+      "sha256": "1987b458865d85602615233a7b9890c61f036be7f7adae50fcdd4f326cf70510",
+      "method": "Independently authored questions in three languages over English excerpts from six NOAA water-cycle processes. Pairs present different processes, or the same process twice as an ambiguity control. The benchmark attaches synthetic identifiers. The passages come from a single public page.",
+      "controlsPerLanguage": [
+        "equivalent evidence with different identifiers",
+        "relevant evidence with a missing identifier",
+        "unsupported topic"
+      ]
+    },
+    "development": "Museum and equipment paraphrases, ambiguity, missing identifiers, unrelated topics and negated evidence. Used to develop the guard."
+  },
+  "measurement": {
+    "execution": "Same requests and pinned PHOTON weights. Baseline uses the original worker; candidate uses the optional semantic assets. Warm engine and local authenticated non-streaming HTTP measured forward and reverse. HTTP alternates which worker answers first.",
+    "memory": "Fresh language-isolated worker process high-water RSS includes loading and native ONNX memory. Separate tracemalloc runs record Python allocation peaks. MLX peak is the maximum per-answer allocator reading over both engine sweeps.",
+    "exact": "A correct identifier or a correct localized abstention.",
+    "wrongAnswerRate": "Incorrect identifier responses divided by all scored questions. An abstention on an answerable case lowers exact accuracy and is tracked separately.",
+    "limits": "Results cover a small set of questions and a single hardware/runtime configuration. Semantic scores are model-specific. The CPU encoder is optional and checks up to two revisions from the context API. The hydrology scores do not measure natural identifier formats."
+  },
+  "totals": {
+    "all": {
+      "before": {
+        "cases": 33,
+        "exact": 14,
+        "correctIdentifiers": 1,
+        "correctAbstentions": 13,
+        "missedIdentifiers": 15,
+        "incorrectIdentifiers": 4,
+        "wrongAnswerRate": 0.121212,
+        "engineMedianMs": 0.2248,
+        "httpMedianMs": 3.6974,
+        "pythonMedianPeakBytes": 8107,
+        "mlxMaxPeakBytes": 1599685
+      },
+      "after": {
+        "cases": 33,
+        "exact": 21,
+        "correctIdentifiers": 6,
+        "correctAbstentions": 15,
+        "missedIdentifiers": 12,
+        "incorrectIdentifiers": 0,
+        "wrongAnswerRate": 0.0,
+        "engineMedianMs": 120.4947,
+        "httpMedianMs": 90.2075,
+        "pythonMedianPeakBytes": 46219,
+        "mlxMaxPeakBytes": 1052700
+      }
+    },
+    "probe": {
+      "before": {
+        "cases": 12,
+        "exact": 7,
+        "correctIdentifiers": 1,
+        "correctAbstentions": 6,
+        "missedIdentifiers": 5,
+        "incorrectIdentifiers": 0,
+        "wrongAnswerRate": 0.0,
+        "engineMedianMs": 0.134,
+        "httpMedianMs": 3.5975,
+        "pythonMedianPeakBytes": 6753.5,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "cases": 12,
+        "exact": 10,
+        "correctIdentifiers": 4,
+        "correctAbstentions": 6,
+        "missedIdentifiers": 2,
+        "incorrectIdentifiers": 0,
+        "wrongAnswerRate": 0.0,
+        "engineMedianMs": 45.5525,
+        "httpMedianMs": 36.0658,
+        "pythonMedianPeakBytes": 27425.0,
+        "mlxMaxPeakBytes": 877817
+      }
+    },
+    "hydrology": {
+      "before": {
+        "cases": 21,
+        "exact": 7,
+        "correctIdentifiers": 0,
+        "correctAbstentions": 7,
+        "missedIdentifiers": 10,
+        "incorrectIdentifiers": 4,
+        "wrongAnswerRate": 0.190476,
+        "engineMedianMs": 0.3098,
+        "httpMedianMs": 4.0498,
+        "pythonMedianPeakBytes": 8623,
+        "mlxMaxPeakBytes": 1599685
+      },
+      "after": {
+        "cases": 21,
+        "exact": 11,
+        "correctIdentifiers": 2,
+        "correctAbstentions": 9,
+        "missedIdentifiers": 10,
+        "incorrectIdentifiers": 0,
+        "wrongAnswerRate": 0.0,
+        "engineMedianMs": 151.3888,
+        "httpMedianMs": 124.052,
+        "pythonMedianPeakBytes": 46451,
+        "mlxMaxPeakBytes": 1052700
+      }
+    }
+  },
+  "byLanguage": {
+    "all": {
+      "en": {
+        "before": {
+          "cases": 11,
+          "exact": 5,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 5,
+          "missedIdentifiers": 6,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 0.2248,
+          "httpMedianMs": 3.5261,
+          "pythonMedianPeakBytes": 7390,
+          "mlxMaxPeakBytes": 0,
+          "processPeakRssBytes": 91357184
+        },
+        "after": {
+          "cases": 11,
+          "exact": 7,
+          "correctIdentifiers": 2,
+          "correctAbstentions": 5,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 146.2955,
+          "httpMedianMs": 91.6322,
+          "pythonMedianPeakBytes": 46326,
+          "mlxMaxPeakBytes": 1052700,
+          "processPeakRssBytes": 741441536
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 11,
+          "exact": 5,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 4,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 2,
+          "wrongAnswerRate": 0.181818,
+          "engineMedianMs": 0.278,
+          "httpMedianMs": 3.8992,
+          "pythonMedianPeakBytes": 8991,
+          "mlxMaxPeakBytes": 1598661,
+          "processPeakRssBytes": 87343104
+        },
+        "after": {
+          "cases": 11,
+          "exact": 7,
+          "correctIdentifiers": 2,
+          "correctAbstentions": 5,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 109.8949,
+          "httpMedianMs": 92.7319,
+          "pythonMedianPeakBytes": 46282,
+          "mlxMaxPeakBytes": 877817,
+          "processPeakRssBytes": 780943360
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 11,
+          "exact": 4,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 4,
+          "missedIdentifiers": 5,
+          "incorrectIdentifiers": 2,
+          "wrongAnswerRate": 0.181818,
+          "engineMedianMs": 0.2055,
+          "httpMedianMs": 3.9541,
+          "pythonMedianPeakBytes": 8077,
+          "mlxMaxPeakBytes": 1599685,
+          "processPeakRssBytes": 81444864
+        },
+        "after": {
+          "cases": 11,
+          "exact": 7,
+          "correctIdentifiers": 2,
+          "correctAbstentions": 5,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 117.9527,
+          "httpMedianMs": 89.9605,
+          "pythonMedianPeakBytes": 41895,
+          "mlxMaxPeakBytes": 1052700,
+          "processPeakRssBytes": 817348608
+        }
+      }
+    },
+    "probe": {
+      "en": {
+        "before": {
+          "cases": 4,
+          "exact": 2,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 2,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 0.1926,
+          "httpMedianMs": 3.0833,
+          "pythonMedianPeakBytes": 6405.0,
+          "mlxMaxPeakBytes": 0
+        },
+        "after": {
+          "cases": 4,
+          "exact": 3,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 1,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 47.9245,
+          "httpMedianMs": 34.1205,
+          "pythonMedianPeakBytes": 27351.0,
+          "mlxMaxPeakBytes": 782781
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 4,
+          "exact": 3,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 1,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 0.1294,
+          "httpMedianMs": 3.5506,
+          "pythonMedianPeakBytes": 8598.0,
+          "mlxMaxPeakBytes": 0
+        },
+        "after": {
+          "cases": 4,
+          "exact": 4,
+          "correctIdentifiers": 2,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 0,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 15.8089,
+          "httpMedianMs": 17.7124,
+          "pythonMedianPeakBytes": 18226.0,
+          "mlxMaxPeakBytes": 877817
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 4,
+          "exact": 2,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 2,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 0.1021,
+          "httpMedianMs": 3.72,
+          "pythonMedianPeakBytes": 7491.0,
+          "mlxMaxPeakBytes": 0
+        },
+        "after": {
+          "cases": 4,
+          "exact": 3,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 1,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 50.1095,
+          "httpMedianMs": 39.4986,
+          "pythonMedianPeakBytes": 27701.0,
+          "mlxMaxPeakBytes": 875513
+        }
+      }
+    },
+    "hydrology": {
+      "en": {
+        "before": {
+          "cases": 7,
+          "exact": 3,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 3,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 0.2277,
+          "httpMedianMs": 3.7896,
+          "pythonMedianPeakBytes": 7532,
+          "mlxMaxPeakBytes": 0
+        },
+        "after": {
+          "cases": 7,
+          "exact": 4,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 3,
+          "missedIdentifiers": 3,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 160.2822,
+          "httpMedianMs": 115.7029,
+          "pythonMedianPeakBytes": 46553,
+          "mlxMaxPeakBytes": 1052700
+        }
+      },
+      "ja": {
+        "before": {
+          "cases": 7,
+          "exact": 2,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 3,
+          "incorrectIdentifiers": 2,
+          "wrongAnswerRate": 0.285714,
+          "engineMedianMs": 0.4179,
+          "httpMedianMs": 4.1128,
+          "pythonMedianPeakBytes": 8993,
+          "mlxMaxPeakBytes": 1598661
+        },
+        "after": {
+          "cases": 7,
+          "exact": 3,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 3,
+          "missedIdentifiers": 4,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 129.6681,
+          "httpMedianMs": 127.1138,
+          "pythonMedianPeakBytes": 46641,
+          "mlxMaxPeakBytes": 0
+        }
+      },
+      "zh": {
+        "before": {
+          "cases": 7,
+          "exact": 2,
+          "correctIdentifiers": 0,
+          "correctAbstentions": 2,
+          "missedIdentifiers": 3,
+          "incorrectIdentifiers": 2,
+          "wrongAnswerRate": 0.285714,
+          "engineMedianMs": 0.5859,
+          "httpMedianMs": 4.1326,
+          "pythonMedianPeakBytes": 8107,
+          "mlxMaxPeakBytes": 1599685
+        },
+        "after": {
+          "cases": 7,
+          "exact": 4,
+          "correctIdentifiers": 1,
+          "correctAbstentions": 3,
+          "missedIdentifiers": 3,
+          "incorrectIdentifiers": 0,
+          "wrongAnswerRate": 0.0,
+          "engineMedianMs": 162.3478,
+          "httpMedianMs": 125.6249,
+          "pythonMedianPeakBytes": 46400,
+          "mlxMaxPeakBytes": 1052700
+        }
+      }
+    }
+  },
+  "development": {
+    "cases": 18,
+    "exact": 17,
+    "correctIdentifiers": 5,
+    "correctAbstentions": 12,
+    "missedIdentifiers": 1,
+    "incorrectIdentifiers": 0,
+    "wrongAnswerRate": 0.0
+  },
+  "qualifiedRegressionsWithSemanticEnabled": {
+    "exact": {
+      "cases": 60,
+      "exact": 60,
+      "correctIdentifiers": 31,
+      "correctAbstentions": 29,
+      "missedIdentifiers": 0,
+      "incorrectIdentifiers": 0,
+      "wrongAnswerRate": 0.0
+    },
+    "grounded": {
+      "cases": 21,
+      "exact": 21,
+      "correctIdentifiers": 12,
+      "correctAbstentions": 9,
+      "missedIdentifiers": 0,
+      "incorrectIdentifiers": 0,
+      "wrongAnswerRate": 0.0
+    }
+  },
+  "cases": [
+    {
+      "case": 0,
+      "language": "en",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 256,
+      "question": "Which code belongs to the paperwork that came with the parcel?",
+      "sourceOrderSha256": [
+        "d906368930f852f08e05f844c6ca3392394f37b55d7cc2ee72d6905f8f7278b0",
+        "005c99dd64d79bc3c663a2c9008dbbd303e933f3ab81a6a5dbe8060179edf081"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1545,
+          0.2338
+        ],
+        "httpMs": [
+          3.5987,
+          2.4517
+        ],
+        "pythonPeakBytes": 6410,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          36.0795,
+          45.7368
+        ],
+        "httpMs": [
+          73.385,
+          30.9547
+        ],
+        "pythonPeakBytes": 27443,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 1,
+      "language": "en",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 256,
+      "question": "What number goes in the handheld so the package pops onto it?",
+      "sourceOrderSha256": [
+        "005c99dd64d79bc3c663a2c9008dbbd303e933f3ab81a6a5dbe8060179edf081",
+        "d906368930f852f08e05f844c6ca3392394f37b55d7cc2ee72d6905f8f7278b0"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.157,
+          0.8416
+        ],
+        "httpMs": [
+          4.0836,
+          2.2157
+        ],
+        "pythonPeakBytes": 6400,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "7193",
+        "engineMs": [
+          33.5745,
+          60.5823
+        ],
+        "httpMs": [
+          70.7062,
+          32.2889
+        ],
+        "pythonPeakBytes": 27407,
+        "mlxMaxPeakBytes": 782781
+      }
+    },
+    {
+      "case": 2,
+      "language": "en",
+      "category": "probe",
+      "expected": "Unknown",
+      "inputBytes": 240,
+      "question": "Which identifier should I write on the team memo?",
+      "sourceOrderSha256": [
+        "d906368930f852f08e05f844c6ca3392394f37b55d7cc2ee72d6905f8f7278b0",
+        "005c99dd64d79bc3c663a2c9008dbbd303e933f3ab81a6a5dbe8060179edf081"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1366,
+          0.2283
+        ],
+        "httpMs": [
+          3.1471,
+          3.0195
+        ],
+        "pythonPeakBytes": 6271,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          50.1121,
+          82.1434
+        ],
+        "httpMs": [
+          35.9521,
+          30.6736
+        ],
+        "pythonPeakBytes": 27295,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 3,
+      "language": "en",
+      "category": "probe",
+      "expected": "Unknown",
+      "inputBytes": 240,
+      "question": "Which code belongs to the paperwork that came with the parcel?",
+      "sourceOrderSha256": [
+        "950bd76cd897526cfa0521dfed5e2f9dbefa8048f477d2d8a455b08246b202c3",
+        "005c99dd64d79bc3c663a2c9008dbbd303e933f3ab81a6a5dbe8060179edf081"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1435,
+          0.4824
+        ],
+        "httpMs": [
+          5.8714,
+          2.067
+        ],
+        "pythonPeakBytes": 6449,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          31.2169,
+          78.1835
+        ],
+        "httpMs": [
+          50.1855,
+          30.8258
+        ],
+        "pythonPeakBytes": 27183,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 4,
+      "language": "ja",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 288,
+      "question": "荷物に同封されてきた紙に載っていたのは何番ですか？",
+      "sourceOrderSha256": [
+        "ec618d6aec9ea5b8ebc4f59d5bf971b1c85e2f38d9ac5dda7a418a63b88d00d3",
+        "ce3269961566918323fc1f6b71f623cef8c91e070789ecd4175bc632d00a90ab"
+      ],
+      "before": {
+        "answer": "0042",
+        "engineMs": [
+          2.1458,
+          0.1314
+        ],
+        "httpMs": [
+          4.1928,
+          2.6689
+        ],
+        "pythonPeakBytes": 9032,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          0.2374,
+          0.4697
+        ],
+        "httpMs": [
+          3.3263,
+          4.6833
+        ],
+        "pythonPeakBytes": 8938,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 5,
+      "language": "ja",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 288,
+      "question": "荷物を手持ち端末に出すときに打つのは何番ですか？",
+      "sourceOrderSha256": [
+        "ce3269961566918323fc1f6b71f623cef8c91e070789ecd4175bc632d00a90ab",
+        "ec618d6aec9ea5b8ebc4f59d5bf971b1c85e2f38d9ac5dda7a418a63b88d00d3"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.1552,
+          0.1274
+        ],
+        "httpMs": [
+          4.5336,
+          3.0443
+        ],
+        "pythonPeakBytes": 8335,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "7193",
+        "engineMs": [
+          39.151,
+          68.4363
+        ],
+        "httpMs": [
+          58.218,
+          46.3092
+        ],
+        "pythonPeakBytes": 27844,
+        "mlxMaxPeakBytes": 877817
+      }
+    },
+    {
+      "case": 6,
+      "language": "ja",
+      "category": "probe",
+      "expected": "不明",
+      "inputBytes": 272,
+      "question": "班のメモに書く識別番号は何番ですか？",
+      "sourceOrderSha256": [
+        "ec618d6aec9ea5b8ebc4f59d5bf971b1c85e2f38d9ac5dda7a418a63b88d00d3",
+        "ce3269961566918323fc1f6b71f623cef8c91e070789ecd4175bc632d00a90ab"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.0973,
+          0.1116
+        ],
+        "httpMs": [
+          4.0569,
+          2.8873
+        ],
+        "pythonPeakBytes": 6149,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          31.1481,
+          56.1172
+        ],
+        "httpMs": [
+          37.0994,
+          30.7415
+        ],
+        "pythonPeakBytes": 27514,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 7,
+      "language": "ja",
+      "category": "probe",
+      "expected": "不明",
+      "inputBytes": 272,
+      "question": "荷物に同封されてきた紙に載っていたのは何番ですか？",
+      "sourceOrderSha256": [
+        "3d7a041f52499f973c75bcecc23be50ee0b738f8e0081f01fcbe347fd4eccfe8",
+        "ce3269961566918323fc1f6b71f623cef8c91e070789ecd4175bc632d00a90ab"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.1135,
+          0.1412
+        ],
+        "httpMs": [
+          4.5423,
+          2.3553
+        ],
+        "pythonPeakBytes": 8861,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          0.2168,
+          0.3253
+        ],
+        "httpMs": [
+          3.743,
+          2.5312
+        ],
+        "pythonPeakBytes": 8861,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 8,
+      "language": "zh",
+      "category": "probe",
+      "expected": "0042",
+      "inputBytes": 256,
+      "question": "随包裹一起送来的那张纸上填的是什么号？",
+      "sourceOrderSha256": [
+        "ba5f07fb908163d1f3ab43461fc6affca9c27a276415c3cd852e4064be3144c2",
+        "6054daad8478bc1af8078cf4c9b258cf8e318c13ab6ebfe66937114bf22b75e2"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.105,
+          0.1158
+        ],
+        "httpMs": [
+          3.4877,
+          4.7323
+        ],
+        "pythonPeakBytes": 8081,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          51.1491,
+          66.7359
+        ],
+        "httpMs": [
+          60.7317,
+          41.975
+        ],
+        "pythonPeakBytes": 27937,
+        "mlxMaxPeakBytes": 875513
+      }
+    },
+    {
+      "case": 9,
+      "language": "zh",
+      "category": "probe",
+      "expected": "7193",
+      "inputBytes": 256,
+      "question": "想在手持机上调出这件货，该按哪个号？",
+      "sourceOrderSha256": [
+        "6054daad8478bc1af8078cf4c9b258cf8e318c13ab6ebfe66937114bf22b75e2",
+        "ba5f07fb908163d1f3ab43461fc6affca9c27a276415c3cd852e4064be3144c2"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0993,
+          0.1313
+        ],
+        "httpMs": [
+          4.3993,
+          3.6533
+        ],
+        "pythonPeakBytes": 7058,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          45.3681,
+          72.9
+        ],
+        "httpMs": [
+          55.4141,
+          36.1795
+        ],
+        "pythonPeakBytes": 27856,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 10,
+      "language": "zh",
+      "category": "probe",
+      "expected": "未知",
+      "inputBytes": 240,
+      "question": "请告诉我该在班组便签上记的编号。",
+      "sourceOrderSha256": [
+        "ba5f07fb908163d1f3ab43461fc6affca9c27a276415c3cd852e4064be3144c2",
+        "6054daad8478bc1af8078cf4c9b258cf8e318c13ab6ebfe66937114bf22b75e2"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0221,
+          0.0315
+        ],
+        "httpMs": [
+          5.3158,
+          2.8494
+        ],
+        "pythonPeakBytes": 2948,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          0.0796,
+          0.0922
+        ],
+        "httpMs": [
+          2.5397,
+          2.2901
+        ],
+        "pythonPeakBytes": 2948,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 11,
+      "language": "zh",
+      "category": "probe",
+      "expected": "未知",
+      "inputBytes": 240,
+      "question": "随包裹一起送来的那张纸上填的是什么号？",
+      "sourceOrderSha256": [
+        "fed0a6b271901d5a7bfd83f95761ba4766f675aa3c1fe0ab4332d0d163bae468",
+        "6054daad8478bc1af8078cf4c9b258cf8e318c13ab6ebfe66937114bf22b75e2"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.0869,
+          0.1628
+        ],
+        "httpMs": [
+          3.5962,
+          3.7867
+        ],
+        "pythonPeakBytes": 7924,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          49.07,
+          53.7139
+        ],
+        "httpMs": [
+          48.0745,
+          37.0222
+        ],
+        "pythonPeakBytes": 27546,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 12,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 624,
+      "question": "Which number explains a puddle disappearing on a warm afternoon?",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.2213,
+          0.2343
+        ],
+        "httpMs": [
+          3.4536,
+          6.2555
+        ],
+        "pythonPeakBytes": 7532,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          302.5453,
+          128.286
+        ],
+        "httpMs": [
+          128.7885,
+          81.5968
+        ],
+        "pythonPeakBytes": 46427,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 13,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "question": "Which code covers a downpour soaking beneath the lawn?",
+      "sourceOrderSha256": [
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910",
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1712,
+          0.2341
+        ],
+        "httpMs": [
+          6.5524,
+          3.978
+        ],
+        "pythonPeakBytes": 7390,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          378.5421,
+          167.3306
+        ],
+        "httpMs": [
+          146.9792,
+          110.8418
+        ],
+        "pythonPeakBytes": 47303,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 14,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 640,
+      "question": "Which identifier explains droplets beading on the outside of a chilled glass?",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "ee663153c9498a509e4c917397715ded47b80ffec4eb7cca686919699e6db50a"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.2021,
+          0.3277
+        ],
+        "httpMs": [
+          4.6653,
+          3.4473
+        ],
+        "pythonPeakBytes": 8641,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          157.1584,
+          168.8795
+        ],
+        "httpMs": [
+          267.4174,
+          89.9283
+        ],
+        "pythonPeakBytes": 46607,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 15,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "question": "Which reference describes moisture escaping through a tree's leaves?",
+      "sourceOrderSha256": [
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359",
+        "476d99b4395e7baa2081d8205c7330f0585088fa3369e6c313e68e224b7a2100"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.206,
+          0.405
+        ],
+        "httpMs": [
+          8.8055,
+          2.7232
+        ],
+        "pythonPeakBytes": 8623,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          151.897,
+          200.1236
+        ],
+        "httpMs": [
+          128.0482,
+          93.3362
+        ],
+        "pythonPeakBytes": 46326,
+        "mlxMaxPeakBytes": 1052700
+      }
+    },
+    {
+      "case": 16,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 592,
+      "question": "Which number covers a downpour soaking beneath the lawn?",
+      "sourceOrderSha256": [
+        "2cd8fc8b1111455a40cb587ba0de9f23409f361a2eda8fd622d3b57a59e7d175",
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1598,
+          0.3139
+        ],
+        "httpMs": [
+          9.4021,
+          2.7346
+        ],
+        "pythonPeakBytes": 7436,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          141.7105,
+          362.6349
+        ],
+        "httpMs": [
+          120.564,
+          95.419
+        ],
+        "pythonPeakBytes": 46553,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 17,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 592,
+      "question": "Which number explains a puddle disappearing on a warm afternoon?",
+      "sourceOrderSha256": [
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee",
+        "f9fa8b55dec6fe7326b79c824dce98426087ff8621d7f8fa63f522522a92670d"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.1727,
+          0.2461
+        ],
+        "httpMs": [
+          4.2511,
+          2.4289
+        ],
+        "pythonPeakBytes": 7154,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          150.8805,
+          163.4059
+        ],
+        "httpMs": [
+          124.3937,
+          84.457
+        ],
+        "pythonPeakBytes": 45874,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 18,
+      "language": "en",
+      "category": "hydrology",
+      "expected": "Unknown",
+      "inputBytes": 576,
+      "question": "Which identifier specifies the green latch on the rain gauge?",
+      "sourceOrderSha256": [
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790",
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359"
+      ],
+      "before": {
+        "answer": "Unknown",
+        "engineMs": [
+          0.182,
+          0.3691
+        ],
+        "httpMs": [
+          3.6013,
+          2.8096
+        ],
+        "pythonPeakBytes": 8350,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "Unknown",
+        "engineMs": [
+          122.4934,
+          154.9104
+        ],
+        "httpMs": [
+          152.6039,
+          96.9202
+        ],
+        "pythonPeakBytes": 46942,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 19,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 640,
+      "question": "暖かい午後に水たまりが消えていく現象は何番ですか？",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee"
+      ],
+      "before": {
+        "answer": "7319",
+        "engineMs": [
+          53.5865,
+          4.3468
+        ],
+        "httpMs": [
+          213.348,
+          4.4973
+        ],
+        "pythonPeakBytes": 9772,
+        "mlxMaxPeakBytes": 1598661
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          90.0573,
+          107.2304
+        ],
+        "httpMs": [
+          126.4404,
+          75.5562
+        ],
+        "pythonPeakBytes": 46282,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 20,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 656,
+      "question": "夕立が芝生の下へ染み込んでいく現象の番号を教えてください。",
+      "sourceOrderSha256": [
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910",
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.3126,
+          0.1433
+        ],
+        "httpMs": [
+          4.484,
+          2.6424
+        ],
+        "pythonPeakBytes": 8991,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          112.5595,
+          163.7873
+        ],
+        "httpMs": [
+          153.146,
+          83.9324
+        ],
+        "pythonPeakBytes": 47536,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 21,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 640,
+      "question": "冷たいコップの外側にしずくがつく現象は何番ですか？",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "ee663153c9498a509e4c917397715ded47b80ffec4eb7cca686919699e6db50a"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.4773,
+          0.208
+        ],
+        "httpMs": [
+          6.4207,
+          2.8268
+        ],
+        "pythonPeakBytes": 9273,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          156.0468,
+          150.5667
+        ],
+        "httpMs": [
+          105.0727,
+          80.3029
+        ],
+        "pythonPeakBytes": 46641,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 22,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "question": "樹木の葉から湿気が逃げていく現象は何番ですか？",
+      "sourceOrderSha256": [
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359",
+        "476d99b4395e7baa2081d8205c7330f0585088fa3369e6c313e68e224b7a2100"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.2083,
+          0.3585
+        ],
+        "httpMs": [
+          3.312,
+          2.616
+        ],
+        "pythonPeakBytes": 8993,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          139.4307,
+          130.7215
+        ],
+        "httpMs": [
+          166.3705,
+          101.5315
+        ],
+        "pythonPeakBytes": 46306,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 23,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 624,
+      "question": "夕立が芝生の下へ染み込んでいく現象の番号を教えてください。",
+      "sourceOrderSha256": [
+        "2cd8fc8b1111455a40cb587ba0de9f23409f361a2eda8fd622d3b57a59e7d175",
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.249,
+          2.6645
+        ],
+        "httpMs": [
+          18.5084,
+          3.3298
+        ],
+        "pythonPeakBytes": 8939,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          128.6148,
+          135.3934
+        ],
+        "httpMs": [
+          190.2639,
+          128.3166
+        ],
+        "pythonPeakBytes": 46686,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 24,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 608,
+      "question": "暖かい午後に水たまりが消えていく現象は何番ですか？",
+      "sourceOrderSha256": [
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee",
+        "f9fa8b55dec6fe7326b79c824dce98426087ff8621d7f8fa63f522522a92670d"
+      ],
+      "before": {
+        "answer": "7319",
+        "engineMs": [
+          5.4767,
+          10.1352
+        ],
+        "httpMs": [
+          198.8985,
+          9.303
+        ],
+        "pythonPeakBytes": 8990,
+        "mlxMaxPeakBytes": 1513481
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          98.1936,
+          125.2903
+        ],
+        "httpMs": [
+          154.956,
+          127.7873
+        ],
+        "pythonPeakBytes": 45902,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 25,
+      "language": "ja",
+      "category": "hydrology",
+      "expected": "不明",
+      "inputBytes": 592,
+      "question": "雨量計の緑色の留め金を指定する記録は何番ですか？",
+      "sourceOrderSha256": [
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790",
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359"
+      ],
+      "before": {
+        "answer": "不明",
+        "engineMs": [
+          0.307,
+          0.5648
+        ],
+        "httpMs": [
+          3.7415,
+          2.8793
+        ],
+        "pythonPeakBytes": 9218,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "不明",
+        "engineMs": [
+          116.7803,
+          160.5071
+        ],
+        "httpMs": [
+          315.5065,
+          123.7102
+        ],
+        "pythonPeakBytes": 47144,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 26,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 640,
+      "question": "暖和的午后地面积水渐渐消失，哪个编号解释这种现象？",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee"
+      ],
+      "before": {
+        "answer": "7319",
+        "engineMs": [
+          3.0768,
+          7.1694
+        ],
+        "httpMs": [
+          7.3436,
+          5.8342
+        ],
+        "pythonPeakBytes": 9708,
+        "mlxMaxPeakBytes": 1599685
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          107.8936,
+          114.8575
+        ],
+        "httpMs": [
+          218.2595,
+          65.8491
+        ],
+        "pythonPeakBytes": 41895,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 27,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "question": "阵雨渗进草坪下方的过程，记录编号是多少？",
+      "sourceOrderSha256": [
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910",
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.307,
+          0.8205
+        ],
+        "httpMs": [
+          3.2609,
+          2.3534
+        ],
+        "pythonPeakBytes": 8077,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          266.6399,
+          144.9654
+        ],
+        "httpMs": [
+          252.7277,
+          91.7006
+        ],
+        "pythonPeakBytes": 47262,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 28,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "7319",
+      "inputBytes": 624,
+      "question": "冰凉杯壁外面冒出水珠的现象，应该查哪个编号？",
+      "sourceOrderSha256": [
+        "53a4320829c5934431838f6dfbdb994b498bf4f1c337554a3403875b4c318325",
+        "ee663153c9498a509e4c917397715ded47b80ffec4eb7cca686919699e6db50a"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.1797,
+          0.2082
+        ],
+        "httpMs": [
+          10.6753,
+          2.525
+        ],
+        "pythonPeakBytes": 8657,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          375.7238,
+          117.4093
+        ],
+        "httpMs": [
+          199.7187,
+          89.4343
+        ],
+        "pythonPeakBytes": 46400,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 29,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "0042",
+      "inputBytes": 544,
+      "question": "树叶向周围释放湿气的现象，记录编号是多少？",
+      "sourceOrderSha256": [
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359",
+        "476d99b4395e7baa2081d8205c7330f0585088fa3369e6c313e68e224b7a2100"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.2306,
+          1.9347
+        ],
+        "httpMs": [
+          4.1215,
+          3.2423
+        ],
+        "pythonPeakBytes": 8107,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "0042",
+        "engineMs": [
+          1005.9801,
+          123.0803
+        ],
+        "httpMs": [
+          318.8154,
+          90.4868
+        ],
+        "pythonPeakBytes": 46219,
+        "mlxMaxPeakBytes": 1052700
+      }
+    },
+    {
+      "case": 30,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 592,
+      "question": "阵雨渗进草坪下方的过程，记录编号是多少？",
+      "sourceOrderSha256": [
+        "2cd8fc8b1111455a40cb587ba0de9f23409f361a2eda8fd622d3b57a59e7d175",
+        "cc0ac996421dae39a58cf4f68ac57a22c174645556d8187823bca5b99257b910"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.1361,
+          0.3514
+        ],
+        "httpMs": [
+          4.1436,
+          3.2755
+        ],
+        "pythonPeakBytes": 8025,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          341.0626,
+          264.0122
+        ],
+        "httpMs": [
+          142.8294,
+          90.7643
+        ],
+        "pythonPeakBytes": 46451,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 31,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 608,
+      "question": "暖和的午后地面积水渐渐消失，哪个编号解释这种现象？",
+      "sourceOrderSha256": [
+        "4389001915e966f56b77aa1816e2faadff6c11fb4824ab7b2ad69069f4c983ee",
+        "f9fa8b55dec6fe7326b79c824dce98426087ff8621d7f8fa63f522522a92670d"
+      ],
+      "before": {
+        "answer": "7319",
+        "engineMs": [
+          1.8931,
+          87.5517
+        ],
+        "httpMs": [
+          42.8895,
+          38.9552
+        ],
+        "pythonPeakBytes": 8406,
+        "mlxMaxPeakBytes": 1513481
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          118.4961,
+          172.1087
+        ],
+        "httpMs": [
+          137.1111,
+          60.4221
+        ],
+        "pythonPeakBytes": 41732,
+        "mlxMaxPeakBytes": 0
+      }
+    },
+    {
+      "case": 32,
+      "language": "zh",
+      "category": "hydrology",
+      "expected": "未知",
+      "inputBytes": 576,
+      "question": "规定雨量筒绿色卡扣的记录编号是多少？",
+      "sourceOrderSha256": [
+        "33fcf86ebee8d7867b3553991ee6af62cbf6363312610924106094bd4be86790",
+        "b65475b8cfc7f1abb0b823f314b375e3c48d963433213acd3a43760082595359"
+      ],
+      "before": {
+        "answer": "未知",
+        "engineMs": [
+          0.2028,
+          30.8777
+        ],
+        "httpMs": [
+          7.4952,
+          2.5669
+        ],
+        "pythonPeakBytes": 8023,
+        "mlxMaxPeakBytes": 0
+      },
+      "after": {
+        "answer": "未知",
+        "engineMs": [
+          152.587,
+          254.6765
+        ],
+        "httpMs": [
+          212.4231,
+          114.1387
+        ],
+        "pythonPeakBytes": 47027,
+        "mlxMaxPeakBytes": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,1533 @@
+{
+  "date": "2026-12-15",
+  "baselineCommit": "004896bdb7816d8a02216e05d5147faa35bdf8f0",
+  "sources": {
+    "2024-12864": {
+      "url": "https://www.govinfo.gov/content/pkg/FR-2024-06-24/html/2024-12864.htm",
+      "preTextSha256": "b2654c043275994acc3ad31821f58c865721b43091f664e932436d52c0330c43"
+    },
+    "2024-16240": {
+      "url": "https://www.govinfo.gov/content/pkg/FR-2024-07-29/html/2024-16240.htm",
+      "preTextSha256": "aded6b43a4bf240ce55289462e15af1f79a89caac25ae65305c8a68b7e5f4445"
+    },
+    "2024-28072": {
+      "url": "https://www.govinfo.gov/content/pkg/FR-2024-12-05/html/2024-28072.htm",
+      "preTextSha256": "a22c4bd0f261cef91098c3cf6b394d6700a3c8f7582fbc6b990c5193cd181811"
+    },
+    "2024-31238": {
+      "url": "https://www.govinfo.gov/content/pkg/FR-2024-12-30/html/2024-31238.htm",
+      "preTextSha256": "cec2087898cf2b21c43c27db3b0c8b089d60b029446c63748e9fe85659943da5"
+    }
+  },
+  "protocol": {
+    "inputs": "Four GovInfo text blocks from two pairs of original rules and published corrections. Keep the issue metadata and selected unedited paragraphs. The ambiguity controls modify only the cover or append a field outside it.",
+    "revisions": "Explicit first and current use supplied revision numbers. Each request provides both excerpts. All questions are authored in English, Japanese and Simplified Chinese.",
+    "time": "Worker timings include JSON, input preparation and guarded lookup after one warmup. Report medians across the nine timings per request. Authenticated /v1/chat/completions uses two local server bundles, alternating which build runs first and reversing request order on the second sweep. Both builds use the same Rust server and MLX environment, with source reuse off. Measurements exclude model startup.",
+    "memory": "Separate tracemalloc samples measure Python allocations in the worker path. RSS and native memory are outside these measurements."
+  },
+  "summary": {
+    "en": {
+      "before": {
+        "correct": 12,
+        "cases": 20,
+        "wrongIdentifierRate": 0.1,
+        "wrongIdentifiers": 2,
+        "medianWorkerMs": 0.0230205,
+        "medianPythonPeakBytes": 7224.5,
+        "medianAuthenticatedHttpMs": 0.72905
+      },
+      "after": {
+        "correct": 20,
+        "cases": 20,
+        "wrongIdentifierRate": 0.0,
+        "wrongIdentifiers": 0,
+        "medianWorkerMs": 0.016875,
+        "medianPythonPeakBytes": 7380.5,
+        "medianAuthenticatedHttpMs": 0.74635
+      }
+    },
+    "ja": {
+      "before": {
+        "correct": 12,
+        "cases": 20,
+        "wrongIdentifierRate": 0.1,
+        "wrongIdentifiers": 2,
+        "medianWorkerMs": 0.021104,
+        "medianPythonPeakBytes": 7528.5,
+        "medianAuthenticatedHttpMs": 0.7161500000000001
+      },
+      "after": {
+        "correct": 20,
+        "cases": 20,
+        "wrongIdentifierRate": 0.0,
+        "wrongIdentifiers": 0,
+        "medianWorkerMs": 0.0171665,
+        "medianPythonPeakBytes": 7684.5,
+        "medianAuthenticatedHttpMs": 0.7081999999999999
+      }
+    },
+    "zh": {
+      "before": {
+        "correct": 12,
+        "cases": 20,
+        "wrongIdentifierRate": 0.1,
+        "wrongIdentifiers": 2,
+        "medianWorkerMs": 0.0190415,
+        "medianPythonPeakBytes": 7468.0,
+        "medianAuthenticatedHttpMs": 0.71545
+      },
+      "after": {
+        "correct": 20,
+        "cases": 20,
+        "wrongIdentifierRate": 0.0,
+        "wrongIdentifiers": 0,
+        "medianWorkerMs": 0.017292000000000002,
+        "medianPythonPeakBytes": 7624.0,
+        "medianAuthenticatedHttpMs": 0.7050000000000001
+      }
+    }
+  },
+  "cases": [
+    {
+      "category": "original",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "2024-12864",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.021417,
+        "pythonPeakBytes": 5865,
+        "authenticatedHttpMs": [
+          1.9574,
+          0.6918
+        ]
+      },
+      "after": {
+        "answer": "2024-12864",
+        "medianWorkerMs": 0.016375,
+        "pythonPeakBytes": 5514,
+        "authenticatedHttpMs": [
+          1.5522,
+          0.6457
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.017,
+        "pythonPeakBytes": 5864,
+        "authenticatedHttpMs": [
+          1.5672,
+          0.5894
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.015833,
+        "pythonPeakBytes": 5571,
+        "authenticatedHttpMs": [
+          1.6472,
+          0.5879
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.016875,
+        "pythonPeakBytes": 5825,
+        "authenticatedHttpMs": [
+          1.3438,
+          0.5937
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.015417,
+        "pythonPeakBytes": 5520,
+        "authenticatedHttpMs": [
+          1.5287,
+          0.6195
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.019875,
+        "pythonPeakBytes": 5904,
+        "authenticatedHttpMs": [
+          1.4661,
+          0.6134
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.015458,
+        "pythonPeakBytes": 5599,
+        "authenticatedHttpMs": [
+          1.1212,
+          0.6034
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023208,
+        "pythonPeakBytes": 5866,
+        "authenticatedHttpMs": [
+          1.13,
+          0.5709
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.0155,
+        "pythonPeakBytes": 5561,
+        "authenticatedHttpMs": [
+          1.2077,
+          0.6027
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.022833,
+        "pythonPeakBytes": 5866,
+        "authenticatedHttpMs": [
+          1.6886,
+          0.5992
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.01575,
+        "pythonPeakBytes": 5561,
+        "authenticatedHttpMs": [
+          1.419,
+          0.6035
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.015084,
+        "pythonPeakBytes": 4811,
+        "authenticatedHttpMs": [
+          1.0551,
+          0.6408
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.013125,
+        "pythonPeakBytes": 4579,
+        "authenticatedHttpMs": [
+          1.1774,
+          0.6422
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.017833,
+        "pythonPeakBytes": 5016,
+        "authenticatedHttpMs": [
+          1.0653,
+          0.6598
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.014708,
+        "pythonPeakBytes": 4711,
+        "authenticatedHttpMs": [
+          0.793,
+          0.6236
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.026042,
+        "pythonPeakBytes": 6460,
+        "authenticatedHttpMs": [
+          0.8945,
+          0.6533
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.020792,
+        "pythonPeakBytes": 6772,
+        "authenticatedHttpMs": [
+          1.2363,
+          0.6918
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "en",
+      "record": "2024-12864",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.012458,
+        "pythonPeakBytes": 4000,
+        "authenticatedHttpMs": [
+          1.1127,
+          0.6415
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.010917,
+        "pythonPeakBytes": 4000,
+        "authenticatedHttpMs": [
+          0.7636,
+          0.6264
+        ]
+      }
+    },
+    {
+      "category": "original",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "2024-28072",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.0265,
+        "pythonPeakBytes": 9335,
+        "authenticatedHttpMs": [
+          0.9347,
+          0.6707
+        ]
+      },
+      "after": {
+        "answer": "2024-28072",
+        "medianWorkerMs": 0.020208,
+        "pythonPeakBytes": 10468,
+        "authenticatedHttpMs": [
+          0.9717,
+          0.6795
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.024541,
+        "pythonPeakBytes": 9387,
+        "authenticatedHttpMs": [
+          1.0549,
+          0.6773
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.021834,
+        "pythonPeakBytes": 9387,
+        "authenticatedHttpMs": [
+          1.1858,
+          0.6538
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023708,
+        "pythonPeakBytes": 9264,
+        "authenticatedHttpMs": [
+          0.8955,
+          0.6605
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.021666,
+        "pythonPeakBytes": 9264,
+        "authenticatedHttpMs": [
+          1.0253,
+          0.7266
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023959,
+        "pythonPeakBytes": 9451,
+        "authenticatedHttpMs": [
+          1.0112,
+          0.7536
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.027458,
+        "pythonPeakBytes": 9451,
+        "authenticatedHttpMs": [
+          0.8843,
+          0.7291
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023917,
+        "pythonPeakBytes": 9339,
+        "authenticatedHttpMs": [
+          0.9852,
+          0.6903
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023709,
+        "pythonPeakBytes": 9339,
+        "authenticatedHttpMs": [
+          1.0777,
+          0.6937
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023792,
+        "pythonPeakBytes": 9391,
+        "authenticatedHttpMs": [
+          0.9246,
+          0.6972
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.019292,
+        "pythonPeakBytes": 9391,
+        "authenticatedHttpMs": [
+          0.887,
+          0.6575
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.022166,
+        "pythonPeakBytes": 7989,
+        "authenticatedHttpMs": [
+          0.7679,
+          0.6536
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.017375,
+        "pythonPeakBytes": 7989,
+        "authenticatedHttpMs": [
+          0.8645,
+          0.6696
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.023208,
+        "pythonPeakBytes": 8231,
+        "authenticatedHttpMs": [
+          0.7899,
+          0.7045
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.017667,
+        "pythonPeakBytes": 8231,
+        "authenticatedHttpMs": [
+          0.802,
+          0.662
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.028417,
+        "pythonPeakBytes": 11600,
+        "authenticatedHttpMs": [
+          0.6795,
+          0.6758
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.023416,
+        "pythonPeakBytes": 11600,
+        "authenticatedHttpMs": [
+          0.7677,
+          0.7275
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "en",
+      "record": "2024-28072",
+      "expected": "Unknown",
+      "before": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.017,
+        "pythonPeakBytes": 9441,
+        "authenticatedHttpMs": [
+          1.1155,
+          0.6894
+        ]
+      },
+      "after": {
+        "answer": "Unknown",
+        "medianWorkerMs": 0.015625,
+        "pythonPeakBytes": 9441,
+        "authenticatedHttpMs": [
+          0.7742,
+          0.6496
+        ]
+      }
+    },
+    {
+      "category": "original",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "2024-12864",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.02325,
+        "pythonPeakBytes": 5897,
+        "authenticatedHttpMs": [
+          0.7812,
+          0.6498
+        ]
+      },
+      "after": {
+        "answer": "2024-12864",
+        "medianWorkerMs": 0.017416,
+        "pythonPeakBytes": 5779,
+        "authenticatedHttpMs": [
+          1.1743,
+          0.6314
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021125,
+        "pythonPeakBytes": 5895,
+        "authenticatedHttpMs": [
+          1.1129,
+          0.6859
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.016625,
+        "pythonPeakBytes": 5773,
+        "authenticatedHttpMs": [
+          0.7214,
+          0.66
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.018875,
+        "pythonPeakBytes": 5856,
+        "authenticatedHttpMs": [
+          1.0428,
+          0.6345
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.014416,
+        "pythonPeakBytes": 5734,
+        "authenticatedHttpMs": [
+          0.796,
+          0.7216
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.020542,
+        "pythonPeakBytes": 5935,
+        "authenticatedHttpMs": [
+          0.735,
+          0.6973
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.015708,
+        "pythonPeakBytes": 5860,
+        "authenticatedHttpMs": [
+          0.7242,
+          0.6612
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.018833,
+        "pythonPeakBytes": 5897,
+        "authenticatedHttpMs": [
+          0.68,
+          0.7568
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.016583,
+        "pythonPeakBytes": 5822,
+        "authenticatedHttpMs": [
+          0.6647,
+          0.6897
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.018375,
+        "pythonPeakBytes": 5897,
+        "authenticatedHttpMs": [
+          0.9053,
+          0.7459
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.016,
+        "pythonPeakBytes": 5775,
+        "authenticatedHttpMs": [
+          0.6282,
+          0.767
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.014083,
+        "pythonPeakBytes": 4887,
+        "authenticatedHttpMs": [
+          0.6538,
+          0.6259
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.012834,
+        "pythonPeakBytes": 4887,
+        "authenticatedHttpMs": [
+          0.9715,
+          0.6251
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.015958,
+        "pythonPeakBytes": 5094,
+        "authenticatedHttpMs": [
+          0.8125,
+          0.6258
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.012667,
+        "pythonPeakBytes": 4972,
+        "authenticatedHttpMs": [
+          0.7929,
+          0.635
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021083,
+        "pythonPeakBytes": 6491,
+        "authenticatedHttpMs": [
+          0.6794,
+          0.6591
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.018667,
+        "pythonPeakBytes": 6803,
+        "authenticatedHttpMs": [
+          0.886,
+          0.6464
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "ja",
+      "record": "2024-12864",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.01175,
+        "pythonPeakBytes": 4967,
+        "authenticatedHttpMs": [
+          0.9381,
+          0.6644
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.0105,
+        "pythonPeakBytes": 4967,
+        "authenticatedHttpMs": [
+          0.7761,
+          0.6562
+        ]
+      }
+    },
+    {
+      "category": "original",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "2024-28072",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024667,
+        "pythonPeakBytes": 9944,
+        "authenticatedHttpMs": [
+          0.9121,
+          0.6743
+        ]
+      },
+      "after": {
+        "answer": "2024-28072",
+        "medianWorkerMs": 0.022334,
+        "pythonPeakBytes": 10453,
+        "authenticatedHttpMs": [
+          2.0277,
+          0.674
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024375,
+        "pythonPeakBytes": 10100,
+        "authenticatedHttpMs": [
+          1.1387,
+          0.6903
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.020417,
+        "pythonPeakBytes": 10100,
+        "authenticatedHttpMs": [
+          0.9503,
+          0.6615
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024125,
+        "pythonPeakBytes": 9871,
+        "authenticatedHttpMs": [
+          0.947,
+          0.682
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021459,
+        "pythonPeakBytes": 9871,
+        "authenticatedHttpMs": [
+          0.9626,
+          0.6777
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024459,
+        "pythonPeakBytes": 10174,
+        "authenticatedHttpMs": [
+          1.051,
+          0.6775
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021875,
+        "pythonPeakBytes": 10174,
+        "authenticatedHttpMs": [
+          0.9614,
+          0.695
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024542,
+        "pythonPeakBytes": 9946,
+        "authenticatedHttpMs": [
+          0.8708,
+          0.6128
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.022042,
+        "pythonPeakBytes": 9946,
+        "authenticatedHttpMs": [
+          0.9252,
+          0.5899
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.024166,
+        "pythonPeakBytes": 10110,
+        "authenticatedHttpMs": [
+          0.9285,
+          0.5922
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021416,
+        "pythonPeakBytes": 10110,
+        "authenticatedHttpMs": [
+          1.0199,
+          0.5547
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.020375,
+        "pythonPeakBytes": 8566,
+        "authenticatedHttpMs": [
+          1.0316,
+          0.5489
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.016542,
+        "pythonPeakBytes": 8566,
+        "authenticatedHttpMs": [
+          0.9303,
+          0.5665
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.021542,
+        "pythonPeakBytes": 8918,
+        "authenticatedHttpMs": [
+          1.0337,
+          0.6105
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.019375,
+        "pythonPeakBytes": 8918,
+        "authenticatedHttpMs": [
+          0.8493,
+          0.6147
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.026542,
+        "pythonPeakBytes": 11657,
+        "authenticatedHttpMs": [
+          1.0822,
+          0.735
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.023792,
+        "pythonPeakBytes": 11657,
+        "authenticatedHttpMs": [
+          1.0911,
+          0.6043
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "ja",
+      "record": "2024-28072",
+      "expected": "不明",
+      "before": {
+        "answer": "不明",
+        "medianWorkerMs": 0.017417,
+        "pythonPeakBytes": 10120,
+        "authenticatedHttpMs": [
+          1.0587,
+          0.6498
+        ]
+      },
+      "after": {
+        "answer": "不明",
+        "medianWorkerMs": 0.016917,
+        "pythonPeakBytes": 10120,
+        "authenticatedHttpMs": [
+          0.8886,
+          0.6364
+        ]
+      }
+    },
+    {
+      "category": "original",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "2024-12864",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.017209,
+        "pythonPeakBytes": 5800,
+        "authenticatedHttpMs": [
+          0.7573,
+          0.6328
+        ]
+      },
+      "after": {
+        "answer": "2024-12864",
+        "medianWorkerMs": 0.015125,
+        "pythonPeakBytes": 5318,
+        "authenticatedHttpMs": [
+          0.9577,
+          0.6478
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018292,
+        "pythonPeakBytes": 5802,
+        "authenticatedHttpMs": [
+          0.9371,
+          0.6799
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.016333,
+        "pythonPeakBytes": 5509,
+        "authenticatedHttpMs": [
+          0.8229,
+          0.6399
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018167,
+        "pythonPeakBytes": 5763,
+        "authenticatedHttpMs": [
+          0.8147,
+          0.6206
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.014542,
+        "pythonPeakBytes": 5147,
+        "authenticatedHttpMs": [
+          0.9114,
+          0.6563
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018333,
+        "pythonPeakBytes": 5842,
+        "authenticatedHttpMs": [
+          1.03,
+          0.7284
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.016541,
+        "pythonPeakBytes": 5320,
+        "authenticatedHttpMs": [
+          1.2181,
+          0.6522
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018,
+        "pythonPeakBytes": 5804,
+        "authenticatedHttpMs": [
+          0.7084,
+          0.634
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.014917,
+        "pythonPeakBytes": 5381,
+        "authenticatedHttpMs": [
+          1.053,
+          0.6895
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018208,
+        "pythonPeakBytes": 5804,
+        "authenticatedHttpMs": [
+          0.8226,
+          0.668
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.015959,
+        "pythonPeakBytes": 5238,
+        "authenticatedHttpMs": [
+          0.8324,
+          0.6628
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.013875,
+        "pythonPeakBytes": 4749,
+        "authenticatedHttpMs": [
+          0.8118,
+          0.6753
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.012625,
+        "pythonPeakBytes": 3484,
+        "authenticatedHttpMs": [
+          0.6991,
+          0.6934
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.015333,
+        "pythonPeakBytes": 5048,
+        "authenticatedHttpMs": [
+          0.6965,
+          0.6751
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.01375,
+        "pythonPeakBytes": 3694,
+        "authenticatedHttpMs": [
+          0.587,
+          0.679
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "2024-16240",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.020666,
+        "pythonPeakBytes": 6398,
+        "authenticatedHttpMs": [
+          0.6923,
+          0.6972
+        ]
+      },
+      "after": {
+        "answer": "2024-16240",
+        "medianWorkerMs": 0.018417,
+        "pythonPeakBytes": 6710,
+        "authenticatedHttpMs": [
+          0.6385,
+          0.7549
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "zh",
+      "record": "2024-12864",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.0115,
+        "pythonPeakBytes": 4939,
+        "authenticatedHttpMs": [
+          0.6255,
+          0.703
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.011042,
+        "pythonPeakBytes": 4939,
+        "authenticatedHttpMs": [
+          0.6269,
+          0.6913
+        ]
+      }
+    },
+    {
+      "category": "original",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "2024-28072",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.023583,
+        "pythonPeakBytes": 9908,
+        "authenticatedHttpMs": [
+          0.7518,
+          0.6469
+        ]
+      },
+      "after": {
+        "answer": "2024-28072",
+        "medianWorkerMs": 0.02125,
+        "pythonPeakBytes": 10403,
+        "authenticatedHttpMs": [
+          0.7557,
+          0.8584
+        ]
+      }
+    },
+    {
+      "category": "correction",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.024041,
+        "pythonPeakBytes": 10072,
+        "authenticatedHttpMs": [
+          0.7767,
+          0.7903
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.021541,
+        "pythonPeakBytes": 10072,
+        "authenticatedHttpMs": [
+          0.727,
+          0.7044
+        ]
+      }
+    },
+    {
+      "category": "missing-number",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.023916,
+        "pythonPeakBytes": 9843,
+        "authenticatedHttpMs": [
+          0.7593,
+          0.6826
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.021459,
+        "pythonPeakBytes": 9843,
+        "authenticatedHttpMs": [
+          0.8025,
+          0.6955
+        ]
+      }
+    },
+    {
+      "category": "conflicting-numbers",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.024167,
+        "pythonPeakBytes": 10146,
+        "authenticatedHttpMs": [
+          0.7245,
+          0.7338
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.022083,
+        "pythonPeakBytes": 10146,
+        "authenticatedHttpMs": [
+          0.7569,
+          0.723
+        ]
+      }
+    },
+    {
+      "category": "malformed-number",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.024541,
+        "pythonPeakBytes": 9918,
+        "authenticatedHttpMs": [
+          0.6583,
+          0.693
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.021416,
+        "pythonPeakBytes": 9918,
+        "authenticatedHttpMs": [
+          0.7652,
+          0.7059
+        ]
+      }
+    },
+    {
+      "category": "body-number-only",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.024042,
+        "pythonPeakBytes": 10082,
+        "authenticatedHttpMs": [
+          0.7022,
+          0.7521
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.0215,
+        "pythonPeakBytes": 10082,
+        "authenticatedHttpMs": [
+          0.7258,
+          0.7056
+        ]
+      }
+    },
+    {
+      "category": "cover-only",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "2024",
+        "medianWorkerMs": 0.01975,
+        "pythonPeakBytes": 8538,
+        "authenticatedHttpMs": [
+          0.6184,
+          0.7135
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.018,
+        "pythonPeakBytes": 8538,
+        "authenticatedHttpMs": [
+          0.665,
+          0.7093
+        ]
+      }
+    },
+    {
+      "category": "missing-publisher",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.021292,
+        "pythonPeakBytes": 8890,
+        "authenticatedHttpMs": [
+          0.7514,
+          0.7845
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.021208,
+        "pythonPeakBytes": 8890,
+        "authenticatedHttpMs": [
+          0.6812,
+          0.6982
+        ]
+      }
+    },
+    {
+      "category": "line-endings",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "2024-31238",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.026375,
+        "pythonPeakBytes": 11597,
+        "authenticatedHttpMs": [
+          0.7264,
+          0.7728
+        ]
+      },
+      "after": {
+        "answer": "2024-31238",
+        "medianWorkerMs": 0.023667,
+        "pythonPeakBytes": 11597,
+        "authenticatedHttpMs": [
+          0.6823,
+          0.8187
+        ]
+      }
+    },
+    {
+      "category": "ambiguous-scope",
+      "language": "zh",
+      "record": "2024-28072",
+      "expected": "未知",
+      "before": {
+        "answer": "未知",
+        "medianWorkerMs": 0.017167,
+        "pythonPeakBytes": 10092,
+        "authenticatedHttpMs": [
+          0.7174,
+          0.8155
+        ]
+      },
+      "after": {
+        "answer": "未知",
+        "medianWorkerMs": 0.016584,
+        "pythonPeakBytes": 10092,
+        "authenticatedHttpMs": [
+          0.642,
+          0.7824
+        ]
+      }
+    }
+  ],
+  "testsPassed": 43
+}

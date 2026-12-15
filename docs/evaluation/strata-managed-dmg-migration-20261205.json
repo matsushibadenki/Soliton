@@ -1,0 +1,105 @@
+{
+  "date": "2026-12-05",
+  "scope": "Local ad-hoc-signed arm64 DMG copied to an isolated Applications folder. Clean Gemma 3 run and a separate managed Q2_0 state fixture referencing the existing prepared pack and shards.",
+  "host": {
+    "chip": "Apple M4",
+    "physicalMemoryBytes": 34359738368
+  },
+  "dmg": {
+    "version": "0.1.15",
+    "sha256": "5249470239a4d48ab669c1e36cf300b3c1138e7e7114551c3d3ee072fa1fc9e7",
+    "appExecutableSha256": "d5fd69fed4f11616da1e2106d79a22131dfec832af404409856b867e40b53239",
+    "preflightPassed": true,
+    "verifiedNativeFiles": 66,
+    "sourceBaseCommit": "97cf38bfce1a0c86a09b4701aa5ee307740c64b7",
+    "builtWithWorkingTreeChanges": true
+  },
+  "cleanInstall": {
+    "strataVersion": "0.2.24",
+    "revision": "70ac2f24647cbd6c645de9e8916ea30435aa9f86",
+    "setupAndAuthMs": 5002.52,
+    "relaunchAndAuthMs": 633.13,
+    "singleInstallationAfterPreparation": true,
+    "model": "Gemma 3 1B IT",
+    "localConversion": true,
+    "answer": {
+      "answer": "4",
+      "usage": {
+        "completion_tokens": 2,
+        "prompt_tokens": 23,
+        "total_tokens": 25,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 80.91,
+      "completionMs": 104.82
+    }
+  },
+  "q2Migration": {
+    "strataVersion": "0.2.24",
+    "revision": "70ac2f24647cbd6c645de9e8916ea30435aa9f86",
+    "startupMs": 22893.21,
+    "answer": {
+      "answer": "42",
+      "usage": {
+        "prompt_tokens": 98,
+        "completion_tokens": 41,
+        "total_tokens": 139,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 37
+        }
+      },
+      "firstContentMs": 20116.45,
+      "completionMs": 20775.84
+    },
+    "settingsPersistedBeforeEngineStart": true
+  },
+  "q2Rollback": {
+    "strataVersion": "0.2.20",
+    "revision": "a34979fc94f3d126b9bb8210f4ad311345688b52",
+    "startupMs": 31163.26,
+    "answer": {
+      "answer": "42",
+      "usage": {
+        "prompt_tokens": 128,
+        "completion_tokens": 43,
+        "total_tokens": 171,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "firstContentMs": 21523.52,
+      "completionMs": 22206.33
+    },
+    "selectionPersistedOnAppRestart": true
+  },
+  "q2MemorySettings": {
+    "context": 512,
+    "promptChunk": 64,
+    "keepFreeGb": 7
+  },
+  "checks": {
+    "anonymousStatus": 401,
+    "legacyConfigBytesUnchanged": true,
+    "q2AssetStatsUnchanged": 13,
+    "modelPreparationOnMigrationOrRollback": false,
+    "packagePythonUsed": true,
+    "workerExecutablesMatchedSelectedVersion": true,
+    "historyPreserved": true,
+    "passed": true
+  },
+  "archiveDigests": {
+    "bundled": "0a6c8fc08380ebfebcae4849bf87644b9c8aad860141a04f717601a4b9e1c4fc",
+    "older": "6deb822e4af42e6b67ee08621000d0175b286b0390b42f648a71329d04e23bc8"
+  },
+  "rust": {
+    "solitonPassed": 11,
+    "studioCorePassed": 192,
+    "failed": 0,
+    "ignored": 1
+  }
+}
