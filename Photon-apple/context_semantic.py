@@ -513,6 +513,10 @@ class Passage:
     revision: int
     text: str
     code: str | None
+    verbatim: bool = False
+
+    def evidence(self):
+        return GroundedEvidence(self.text, self.code, source_index=self.revision if self.verbatim else None)
 
 
 def verified_asset(directory, filename):
@@ -595,7 +599,7 @@ def passages(entries, field, *, bodies=None):
                 continue
             codes = span_codes(span, field) | inherited
             eligible = len(codes) == 1 and not UNSUPPORTED_EVIDENCE.search(text.casefold())
-            rows.append(Passage(revision, text, next(iter(codes)) if eligible else None))
+            rows.append(Passage(revision, text, next(iter(codes)) if eligible else None, verbatim=text in span))
     return rows
 
 
@@ -833,7 +837,7 @@ def exact_measurement_evidence(question, entries, field):
     candidate = candidates[0]
     if candidate.code is None or len(candidate.text.encode()) > MAX_EVIDENCE_BYTES:
         return None
-    return GroundedEvidence(candidate.text, candidate.code)
+    return candidate.evidence()
 
 
 def select_evidence(rows, scores, similarity=None, *, question="", background_retry=False):
@@ -853,7 +857,7 @@ def select_evidence(rows, scores, similarity=None, *, question="", background_re
             if (candidate.code is None or min(scores[0][index], scores[1][index]) < 0.815
                     or len(candidate.text.encode()) > MAX_EVIDENCE_BYTES):
                 return None
-            return GroundedEvidence(candidate.text, candidate.code)
+            return candidate.evidence()
     full, focused, similar = (rank_passages(rows, view) for view in scores)
     if full is None or focused is None or similar is None:
         return None
@@ -889,7 +893,7 @@ def select_evidence(rows, scores, similarity=None, *, question="", background_re
                 return None
     if isinstance(similarity, tuple) and competing_revision(rows, scores, similarity, question, rows.index(candidate)):
         return None
-    return GroundedEvidence(candidate.text, candidate.code)
+    return candidate.evidence()
 
 
 def retrieval_question(question):

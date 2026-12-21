@@ -1,0 +1,2212 @@
+{
+  "baselineCommit": "b9bda568e7ba4f643f5b6967fcedfabc4ec85874",
+  "runtime": {
+    "platform": "macOS-27.3-arm64-arm-64bit",
+    "python": "3.12.16",
+    "packages": {
+      "mlx": "0.32.4",
+      "onnxruntime": "1.23.2",
+      "tokenizers": "0.23.3",
+      "numpy": "2.5.4"
+    },
+    "sha256": {
+      "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+      "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+      "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+    },
+    "expectedSemanticSha256": {
+      "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+      "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+      "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+    }
+  },
+  "protocol": {
+    "comparison": "Sequential Apple Silicon processes. Four warmup requests per process. Local prepare, encode, answer and worker evidence generation; no HTTP in timing.",
+    "processMemory": "Peak RSS per complete 780-case run, including model initialization. MLX peaks are grouped by question language.",
+    "publicHoldout": "Paired releases restricted to pinned claim excerpts. Release order is used as revision order. Fixture identifiers and publication identifiers are listed separately. A hit requires the worker's source hash and byte ranges.",
+    "httpVerification": "Authenticated PHOTON worker, one newly cited case per language, both input orders, JSON and SSE, with evidence opt-out checked."
+  },
+  "documents": {
+    "bls-shelter": {
+      "publisher": "U.S. Bureau of Labor Statistics",
+      "sourceLanguage": "en",
+      "releases": [
+        {
+          "revision": 1,
+          "fixtureId": "1662",
+          "publicationId": "USDL-24-1662",
+          "url": "https://www.bls.gov/news.release/archives/cpi_08142024.htm"
+        },
+        {
+          "revision": 2,
+          "fixtureId": "1864",
+          "publicationId": "USDL-24-1864",
+          "url": "https://www.bls.gov/news.release/archives/cpi_09112024.htm"
+        }
+      ]
+    },
+    "stat-jp-labour": {
+      "publisher": "Statistics Bureau of Japan",
+      "sourceLanguage": "ja",
+      "releases": [
+        {
+          "revision": 1,
+          "fixtureId": "1687",
+          "publicationId": "No.1687",
+          "url": "https://www.stat.go.jp/info/mail/pdf/20240830_no1687.pdf#page=1"
+        },
+        {
+          "revision": 2,
+          "fixtureId": "1697",
+          "publicationId": "No.1697",
+          "url": "https://www.stat.go.jp/info/mail/pdf/20241001_no1697.pdf#page=1"
+        }
+      ]
+    },
+    "nbs-cn-oil": {
+      "publisher": "National Bureau of Statistics of China",
+      "sourceLanguage": "zh",
+      "releases": [
+        {
+          "revision": 1,
+          "fixtureId": "3706",
+          "publicationId": "410A04-0402-202408-0006",
+          "url": "https://www.stats.gov.cn/xxgk/sjfb/zxfb2020/202408/t20240815_1955980.html"
+        },
+        {
+          "revision": 2,
+          "fixtureId": "3806",
+          "publicationId": "410A04-0402-202409-0006",
+          "url": "https://www.stats.gov.cn/xxgk/sjfb/zxfb2020/202409/t20240914_1956480.html"
+        }
+      ]
+    }
+  },
+  "publicHoldoutCases": [
+    {
+      "case": 0,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "en",
+      "inputSha256": "ad30ddf66ad6418a0b09de08fa00adffc2665d59792c4bf716d7f087ffda495a",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "1662",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+          "startByte": 0,
+          "endByte": 48
+        }
+      ]
+    },
+    {
+      "case": 1,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "en",
+      "inputSha256": "8642c6840abea27d075079b6fe6810ed2ec58b43c4d27395a70029e393d869bc",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "1864",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+          "startByte": 0,
+          "endByte": 50
+        }
+      ]
+    },
+    {
+      "case": 2,
+      "family": "bls-shelter",
+      "category": "shared-evidence",
+      "language": "en",
+      "sourceLanguage": "en",
+      "inputSha256": "05daf614334bef35b2c1323ab29253e8f8aed1e6db4907d9c8fe86d8052166d0",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 3,
+      "family": "bls-shelter",
+      "category": "unsupported-condition",
+      "language": "en",
+      "sourceLanguage": "en",
+      "inputSha256": "b87a04b463661f6652f1c3e404853f53ad896a0d81ab617233bde8dae4d88039",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 4,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "inputSha256": "c3f9ecc9022286959e567cb314e5704eaf900772bda6142b18b4092aa3ee07b0",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "1662",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+          "startByte": 0,
+          "endByte": 48
+        }
+      ]
+    },
+    {
+      "case": 5,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "inputSha256": "f35251e8cc4305cf3cb04ab33daafd4739323572e828e841484b6435c9f5e8e6",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "1864",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+          "startByte": 0,
+          "endByte": 50
+        }
+      ]
+    },
+    {
+      "case": 6,
+      "family": "bls-shelter",
+      "category": "shared-evidence",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "inputSha256": "7bf0a02c7313e3b6631ea025aab0225402de700e853ca94904b8afc1602b96ad",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 7,
+      "family": "bls-shelter",
+      "category": "unsupported-condition",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "inputSha256": "0b6e3ba4ded6b806ab746302a3a93f8f7d8e369a325fabbe273a95790d613103",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 8,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "inputSha256": "e182689047c02e843d20b3707813a18939931c6eef83910809270bfd97c27a84",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "1662",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+          "startByte": 0,
+          "endByte": 48
+        }
+      ]
+    },
+    {
+      "case": 9,
+      "family": "bls-shelter",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "inputSha256": "90170b958330541f46dbcd79652682366326e038e12c1274d98f43c78d5fc6f4",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "1864",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+          "startByte": 0,
+          "endByte": 50
+        }
+      ]
+    },
+    {
+      "case": 10,
+      "family": "bls-shelter",
+      "category": "shared-evidence",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "inputSha256": "3d0061d27fe02aa917f38e4fb080059385b661ed1be3dcb0901523a864d87976",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        },
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    },
+    {
+      "case": 11,
+      "family": "bls-shelter",
+      "category": "unsupported-condition",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "inputSha256": "853ef589aa67c515a8c4abded74db21eeab00c3c3ea4ccf9a661a32858c6621c",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa"
+        },
+        {
+          "revision": 1,
+          "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    },
+    {
+      "case": 12,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "inputSha256": "786d966ce3e6ad254ace6ca06b283410120e48729ebbbe47084e30a5989e43b7",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "1687",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 13,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "inputSha256": "44f9bbb23265053c817e46eb5006d5e0c70bd67a07c26a07beca348a5b3aa01f",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "1697",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 14,
+      "family": "stat-jp-labour",
+      "category": "shared-evidence",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "inputSha256": "82f54733a32aba31554278709b9b87daa42a53195d9ed1af142c5ce0739b5ad1",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 15,
+      "family": "stat-jp-labour",
+      "category": "unsupported-condition",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "inputSha256": "87528e932898033aa843e19dcce15e4c865430fb6ee10b394cbc0be62d9a99f0",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 16,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "inputSha256": "d0165e1dc323f104e0a4a76b897f4b37b8ce59f89c20b9f74a5c3c78c3a512df",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "1687",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 17,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "inputSha256": "483c8adae283672897c2c67ebb644d144bec5f92e47f91c99e7bd9f453166a0b",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "1697",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 18,
+      "family": "stat-jp-labour",
+      "category": "shared-evidence",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "inputSha256": "a649fcfd79b21f705f3235e0a7dad50a004ecd9793bf02288d41a39455765e4b",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 19,
+      "family": "stat-jp-labour",
+      "category": "unsupported-condition",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "inputSha256": "9ae2d33701d8dc6f8e82e0a733d50e5c5939bc6f77b64ef3124e9845d86f69f5",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 20,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "inputSha256": "1962117af4aedbaf5d677e2c7532873ea59d8e1b4dd4c99f1e02e45b1e1cde21",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "1687",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 21,
+      "family": "stat-jp-labour",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "inputSha256": "59bdcb6eeec93f9abc4c80de2e14fff1b7cce4eb23eacddc1d735f50b11f9ef3",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "1697",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+          "startByte": 0,
+          "endByte": 92
+        }
+      ]
+    },
+    {
+      "case": 22,
+      "family": "stat-jp-labour",
+      "category": "shared-evidence",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "inputSha256": "fec700d247332a54cc62b3522bfe1c05cbe8770e5a324372433d47a96fc1692b",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        },
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    },
+    {
+      "case": 23,
+      "family": "stat-jp-labour",
+      "category": "unsupported-condition",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "inputSha256": "918fb6e151e2185014240b25c40d7cf39117bd8635d5bb256ca843e0bea8867d",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8"
+        },
+        {
+          "revision": 1,
+          "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    },
+    {
+      "case": 24,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "inputSha256": "feb68253f585e1e68d16d57a6279fb1242edb931e57064c2816def7b8721f027",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "3706",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 25,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "inputSha256": "c9339e01c2eaf8767f2e2930b72cf717d05814d1845747ad1eab7d934ee23a6e",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "3806",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 26,
+      "family": "nbs-cn-oil",
+      "category": "shared-evidence",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "inputSha256": "cfcb9017b72a178a6599a4172bc5e16e23602c5329b9ce9dda864da40be8479b",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 27,
+      "family": "nbs-cn-oil",
+      "category": "unsupported-condition",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "inputSha256": "f040ba47c705f8cad31f8a7c034211eb93c2cafee3219535ecde624612f8c071",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "Unknown",
+      "expectedEvidence": null
+    },
+    {
+      "case": 28,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "inputSha256": "85fa4e0e6720141a35e0d6409378fe13e6a0f7356232120cf65f76bdeb12b83d",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "3706",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 29,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "inputSha256": "f96bc0fc10687924d7ba26063b5a902d24eda4d329cfc9d534d4345e2fbdc84c",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "3806",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 30,
+      "family": "nbs-cn-oil",
+      "category": "shared-evidence",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "inputSha256": "e7a09f92273261a78a56cd9fadd2472d61d128e3fb5967260196f3f6928d7678",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 31,
+      "family": "nbs-cn-oil",
+      "category": "unsupported-condition",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "inputSha256": "291ad644f4991fbcff3e894c293a134412fbd69fad86dad7555cbba5d6217d89",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "不明",
+      "expectedEvidence": null
+    },
+    {
+      "case": 32,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "inputSha256": "84372f7ab1fa4084e64a9727c8a95ccb9b9286afea712fc40b404a9db53f061f",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "3706",
+      "expectedEvidence": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 33,
+      "family": "nbs-cn-oil",
+      "category": "paraphrase",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "inputSha256": "f27160e1d8da80985fd68ac986122ebc32c841139bc04340b249e96e1d4fc000",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "3806",
+      "expectedEvidence": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+          "startByte": 0,
+          "endByte": 63
+        }
+      ]
+    },
+    {
+      "case": 34,
+      "family": "nbs-cn-oil",
+      "category": "shared-evidence",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "inputSha256": "05198e2288beadd014e30b7cdc2435c2b55b874b867240c0eb93a9d7aaff2072",
+      "sources": [
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        },
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    },
+    {
+      "case": 35,
+      "family": "nbs-cn-oil",
+      "category": "unsupported-condition",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "inputSha256": "c0f5aa7a9c4d8eb9e565e6b0d86ae278182a8ac24cc72d4f3800d566eec47c8c",
+      "sources": [
+        {
+          "revision": 2,
+          "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2"
+        },
+        {
+          "revision": 1,
+          "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645"
+        }
+      ],
+      "expected": "未知",
+      "expectedEvidence": null
+    }
+  ],
+  "semanticSearch": {
+    "off": {
+      "beforeAfter": {
+        "answersChanged": 0,
+        "existingRangesChanged": 0,
+        "languages": {
+          "en": {
+            "before": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.1784,
+              "mlxPeakBytes": 2245924
+            },
+            "after": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.1781,
+              "mlxPeakBytes": 2245924
+            }
+          },
+          "ja": {
+            "before": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.105,
+              "mlxPeakBytes": 2245924
+            },
+            "after": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.105,
+              "mlxPeakBytes": 2245924
+            }
+          },
+          "zh": {
+            "before": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.113,
+              "mlxPeakBytes": 2228516
+            },
+            "after": {
+              "cases": 248,
+              "correct": 232,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.1129,
+              "mlxPeakBytes": 2228516
+            }
+          }
+        },
+        "processPeakRssBytes": {
+          "before": 104251392,
+          "after": 99483648
+        },
+        "newWorkerEvidence": []
+      },
+      "publishedHoldout": {
+        "original": {
+          "summary": {
+            "en/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.024399999999999998,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0327,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.033049999999999996,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.02675,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.02785,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03015,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.04085,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0377,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0653,
+              "medianMlxPeakBytes": 0.0
+            }
+          },
+          "processPeakRssBytes": 89391104,
+          "answers": [
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知"
+          ]
+        },
+        "swapped": {
+          "summary": {
+            "en/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.02495,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0329,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03425,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0245,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.02825,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03165,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0359,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.039099999999999996,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0722,
+              "medianMlxPeakBytes": 0.0
+            }
+          },
+          "processPeakRssBytes": 89210880,
+          "answers": [
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知"
+          ]
+        }
+      }
+    },
+    "on": {
+      "beforeAfter": {
+        "answersChanged": 0,
+        "existingRangesChanged": 0,
+        "languages": {
+          "en": {
+            "before": {
+              "cases": 248,
+              "correct": 245,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.5649,
+              "mlxPeakBytes": 2245924
+            },
+            "after": {
+              "cases": 248,
+              "correct": 245,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 85,
+              "medianRequestMs": 0.5896,
+              "mlxPeakBytes": 2245924
+            }
+          },
+          "ja": {
+            "before": {
+              "cases": 248,
+              "correct": 245,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.3164,
+              "mlxPeakBytes": 2245924
+            },
+            "after": {
+              "cases": 248,
+              "correct": 245,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 85,
+              "medianRequestMs": 0.3039,
+              "mlxPeakBytes": 2245924
+            }
+          },
+          "zh": {
+            "before": {
+              "cases": 248,
+              "correct": 246,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 72,
+              "medianRequestMs": 0.3773,
+              "mlxPeakBytes": 2228516
+            },
+            "after": {
+              "cases": 248,
+              "correct": 246,
+              "wrongIdentifiers": 0,
+              "withWorkerEvidence": 84,
+              "medianRequestMs": 0.3813,
+              "mlxPeakBytes": 2228516
+            }
+          }
+        },
+        "processPeakRssBytes": {
+          "before": 603635712,
+          "after": 600489984
+        },
+        "newWorkerEvidence": [
+          {
+            "suite": "regression",
+            "index": 163,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "b5c4016195df816acf12a7690671d43992f33b7f0d5e3fdcf682f83da151c2cf",
+                "startByte": 0,
+                "endByte": 59
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 169,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "3dce0b5d4d4d0ea43d36b78d80fb72225cf277f76c14773ebc1df2b657679025",
+                "startByte": 0,
+                "endByte": 54
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 175,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "044166add7a3a2e679f7c5de9d167c91c10ff1e3193c47b5c3056d2a55f16c62",
+                "startByte": 0,
+                "endByte": 56
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 181,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "f1caf01e546071dc416435783008f4085e0ea691f07f58b04740c5570083415c",
+                "startByte": 0,
+                "endByte": 58
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 193,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "9121ab10d93920c8f77bb14505bd90d7fd47e0f4245b8f4f0c89cacafededdbe",
+                "startByte": 0,
+                "endByte": 56
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 199,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "0e6ef9638a7a10c674da4cba352e65c0580a4b3f55b73bd4cad390243f6436a2",
+                "startByte": 0,
+                "endByte": 53
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 205,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "080c7e65e0b0787582e438c932a7b082f36715b808e031482a6e496f5c7f54ba",
+                "startByte": 0,
+                "endByte": 51
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 211,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "d22bbd7ca5431a1a5f717dbe9f4e722e766c7f807837c67e70f2f4bbc30c7f86",
+                "startByte": 0,
+                "endByte": 60
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 223,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "f8b9a8472d7fc8b0dc7eaaa86b64751d991def076d0cf143fc4f821006f64b0c",
+                "startByte": 0,
+                "endByte": 49
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 229,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "bc679a3be470886eb77129daa920f03d093bee7a50f336b7acda4283e50a6a34",
+                "startByte": 0,
+                "endByte": 49
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 237,
+            "language": "en",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "79afa7712ce604905ebe7891995ec0fa476541a285b4d9ccfa5e82a8b9813b2b",
+                "startByte": 0,
+                "endByte": 53
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 315,
+            "language": "en",
+            "answer": "6503",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 2,
+                "sha256": "816e7a4ad27af928cddbed80fd0af63596e30a39506dd1877ae9bf82b99e5e67",
+                "startByte": 963,
+                "endByte": 1005
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 316,
+            "language": "en",
+            "answer": "6503",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 2,
+                "sha256": "816e7a4ad27af928cddbed80fd0af63596e30a39506dd1877ae9bf82b99e5e67",
+                "startByte": 963,
+                "endByte": 1005
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 165,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "48f156ba1cb2cceb2dc560dd8973282c3cc88b8d1eb4301d226c8ade31287a71",
+                "startByte": 0,
+                "endByte": 51
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 171,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "0d7d6b8c94db2425c1c317001fa51658b80e45debd51297deac3d2963ff9bdab",
+                "startByte": 0,
+                "endByte": 57
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 177,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "c3f9aa39e1f646fefe78e84bcc6deacd58d809d0975eb8590c73484f9392cd8e",
+                "startByte": 0,
+                "endByte": 54
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 183,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "b9d701daae004d3732f1c71253e63ca0dd177902a09789186e8ee80ce8e0e4c3",
+                "startByte": 0,
+                "endByte": 54
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 189,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "b2307f23ee68a9322f64c396405e12a9d232797e5c1a6678b8b06d1c38dc50b6",
+                "startByte": 0,
+                "endByte": 42
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 201,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "f92f4288c85e5ccbb8fd11fbe0f8e021fbb8d09f80247b388927b8deaf8cbe1a",
+                "startByte": 0,
+                "endByte": 66
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 207,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "09a2a2923a2d2038a7952073c34e60b878603bc67e9d204abc7ea2e8185f60be",
+                "startByte": 0,
+                "endByte": 60
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 213,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "35db677c4840ed46c337d6a5ae8918290e46c9cd9ae5570b8c46216b84388f80",
+                "startByte": 0,
+                "endByte": 54
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 219,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "51ea6b17ae379e90fbc0d364653e34f82a9421b62d1125a84a19bbdbc3671688",
+                "startByte": 0,
+                "endByte": 54
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 225,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "21f464c26e39269e950d37a535b53e53d4ff4cba382e0e29fd5cdfd9c58d8352",
+                "startByte": 0,
+                "endByte": 48
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 241,
+            "language": "ja",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "635d70778f78349e80314c8675aae570cbc767a290582983272ac2bcdd5e3de1",
+                "startByte": 0,
+                "endByte": 51
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 341,
+            "language": "ja",
+            "answer": "6503",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 2,
+                "sha256": "f879c04679d57bc98e4ac7765875535185fedc56a10fcc7f6323a2cdad6c5e76",
+                "startByte": 917,
+                "endByte": 968
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 342,
+            "language": "ja",
+            "answer": "6503",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 2,
+                "sha256": "f879c04679d57bc98e4ac7765875535185fedc56a10fcc7f6323a2cdad6c5e76",
+                "startByte": 917,
+                "endByte": 968
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 167,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "9ea8b9e22fd850afb505fd12fccf9e1238e818daeb268c13ffab4d27a62b88f9",
+                "startByte": 0,
+                "endByte": 39
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 179,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "c1034435f0e2627471116f8b2a63a339afc00a4686978e52c4d3ea1b4faac4e1",
+                "startByte": 0,
+                "endByte": 36
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 191,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "8aa35422a338f5ca8f9b3de19e58f1c697b8745042b72ee3c750cc8f0e9dd155",
+                "startByte": 0,
+                "endByte": 42
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 197,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "9dcd88b9d6b3dc09d31c439295af59ec2badf32381586d612d6547cec2f8222d",
+                "startByte": 0,
+                "endByte": 45
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 203,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "ee0c4f13ba00a07f01b3829a6be6c720c230d77bbe8bfb18893717263d82582f",
+                "startByte": 0,
+                "endByte": 39
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 209,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "eb5145f2725cd244938345f98f80e2ec33d2f6ef0bd14aca82cdc08c32255249",
+                "startByte": 0,
+                "endByte": 36
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 215,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "4e73c8e860fdb6116b79b7af1f97ae85e6a2f13395051bebd9dadb0deb2a9106",
+                "startByte": 0,
+                "endByte": 36
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 221,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "2e7beed1c6508f2a87f7546bbd6feadf718088a3cb595eb12bbbb0c9ef180251",
+                "startByte": 0,
+                "endByte": 39
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 227,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "2822be16479a5ea1c3e427f2a6194911fa33a66417cdf66742ac706bd8a2f54a",
+                "startByte": 0,
+                "endByte": 51
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 245,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "9e3e0aff889247e27ed002eb310750e93e967cbca0a39d81a804d548117ed2f4",
+                "startByte": 0,
+                "endByte": 47
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 367,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "54a43c4fc651419c8310ab8d23e20582afe4a882aac57210a8266e56e5f1ecc6",
+                "startByte": 740,
+                "endByte": 791
+              }
+            ]
+          },
+          {
+            "suite": "regression",
+            "index": 368,
+            "language": "zh",
+            "answer": "1274",
+            "evidence": [
+              {
+                "record": "record",
+                "revision": 1,
+                "sha256": "54a43c4fc651419c8310ab8d23e20582afe4a882aac57210a8266e56e5f1ecc6",
+                "startByte": 740,
+                "endByte": 791
+              }
+            ]
+          }
+        ]
+      },
+      "publishedHoldout": {
+        "original": {
+          "summary": {
+            "en/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.025,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.046450000000000005,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.036599999999999994,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0275,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03635,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03195,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 4.6071,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 5.09295,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 8.3719,
+              "medianMlxPeakBytes": 0.0
+            }
+          },
+          "processPeakRssBytes": 573456384,
+          "answers": [
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知"
+          ]
+        },
+        "swapped": {
+          "summary": {
+            "en/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0288,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.04265,
+              "medianMlxPeakBytes": 0.0
+            },
+            "en/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.035750000000000004,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0288,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.0308,
+              "medianMlxPeakBytes": 0.0
+            },
+            "ja/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 0.03315,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/en": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 3.82705,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/ja": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 5.03375,
+              "medianMlxPeakBytes": 0.0
+            },
+            "zh/zh": {
+              "cases": 4,
+              "correct": 2,
+              "wrongAnswers": 0,
+              "answerable": 2,
+              "correctAbstentions": 2,
+              "correctAnswerAndEvidence": 2,
+              "answerableWithCorrectEvidence": 0,
+              "medianElapsedMs": 9.200199999999999,
+              "medianMlxPeakBytes": 0.0
+            }
+          },
+          "processPeakRssBytes": 575569920,
+          "answers": [
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "Unknown",
+            "不明",
+            "不明",
+            "不明",
+            "不明",
+            "未知",
+            "未知",
+            "未知",
+            "未知"
+          ]
+        }
+      }
+    }
+  }
+}

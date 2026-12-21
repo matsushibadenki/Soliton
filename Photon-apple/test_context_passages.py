@@ -15,7 +15,7 @@ import unittest
 
 import mlx.core as mx
 
-from context_passages import native_ids
+from context_passages import GroundedEvidence, native_ids
 from context_photon import Engine, FIELD, MODEL, UNAVAILABLE, prepare, revision_scope, temporal_patterns
 from context_semantic import DENSE_PASSAGES, SHARED_LIMITS, Passage, SemanticReader, passages, select_evidence
 from test_context_implicit import DOCUMENTS
@@ -179,13 +179,15 @@ def cases():
 
 
 def evaluate(*, reverse=False, allocations=False, samples=None, learned_only=False,
-             allow_invalid=False, observe_evidence=False, warmups=4):
+             allow_invalid=False, observe_evidence=False, warmups=4, worker_evidence=False):
+    if worker_evidence:
+        from context_worker import response_ranges
     engine = Engine()
     temporal_patterns()
     samples = list(cases() if samples is None else samples)
-    def answer(payload, on_evidence=None):
+    def answer(payload, on_evidence=None, selected_sources=None):
         try:
-            request = prepare(payload)
+            request = prepare(payload, selected_sources=selected_sources)
         except ValueError:
             if not allow_invalid:
                 raise
@@ -205,7 +207,9 @@ def evaluate(*, reverse=False, allocations=False, samples=None, learned_only=Fal
         if allocations:
             tracemalloc.start()
         started = time.perf_counter_ns()
-        response, count = answer(payload, evidence.append if observe_evidence else None)
+        selected_sources = [] if worker_evidence else None
+        callback = evidence.append if observe_evidence or worker_evidence else None
+        response, count = answer(payload, callback, selected_sources)
         elapsed = time.perf_counter_ns() - started
         row = {
             "case": index, "language": case["language"], "category": category, "expected": expected,
@@ -219,6 +223,8 @@ def evaluate(*, reverse=False, allocations=False, samples=None, learned_only=Fal
         if observe_evidence:
             row["evidence"] = [item.text for item in evidence]
             row["evidenceLocations"] = [span for item in evidence for span in getattr(item, "locations", ())]
+        if worker_evidence:
+            row["workerEvidence"] = response_ranges(response, evidence, selected_sources)
         rows.append(row)
     return {"cases": rows, "rssPeakBytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}
 
@@ -993,24 +999,54 @@ class PassageRevisionTests(unittest.TestCase):
                                             similarity, question, 0, phrase_match=True))
 
     def test_semantic_passage_remains_subject_to_photon_confirmation(self):
-        request = prepare(json.dumps({
-            "record": "A", "question": "Which number describes embossed characters?",
-            "sources": [
-                {"record": "A", "revision": 1, "text": "A tactile plaque is used.\nRecord ID: 0042"},
-                {"record": "A", "revision": 2, "text": "Visitors listen to a tour.\nRecord ID: 7319"},
-            ],
-        }))
+        from context_worker import response_ranges
+
+        excerpt = "A tactile plaque is used."
+        prefix = "案内。\n"
+        sources = [
+            {"record": "A", "revision": 1, "text": prefix + excerpt + "\nRecord ID: 0042"},
+            {"record": "A", "revision": 2, "text": "Visitors listen to a tour.\nRecord ID: 7319"},
+        ]
+
         class Reader:
             def select(self, question, entries, field):
-                return select_evidence(passages(entries, field), [[0.84, 0.75]] * 3)
+                rows = passages(entries, field)
+                scores = [0.84 if row.text == excerpt else 0.75 for row in rows]
+                return select_evidence(rows, [scores] * 3)
 
         engine = Engine.__new__(Engine)
         engine.kind = "separate"
         engine.semantic = Reader()
-        for margin, expected in ((0.0, "Unknown"), (1.0, "0042")):
-            with self.subTest(margin=margin):
-                engine.evidence_margin = lambda *_: margin
-                self.assertEqual(engine.answer(request, [], guarded=True), expected)
+        for ordered in (sources, sources[::-1]):
+            selected = []
+            request = prepare(json.dumps({
+                "record": "A", "question": "Which number describes embossed characters?", "sources": ordered,
+            }), selected_sources=selected)
+            for margin, expected in ((0.0, "Unknown"), (1.0, "0042")):
+                with self.subTest(margin=margin, first=ordered[0]["revision"]):
+                    evidence = []
+                    engine.evidence_margin = lambda *_: margin
+                    result = engine.answer(request, [], guarded=True, on_evidence=evidence.append)
+                    self.assertEqual(result, expected)
+                    ranges = response_ranges(result, evidence, selected)
+                    if margin:
+                        self.assertEqual(len(ranges), 1)
+                        position = ranges[0]
+                        self.assertEqual(position["revision"], 1)
+                        raw = sources[0]["text"].encode()
+                        self.assertEqual(raw[position["startByte"]:position["endByte"]].decode(), excerpt)
+                        self.assertEqual(position["startByte"], len(prefix.encode()))
+                    else:
+                        self.assertEqual(ranges, [])
+
+    def test_semantic_location_does_not_guess_after_normalization_or_repetition(self):
+        first = "Internet Engineering Task Force (IETF)                     RFC 5123\n\nAbstract\n"
+        body = "Ｐlaque is present.\n"
+        rows = passages([((1, 1), first + body)], FIELD, bodies=[body])
+        normalized = next(row for row in rows if row.text == "Plaque is present")
+        self.assertIsNone(normalized.evidence().source_index)
+        evidence = GroundedEvidence("same.", "0042", source_index=0)
+        self.assertEqual(evidence.locate_verbatim([((1, 1), "same. same.")]).locations, ())
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ from benchmark_context_long_competition import long_cases
 from benchmark_context_measurements import cases as measurement_cases
 from benchmark_context_public_actions import public_actions
 from benchmark_context_public_conditions import public_conditions
+from benchmark_context_public_holdout import public_holdout, public_holdout_sources
 from benchmark_context_raw_sampling import raw_sampling_cases
 from benchmark_context_screening import background_cases, extended_cases
 from context_photon import BASE, FIELD, TERMS, UNAVAILABLE, WEIGHTS, checkpoint_digest
@@ -73,9 +74,13 @@ def source_locations(case, spans):
     entries = [source for source in eligible if source["revision"] in endpoints]
     locations = []
     for index, start, end in spans:
+        if not 0 <= index < len(entries):
+            raise ValueError("The evidence refers to a nonselected revision")
         source = entries[index]
-        if not 0 <= start < end <= len(source["text"].encode()):
+        content = source["text"].encode()
+        if not 0 <= start < end <= len(content):
             raise ValueError("The evidence range is outside its source")
+        content[start:end].decode("utf-8")
         locations.append({"revision": source["revision"], "sha256": digest(source["text"]),
                           "startByte": start, "endByte": end})
     return locations
@@ -99,7 +104,9 @@ def summarize(rows):
         }
         if "expectedEvidence" in group[0]:
             summary["correctAnswerAndEvidence"] = sum(row["groundedCorrect"] for row in group)
-            summary["answerableWithCorrectEvidence"] = summary["correctAnswerAndEvidence"] - summary["correctAbstentions"]
+            summary["answerableWithCorrectEvidence"] = sum(
+                row["groundedCorrect"] and row["expected"] != UNAVAILABLE[row["language"]] for row in group
+            )
         for metric in ("elapsedMs", "pythonPeakBytes", "mlxPeakBytes"):
             if metric in group[0]:
                 summary["median" + metric[:1].upper() + metric[1:]] = statistics.median(row[metric] for row in group)
@@ -107,9 +114,10 @@ def summarize(rows):
     return summaries
 
 
-def measure(name, *, reverse=False, allocations=False, language=None, first_case=None):
+def measure(name, *, reverse=False, swap_sources=False, allocations=False, language=None, first_case=None):
     evidence_suites = {"pilot": holdout, "public-actions": public_actions, "public-conditions": public_conditions,
-                       "raw-sampling": raw_sampling_cases}
+                       "raw-sampling": raw_sampling_cases, "public-holdout": public_holdout}
+    strict_evidence = name == "public-holdout"
     pilot = list(evidence_suites[name]()) if name in evidence_suites else []
     if pilot:
         if language:
@@ -122,8 +130,11 @@ def measure(name, *, reverse=False, allocations=False, language=None, first_case
     if first_case is not None:
         samples = [samples[first_case]]
         pilot = [pilot[first_case]] if pilot else []
+    if swap_sources:
+        samples = [(category, {**case, "sources": case["sources"][::-1]}, expected)
+                   for category, case, expected in samples]
     result = evaluate(samples=samples, reverse=reverse, allocations=allocations, observe_evidence=bool(pilot),
-                      warmups=0 if first_case is not None else 4)
+                      warmups=0 if first_case is not None else 4, worker_evidence=strict_evidence)
     for row in result["cases"]:
         index = row["case"]
         _, case, expected = samples[index]
@@ -135,7 +146,13 @@ def measure(name, *, reverse=False, allocations=False, language=None, first_case
         _, family, source_lang, source = pilot[index]
         spans = row.pop("evidenceLocations")
         traces = row.pop("evidence")
-        found = source_locations(case, spans) if spans else evidence_location(case, traces)
+        # The independent holdout gives credit only for ranges emitted by the engine.
+        # The legacy suites keep inferred locations for comparison with earlier runs.
+        if strict_evidence:
+            found = [{key: value for key, value in span.items() if key != "record"}
+                     for span in row.pop("workerEvidence")] or None
+        else:
+            found = source_locations(case, spans) if spans else evidence_location(case, traces)
         target = None
         if source and "snippets" in source:
             target = [claim_location(source, text, source["text"].index(text)) for text in source["snippets"]]
@@ -147,6 +164,8 @@ def measure(name, *, reverse=False, allocations=False, language=None, first_case
                 found = found[0]
         row.update(family=family, sourceLanguage=source_lang, expectedEvidence=target, observedEvidence=found,
                    groundedCorrect=(expected == row["answer"] and target == found))
+    if strict_evidence:
+        result["documents"] = public_holdout_sources()
     return {"summary": summarize(result["cases"]), **result}
 
 
@@ -199,10 +218,12 @@ def runtime():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    suites = ("development", "regression", "pilot", "public-actions", "public-conditions", "raw-sampling")
+    suites = ("development", "regression", "pilot", "public-actions", "public-conditions",
+              "raw-sampling", "public-holdout")
     parser.add_argument("--suite", choices=("all", *suites, "masked-probe"), default="all")
     parser.add_argument("--language", choices=tuple(UNAVAILABLE))
-    parser.add_argument("--reverse", action="store_true")
+    parser.add_argument("--reverse", action="store_true", help="Reverse case execution order")
+    parser.add_argument("--swap-sources", action="store_true", help="Reverse the input source order within each case")
     parser.add_argument("--allocations", action="store_true")
     parser.add_argument("--first-case", type=int, help="Measure only the indexed request, with no warmup")
     args = parser.parse_args()
@@ -210,15 +231,18 @@ if __name__ == "__main__":
         parser.error("--first-case requires a single suite and a nonnegative index")
     names = suites if args.suite == "all" else (args.suite,)
     output = {"runtime": runtime(), "reverse": args.reverse, "allocations": args.allocations,
-              "language": args.language}
+              "swapSources": args.swap_sources, "language": args.language}
     if args.suite == "masked-probe":
         directory = os.environ.get("SOLITON_PHOTON_SEMANTIC_DIR")
         if not directory:
             parser.error("masked-probe needs SOLITON_PHOTON_SEMANTIC_DIR")
-        if args.reverse or args.allocations:
+        if args.reverse or args.swap_sources or args.allocations:
             parser.error("masked-probe reports similarities only")
         output["probe"] = masked_probe(directory, args.language)
     else:
-        output["suites"] = {name: measure(name, reverse=args.reverse, allocations=args.allocations,
-                                          language=args.language, first_case=args.first_case) for name in names}
+        output["suites"] = {
+            name: measure(name, reverse=args.reverse, swap_sources=args.swap_sources,
+                          allocations=args.allocations, language=args.language, first_case=args.first_case)
+            for name in names
+        }
     print(json.dumps(output, ensure_ascii=False, indent=2))

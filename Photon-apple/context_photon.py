@@ -466,7 +466,7 @@ class Engine:
             if isinstance(result, GroundedEvidence):
                 if self.kind == "separate" and self.evidence_margin(question, result, language) > 0:
                     if on_evidence is not None:
-                        on_evidence(result)
+                        on_evidence(result.locate_verbatim(entries))
                     return result.code
                 return UNAVAILABLE[language]
             implicit_scope = result

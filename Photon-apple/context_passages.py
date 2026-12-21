@@ -150,6 +150,23 @@ class GroundedEvidence:
     code: str
     # Selected entry index and UTF-8 byte range for each supporting excerpt.
     locations: tuple[tuple[int, int, int], ...] = ()
+    source_index: int | None = None
+
+    def locate_verbatim(self, entries):
+        # A normalized excerpt may not occur verbatim. A duplicated excerpt
+        # inside the chosen revision has no single provenance.
+        if self.locations or self.source_index is None or not self.text:
+            return self
+        source = entries[self.source_index][1]
+        if structured_ids(source) is not None:
+            return self
+        start = source.find(self.text)
+        if start == -1 or source.find(self.text, start + 1) != -1:
+            return self
+        offset = len(source[:start].encode())
+        return GroundedEvidence(self.text, self.code, (
+            (self.source_index, offset, offset + len(self.text.encode())),
+        ))
 
 
 def literal_terms(question, language):
