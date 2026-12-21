@@ -345,6 +345,15 @@ English: Upstream Metal research completed; process-wide budgets and launch vali
 简体中文：上游Metal调查完成，下一步优先全process预算与launch验证。
 
 
+### 依存更新 · 2026-12-21
+
+- 🟢 [Done] Ruff 0.17.8へ更新。[検証記録](dependency-update-2026-12-21.md)：Python 1646件（46件skip）、lint、wheel、Swift 38件、Macサンプル成功。
+- ⭕️ [Pending] 推論環境の依存整合・モデル検証とCI実ランナー検証。
+
+English: Ruff updated and verified. Inference and hosted CI qualification are pending.
+
+简体中文：Ruff 已更新并验证；推理环境和远程 CI 验证仍待完成。
+
 ### 依存更新 · 2026-12-14
 
 - 🟢 [Done] Ruff0.17.7へ更新。[記録](dependency-update-2026-12-14.md)：新旧lint0、Python回帰1649 tests OK（46 skip）、Python3.10/3.12 compile・候補pip check・wheel／install／CLI・Swift38 tests・Mac sample成功。既存評価資料と実行環境は保持。
