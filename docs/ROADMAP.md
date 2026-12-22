@@ -129,7 +129,7 @@ Extend the verified source reader to HTML cells, footnotes and PDF pages.
 | Longer records | Compare full context, retrieval and hierarchical selection on the same three-or-more-revision records. Include a correct middle revision and a superseded claim. Define the requested date or revision explicitly before expanding the current first/current contract. |
 | Multimodal and tools | Evaluate targeted page-image retrieval with a qualified media profile only when the text path fails. Start tool use with local, read-only source lookup. Score whether the correct location opened and record time and memory per successful task. |
 | Knowledge Lab | Compare source updates, retrieval and adapter edits on the same changed facts, held-out paraphrases and unrelated facts. Require reproducible locality and rollback before widening adapter activation. [Current workflow](KNOWLEDGE_LAB.md) |
-| New models | Prioritize the [Gemma 4 E2B architecture and memory checks](evaluation/mlx-sdpa-4941-gemma4-e2b-20261123.json) before larger variants. A new engine or model should demonstrably improve one supported task at its target memory budget or enable a missing capability. |
+| New models | Prioritize the [Gemma 4 E2B architecture and memory checks](evaluation/mlx-sdpa-4941-gemma4-e2b-20261123.json) before larger variants. A new engine or model should demonstrably improve one supported task at its target memory budget or enable a missing capability. [Muse Glimmer GGUF candidate](#muse-glimmer-15-30b-gguf--evaluation-candidate) |
 
 ⭕️ [Pending] Majorana-1 needs a compatible CUDA/vLLM text reference and an Apple Silicon conversion and memory trial. Other-Mac reproduction and signed distribution remain specific to the tested build and hardware. [Majorana-1](#majorana-1--planned-2026-12-08)
 
@@ -1617,6 +1617,14 @@ Each range spans the medians from the two run orders. Gemma reused a median 3,87
 日本語：配布中の圧縮形式をダウンロード前に識別し、変換が必要と表示します。CUDA/vLLM のテキスト推論を基準に、Apple Silicon で圧縮形式を扱えるか、変換版が収まるかを調べます。画像入力と MTP は別工程で検証します。
 
 简体中文：下载前可识别发布的压缩格式并提示需要转换。先在 CUDA/vLLM 上建立纯文本推理基线，再评估 Apple Silicon 对压缩格式的兼容性和转换后的内存占用。图像输入和 MTP 单独验证。
+
+## Muse Glimmer 1.5 30B GGUF — evaluation candidate
+
+- 🔴 [Later] Evaluate Meta's `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` (15.7 GB as listed, Apache-2.0 per the model card) on the M4 / 32 GiB reference Mac. Pin the weights and a compatible llama.cpp/Metal build, verify the GGUF architecture and chat template, then run short text prompts in English, Japanese and Simplified Chinese. Record start-to-ready time, first response time, peak physical footprint and swap. Evaluate the matching vision projector and DFlash-2 drafter in separate runs after the text baseline. [Model card](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF) · [Pinned file listing](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa)
+
+日本語：M4・32 GiBでINT4 Q4_Kを動作確認候補とする。llama.cpp/Metalで読み込みとチャットテンプレートを確認し、英語・日本語・簡体中文のテキスト応答、起動時間、初回応答時間、物理メモリのピーク、スワップを測る。画像用プロジェクターとDFlash-2はテキストの測定後に個別に検証する。
+
+简体中文：将 INT4 Q4_K 列为 M4、32 GiB Mac 的验证候选。先通过 llama.cpp/Metal 检查加载和聊天模板，再测试英语、日语及简体中文的文本回复，测量启动时间、首次响应时间、物理内存峰值及交换空间。完成文本基线后分别验证视觉投影器和 DFlash-2。
 
 ## Gemma 4 31B ARA-heretic GGUF — planned 2026-11-10
 
