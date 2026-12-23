@@ -8,12 +8,70 @@ pub(crate) const MODEL: &str = "photon-long-reading-fp16";
 pub(crate) const CONTEXT_MODEL: &str = "photon-context-experimental";
 const FILE_RECORD_PREFIX: &str = "studio-revisions-";
 const REVISION_TEXT_LIMIT: usize = 2048;
+const REVISION_LAYOUT_LIMIT: usize = 48 * 1024;
+const REVISION_PDF_LIMIT: usize = 1024 * 1024;
+const PDF_LAYOUT: &str = "[PHOTON PDF LAYOUT]\n";
+const HTML_LAYOUT: &str = "[PHOTON HTML TABLE]\n";
 
-#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PdfBox {
+    page: u8,
+    start_byte: usize,
+    end_byte: usize,
+    #[serde(rename = "box")]
+    coordinates: [f64; 4],
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+struct RevisionPdf {
+    data: String,
+    boxes: Vec<PdfBox>,
+}
+
+impl RevisionPdf {
+    fn checked(value: &serde_json::Value, text: &str) -> Option<Self> {
+        use base64::Engine;
+        let data = value["data"].as_str()?;
+        if data.len() > REVISION_PDF_LIMIT.div_ceil(3) * 4
+            || value["boxes"].as_array()?.len() > 2048
+        {
+            return None;
+        }
+        let original = base64::engine::general_purpose::STANDARD.decode(data).ok()?;
+        if original.len() > REVISION_PDF_LIMIT || !original.starts_with(b"%PDF-") {
+            return None;
+        }
+        let pdf: Self = serde_json::from_value(value.clone()).ok()?;
+        if pdf.boxes.is_empty() {
+            return None;
+        }
+        let mut end = 0;
+        let mut page = 0;
+        for region in &pdf.boxes {
+            let [left, top, right, bottom] = region.coordinates;
+            if !(1..=64).contains(&region.page) || region.page < page
+                || region.start_byte < end || region.start_byte >= region.end_byte
+                || text.get(region.start_byte..region.end_byte).is_none()
+                || !(0.0 <= left && left < right && right <= 1.0
+                    && 0.0 <= top && top < bottom && bottom <= 1.0)
+            {
+                return None;
+            }
+            end = region.end_byte;
+            page = region.page;
+        }
+        Some(pdf)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 struct RevisionFile {
     name: String,
     text: String,
     sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pdf: Option<RevisionPdf>,
 }
 
 #[derive(Default, serde::Serialize, serde::Deserialize)]
@@ -37,7 +95,10 @@ impl RevisionSet {
     }
 
     pub(crate) fn size(&self) -> usize {
-        self.files.iter().flatten().map(|file| file.text.len() + file.name.len() + 64).sum()
+        self.files.iter().flatten().map(|file| {
+            file.text.len() + file.name.len() + 64
+                + file.pdf.as_ref().map_or(0, |pdf| pdf.data.len() + pdf.boxes.len() * 160)
+        }).sum()
     }
 
     pub(crate) fn metadata(&self) -> serde_json::Value {
@@ -69,9 +130,20 @@ impl RevisionSet {
                     !name.trim().is_empty() && name.len() <= 1024 && !name.chars().any(char::is_control)
                 }).ok_or("Invalid revision filename")?;
                 let text = file["text"].as_str().filter(|text| {
-                    !text.trim().is_empty() && text.len() <= REVISION_TEXT_LIMIT && !text.contains('\0')
-                }).ok_or("Choose nonempty UTF-8 text of at most 2,048 bytes per revision")?;
-                Some(RevisionFile { name: name.into(), text: text.into(), sha256: hash_text(text) })
+                    !text.trim().is_empty() && !text.contains('\0')
+                }).ok_or("Choose a nonempty revision file")?;
+                let suffix = name.rsplit_once('.').map(|(_, suffix)| suffix.to_ascii_lowercase());
+                let pdf = match suffix.as_deref() {
+                    Some("pdf") if text.starts_with(PDF_LAYOUT) && text.len() <= REVISION_LAYOUT_LIMIT => {
+                        Some(RevisionPdf::checked(&file["pdf"], text).ok_or("Invalid original PDF or evidence positions")?)
+                    }
+                    Some("html" | "htm") if text.starts_with(HTML_LAYOUT) && text.len() <= REVISION_LAYOUT_LIMIT => None,
+                    Some("pdf" | "html" | "htm") => return Err("Unsupported document layout"),
+                    _ if text.len() <= REVISION_TEXT_LIMIT
+                        && !text.starts_with(PDF_LAYOUT) && !text.starts_with(HTML_LAYOUT) => None,
+                    _ => return Err("Choose UTF-8 text of at most 2,048 bytes per revision"),
+                };
+                Some(RevisionFile { name: name.into(), text: text.into(), sha256: hash_text(text), pdf })
             };
             if self.files[slot] == replacement {
                 return Ok(false);
@@ -111,9 +183,10 @@ impl RevisionSet {
         let revision = ranges.first()?.revision;
         let file = self.files.get(revision.checked_sub(1)? as usize)?.as_ref()?;
         let digest = hash_text(&file.text);
-        let (mut end, mut shown) = (0, 0);
+        let mut end = if file.text.starts_with(HTML_LAYOUT) { HTML_LAYOUT.len() } else { 0 };
+        let mut shown = 0;
         let mut pieces = Vec::with_capacity(ranges.len() * 2 + 1);
-        for range in ranges {
+        for range in &ranges {
             if range.record != self.id || range.revision != revision || range.sha256 != digest
                 || range.start_byte < end || range.start_byte >= range.end_byte
             {
@@ -130,7 +203,17 @@ impl RevisionSet {
             end = range.end_byte;
         }
         pieces.push(serde_json::json!({"text": &file.text[end..], "match": false}));
-        Some(serde_json::json!({"name": file.name, "revision": revision, "pieces": pieces}))
+        let mut opened = serde_json::json!({"name": file.name, "revision": revision, "pieces": pieces});
+        if let Some(pdf) = &file.pdf {
+            let boxes: Vec<_> = pdf.boxes.iter().filter(|region| ranges.iter().any(|range| {
+                region.start_byte < range.end_byte && range.start_byte < region.end_byte
+            })).collect();
+            if boxes.is_empty() {
+                return None;
+            }
+            opened["pdf"] = serde_json::json!({"data": pdf.data, "boxes": boxes});
+        }
+        Some(opened)
     }
 }
 
@@ -207,6 +290,37 @@ mod revision_tests {
             serde_json::from_str(&set.request("Which identifier was originally assigned?", "en").unwrap()).unwrap();
         assert_eq!(content["sources"][1]["text"], first);
         assert_eq!(content["sources"][0]["text"], "更新。\nRecord ID: 9001");
+    }
+
+    #[test]
+    fn pdf_original_uses_matched_pages_and_invalidates_on_byte_change() {
+        use base64::Engine;
+
+        let text = "[PHOTON PDF LAYOUT]\n[Page 2]\n年: 2024\n[Page 4]\n分母";
+        let start = text.find("年: 2024").unwrap();
+        let end = start + "年: 2024".len();
+        let other = text.find("分母").unwrap();
+        let upload = |tail: &str| {
+            let data = base64::engine::general_purpose::STANDARD.encode(format!("%PDF-1.7\n{tail}"));
+            json!({
+                "action":"photonRevisionFile","revision":1,"file":{"name":"original.pdf","text":text,
+                    "pdf":{"data":data,"boxes":[
+                        {"page":2,"startByte":start,"endByte":end,"box":[0.1,0.2,0.6,0.3]},
+                        {"page":4,"startByte":other,"endByte":text.len(),"box":[0.1,0.4,0.6,0.5]}
+                    ]}
+                }
+            })
+        };
+        let mut set = RevisionSet::default();
+        assert!(set.update(&upload("original")).unwrap());
+        let request = json!({"ranges":[{
+            "record":set.id(),"revision":1,"sha256":hash_text(text),"startByte":start,"endByte":end
+        }]});
+        let opened = set.open(&request).unwrap();
+        assert_eq!(opened["pdf"]["boxes"].as_array().unwrap().len(), 1);
+        assert_eq!(opened["pdf"]["boxes"][0]["page"], 2);
+        assert!(set.update(&upload("same extracted text, different PDF")).unwrap());
+        assert!(set.open(&request).is_none());
     }
 
     #[test]
@@ -450,7 +564,7 @@ pub(crate) fn context_available(settings: &crate::Settings) -> bool {
     cfg!(all(target_os = "macos", target_arch = "aarch64"))
         && !settings.photon_cpu
         && reader_files_present(&root)
-        && ["context_worker.py", "context_photon.py", "context_passages.py", "context_tables.py", "context_semantic.py", "context_statistics.py", "context_annual.py", "temporal_terms.py", "record_ack.py",
+        && ["context_worker.py", "context_photon.py", "context_passages.py", "context_tables.py", "context_semantic.py", "context_statistics.py", "context_annual.py", "context_public_layout.py", "temporal_terms.py", "record_ack.py",
             "checkpoints/context-readout.safetensors", "checkpoints/paper-subword/temporal-terms.json"]
             .iter().all(|file| root.join(file).is_file())
 }

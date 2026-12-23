@@ -52,7 +52,8 @@ This section sets the project-wide order. The dated sections below preserve expe
 - 🟢 [Done] Expanded the published evaluation to 180 requests across all nine question/source language pairs. Fifteen vital-statistics series come from five publishers that were outside the previous pilot. The 90 answerable prompts and 90 controls use compact transcriptions with separately placed year and basis notes. The correct answer and evidence score rose from 90/180 to 180/180 with compact E5 on or off. Wrong identifiers stayed at zero and both input orders produced the same answers and ranges. The 780 earlier cases retained their answers and evidence. [Sources and paired measurements](evaluation/photon-annual-public-20261223.json)
 - 日本語　5発行元の公開統計から、質問と原文の言語の組み合わせごとに20件を固定した。回答可能な90件はすべて集計値・集計年・分母の根拠付きで正答し、対照90件は「不明」を維持した。
 - 简体中文　从五家发布机构的公开统计中固定 180 道评测题。90 道可回答题均给出正确编号及数值、年份、分母出处，90 道对照题继续返回「未知」。
-- 🟠 [Next] Evaluate original PDF page coordinates and HTML row/column relationships for the same year and denominator checks. Add releases outside vital statistics with fiscal years, partial-year windows and independently published denominator revisions.
+- 🟢 [Done] Verified the original selectable-text NHTSA and HSE PDFs and the Department for Transport's original HTML. Separate financial years, calendar years, January–September totals, and rolling years ending in June. Across 42 requests, 6/42 passed before the change, with 30 refused. After the change, 18 answers carried the expected source ranges and 24 controls returned unknown. Both compact E5 configurations and both source orders agreed. The 960 earlier requests retained their answers and citations. [Paired accuracy, HTTP response time and peak RSS](evaluation/photon-public-document-layout-20261223.json)
+- 🟠 [Next] Extend coverage to other publisher layouts, arbitrary fiscal year boundaries, and true changes in denominator definitions across releases. Evaluate image-only or rotated PDFs separately after the text-layer path has a reliable rejection signal.
 
 - 統合ランナーで三言語の試験を再現できるようにした。新規108件では資料のハッシュ、版、正解の根拠範囲または「不明」の理由を記録し、回答と根拠を同時に採点する。既存138件は開発用、381件は回帰確認用とする。再実行で確認した既存の未回答8件は `teaching-distinct` 5件と `fact-condition` 3件。これらの改善と既存373件の正答維持を個別に追う。[基準結果](evaluation/photon-measurement-pairs-20261215.json)
 - From `Photon-apple`, run `python benchmark_context_roadmap.py` using the PHOTON MLX interpreter. Use `--suite pilot --language ja` for a subset, or `--suite public-holdout --swap-sources` for the published pilot with reversed inputs. Use `--suite annual-public` for the 180 published annual-rate cases. Use `--reverse` for alternate case execution order and `--allocations` in a separate run to capture Python allocations. Use `--suite raw-sampling --language en --first-case 0` to measure the first request after engine initialization without warmup. With the optional compact E5 assets configured, run `--suite masked-probe` to replay the similarity diagnostic.
@@ -135,12 +136,13 @@ Mask measurements for semantic matching, then check the original values. Target 
 - 日本語　意味検索で選んだ抜粋が該当版の原文に一度だけ現れる場合、根拠位置を返す。英語13件、日本語13件、簡体中文12件で根拠を追加した。
 - 简体中文　语义检索选中的片段在对应版本原文中仅出现一次时，返回准确位置。英文、日文各有 13 道正确答案补充了出处，简体中文有 12 道。
 
-- 次に元 HTML の行グループ、列見出し、結合セル、印刷形式の脚注番号を追跡し、PDF はページとテキスト位置を保持する。表と脚注の両方が必要なら両方を示す。実際の公開資料で、版の入れ替え、番号の重複、脚注欠落、原文更新、キャンセル後の別会話を検証する。[元 HTML 評価](evaluation/photon-original-html-20261214.json) · [GovInfo](evaluation/photon-govinfo-revisions-20261215.json)
+- 🟢 [Done] Studio accepts original PDFs and HTML in the ordered revision slots for the supported layouts. On PDF, open the original pages and scroll to the highlighted table row, heading or distant definition. On HTML, open the preserved text of the table, caption and any explicitly linked denominator note. Replacing the PDF invalidates citations even when the extracted text is identical. Chromium verified English, Japanese and Simplified Chinese, including the linked-HTML-note contrast and stale-range rejection. [Evaluation and source inventory](evaluation/photon-public-document-layout-20261223.json)
+
+日本語　PDFは集計行、期間見出し、離れた分母の定義を該当ページで強調する。HTMLは公開元の表・見出し・明示リンクの注記を開く。異なる年度や集計期間、欠けた注記、同じ根拠が両版にある場合は「不明」を返す。
+
+简体中文　PDF 原页会高亮统计行、期间标题和远处的分母说明；HTML 可打开原表格、标题及明确链接的注释。统计期间不符、注释缺失或两个版本均支持时，返回「未知」。
+- 🟠 [Next] Extend source opening to additional publishers' multi-row and merged HTML headers, and to additional selectable PDF table geometries.
 - 完了条件は、三言語の Studio と認証付き API で回答と対象版が一致し、Studio で開く箇所が正解の原文と一致すること。入力予算のプレビュー、上限超過、履歴の分離、既存クライアントの応答形式も確認する。
-
-Extend the verified source reader to HTML cells, footnotes and PDF pages.
-
-接下来扩展到 HTML 单元格、脚注和 PDF 页面。
 
 **4 · 🔴 [Later] 拡張の判断 / Expansion / 扩展条件**
 

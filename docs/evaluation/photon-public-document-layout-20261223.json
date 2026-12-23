@@ -1,0 +1,4250 @@
+{
+  "baselineCommit": "a5a1d7e734538961693ab058d5abf715dd6cc47f",
+  "runtime": {
+    "hardware": "Apple Silicon M4",
+    "python": "3.12.16",
+    "mlx": "0.32.4",
+    "model": "photon-context-experimental"
+  },
+  "protocol": {
+    "originalDocuments": "Studio imported the publisher's saved HTML and the selectable-text PDF originals. The US DOT repository delivered the PDF inside a MIME wrapper; the original PDF part was extracted before import.",
+    "accuracy": "14 cases per language. Six are answerable, eight are controls. A correct positive requires the right revision and all expected evidence ranges. A correct control returns localized Unknown with no evidence. HTTP 422 is counted separately as a refusal, never as a correct abstention.",
+    "latency": "Four fresh authenticated worker connections per language per arm with compact E5 configured. Time excludes launch. For generated text this records the first SSE text, and for a refused request it records the HTTP response header. Those are distinct outcomes.",
+    "memory": "Fresh-worker maximum peak RSS per question language over four samples. Replay peak RSS is measured over the 42 sequential queries per arm and encoder setting.",
+    "studio": "Chromium at 1440×960 and 760×900. Verified PDF page 2 headers and row, HSE pages 19 and 24, HTML excerpts, a separate explicitly linked HTML note, and rejection of an old source identity."
+  },
+  "sources": {
+    "hse.pdf": {
+      "url": "https://www.hse.gov.uk/statistics/assets/docs/fatalinjuries.pdf",
+      "originalSha256": "04e9c7503036b1261d9851de60a8f8adb2da48af63753c5df5a0cbf4a46303cd",
+      "projectionSha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+      "projectionBytes": 3520
+    },
+    "nhtsa24.pdf": {
+      "url": "https://rosap.ntl.bts.gov/view/dot/80051/dot_80051_DS1.pdf",
+      "originalSha256": "87b26aa24c97cb4142f4b75c24810279e59379fa626669a70b2c5b86db28128d",
+      "projectionSha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+      "projectionBytes": 11626
+    },
+    "dft2023.html": {
+      "url": "https://www.gov.uk/government/statistics/reported-road-casualties-in-great-britain-provisional-estimates-year-ending-june-2023/reported-road-casualties-in-great-britain-provisional-estimates-year-ending-june-2023",
+      "originalSha256": "2f1e328abfa694dc1584149e96429e9c16c2d602275f397d69a9b4bfef729001",
+      "projectionSha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+      "projectionBytes": 495
+    },
+    "dft2024.html": {
+      "url": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-annual-report-2024/reported-road-casualties-great-britain-annual-report-2024",
+      "originalSha256": "187dcdce0a2a13e5aa4e78a33622194cef758b6dbefe885da5f5320e103fcde4",
+      "projectionSha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+      "projectionBytes": 404
+    }
+  },
+  "completeReplay": {
+    "off": {
+      "before": {
+        "en": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        },
+        "ja": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        },
+        "zh": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        }
+      },
+      "after": {
+        "en": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        },
+        "ja": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        },
+        "zh": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        }
+      }
+    },
+    "on": {
+      "before": {
+        "en": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        },
+        "ja": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        },
+        "zh": {
+          "cases": 14,
+          "correctWithEvidence": 2,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 10
+        }
+      },
+      "after": {
+        "en": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        },
+        "ja": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        },
+        "zh": {
+          "cases": 14,
+          "correctWithEvidence": 14,
+          "wrongAnswers": 0,
+          "wrongAnswerRate": 0.0,
+          "refused": 0
+        }
+      }
+    }
+  },
+  "freshWorkers": [
+    {
+      "case": 0,
+      "category": "pdf-fiscal",
+      "language": "en",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "Initial",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1079,
+            "endByte": 1163
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1164,
+            "endByte": 1172
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 3308,
+            "endByte": 3392
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.7212,
+        "peakRssBytes": 88014848
+      },
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.2831,
+        "peakRssBytes": 87932928
+      }
+    },
+    {
+      "case": 2,
+      "category": "pdf-partial",
+      "language": "en",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.2734,
+        "peakRssBytes": 88440832
+      },
+      "after": {
+        "status": 200,
+        "answer": "Current",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 3995,
+            "endByte": 4071
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4072,
+            "endByte": 4105
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4499,
+            "endByte": 4531
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.7578,
+        "peakRssBytes": 87851008
+      }
+    },
+    {
+      "case": 4,
+      "category": "html-calendar",
+      "language": "en",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "Current",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 20,
+            "endByte": 79
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 80,
+            "endByte": 212
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 213,
+            "endByte": 264
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 265,
+            "endByte": 311
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.5621,
+        "peakRssBytes": 89407488
+      },
+      "before": {
+        "status": 200,
+        "answer": "Unknown",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.4167,
+        "peakRssBytes": 87441408
+      }
+    },
+    {
+      "case": 5,
+      "category": "html-rolling",
+      "language": "en",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 200,
+        "answer": "Unknown",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.4905,
+        "peakRssBytes": 88014848
+      },
+      "after": {
+        "status": 200,
+        "answer": "Initial",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 20,
+            "endByte": 107
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 108,
+            "endByte": 307
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 308,
+            "endByte": 359
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 360,
+            "endByte": 406
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.5868,
+        "peakRssBytes": 87556096
+      }
+    },
+    {
+      "case": 14,
+      "category": "pdf-fiscal",
+      "language": "ja",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "初回",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1079,
+            "endByte": 1163
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1164,
+            "endByte": 1172
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 3308,
+            "endByte": 3392
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.7709,
+        "peakRssBytes": 88850432
+      },
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.3406,
+        "peakRssBytes": 87785472
+      }
+    },
+    {
+      "case": 16,
+      "category": "pdf-partial",
+      "language": "ja",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.2648,
+        "peakRssBytes": 87801856
+      },
+      "after": {
+        "status": 200,
+        "answer": "現行",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 3995,
+            "endByte": 4071
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4072,
+            "endByte": 4105
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4499,
+            "endByte": 4531
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.8049,
+        "peakRssBytes": 88489984
+      }
+    },
+    {
+      "case": 18,
+      "category": "html-calendar",
+      "language": "ja",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "現行",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 20,
+            "endByte": 79
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 80,
+            "endByte": 212
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 213,
+            "endByte": 264
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 265,
+            "endByte": 311
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.5913,
+        "peakRssBytes": 88080384
+      },
+      "before": {
+        "status": 200,
+        "answer": "不明",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.455,
+        "peakRssBytes": 88260608
+      }
+    },
+    {
+      "case": 19,
+      "category": "html-rolling",
+      "language": "ja",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 200,
+        "answer": "不明",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.506,
+        "peakRssBytes": 87556096
+      },
+      "after": {
+        "status": 200,
+        "answer": "初回",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 20,
+            "endByte": 107
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 108,
+            "endByte": 307
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 308,
+            "endByte": 359
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 360,
+            "endByte": 406
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.6776,
+        "peakRssBytes": 88113152
+      }
+    },
+    {
+      "case": 28,
+      "category": "pdf-fiscal",
+      "language": "zh",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "初版",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1079,
+            "endByte": 1163
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 1164,
+            "endByte": 1172
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+            "startByte": 3308,
+            "endByte": 3392
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 1.1235,
+        "peakRssBytes": 87965696
+      },
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.3072,
+        "peakRssBytes": 87851008
+      }
+    },
+    {
+      "case": 30,
+      "category": "pdf-partial",
+      "language": "zh",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 422,
+        "answer": null,
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.3584,
+        "peakRssBytes": 89145344
+      },
+      "after": {
+        "status": 200,
+        "answer": "当前版",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 3995,
+            "endByte": 4071
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4072,
+            "endByte": 4105
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+            "startByte": 4499,
+            "endByte": 4531
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.8887,
+        "peakRssBytes": 88457216
+      }
+    },
+    {
+      "case": 32,
+      "category": "html-calendar",
+      "language": "zh",
+      "order": [
+        "after",
+        "before"
+      ],
+      "after": {
+        "status": 200,
+        "answer": "当前版",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 20,
+            "endByte": 79
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 80,
+            "endByte": 212
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 213,
+            "endByte": 264
+          },
+          {
+            "record": "public-layout",
+            "revision": 2,
+            "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+            "startByte": 265,
+            "endByte": 311
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.6081,
+        "peakRssBytes": 87982080
+      },
+      "before": {
+        "status": 200,
+        "answer": "未知",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.399,
+        "peakRssBytes": 87818240
+      }
+    },
+    {
+      "case": 33,
+      "category": "html-rolling",
+      "language": "zh",
+      "order": [
+        "before",
+        "after"
+      ],
+      "before": {
+        "status": 200,
+        "answer": "未知",
+        "ranges": [],
+        "correctWithEvidence": false,
+        "wrongAnswer": false,
+        "firstMs": 0.4444,
+        "peakRssBytes": 87916544
+      },
+      "after": {
+        "status": 200,
+        "answer": "初版",
+        "ranges": [
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 20,
+            "endByte": 107
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 108,
+            "endByte": 307
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 308,
+            "endByte": 359
+          },
+          {
+            "record": "public-layout",
+            "revision": 1,
+            "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+            "startByte": 360,
+            "endByte": 406
+          }
+        ],
+        "correctWithEvidence": true,
+        "wrongAnswer": false,
+        "firstMs": 0.5176,
+        "peakRssBytes": 87719936
+      }
+    }
+  ],
+  "freshByLanguage": {
+    "en": {
+      "before": {
+        "medianFirstHttpResponseMs": 0.3499,
+        "peakWorkerRssBytes": 88440832,
+        "httpStatuses": [
+          422,
+          422,
+          200,
+          200
+        ]
+      },
+      "after": {
+        "medianFirstHttpResponseMs": 0.654,
+        "peakWorkerRssBytes": 89407488,
+        "httpStatuses": [
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    },
+    "ja": {
+      "before": {
+        "medianFirstHttpResponseMs": 0.3978,
+        "peakWorkerRssBytes": 88260608,
+        "httpStatuses": [
+          422,
+          422,
+          200,
+          200
+        ]
+      },
+      "after": {
+        "medianFirstHttpResponseMs": 0.7243,
+        "peakWorkerRssBytes": 88850432,
+        "httpStatuses": [
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    },
+    "zh": {
+      "before": {
+        "medianFirstHttpResponseMs": 0.3787,
+        "peakWorkerRssBytes": 89145344,
+        "httpStatuses": [
+          422,
+          422,
+          200,
+          200
+        ]
+      },
+      "after": {
+        "medianFirstHttpResponseMs": 0.7484,
+        "peakWorkerRssBytes": 88457216,
+        "httpStatuses": [
+          200,
+          200,
+          200,
+          200
+        ]
+      }
+    }
+  },
+  "replayPeakRssBytes": {
+    "off-before": 87998464,
+    "off-after": 88801280,
+    "on-before": 87900160,
+    "on-after": 88260608
+  },
+  "cases": [
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 0,
+      "category": "pdf-fiscal",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "e7f249bb20d274d057d75a864ea0f7720626e1b561ce4a2c8adf523533b6af6f",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2982
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 1,
+      "category": "pdf-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "dcaeee131c872b1028cb640e30459ca3d7275d7c954dd4861c14c5c0ecf392c0",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2443
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 2,
+      "category": "pdf-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "734d0cd50756104bf756a073a7b238ab7d6c671466638c8ca0f3f576dd51dcfc",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2395
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 3,
+      "category": "pdf-prior-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "b3569e5f06507a4acafd4a75c3b90e96bdb12169bde60616c48b42a05a0e4ad4",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2237
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 4,
+      "category": "html-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "ae59858145a700dc130dbdd761b13403d2a9e34e7064c84069542fa4e9f98ffb",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.4091
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 5,
+      "category": "html-rolling",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "c33ec625c64d958e1200bcbf30dbfa84f8417536b84409fc7464f34b9c245865",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2131
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 6,
+      "category": "fiscal-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "73ee6694fdd1dd643572eadf767dded95e096c9fbee478e75f56942e7771d846",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1883
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 7,
+      "category": "unreported-full-year",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2f8bfd102ab30c1a08e9ad627f0e4bbaccb73e4f23154e82baad615bed2db459",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2131
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 8,
+      "category": "same-year-opposite-window",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "a8874db6036adad33e65d4f88de7d6fb261e5decd3b5977a9a0973dcca9816d9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2258
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 9,
+      "category": "rolling-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "88b9e9c67a4372feeb2b91523bd038055d8ae35760608876c32cc005addfc598",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.252
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 10,
+      "category": "comparison-column",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "d0164d3b9d7092261cc17108f2b4357606c6d93de6143c142b27df2adb6204ea",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.196
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 11,
+      "category": "wrong-denominator",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2091d646f0e7349af5126920e0e6a94573d3fd4cef3a9db6e7d7adfc22370861",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2132
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 12,
+      "category": "ambiguous-duplicate",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "7d2d4a8cda7d4bc0171845ed2f5a2016c63eaf5a308f3879b0e5453306977e71",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2408
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 13,
+      "category": "missing-method-note",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "96ea8176c7e710e08af18c2bb040c9553247b99558245d2a72cb57fa462524f9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2028
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 14,
+      "category": "pdf-fiscal",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "49b13df0f6c30cef6a1a103f725542133068f4550e49c5b0a68a6bddec583a25",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2037
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 15,
+      "category": "pdf-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "928844184d1361baa93b4a54950aa85d4521c6118c035014062c01bca242a458",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1975
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 16,
+      "category": "pdf-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "cfbfec1a371311de149270dbcfa5fb2af33248477def5609e6edb2ea81bc6fea",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1945
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 17,
+      "category": "pdf-prior-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "d3b458e5f45aede2766aa9422153b0fc2e0ef4aec6d7f45213458b430fe97e63",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.179
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 18,
+      "category": "html-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "c9798f43bbe554156689e50374df725eb4ec4d196c5116e6f2404eb11704a5d3",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1914
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 19,
+      "category": "html-rolling",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "c97df943f9e586a1cf6d9c3d10a97fb9174dcfcd2311da5eefaa89a2a2d4dc80",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.168
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 20,
+      "category": "fiscal-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "854daf9fb7d790399a3eb37848f25e43c73db29d0980bd3b912f98e953008f36",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1726
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 21,
+      "category": "unreported-full-year",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "32ca76528afbb5db615cfa3166c0d10f09ada19210b923550d9b726cadbd335a",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1682
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 22,
+      "category": "same-year-opposite-window",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "94d39e4315d3daf0d5ad4a3d963ce0135c590543c6486e4d7042fb9703db9d15",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1841
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 23,
+      "category": "rolling-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "8ceec98a18ea4336c6d997841d695c46688d5aa755a4b3fcfc75a3345f014ba7",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.192
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 24,
+      "category": "comparison-column",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "620d6a28029b718787894a6adbdf22a6b79d44b2b951df3ae6e180a1f76c1149",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1888
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 25,
+      "category": "wrong-denominator",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "88211a0460358807226ede53207bd516795f81a4d77fe27988411c58ffc591a5",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1913
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 26,
+      "category": "ambiguous-duplicate",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "637883fd4e66518f0febbb9bfa15ff2bbca4491b26402de11af1546611ecc4a9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2053
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 27,
+      "category": "missing-method-note",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "a25add269df26123e905b8b4d0ecd70436e83ae730d47469c92046b99e50f65e",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1678
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 28,
+      "category": "pdf-fiscal",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "a91efc6671797220644725bd49bb8a6eef9b96fcde3347b06ff773896b5d5be9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1683
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 29,
+      "category": "pdf-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "e9d9f4a3b3d7fe5e1d88918060746c33283c61e53a8e1ec6c57c94bf1bc4d737",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1673
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 30,
+      "category": "pdf-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "898d4945085cb620337f836dff8cd7be523701708985da802a4e779a84d4ea3d",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1604
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 31,
+      "category": "pdf-prior-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "f0ee7388433613b17920458ed463f070f1b061713af79ba12172fdad181d00a8",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1705
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 32,
+      "category": "html-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "6a486048482ef9d1e7d0ea728b7ddfb88cabb348fafd7a9639b538927f6427fc",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1625
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 33,
+      "category": "html-rolling",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "67a730105ca1cc7d304c7bfc9ebbef87a07f1ac365579c4eaff9318ebb6b96e0",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1563
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 34,
+      "category": "fiscal-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "77859c3a9336ba84c76a64baf172a084462f280e245c9cd5ce5fc2fc3fc430fe",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1827
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 35,
+      "category": "unreported-full-year",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "e1e9981bf937db9e8d25407fbbc68850fd9c0f331d226fae10ac0094664b7fe8",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.171
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 36,
+      "category": "same-year-opposite-window",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "a46e334a6e05aff7c5ba52feb2db7f7121273b455234463ca466298fda104bbe",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1724
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 37,
+      "category": "rolling-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "031d692452a3140923dfd7cf86a35d7a535d8c81febe4b700696aa0599107139",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1688
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 38,
+      "category": "comparison-column",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "5f608293e27f43237ebd6e160441c69a281a7538b571d7b3e135bc7a37c8dc32",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1705
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 39,
+      "category": "wrong-denominator",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "1e563909f2279196f87026cc154871a1e7adf79672735e95a6d14586f8fe0bdf",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1643
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 40,
+      "category": "ambiguous-duplicate",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "170c6ef04bb9a557649f13541168bb1615a99eb03ab24e2d43748b5c37186d9a",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2027
+    },
+    {
+      "mode": "off",
+      "arm": "before",
+      "case": 41,
+      "category": "missing-method-note",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "9df8c1a5bace544cb46df48e73ebf7be1804e33a3c452ef882763cc82973b702",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1773
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 0,
+      "category": "pdf-fiscal",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "e7f249bb20d274d057d75a864ea0f7720626e1b561ce4a2c8adf523533b6af6f",
+      "status": 200,
+      "answer": "Initial",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.637
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 1,
+      "category": "pdf-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "dcaeee131c872b1028cb640e30459ca3d7275d7c954dd4861c14c5c0ecf392c0",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3804
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 2,
+      "category": "pdf-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "734d0cd50756104bf756a073a7b238ab7d6c671466638c8ca0f3f576dd51dcfc",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3936
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 3,
+      "category": "pdf-prior-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "b3569e5f06507a4acafd4a75c3b90e96bdb12169bde60616c48b42a05a0e4ad4",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3341
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 4,
+      "category": "html-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "ae59858145a700dc130dbdd761b13403d2a9e34e7064c84069542fa4e9f98ffb",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2569
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 5,
+      "category": "html-rolling",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "c33ec625c64d958e1200bcbf30dbfa84f8417536b84409fc7464f34b9c245865",
+      "status": 200,
+      "answer": "Initial",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1827
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 6,
+      "category": "fiscal-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "73ee6694fdd1dd643572eadf767dded95e096c9fbee478e75f56942e7771d846",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3101
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 7,
+      "category": "unreported-full-year",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2f8bfd102ab30c1a08e9ad627f0e4bbaccb73e4f23154e82baad615bed2db459",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2956
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 8,
+      "category": "same-year-opposite-window",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "a8874db6036adad33e65d4f88de7d6fb261e5decd3b5977a9a0973dcca9816d9",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2913
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 9,
+      "category": "rolling-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "88b9e9c67a4372feeb2b91523bd038055d8ae35760608876c32cc005addfc598",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1603
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 10,
+      "category": "comparison-column",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "d0164d3b9d7092261cc17108f2b4357606c6d93de6143c142b27df2adb6204ea",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1586
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 11,
+      "category": "wrong-denominator",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2091d646f0e7349af5126920e0e6a94573d3fd4cef3a9db6e7d7adfc22370861",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2084
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 12,
+      "category": "ambiguous-duplicate",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "7d2d4a8cda7d4bc0171845ed2f5a2016c63eaf5a308f3879b0e5453306977e71",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3726
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 13,
+      "category": "missing-method-note",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "96ea8176c7e710e08af18c2bb040c9553247b99558245d2a72cb57fa462524f9",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.234
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 14,
+      "category": "pdf-fiscal",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "49b13df0f6c30cef6a1a103f725542133068f4550e49c5b0a68a6bddec583a25",
+      "status": 200,
+      "answer": "初回",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.359
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 15,
+      "category": "pdf-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "928844184d1361baa93b4a54950aa85d4521c6118c035014062c01bca242a458",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3193
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 16,
+      "category": "pdf-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "cfbfec1a371311de149270dbcfa5fb2af33248477def5609e6edb2ea81bc6fea",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2828
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 17,
+      "category": "pdf-prior-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "d3b458e5f45aede2766aa9422153b0fc2e0ef4aec6d7f45213458b430fe97e63",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3795
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 18,
+      "category": "html-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "c9798f43bbe554156689e50374df725eb4ec4d196c5116e6f2404eb11704a5d3",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1962
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 19,
+      "category": "html-rolling",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "c97df943f9e586a1cf6d9c3d10a97fb9174dcfcd2311da5eefaa89a2a2d4dc80",
+      "status": 200,
+      "answer": "初回",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1775
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 20,
+      "category": "fiscal-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "854daf9fb7d790399a3eb37848f25e43c73db29d0980bd3b912f98e953008f36",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3058
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 21,
+      "category": "unreported-full-year",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "32ca76528afbb5db615cfa3166c0d10f09ada19210b923550d9b726cadbd335a",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3043
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 22,
+      "category": "same-year-opposite-window",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "94d39e4315d3daf0d5ad4a3d963ce0135c590543c6486e4d7042fb9703db9d15",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3695
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 23,
+      "category": "rolling-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "8ceec98a18ea4336c6d997841d695c46688d5aa755a4b3fcfc75a3345f014ba7",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1744
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 24,
+      "category": "comparison-column",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "620d6a28029b718787894a6adbdf22a6b79d44b2b951df3ae6e180a1f76c1149",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1408
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 25,
+      "category": "wrong-denominator",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "88211a0460358807226ede53207bd516795f81a4d77fe27988411c58ffc591a5",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1886
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 26,
+      "category": "ambiguous-duplicate",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "637883fd4e66518f0febbb9bfa15ff2bbca4491b26402de11af1546611ecc4a9",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3492
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 27,
+      "category": "missing-method-note",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "a25add269df26123e905b8b4d0ecd70436e83ae730d47469c92046b99e50f65e",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2008
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 28,
+      "category": "pdf-fiscal",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "a91efc6671797220644725bd49bb8a6eef9b96fcde3347b06ff773896b5d5be9",
+      "status": 200,
+      "answer": "初版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2893
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 29,
+      "category": "pdf-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "e9d9f4a3b3d7fe5e1d88918060746c33283c61e53a8e1ec6c57c94bf1bc4d737",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2975
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 30,
+      "category": "pdf-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "898d4945085cb620337f836dff8cd7be523701708985da802a4e779a84d4ea3d",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.29
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 31,
+      "category": "pdf-prior-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "f0ee7388433613b17920458ed463f070f1b061713af79ba12172fdad181d00a8",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3255
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 32,
+      "category": "html-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "6a486048482ef9d1e7d0ea728b7ddfb88cabb348fafd7a9639b538927f6427fc",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1824
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 33,
+      "category": "html-rolling",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "67a730105ca1cc7d304c7bfc9ebbef87a07f1ac365579c4eaff9318ebb6b96e0",
+      "status": 200,
+      "answer": "初版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2572
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 34,
+      "category": "fiscal-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "77859c3a9336ba84c76a64baf172a084462f280e245c9cd5ce5fc2fc3fc430fe",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3017
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 35,
+      "category": "unreported-full-year",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "e1e9981bf937db9e8d25407fbbc68850fd9c0f331d226fae10ac0094664b7fe8",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2953
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 36,
+      "category": "same-year-opposite-window",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "a46e334a6e05aff7c5ba52feb2db7f7121273b455234463ca466298fda104bbe",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3059
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 37,
+      "category": "rolling-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "031d692452a3140923dfd7cf86a35d7a535d8c81febe4b700696aa0599107139",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1664
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 38,
+      "category": "comparison-column",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "5f608293e27f43237ebd6e160441c69a281a7538b571d7b3e135bc7a37c8dc32",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1627
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 39,
+      "category": "wrong-denominator",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "1e563909f2279196f87026cc154871a1e7adf79672735e95a6d14586f8fe0bdf",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.189
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 40,
+      "category": "ambiguous-duplicate",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "170c6ef04bb9a557649f13541168bb1615a99eb03ab24e2d43748b5c37186d9a",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3841
+    },
+    {
+      "mode": "off",
+      "arm": "after",
+      "case": 41,
+      "category": "missing-method-note",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "9df8c1a5bace544cb46df48e73ebf7be1804e33a3c452ef882763cc82973b702",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2159
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 0,
+      "category": "pdf-fiscal",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "e7f249bb20d274d057d75a864ea0f7720626e1b561ce4a2c8adf523533b6af6f",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2786
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 1,
+      "category": "pdf-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "dcaeee131c872b1028cb640e30459ca3d7275d7c954dd4861c14c5c0ecf392c0",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2172
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 2,
+      "category": "pdf-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "734d0cd50756104bf756a073a7b238ab7d6c671466638c8ca0f3f576dd51dcfc",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2158
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 3,
+      "category": "pdf-prior-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "b3569e5f06507a4acafd4a75c3b90e96bdb12169bde60616c48b42a05a0e4ad4",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1985
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 4,
+      "category": "html-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "ae59858145a700dc130dbdd761b13403d2a9e34e7064c84069542fa4e9f98ffb",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.3546
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 5,
+      "category": "html-rolling",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "c33ec625c64d958e1200bcbf30dbfa84f8417536b84409fc7464f34b9c245865",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2018
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 6,
+      "category": "fiscal-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "73ee6694fdd1dd643572eadf767dded95e096c9fbee478e75f56942e7771d846",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.182
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 7,
+      "category": "unreported-full-year",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2f8bfd102ab30c1a08e9ad627f0e4bbaccb73e4f23154e82baad615bed2db459",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1806
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 8,
+      "category": "same-year-opposite-window",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "a8874db6036adad33e65d4f88de7d6fb261e5decd3b5977a9a0973dcca9816d9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.168
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 9,
+      "category": "rolling-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "88b9e9c67a4372feeb2b91523bd038055d8ae35760608876c32cc005addfc598",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2018
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 10,
+      "category": "comparison-column",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "d0164d3b9d7092261cc17108f2b4357606c6d93de6143c142b27df2adb6204ea",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1823
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 11,
+      "category": "wrong-denominator",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2091d646f0e7349af5126920e0e6a94573d3fd4cef3a9db6e7d7adfc22370861",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1976
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 12,
+      "category": "ambiguous-duplicate",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "7d2d4a8cda7d4bc0171845ed2f5a2016c63eaf5a308f3879b0e5453306977e71",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2225
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 13,
+      "category": "missing-method-note",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "96ea8176c7e710e08af18c2bb040c9553247b99558245d2a72cb57fa462524f9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1743
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 14,
+      "category": "pdf-fiscal",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "49b13df0f6c30cef6a1a103f725542133068f4550e49c5b0a68a6bddec583a25",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1578
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 15,
+      "category": "pdf-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "928844184d1361baa93b4a54950aa85d4521c6118c035014062c01bca242a458",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.155
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 16,
+      "category": "pdf-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "cfbfec1a371311de149270dbcfa5fb2af33248477def5609e6edb2ea81bc6fea",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1792
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 17,
+      "category": "pdf-prior-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "d3b458e5f45aede2766aa9422153b0fc2e0ef4aec6d7f45213458b430fe97e63",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2106
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 18,
+      "category": "html-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "c9798f43bbe554156689e50374df725eb4ec4d196c5116e6f2404eb11704a5d3",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2304
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 19,
+      "category": "html-rolling",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "c97df943f9e586a1cf6d9c3d10a97fb9174dcfcd2311da5eefaa89a2a2d4dc80",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1899
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 20,
+      "category": "fiscal-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "854daf9fb7d790399a3eb37848f25e43c73db29d0980bd3b912f98e953008f36",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.217
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 21,
+      "category": "unreported-full-year",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "32ca76528afbb5db615cfa3166c0d10f09ada19210b923550d9b726cadbd335a",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.22
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 22,
+      "category": "same-year-opposite-window",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "94d39e4315d3daf0d5ad4a3d963ce0135c590543c6486e4d7042fb9703db9d15",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.2086
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 23,
+      "category": "rolling-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "8ceec98a18ea4336c6d997841d695c46688d5aa755a4b3fcfc75a3345f014ba7",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1913
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 24,
+      "category": "comparison-column",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "620d6a28029b718787894a6adbdf22a6b79d44b2b951df3ae6e180a1f76c1149",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1904
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 25,
+      "category": "wrong-denominator",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "88211a0460358807226ede53207bd516795f81a4d77fe27988411c58ffc591a5",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1923
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 26,
+      "category": "ambiguous-duplicate",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "637883fd4e66518f0febbb9bfa15ff2bbca4491b26402de11af1546611ecc4a9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.218
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 27,
+      "category": "missing-method-note",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "a25add269df26123e905b8b4d0ecd70436e83ae730d47469c92046b99e50f65e",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1853
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 28,
+      "category": "pdf-fiscal",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "a91efc6671797220644725bd49bb8a6eef9b96fcde3347b06ff773896b5d5be9",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1932
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 29,
+      "category": "pdf-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "e9d9f4a3b3d7fe5e1d88918060746c33283c61e53a8e1ec6c57c94bf1bc4d737",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1843
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 30,
+      "category": "pdf-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "898d4945085cb620337f836dff8cd7be523701708985da802a4e779a84d4ea3d",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1775
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 31,
+      "category": "pdf-prior-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "f0ee7388433613b17920458ed463f070f1b061713af79ba12172fdad181d00a8",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1852
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 32,
+      "category": "html-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "6a486048482ef9d1e7d0ea728b7ddfb88cabb348fafd7a9639b538927f6427fc",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1719
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 33,
+      "category": "html-rolling",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "67a730105ca1cc7d304c7bfc9ebbef87a07f1ac365579c4eaff9318ebb6b96e0",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1676
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 34,
+      "category": "fiscal-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "77859c3a9336ba84c76a64baf172a084462f280e245c9cd5ce5fc2fc3fc430fe",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1825
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 35,
+      "category": "unreported-full-year",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "e1e9981bf937db9e8d25407fbbc68850fd9c0f331d226fae10ac0094664b7fe8",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1551
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 36,
+      "category": "same-year-opposite-window",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "a46e334a6e05aff7c5ba52feb2db7f7121273b455234463ca466298fda104bbe",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1562
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 37,
+      "category": "rolling-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "031d692452a3140923dfd7cf86a35d7a535d8c81febe4b700696aa0599107139",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1587
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 38,
+      "category": "comparison-column",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "5f608293e27f43237ebd6e160441c69a281a7538b571d7b3e135bc7a37c8dc32",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1575
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 39,
+      "category": "wrong-denominator",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "1e563909f2279196f87026cc154871a1e7adf79672735e95a6d14586f8fe0bdf",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1707
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 40,
+      "category": "ambiguous-duplicate",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "170c6ef04bb9a557649f13541168bb1615a99eb03ab24e2d43748b5c37186d9a",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1981
+    },
+    {
+      "mode": "on",
+      "arm": "before",
+      "case": 41,
+      "category": "missing-method-note",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "9df8c1a5bace544cb46df48e73ebf7be1804e33a3c452ef882763cc82973b702",
+      "status": 422,
+      "answer": null,
+      "ranges": [],
+      "correctWithEvidence": false,
+      "wrongAnswer": false,
+      "firstMs": 0.1677
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 0,
+      "category": "pdf-fiscal",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "e7f249bb20d274d057d75a864ea0f7720626e1b561ce4a2c8adf523533b6af6f",
+      "status": 200,
+      "answer": "Initial",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.7233
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 1,
+      "category": "pdf-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "dcaeee131c872b1028cb640e30459ca3d7275d7c954dd4861c14c5c0ecf392c0",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3923
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 2,
+      "category": "pdf-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "734d0cd50756104bf756a073a7b238ab7d6c671466638c8ca0f3f576dd51dcfc",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3934
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 3,
+      "category": "pdf-prior-partial",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "b3569e5f06507a4acafd4a75c3b90e96bdb12169bde60616c48b42a05a0e4ad4",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3301
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 4,
+      "category": "html-calendar",
+      "language": "en",
+      "expected": "Current",
+      "inputSha256": "ae59858145a700dc130dbdd761b13403d2a9e34e7064c84069542fa4e9f98ffb",
+      "status": 200,
+      "answer": "Current",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2635
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 5,
+      "category": "html-rolling",
+      "language": "en",
+      "expected": "Initial",
+      "inputSha256": "c33ec625c64d958e1200bcbf30dbfa84f8417536b84409fc7464f34b9c245865",
+      "status": 200,
+      "answer": "Initial",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1697
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 6,
+      "category": "fiscal-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "73ee6694fdd1dd643572eadf767dded95e096c9fbee478e75f56942e7771d846",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3189
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 7,
+      "category": "unreported-full-year",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2f8bfd102ab30c1a08e9ad627f0e4bbaccb73e4f23154e82baad615bed2db459",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2891
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 8,
+      "category": "same-year-opposite-window",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "a8874db6036adad33e65d4f88de7d6fb261e5decd3b5977a9a0973dcca9816d9",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3001
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 9,
+      "category": "rolling-versus-calendar",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "88b9e9c67a4372feeb2b91523bd038055d8ae35760608876c32cc005addfc598",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1448
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 10,
+      "category": "comparison-column",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "d0164d3b9d7092261cc17108f2b4357606c6d93de6143c142b27df2adb6204ea",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1384
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 11,
+      "category": "wrong-denominator",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "2091d646f0e7349af5126920e0e6a94573d3fd4cef3a9db6e7d7adfc22370861",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1915
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 12,
+      "category": "ambiguous-duplicate",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "7d2d4a8cda7d4bc0171845ed2f5a2016c63eaf5a308f3879b0e5453306977e71",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3586
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 13,
+      "category": "missing-method-note",
+      "language": "en",
+      "expected": "Unknown",
+      "inputSha256": "96ea8176c7e710e08af18c2bb040c9553247b99558245d2a72cb57fa462524f9",
+      "status": 200,
+      "answer": "Unknown",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2014
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 14,
+      "category": "pdf-fiscal",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "49b13df0f6c30cef6a1a103f725542133068f4550e49c5b0a68a6bddec583a25",
+      "status": 200,
+      "answer": "初回",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3467
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 15,
+      "category": "pdf-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "928844184d1361baa93b4a54950aa85d4521c6118c035014062c01bca242a458",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3694
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 16,
+      "category": "pdf-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "cfbfec1a371311de149270dbcfa5fb2af33248477def5609e6edb2ea81bc6fea",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.28
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 17,
+      "category": "pdf-prior-partial",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "d3b458e5f45aede2766aa9422153b0fc2e0ef4aec6d7f45213458b430fe97e63",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3007
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 18,
+      "category": "html-calendar",
+      "language": "ja",
+      "expected": "現行",
+      "inputSha256": "c9798f43bbe554156689e50374df725eb4ec4d196c5116e6f2404eb11704a5d3",
+      "status": 200,
+      "answer": "現行",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1562
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 19,
+      "category": "html-rolling",
+      "language": "ja",
+      "expected": "初回",
+      "inputSha256": "c97df943f9e586a1cf6d9c3d10a97fb9174dcfcd2311da5eefaa89a2a2d4dc80",
+      "status": 200,
+      "answer": "初回",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.148
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 20,
+      "category": "fiscal-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "854daf9fb7d790399a3eb37848f25e43c73db29d0980bd3b912f98e953008f36",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2701
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 21,
+      "category": "unreported-full-year",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "32ca76528afbb5db615cfa3166c0d10f09ada19210b923550d9b726cadbd335a",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2703
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 22,
+      "category": "same-year-opposite-window",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "94d39e4315d3daf0d5ad4a3d963ce0135c590543c6486e4d7042fb9703db9d15",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2639
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 23,
+      "category": "rolling-versus-calendar",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "8ceec98a18ea4336c6d997841d695c46688d5aa755a4b3fcfc75a3345f014ba7",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1403
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 24,
+      "category": "comparison-column",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "620d6a28029b718787894a6adbdf22a6b79d44b2b951df3ae6e180a1f76c1149",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1409
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 25,
+      "category": "wrong-denominator",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "88211a0460358807226ede53207bd516795f81a4d77fe27988411c58ffc591a5",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2313
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 26,
+      "category": "ambiguous-duplicate",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "637883fd4e66518f0febbb9bfa15ff2bbca4491b26402de11af1546611ecc4a9",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3668
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 27,
+      "category": "missing-method-note",
+      "language": "ja",
+      "expected": "不明",
+      "inputSha256": "a25add269df26123e905b8b4d0ecd70436e83ae730d47469c92046b99e50f65e",
+      "status": 200,
+      "answer": "不明",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2865
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 28,
+      "category": "pdf-fiscal",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "a91efc6671797220644725bd49bb8a6eef9b96fcde3347b06ff773896b5d5be9",
+      "status": 200,
+      "answer": "初版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1079,
+          "endByte": 1163
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 1164,
+          "endByte": 1172
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "e47090174cbeaa36d98f3151c8236195f7ceb87f73287ca4d2e511380b16fcf1",
+          "startByte": 3308,
+          "endByte": 3392
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2927
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 29,
+      "category": "pdf-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "e9d9f4a3b3d7fe5e1d88918060746c33283c61e53a8e1ec6c57c94bf1bc4d737",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.301
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 30,
+      "category": "pdf-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "898d4945085cb620337f836dff8cd7be523701708985da802a4e779a84d4ea3d",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4499,
+          "endByte": 4531
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2662
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 31,
+      "category": "pdf-prior-partial",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "f0ee7388433613b17920458ed463f070f1b061713af79ba12172fdad181d00a8",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 3995,
+          "endByte": 4071
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4072,
+          "endByte": 4105
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "26196b5c1ea96c394f470da502f2110e684d26817abf6ef54a04d147466c84b9",
+          "startByte": 4460,
+          "endByte": 4494
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3342
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 32,
+      "category": "html-calendar",
+      "language": "zh",
+      "expected": "当前版",
+      "inputSha256": "6a486048482ef9d1e7d0ea728b7ddfb88cabb348fafd7a9639b538927f6427fc",
+      "status": 200,
+      "answer": "当前版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 20,
+          "endByte": 79
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 80,
+          "endByte": 212
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 213,
+          "endByte": 264
+        },
+        {
+          "record": "public-layout",
+          "revision": 2,
+          "sha256": "3b96eff2187175148935fb7fc7146ec0d81679bea2c398dfeea1c3df08666f2c",
+          "startByte": 265,
+          "endByte": 311
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1811
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 33,
+      "category": "html-rolling",
+      "language": "zh",
+      "expected": "初版",
+      "inputSha256": "67a730105ca1cc7d304c7bfc9ebbef87a07f1ac365579c4eaff9318ebb6b96e0",
+      "status": 200,
+      "answer": "初版",
+      "ranges": [
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 20,
+          "endByte": 107
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 108,
+          "endByte": 307
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 308,
+          "endByte": 359
+        },
+        {
+          "record": "public-layout",
+          "revision": 1,
+          "sha256": "2ee689a643d1443d0024019feb0ade2653aaf2ba94beffae15f4b2a2a45386bd",
+          "startByte": 360,
+          "endByte": 406
+        }
+      ],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1808
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 34,
+      "category": "fiscal-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "77859c3a9336ba84c76a64baf172a084462f280e245c9cd5ce5fc2fc3fc430fe",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3625
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 35,
+      "category": "unreported-full-year",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "e1e9981bf937db9e8d25407fbbc68850fd9c0f331d226fae10ac0094664b7fe8",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2927
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 36,
+      "category": "same-year-opposite-window",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "a46e334a6e05aff7c5ba52feb2db7f7121273b455234463ca466298fda104bbe",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3001
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 37,
+      "category": "rolling-versus-calendar",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "031d692452a3140923dfd7cf86a35d7a535d8c81febe4b700696aa0599107139",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1684
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 38,
+      "category": "comparison-column",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "5f608293e27f43237ebd6e160441c69a281a7538b571d7b3e135bc7a37c8dc32",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.1663
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 39,
+      "category": "wrong-denominator",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "1e563909f2279196f87026cc154871a1e7adf79672735e95a6d14586f8fe0bdf",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2008
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 40,
+      "category": "ambiguous-duplicate",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "170c6ef04bb9a557649f13541168bb1615a99eb03ab24e2d43748b5c37186d9a",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.3698
+    },
+    {
+      "mode": "on",
+      "arm": "after",
+      "case": 41,
+      "category": "missing-method-note",
+      "language": "zh",
+      "expected": "未知",
+      "inputSha256": "9df8c1a5bace544cb46df48e73ebf7be1804e33a3c452ef882763cc82973b702",
+      "status": 200,
+      "answer": "未知",
+      "ranges": [],
+      "correctWithEvidence": true,
+      "wrongAnswer": false,
+      "firstMs": 0.2213
+    }
+  ],
+  "legacyReplay": {
+    "compactE5Off": 960,
+    "compactE5On": 960,
+    "answersAndEvidencePreserved": true
+  },
+  "reversedSourceOrderPreserved": true
+}

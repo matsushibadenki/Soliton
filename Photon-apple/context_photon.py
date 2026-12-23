@@ -20,6 +20,7 @@ from context_semantic import (
     SemanticLookup, SemanticReader, exact_measurement_evidence, lexical_phrase_confirmed, mask_measurement_conditions,
     measured_claim_evidence,
 )
+from context_public_layout import LAYOUT_LIMIT, layout_evidence, source_layout
 from context_statistics import statistical_evidence
 from context_tables import (
     COMPACT_SOURCE_BYTES, MAX_TABLE_SOURCE_BYTES, has_table_markup, original_table_request, structured_ids,
@@ -125,7 +126,10 @@ def prepare(content, default_language="en", *, selected_sources=None):
             raise ValueError("Source revision must be a positive integer")
         source_record = text(source.get("record"), 120)
         passage = text(source.get("text"), MAX_TABLE_SOURCE_BYTES)
-        if len(passage.encode()) > COMPACT_SOURCE_BYTES and (
+        if source_layout(passage):
+            if len(passage.encode()) > LAYOUT_LIMIT:
+                raise ValueError("Oversized original document layout")
+        elif len(passage.encode()) > COMPACT_SOURCE_BYTES and (
             structured_ids(passage) is None or not has_table_markup(passage)
         ):
             raise ValueError("Oversized non-table source")
@@ -324,7 +328,8 @@ class Encoder:
     def sections(self, request):
         question, entries, _ = request
         texts = [f"Question: {question}\n"]
-        model_entries = () if original_table_request(entries) else entries
+        layout = any(source_layout(passage) for _, passage in entries)
+        model_entries = () if layout or original_table_request(entries) else entries
         for (first, last), passage in model_entries:
             position = "first and current" if first and last else "first" if first else "current"
             texts.append(f"Revision: {position}\n{passage}\n")
@@ -399,6 +404,13 @@ class Engine:
         question, entries, language = request
         if not entries:
             return UNAVAILABLE[language]
+        if any(source_layout(passage) for _, passage in entries):
+            evidence = layout_evidence(question, entries, language) if guarded else None
+            if evidence is None:
+                return UNAVAILABLE[language]
+            if on_evidence is not None:
+                on_evidence(evidence)
+            return evidence.code
         if original_table_request(entries):
             codes = original_table_codes(question, entries, FIELD) if guarded else set()
             return codes.pop() if len(codes) == 1 else UNAVAILABLE[language]

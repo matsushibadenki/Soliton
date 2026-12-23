@@ -2,6 +2,7 @@ import { submitOnCommandReturn } from "./composer-shortcut";
 import { version as appVersion } from "../package.json";
 import solitonIcon from "../src-tauri/icons/soliton.svg?no-inline";
 import { ChatTranscript, type Message, type Attachment, type MediaKind } from "./ChatTranscript";
+import { htmlProjection, photonDocumentLimit } from "./photonDocumentLayout";
 import { PhotonRevisionFiles, photonContextModel, photonRevisionTextLimit, revisionWords, type PhotonRevisions, type RevisionEdit } from "./PhotonRevisions";
 import { EngineGuide, type Profile } from "./EngineGuide";
 import { ModelPlan, type ModelPlanState } from "./ModelPlan";
@@ -848,17 +849,24 @@ function App() {
     try {
       let payload: Record<string, unknown> = { conversationId: budgetConversation, revisionSet: revisions?.id };
       if (edit.action === "photonRevisionFile") {
-        let file: {name: string; text: string} | null = null;
+        let file: { name: string; text: string; pdf?: import("./photonRevisionPdf").RevisionPdf } | null = null;
         if (edit.file) {
-          if (edit.file.size > photonRevisionTextLimit) throw new Error(labels.invalid);
-          let text: string;
+          const { name, size } = edit.file;
+          const isPdf = /\.pdf$/i.test(name), isHtml = /\.html?$/i.test(name);
+          if (size > (isPdf || isHtml ? photonDocumentLimit : photonRevisionTextLimit)) throw new Error(labels.invalid);
           try {
-            text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await edit.file.arrayBuffer());
+            if (isPdf) {
+              const { importRevisionPdf } = await import("./photonRevisionPdf");
+              file = { name, ...await importRevisionPdf(edit.file) };
+            } else {
+              const source = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await edit.file.arrayBuffer());
+              const text = isHtml ? htmlProjection(source) : source;
+              if (!text.trim() || text.includes("\0")) throw new Error(labels.invalid);
+              file = { name, text };
+            }
           } catch {
             throw new Error(labels.invalid);
           }
-          if (!text.trim() || text.includes("\0")) throw new Error(labels.invalid);
-          file = { name: edit.file.name, text };
         }
         payload = { ...payload, revision: edit.revision, file };
       }

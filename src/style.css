@@ -3586,3 +3586,41 @@ button:focus-visible {
   }
   .hub-search button { grid-column: 1 / -1; justify-self: end; }
 }
+
+.photon-pdf-pages {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: 4px;
+  background: var(--panel);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.photon-pdf-pages button[aria-current="page"] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.photon-pdf-page {
+  position: relative;
+  width: 100%;
+  margin-bottom: 10px;
+}
+.photon-pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: white;
+}
+.photon-pdf-highlight {
+  position: absolute;
+  background: rgb(255 199 40 / 36%);
+  outline: 1px solid rgb(153 99 1 / 65%);
+  pointer-events: none;
+}
+.photon-pdf-original mark {
+  display: block;
+  width: fit-content;
+  margin-block: 4px;
+}

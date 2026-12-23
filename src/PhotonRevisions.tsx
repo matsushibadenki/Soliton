@@ -3,6 +3,7 @@ import { ArrowUpDown, FileText, X } from "lucide-react";
 import { action } from "./client";
 import type { PhotonEvidence } from "./InferenceView";
 import type { Language } from "./i18n";
+import type { RevisionPdf } from "./photonRevisionPdf";
 
 export const photonContextModel = "photon-context-experimental";
 export const photonFileRecordPrefix = "studio-revisions-";
@@ -17,25 +18,28 @@ export type RevisionEdit =
 
 export const revisionWords = {
   en: {
-    title: "Text revisions", roles: ["Initial", "Current"], attach: "Attach text file",
-    replace: "Replace text file", remove: "Remove text file", swap: "Swap revision order",
+    title: "Document revisions", roles: ["Initial", "Current"], attach: "Attach file",
+    replace: "Replace file", remove: "Remove file", swap: "Swap revision order",
     source: "Open original", close: "Close", loading: "Loading original…",
     changed: "The source changed. Ask again to open its evidence.",
-    invalid: "Choose a nonempty UTF-8 text file of at most 2,048 bytes.",
+    invalid: "Choose UTF-8 text up to 2,048 bytes or a supported PDF or HTML file up to 1 MiB.",
+    page: "Page", renderFailed: "This PDF page could not be displayed.",
   },
   ja: {
-    title: "資料の版", roles: ["初回", "現行"], attach: "テキストを添付",
-    replace: "テキストを差し替え", remove: "テキストを外す", swap: "版順を入れ替え",
+    title: "資料の版", roles: ["初回", "現行"], attach: "資料を添付",
+    replace: "資料を差し替え", remove: "資料を外す", swap: "版順を入れ替え",
     source: "原文を開く", close: "閉じる", loading: "原文を読み込み中…",
     changed: "原文が変更されました。根拠を開くには、もう一度質問してください。",
-    invalid: "空でない2,048バイト以下のUTF-8テキストファイルを選んでください。",
+    invalid: "2,048バイト以下のUTF-8テキスト、または1 MiB以下の対応PDF・HTMLを選んでください。",
+    page: "ページ", renderFailed: "PDFのページを表示できませんでした。",
   },
   zh: {
-    title: "文档版本", roles: ["初版", "当前版"], attach: "添加文本文件",
-    replace: "替换文本文件", remove: "移除文本文件", swap: "交换版本顺序",
+    title: "文档版本", roles: ["初版", "当前版"], attach: "添加文件",
+    replace: "替换文件", remove: "移除文件", swap: "交换版本顺序",
     source: "打开原文", close: "关闭", loading: "正在加载原文…",
     changed: "原文已更改。请重新提问以查看依据。",
-    invalid: "请选择不为空且不超过 2,048 字节的 UTF-8 文本文件。",
+    invalid: "请选择不超过 2,048 字节的 UTF-8 文本，或不超过 1 MiB 的受支持 PDF 或 HTML 文件。",
+    page: "页", renderFailed: "无法显示此 PDF 页面。",
   },
 };
 
@@ -58,7 +62,7 @@ export function PhotonRevisionFiles({ value, disabled, language, onChange }: {
         return (
           <div className="photon-revision-slot" key={revision}>
             <span>{role}</span>
-            <input type="file" hidden accept=".txt,.md,.markdown,.csv,.json,.log,text/plain"
+            <input type="file" hidden accept=".txt,.md,.markdown,.csv,.json,.log,.pdf,.html,.htm,text/plain,application/pdf,text/html"
               ref={node => { controls.current[index] = node; }}
               onChange={event => {
                 const file = event.currentTarget.files?.[0];
@@ -84,7 +88,49 @@ export function PhotonRevisionFiles({ value, disabled, language, onChange }: {
   );
 }
 
-type Original = { name: string; revision: 1 | 2; pieces: { text: string; match: boolean }[] };
+type Original = { name: string; revision: 1 | 2; pieces: { text: string; match: boolean }[]; pdf?: RevisionPdf };
+
+function PdfOriginal({ pdf, language }: { pdf: RevisionPdf; language: Language }) {
+  const pages = [...new Set(pdf.boxes.map(box => box.page))];
+  const [page, setPage] = useState(pages[0]);
+  const [ready, setReady] = useState<number>();
+  const [failed, setFailed] = useState<number>();
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const firstHighlight = useRef<HTMLSpanElement>(null);
+  const labels = revisionWords[language];
+  useEffect(() => {
+    let disposed = false;
+    const target = canvas.current;
+    if (target) void import("./photonRevisionPdf").then(({ renderRevisionPage }) =>
+      disposed ? undefined : renderRevisionPage(pdf.data, page, target)
+    ).then(() => { if (!disposed) setReady(page); },
+      () => { if (!disposed) setFailed(page); });
+    return () => { disposed = true; };
+  }, [page, pdf.data]);
+  useEffect(() => {
+    if (ready === page) firstHighlight.current?.scrollIntoView({ block: "center" });
+  }, [ready, page]);
+
+  return <>
+    <nav className="photon-pdf-pages" aria-label={labels.page}>
+      {pages.map(number => <button key={number} type="button" aria-current={page === number ? "page" : undefined}
+        onClick={() => { if (number !== page) { setReady(undefined); setFailed(undefined); setPage(number); } }}>
+        {labels.page} {number}
+      </button>)}
+    </nav>
+    {ready !== page && <p role="status">{failed === page ? labels.renderFailed : labels.loading}</p>}
+    <div className="photon-pdf-page" hidden={ready !== page}>
+      <canvas key={page} ref={canvas} aria-label={`${labels.page} ${page}`} />
+      {pdf.boxes.filter(region => region.page === page).map((region, index) => {
+        const [left, top, right, bottom] = region.box;
+        return <span key={region.startByte} ref={index === 0 ? firstHighlight : undefined}
+          aria-hidden="true" className="photon-pdf-highlight"
+          style={{ left: `${left * 100}%`, top: `${top * 100}%`,
+            width: `${(right - left) * 100}%`, height: `${(bottom - top) * 100}%` }} />;
+      })}
+    </div>
+  </>;
+}
 
 export function PhotonOriginal({ conversationId, ranges, language }: {
   conversationId: string;
@@ -99,7 +145,7 @@ export function PhotonOriginal({ conversationId, ranges, language }: {
   const labels = revisionWords[language];
 
   useEffect(() => {
-    if (original) selection.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
+    if (original && !original.pdf) selection.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
   }, [original]);
 
   async function open() {
@@ -124,8 +170,9 @@ export function PhotonOriginal({ conversationId, ranges, language }: {
         <button type="button" className="icon-button" aria-label={labels.close} autoFocus
           onClick={() => dialog.current?.close()}><X size={16} /></button>
       </header>
-      <div ref={selection} className="photon-original-text" tabIndex={0}>
-        {original ? original.pieces.map((piece, index) => piece.match
+      <div ref={selection} className={original?.pdf ? "photon-original-text photon-pdf-original" : "photon-original-text"} tabIndex={0}>
+        {original?.pdf && <PdfOriginal pdf={original.pdf} language={language} />}
+        {original ? (original.pdf ? original.pieces.filter(piece => piece.match) : original.pieces).map((piece, index) => piece.match
           ? <mark key={index}>{piece.text}</mark>
           : <span key={index}>{piece.text}</span>)
           : <p role="status">{failed ? labels.changed : labels.loading}</p>}
