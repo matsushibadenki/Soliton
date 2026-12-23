@@ -5,6 +5,7 @@ from decimal import Decimal
 import re
 import unicodedata
 
+from context_annual import annual_evidence
 from context_passages import GroundedEvidence, UNSUPPORTED_EVIDENCE, native_ids, span_codes
 
 
@@ -155,6 +156,9 @@ def statistical_evidence(question, entries, field):
     text = question_claim(question)
     if text is None:
         return None
+    annual = annual_evidence(text, entries, field, normalize)
+    if annual is not None:
+        return annual
     metrics = [name for name, pattern in SUBJECTS.items() if pattern.search(text)]
     if not metrics:
         return None

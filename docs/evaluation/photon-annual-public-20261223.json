@@ -1,0 +1,3019 @@
+{
+  "baselineCommit": "5b1d444dcf820389fd2de5e84ecd9882696bdd0e",
+  "protocol": {
+    "design": "Five publishers, eight publication URLs, fifteen series, nine question/source language pairs. Each pair has ten answerable requests and ten controls.",
+    "transcription": "Source labels, years and values come from published prose and tables. Compact year-specific inputs transcribe those facts. Note identifiers, placement, record IDs and controlled missing, shared or conflicting evidence are fixture design.",
+    "grounding": "A positive is credited only if the response supplies the correct fixture number and exact worker-supplied UTF-8 positions of all three expected excerpts in the same revision.",
+    "firstResponse": "Fresh authenticated PHOTON HTTP worker for each request, measured from the request on an established loopback connection to the first text SSE frame. Each language has one measurement per source language, three per arm and encoder setting. Setup is excluded.",
+    "memory": "Peak RSS is in bytes. The full replay has one process peak per arm. The first-response rows also report the maximum of three fresh-worker peaks per question language.",
+    "gateway": "Authenticated Studio with attached revisions verified all three exact snippets and opening the cited revision in English, Japanese and Simplified Chinese."
+  },
+  "sources": {
+    "abs-birth": {
+      "publisher": "Australian Bureau of Statistics",
+      "sourceLanguage": "en",
+      "series": "Crude birth rate",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "10.8",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/births-australia/2024"
+        },
+        {
+          "year": 2024,
+          "value": "10.7",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/births-australia/2024"
+        }
+      ]
+    },
+    "abs-death": {
+      "publisher": "Australian Bureau of Statistics",
+      "sourceLanguage": "en",
+      "series": "Crude death rate",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "6.875",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        },
+        {
+          "year": 2024,
+          "value": "6.884",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        }
+      ]
+    },
+    "abs-standardized": {
+      "publisher": "Australian Bureau of Statistics",
+      "sourceLanguage": "en",
+      "series": "Standardised death rate",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "5.130",
+          "basis": "standard",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        },
+        {
+          "year": 2024,
+          "value": "5.078",
+          "basis": "standard",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        }
+      ]
+    },
+    "abs-infant": {
+      "publisher": "Australian Bureau of Statistics",
+      "sourceLanguage": "en",
+      "series": "Infant mortality rate",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "3.17",
+          "basis": "births",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        },
+        {
+          "year": 2024,
+          "value": "3.27",
+          "basis": "births",
+          "scale": 1000,
+          "url": "https://www.abs.gov.au/statistics/people/population/deaths-australia/2024"
+        }
+      ]
+    },
+    "ons-death": {
+      "publisher": "Office for National Statistics",
+      "sourceLanguage": "en",
+      "series": "Crude mortality rate",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "951.5",
+          "basis": "population",
+          "scale": 100000,
+          "url": "https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/deaths/bulletins/deathsregistrationsummarytables/2024"
+        },
+        {
+          "year": 2024,
+          "value": "920.0",
+          "basis": "population",
+          "scale": 100000,
+          "url": "https://www.ons.gov.uk/peoplepopulationandcommunity/birthsdeathsandmarriages/deaths/bulletins/deathsregistrationsummarytables/2024"
+        }
+      ]
+    },
+    "mhlw-birth": {
+      "publisher": "Ministry of Health, Labour and Welfare of Japan",
+      "sourceLanguage": "ja",
+      "series": "出生率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "6.0",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        },
+        {
+          "year": 2024,
+          "value": "5.7",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        }
+      ]
+    },
+    "mhlw-death": {
+      "publisher": "Ministry of Health, Labour and Welfare of Japan",
+      "sourceLanguage": "ja",
+      "series": "死亡率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "13.0",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        },
+        {
+          "year": 2024,
+          "value": "13.3",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        }
+      ]
+    },
+    "mhlw-natural": {
+      "publisher": "Ministry of Health, Labour and Welfare of Japan",
+      "sourceLanguage": "ja",
+      "series": "自然増減率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "-7.0",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        },
+        {
+          "year": 2024,
+          "value": "-7.6",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        }
+      ]
+    },
+    "mhlw-marriage": {
+      "publisher": "Ministry of Health, Labour and Welfare of Japan",
+      "sourceLanguage": "ja",
+      "series": "婚姻率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "3.9",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        },
+        {
+          "year": 2024,
+          "value": "4.0",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        }
+      ]
+    },
+    "mhlw-divorce": {
+      "publisher": "Ministry of Health, Labour and Welfare of Japan",
+      "sourceLanguage": "ja",
+      "series": "離婚率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "1.52",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        },
+        {
+          "year": 2024,
+          "value": "1.55",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://www.mhlw.go.jp/toukei/saikin/hw/jinkou/kakutei24/dl/03_h1.pdf#page=1"
+        }
+      ]
+    },
+    "hunan-birth": {
+      "publisher": "Hunan Provincial Bureau of Statistics",
+      "sourceLanguage": "zh",
+      "series": "出生率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "6.00",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tpxw/202403/t20240322_33260462.html"
+        },
+        {
+          "year": 2024,
+          "value": "5.89",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tjgz/mthntj/202504/t20250421_33649403.html"
+        }
+      ]
+    },
+    "hunan-death": {
+      "publisher": "Hunan Provincial Bureau of Statistics",
+      "sourceLanguage": "zh",
+      "series": "死亡率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "9.08",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tpxw/202403/t20240322_33260462.html"
+        },
+        {
+          "year": 2024,
+          "value": "8.93",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tjgz/mthntj/202504/t20250421_33649403.html"
+        }
+      ]
+    },
+    "hunan-natural": {
+      "publisher": "Hunan Provincial Bureau of Statistics",
+      "sourceLanguage": "zh",
+      "series": "人口自然增长率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "-3.08",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tpxw/202403/t20240322_33260462.html"
+        },
+        {
+          "year": 2024,
+          "value": "-3.04",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.hunan.gov.cn/hntj/tjgz/mthntj/202504/t20250421_33649403.html"
+        }
+      ]
+    },
+    "beijing-birth": {
+      "publisher": "Beijing Municipal Bureau of Statistics",
+      "sourceLanguage": "zh",
+      "series": "常住人口出生率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "5.63",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202403/t20240321_3595860.html"
+        },
+        {
+          "year": 2024,
+          "value": "6.09",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202503/t20250319_4038820.html"
+        }
+      ]
+    },
+    "beijing-death": {
+      "publisher": "Beijing Municipal Bureau of Statistics",
+      "sourceLanguage": "zh",
+      "series": "死亡率",
+      "observations": [
+        {
+          "year": 2023,
+          "value": "6.13",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202403/t20240321_3595860.html"
+        },
+        {
+          "year": 2024,
+          "value": "6.08",
+          "basis": "population",
+          "scale": 1000,
+          "url": "https://tjj.beijing.gov.cn/tjsj_31433/tjgb_31445/ndgb_31446/202503/t20250319_4038820.html"
+        }
+      ]
+    }
+  },
+  "modes": {
+    "off": {
+      "runtime": {
+        "platform": "macOS-27.3-arm64-arm-64bit",
+        "python": "3.12.16",
+        "packages": {
+          "mlx": "0.32.4"
+        },
+        "sha256": {
+          "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+          "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+          "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+        },
+        "expectedSemanticSha256": {}
+      },
+      "byQuestionLanguage": {
+        "en": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.6632,
+            "workerPeakRssBytes": 88326144
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.8645,
+            "workerPeakRssBytes": 88784896
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 1.0716,
+            "workerPeakRssBytes": 89210880
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.9174,
+            "workerPeakRssBytes": 89686016
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 1.255,
+            "workerPeakRssBytes": 89161728
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.9609,
+            "workerPeakRssBytes": 89456640
+          }
+        }
+      },
+      "byQuestionAndSourceLanguage": {
+        "before": {
+          "en/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.03145,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.03515,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.034449999999999995,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.035949999999999996,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.03605,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.03715,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0448,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0475,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.05235,
+            "medianMlxPeakBytes": 0.0
+          }
+        },
+        "after": {
+          "en/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.08990000000000001,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06575,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06725,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.0837,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.0733,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06725,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.0925,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06575,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06675,
+            "medianMlxPeakBytes": 0.0
+          }
+        }
+      },
+      "fullReplayPeakRssBytes": {
+        "before": 106184704,
+        "after": 102596608
+      },
+      "priorCasesPreserved": {
+        "development": 138,
+        "regression": 381,
+        "pilot": 108,
+        "public-actions": 30,
+        "public-conditions": 42,
+        "raw-sampling": 45,
+        "public-holdout": 36
+      },
+      "sourceOrderReversalPassed": true
+    },
+    "on": {
+      "runtime": {
+        "platform": "macOS-27.3-arm64-arm-64bit",
+        "python": "3.12.16",
+        "packages": {
+          "mlx": "0.32.4",
+          "onnxruntime": "1.23.2",
+          "tokenizers": "0.23.3",
+          "numpy": "2.5.4"
+        },
+        "sha256": {
+          "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+          "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+          "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+        },
+        "expectedSemanticSha256": {
+          "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+          "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+          "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+        }
+      },
+      "byQuestionLanguage": {
+        "en": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.4938,
+            "workerPeakRssBytes": 88588288
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.4825,
+            "workerPeakRssBytes": 88653824
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.5743,
+            "workerPeakRssBytes": 88522752
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.4615,
+            "workerPeakRssBytes": 88309760
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 30,
+            "correctWithEvidence": 30,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 373.5749,
+            "workerPeakRssBytes": 571097088
+          },
+          "after": {
+            "cases": 60,
+            "answerable": 30,
+            "correct": 60,
+            "correctWithEvidence": 60,
+            "correctAbstentions": 30,
+            "wrongIdentifiers": 0,
+            "wrongIdentifierRate": 0.0,
+            "firstHttpSamples": 3,
+            "medianFirstContentMs": 0.4808,
+            "workerPeakRssBytes": 88555520
+          }
+        }
+      },
+      "byQuestionAndSourceLanguage": {
+        "before": {
+          "en/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0375,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.04095,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.040150000000000005,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0406,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0397,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 0.0407,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/en": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 16.944000000000003,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/ja": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 18.3112,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/zh": {
+            "cases": 20,
+            "correct": 10,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 10,
+            "answerableWithCorrectEvidence": 0,
+            "medianElapsedMs": 19.437849999999997,
+            "medianMlxPeakBytes": 0.0
+          }
+        },
+        "after": {
+          "en/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.07844999999999999,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06405,
+            "medianMlxPeakBytes": 0.0
+          },
+          "en/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06385,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.0801,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.0675,
+            "medianMlxPeakBytes": 0.0
+          },
+          "ja/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06425,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/en": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.08045,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/ja": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.066,
+            "medianMlxPeakBytes": 0.0
+          },
+          "zh/zh": {
+            "cases": 20,
+            "correct": 20,
+            "wrongAnswers": 0,
+            "answerable": 10,
+            "correctAbstentions": 10,
+            "correctAnswerAndEvidence": 20,
+            "answerableWithCorrectEvidence": 10,
+            "medianElapsedMs": 0.06545000000000001,
+            "medianMlxPeakBytes": 0.0
+          }
+        }
+      },
+      "fullReplayPeakRssBytes": {
+        "before": 631324672,
+        "after": 621166592
+      },
+      "priorCasesPreserved": {
+        "development": 138,
+        "regression": 381,
+        "pilot": 108,
+        "public-actions": 30,
+        "public-conditions": 42,
+        "raw-sampling": 45,
+        "public-holdout": 36
+      },
+      "sourceOrderReversalPassed": true
+    }
+  },
+  "firstHttpSamples": [
+    {
+      "mode": "off",
+      "questionLanguage": "en",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 36,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 0.4282,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 87392256
+      },
+      "after": {
+        "firstContentMs": 0.446,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87572480
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "ja",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 40,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 0.4602,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 89210880
+      },
+      "after": {
+        "firstContentMs": 0.4586,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87703552
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "zh",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 44,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 1.255,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 89161728
+      },
+      "after": {
+        "firstContentMs": 1.0609,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 89423872
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "en",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 84,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 1.1013,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88047616
+      },
+      "after": {
+        "firstContentMs": 1.0071,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88408064
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "ja",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 88,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 1.15,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88440832
+      },
+      "after": {
+        "firstContentMs": 0.9174,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 89686016
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "zh",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 92,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 1.2341,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88735744
+      },
+      "after": {
+        "firstContentMs": 0.9609,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 89456640
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "en",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 168,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 0.6632,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88326144
+      },
+      "after": {
+        "firstContentMs": 0.8645,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88784896
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "ja",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 172,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 1.0716,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88752128
+      },
+      "after": {
+        "firstContentMs": 1.3603,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88473600
+      }
+    },
+    {
+      "mode": "off",
+      "questionLanguage": "zh",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 176,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 1.4543,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88506368
+      },
+      "after": {
+        "firstContentMs": 0.9255,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88653824
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "en",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 36,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 0.8987,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88588288
+      },
+      "after": {
+        "firstContentMs": 0.685,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88653824
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "ja",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 40,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 0.5813,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88522752
+      },
+      "after": {
+        "firstContentMs": 0.9977,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88309760
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "zh",
+      "sourceLanguage": "en",
+      "family": "abs-infant",
+      "case": 44,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4107",
+      "before": {
+        "firstContentMs": 392.8783,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 571097088
+      },
+      "after": {
+        "firstContentMs": 0.5846,
+        "answer": "4107",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87719936
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "en",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 84,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 0.4938,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 87261184
+      },
+      "after": {
+        "firstContentMs": 0.4825,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87539712
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "ja",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 88,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 0.5743,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88064000
+      },
+      "after": {
+        "firstContentMs": 0.4615,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87965696
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "zh",
+      "sourceLanguage": "ja",
+      "family": "mhlw-natural",
+      "case": 92,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4205",
+      "before": {
+        "firstContentMs": 373.5749,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 570228736
+      },
+      "after": {
+        "firstContentMs": 0.4808,
+        "answer": "4205",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88014848
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "en",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 168,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 0.4895,
+        "answer": "Unknown",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 87818240
+      },
+      "after": {
+        "firstContentMs": 0.44,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87801856
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "ja",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 172,
+      "runOrder": [
+        "after",
+        "before"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 0.4846,
+        "answer": "不明",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 88293376
+      },
+      "after": {
+        "firstContentMs": 0.4338,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 87949312
+      }
+    },
+    {
+      "mode": "on",
+      "questionLanguage": "zh",
+      "sourceLanguage": "zh",
+      "family": "beijing-death",
+      "case": 176,
+      "runOrder": [
+        "before",
+        "after"
+      ],
+      "expected": "4309",
+      "before": {
+        "firstContentMs": 370.488,
+        "answer": "未知",
+        "workerEvidenceRanges": 0,
+        "peakRssBytes": 570785792
+      },
+      "after": {
+        "firstContentMs": 0.4508,
+        "answer": "4309",
+        "workerEvidenceRanges": 3,
+        "peakRssBytes": 88555520
+      }
+    }
+  ],
+  "pinnedCases": [
+    {
+      "case": 0,
+      "family": "abs-birth",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "e7245ac680f689103c6d6e010f297683780f8983682b7df6242f49625a251d6a",
+      "expected": "4101"
+    },
+    {
+      "case": 1,
+      "family": "abs-birth",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "4e5562b3cc147566ae3b0361db367e063bcebd102fcc2af70a5c69691cb4c367",
+      "expected": "4102"
+    },
+    {
+      "case": 2,
+      "family": "abs-birth",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "crossed-year",
+      "inputSha256": "1302be427a3b0323dcf1c5e284a431729c0b6ede39fc1b8f2ed8871cde6bc9e4",
+      "expected": "Unknown"
+    },
+    {
+      "case": 3,
+      "family": "abs-birth",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "9670fe5f2e291759d16cf9cd4f935e69c2641e6305c5ac9bcbba077b0fcc6d2c",
+      "expected": "Unknown"
+    },
+    {
+      "case": 4,
+      "family": "abs-birth",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "2409f36acf87e1428fb1e34ae8560fd3b88cca3f2a4768ff332d3a0a2fddce77",
+      "expected": "4101"
+    },
+    {
+      "case": 5,
+      "family": "abs-birth",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "4f82e531563a52e22fd5ad37901288160e166ef5bcd42be94599f18ab88c80e4",
+      "expected": "4102"
+    },
+    {
+      "case": 6,
+      "family": "abs-birth",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "crossed-year",
+      "inputSha256": "9af27eba22feddc1dbd4454b89083e215021da9608f18095298980027e3dd750",
+      "expected": "不明"
+    },
+    {
+      "case": 7,
+      "family": "abs-birth",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "56e9bd958abeb5ecfcf3b8756e0bc8b8ba2f22ab05cc6cb82e145829e074e3e3",
+      "expected": "不明"
+    },
+    {
+      "case": 8,
+      "family": "abs-birth",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "ad1ab100430a5946be9e894ec3b0eaa7d9cb3c24017df3784835d67bbfed1776",
+      "expected": "4101"
+    },
+    {
+      "case": 9,
+      "family": "abs-birth",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "31c65f4827e9c768a69ac9bb73773785ea126fce96bd9094674de311e529c7f4",
+      "expected": "4102"
+    },
+    {
+      "case": 10,
+      "family": "abs-birth",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "crossed-year",
+      "inputSha256": "f648b89d29d4914eff3207c7218906c15df59bb3913c7e26173c4ddf0de423e2",
+      "expected": "未知"
+    },
+    {
+      "case": 11,
+      "family": "abs-birth",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "de351a777d4e2a5930161cfc5d7afb889bb1d3a065f29337106ae16cf3323d73",
+      "expected": "未知"
+    },
+    {
+      "case": 12,
+      "family": "abs-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "844f9dee434ce621f89452e98ec552eb2a16a2e183103400b6ae52de3dc5f7b9",
+      "expected": "4103"
+    },
+    {
+      "case": 13,
+      "family": "abs-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "f558ac986aebfdc993f0df4b5a3a9f26af9b6dbf10660b04a7854726a228a645",
+      "expected": "4104"
+    },
+    {
+      "case": 14,
+      "family": "abs-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "wrong-denominator",
+      "inputSha256": "fb9f840a53d702e0e810373591a82ee77bd716510c508ca1992f26de66a2c9fb",
+      "expected": "Unknown"
+    },
+    {
+      "case": 15,
+      "family": "abs-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "4c7cec4c929ca0f779f7c3bc3ad21b61d1f9e078c4dc7ea3a97dcb331b98a36d",
+      "expected": "Unknown"
+    },
+    {
+      "case": 16,
+      "family": "abs-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "89877e56248129e8105492978eb8e31dbd1a604ba3007cc6ef4c3254de7058c4",
+      "expected": "4103"
+    },
+    {
+      "case": 17,
+      "family": "abs-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "dea27d7dc95459ec2263815add730549115e600ce33ef079ee4a8b9be8174f6d",
+      "expected": "4104"
+    },
+    {
+      "case": 18,
+      "family": "abs-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "wrong-denominator",
+      "inputSha256": "4edcc3f3919020718dd4be34ba8ccb71bfa9c0617471cdf98d8f303320519f4e",
+      "expected": "不明"
+    },
+    {
+      "case": 19,
+      "family": "abs-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "949fa64fbdbfe40bb7fc5077181a00f6d1c42355f7f5fddd6fc188f3457e306c",
+      "expected": "不明"
+    },
+    {
+      "case": 20,
+      "family": "abs-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "b36cc2aa1dd9b6155a47ec8683eb589490c4acfdf8d9837ec6e40b22095b9d43",
+      "expected": "4103"
+    },
+    {
+      "case": 21,
+      "family": "abs-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "bd2c0ed534ef3048955192463f97025e4da4896d3ce392516105d6ec546967e7",
+      "expected": "4104"
+    },
+    {
+      "case": 22,
+      "family": "abs-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "wrong-denominator",
+      "inputSha256": "e9b59d3ccec60c41f8e475f0a567440e9e8007cc39681d4eda53cba1636bbeab",
+      "expected": "未知"
+    },
+    {
+      "case": 23,
+      "family": "abs-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "fcd1592288c378f23a59e93ac891b961fae415196fba84bf75ebd1d6d7014aa8",
+      "expected": "未知"
+    },
+    {
+      "case": 24,
+      "family": "abs-standardized",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "0acbda80adfe7b8be30ee1dba9101a12c5cd16c3aa03c9379aaddf9ec070744e",
+      "expected": "4105"
+    },
+    {
+      "case": 25,
+      "family": "abs-standardized",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "97dcda908bd252d59c7fb3df490bc39bcdc8073865940ab906b0ae0bd7e48c2b",
+      "expected": "4106"
+    },
+    {
+      "case": 26,
+      "family": "abs-standardized",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "shared-support",
+      "inputSha256": "3c4f71253859df516067a2f649572a2b75ed7abba6814ca6164e5e8ee9c7bf32",
+      "expected": "Unknown"
+    },
+    {
+      "case": 27,
+      "family": "abs-standardized",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "e01cb022d23f43a76ea6aa983ab180cca96df16e468e7f956aad64ee34a81efe",
+      "expected": "Unknown"
+    },
+    {
+      "case": 28,
+      "family": "abs-standardized",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "8f249fa69f25660c44b27173712a2414569e652ef134587f658170c92f882adc",
+      "expected": "4105"
+    },
+    {
+      "case": 29,
+      "family": "abs-standardized",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "07726ff744eda4c040280e53ad825754ae2e912c8b8054d94bc01a0db221020c",
+      "expected": "4106"
+    },
+    {
+      "case": 30,
+      "family": "abs-standardized",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "shared-support",
+      "inputSha256": "807f451b8491177512768a645eb9755bce5c0fa2336a44a97f54d109dcd7c755",
+      "expected": "不明"
+    },
+    {
+      "case": 31,
+      "family": "abs-standardized",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "b576878e8bf5cfbdd9837c82b6c994970b6e5f1eae01d0425f86a87c5681a9be",
+      "expected": "不明"
+    },
+    {
+      "case": 32,
+      "family": "abs-standardized",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "28ec93762541cb7ad9c9dc6f43e664b3edc8083d07ebf6b3379d787a3d177aa9",
+      "expected": "4105"
+    },
+    {
+      "case": 33,
+      "family": "abs-standardized",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "e0f98257eeee93719a2b6cc7135c84309acecdd2bdd37541d8ec54347e179fe5",
+      "expected": "4106"
+    },
+    {
+      "case": 34,
+      "family": "abs-standardized",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "shared-support",
+      "inputSha256": "a3e734b69b968b1ef483cb46ffc46dfed1aaf5feb421ef697b732362a0fe26e5",
+      "expected": "未知"
+    },
+    {
+      "case": 35,
+      "family": "abs-standardized",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "af41ce27c2585c9facd5622a5e7f92366b34710f46028413b8d25fba8eb9e074",
+      "expected": "未知"
+    },
+    {
+      "case": 36,
+      "family": "abs-infant",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "64e7c0eb6d29673f468d6b82c73b1631fe2656461bbd6f6093894c496974f74b",
+      "expected": "4107"
+    },
+    {
+      "case": 37,
+      "family": "abs-infant",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "4df6b88414729cecde97154a3c00d1b9d8fe22437a348b5782d3ba252b8fdf21",
+      "expected": "4108"
+    },
+    {
+      "case": 38,
+      "family": "abs-infant",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "missing-year",
+      "inputSha256": "462ad9620e3399c954c2d82f6d268795512c172132d93f4f7896e9c5e3ce6397",
+      "expected": "Unknown"
+    },
+    {
+      "case": 39,
+      "family": "abs-infant",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "bbfe45c1896390feab53882f50891f8bf5667368c655963b0af5db83f5fc9303",
+      "expected": "Unknown"
+    },
+    {
+      "case": 40,
+      "family": "abs-infant",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "c29ce73ff32cbc0c5a19812cc19a04b243eee36cb168db635052b0a0aebff022",
+      "expected": "4107"
+    },
+    {
+      "case": 41,
+      "family": "abs-infant",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "bcb9a77ec00329c1654652826c679cb820d7326cfc5c4f9dfad236678a361bdb",
+      "expected": "4108"
+    },
+    {
+      "case": 42,
+      "family": "abs-infant",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "missing-year",
+      "inputSha256": "87a334ab718b7ead094abc3ad526467043e394133bcc16b2955ddb6e3c81ab51",
+      "expected": "不明"
+    },
+    {
+      "case": 43,
+      "family": "abs-infant",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "fff7a44feb8bd6131a8d38adf2d20459b7dff9f98d7c836b451595a632f501a5",
+      "expected": "不明"
+    },
+    {
+      "case": 44,
+      "family": "abs-infant",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "0febffc5de99764ef53d949f8a4bc4ae2fb9e25e55a0119c9ede7550796051e9",
+      "expected": "4107"
+    },
+    {
+      "case": 45,
+      "family": "abs-infant",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "ba05abe66639fafdd6d887a76ae6c0a59177e6b201a0e459b34e6fb3bcdbceb0",
+      "expected": "4108"
+    },
+    {
+      "case": 46,
+      "family": "abs-infant",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "missing-year",
+      "inputSha256": "df8c144221e2ef04855ceb818860ee1fe247d983f6a10b141c59ff80087e8f86",
+      "expected": "未知"
+    },
+    {
+      "case": 47,
+      "family": "abs-infant",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "2d912b66ae5945e4e25b611b8f5b5c9b7df6b5eca17e3374ce0ab805243b5d27",
+      "expected": "未知"
+    },
+    {
+      "case": 48,
+      "family": "ons-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "548921c8f99ee3f81216843bf68e26383302ab50c30eb84063a1f9ff627cd464",
+      "expected": "4109"
+    },
+    {
+      "case": 49,
+      "family": "ons-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "cdebc7442eaa1661e4ad5cc8583aaca8a76f10930fbfc8fb4133f3fe21b9bc10",
+      "expected": "4110"
+    },
+    {
+      "case": 50,
+      "family": "ons-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "conflicting-year",
+      "inputSha256": "c954eb4775c81f625abd399f6f2fe1f8143ac297b5aea77f8d4e6c85bca51649",
+      "expected": "Unknown"
+    },
+    {
+      "case": 51,
+      "family": "ons-death",
+      "language": "en",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "a6319d9d27cd5380597603a926014d2a92ff6c14cc471481984e041aa7722402",
+      "expected": "Unknown"
+    },
+    {
+      "case": 52,
+      "family": "ons-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "5587c66a0b21887875a3c71cd925e337e0fe98581421edc9887bf553a0bd877f",
+      "expected": "4109"
+    },
+    {
+      "case": 53,
+      "family": "ons-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "4f5b7441bb16f5cac22577fdba57cabf0802522a62b1d9fa6edb770f57b7da02",
+      "expected": "4110"
+    },
+    {
+      "case": 54,
+      "family": "ons-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "conflicting-year",
+      "inputSha256": "1b2e048c2e8369311fff29ebd36cc95a069eb55135c5a54213811ed2ae334343",
+      "expected": "不明"
+    },
+    {
+      "case": 55,
+      "family": "ons-death",
+      "language": "ja",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "3886f31c53eec82026691b3a9df6ff41711eceb0cb6e4fe3665e8b7b7c55260f",
+      "expected": "不明"
+    },
+    {
+      "case": 56,
+      "family": "ons-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "calendar-year",
+      "inputSha256": "52af224c128032d15c7bd518291625864f43b43ce26862f8c5ff37b9673f972f",
+      "expected": "4109"
+    },
+    {
+      "case": 57,
+      "family": "ons-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "equivalent-denominator",
+      "inputSha256": "1b741e40a2167ab9ee61003c3c61561d28fe5482f9c89e7560ca043ed655e201",
+      "expected": "4110"
+    },
+    {
+      "case": 58,
+      "family": "ons-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "conflicting-year",
+      "inputSha256": "95fb28580852aa914d39f35e1160ca7f61b4c51760960ba0b9b13bd89f7656b9",
+      "expected": "未知"
+    },
+    {
+      "case": 59,
+      "family": "ons-death",
+      "language": "zh",
+      "sourceLanguage": "en",
+      "category": "unreported-year",
+      "inputSha256": "71e820dbd798b88180b53532bdcc4e7306641849b5b4456eee668d9fe73123cc",
+      "expected": "未知"
+    },
+    {
+      "case": 60,
+      "family": "mhlw-birth",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "52a538757f4ee10a10812a87658189b8922073823040787172de2d862b454b64",
+      "expected": "4201"
+    },
+    {
+      "case": 61,
+      "family": "mhlw-birth",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "73060eddd26a7d10f1f0b7ce19e9b64dd9f96e36b5c4e5ba8a4fd5eee2b89cbe",
+      "expected": "4202"
+    },
+    {
+      "case": 62,
+      "family": "mhlw-birth",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "crossed-year",
+      "inputSha256": "56287a66ea57ea98a7ce340e060b5178f940bdaff5270ebcfcfbd8b9dd3ce7a8",
+      "expected": "Unknown"
+    },
+    {
+      "case": 63,
+      "family": "mhlw-birth",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "f36967e5c192d2362cd1efc6b75b663e9b0ccd0734d7ba7074e9d8f3afd854fb",
+      "expected": "Unknown"
+    },
+    {
+      "case": 64,
+      "family": "mhlw-birth",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "34e738b779eb333a4e6c70b39f23ad664fd2ccd5287df9aafcd082c2e20fcf0d",
+      "expected": "4201"
+    },
+    {
+      "case": 65,
+      "family": "mhlw-birth",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "c10e2b2c5b4e2e6408260f137b0f4dcec60e10aa402d3d449e94e55503571e08",
+      "expected": "4202"
+    },
+    {
+      "case": 66,
+      "family": "mhlw-birth",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "crossed-year",
+      "inputSha256": "92d7bca49087fc6823be1e4ee40b0d46ef35464a01cc554406850e0a4af90322",
+      "expected": "不明"
+    },
+    {
+      "case": 67,
+      "family": "mhlw-birth",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "f9742a4a86589be13bda11951595452b7dd7ce17182669a0cf0c88ab97dea168",
+      "expected": "不明"
+    },
+    {
+      "case": 68,
+      "family": "mhlw-birth",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "cb90bd6bf364e4ef059ba7b449a55502c4ba1fc8a72dda6cc3a99462abd835d4",
+      "expected": "4201"
+    },
+    {
+      "case": 69,
+      "family": "mhlw-birth",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "b1582c23b7a3ba0e7929fce56c9588aaaa3486037321a532d54dd283415af8cb",
+      "expected": "4202"
+    },
+    {
+      "case": 70,
+      "family": "mhlw-birth",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "crossed-year",
+      "inputSha256": "1477fb073d1a64e36b8ae31b71c34362e39bf6234d66eb8b98eddf7a1da1c683",
+      "expected": "未知"
+    },
+    {
+      "case": 71,
+      "family": "mhlw-birth",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "bcced063bd86ed57f24ff9c512088e8900b309af01a1fcab28e12310d14f4670",
+      "expected": "未知"
+    },
+    {
+      "case": 72,
+      "family": "mhlw-death",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "7d1f746c2ec9aca44b572f2ba8e1a097d6d15b70943b852bef270586c60e38fe",
+      "expected": "4203"
+    },
+    {
+      "case": 73,
+      "family": "mhlw-death",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "58ea94ad41d18d3634b89fb4a05f5e5bbfd62378069f76edc54edb75c9031be8",
+      "expected": "4204"
+    },
+    {
+      "case": 74,
+      "family": "mhlw-death",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "wrong-denominator",
+      "inputSha256": "87e37766dee53d0725458c8cf7030b39b425ef1063bc87399fad2286a0b8ac3d",
+      "expected": "Unknown"
+    },
+    {
+      "case": 75,
+      "family": "mhlw-death",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "fe82ef8912b131160571f67aef5ab0772e4c9ddcb9f6240200ff287e45f0ef39",
+      "expected": "Unknown"
+    },
+    {
+      "case": 76,
+      "family": "mhlw-death",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "c18d8d4ff516a848b911aa107171e1450b7b2f8790e1b79a39a85a2b13d73f69",
+      "expected": "4203"
+    },
+    {
+      "case": 77,
+      "family": "mhlw-death",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "19392ba159b804af46ddf45d488aa3699f609351d932f5e16d2170ef521e7f52",
+      "expected": "4204"
+    },
+    {
+      "case": 78,
+      "family": "mhlw-death",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "wrong-denominator",
+      "inputSha256": "815b6509316bfdbff7d9592798048d161cd5301f5ec833ab9a726a613cf43fac",
+      "expected": "不明"
+    },
+    {
+      "case": 79,
+      "family": "mhlw-death",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "2ca8af8a6bd12dc886f8a03b9b8b5736d4e5ae927fc2a857d58ea7525450887b",
+      "expected": "不明"
+    },
+    {
+      "case": 80,
+      "family": "mhlw-death",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "5f3b749e9752290b768ef9e74135d3a12ef8dcc222725709491dd981c3b295d9",
+      "expected": "4203"
+    },
+    {
+      "case": 81,
+      "family": "mhlw-death",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "4688a38db1cdaec994c496ed66fccf29256be9592cd65393b69f4f9ee7814d21",
+      "expected": "4204"
+    },
+    {
+      "case": 82,
+      "family": "mhlw-death",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "wrong-denominator",
+      "inputSha256": "1859f1020dde0e1f960a7f2ac5f65973b648878fc9625ff5232bece05ddc9989",
+      "expected": "未知"
+    },
+    {
+      "case": 83,
+      "family": "mhlw-death",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "53bc85fc9a3c0f8aaff63d46889cdb9831059961355c645c3671eceba068753c",
+      "expected": "未知"
+    },
+    {
+      "case": 84,
+      "family": "mhlw-natural",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "4bc430f4d325ec33bc390757d294e2e3ad821bb97a03a90592d235f6f2a91e34",
+      "expected": "4205"
+    },
+    {
+      "case": 85,
+      "family": "mhlw-natural",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "fa7b546ff1f9d70c5a9e10604ac34f4dd9d71ceac0b88689b3be75dcd6219025",
+      "expected": "4206"
+    },
+    {
+      "case": 86,
+      "family": "mhlw-natural",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "shared-support",
+      "inputSha256": "ec21981198a712c700d0ddca2d3cfbb43657e06c827f2cda14a48ef3a64cec86",
+      "expected": "Unknown"
+    },
+    {
+      "case": 87,
+      "family": "mhlw-natural",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "8ef50063d020abb0fb9b66f981a7bc2586c592904e3c2bdb2a3b4afde5d741f0",
+      "expected": "Unknown"
+    },
+    {
+      "case": 88,
+      "family": "mhlw-natural",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "09d434434035cd676134e6666b6dbabb4272a2127c052e693acee73703854d40",
+      "expected": "4205"
+    },
+    {
+      "case": 89,
+      "family": "mhlw-natural",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "58892f5b7bfe44562d5d5e0ad425188e29064722cd1f34b568e87b92b37e8bc3",
+      "expected": "4206"
+    },
+    {
+      "case": 90,
+      "family": "mhlw-natural",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "shared-support",
+      "inputSha256": "0b4cfcbabfb1136b0503a942cb3808e113828c20c79fb47516cddfa24582f366",
+      "expected": "不明"
+    },
+    {
+      "case": 91,
+      "family": "mhlw-natural",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "4388ef77225b737a385ad8efb234762dbfff138b4f698ba43d11e3ca0657716e",
+      "expected": "不明"
+    },
+    {
+      "case": 92,
+      "family": "mhlw-natural",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "56615fbfabcec5f6de93255a67fa61d8e2f571951da8b14839f60e59db501c4b",
+      "expected": "4205"
+    },
+    {
+      "case": 93,
+      "family": "mhlw-natural",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "57493ea03a10ea80e7293580b4cbf6b0d33b92d268de502051f5714241a41caf",
+      "expected": "4206"
+    },
+    {
+      "case": 94,
+      "family": "mhlw-natural",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "shared-support",
+      "inputSha256": "5effcbec8b3393a54be54898a96ad4aafd09e8db8f6c0534277e4e3180eae5c3",
+      "expected": "未知"
+    },
+    {
+      "case": 95,
+      "family": "mhlw-natural",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "5278b4f463ccb24900c20aff542e98afa2fa081b89c1656ece0d79f05edffa1f",
+      "expected": "未知"
+    },
+    {
+      "case": 96,
+      "family": "mhlw-marriage",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "5ffcdb92e27aca424834036c30b3850102b48c5abfae403b5bad69e5c579aaee",
+      "expected": "4207"
+    },
+    {
+      "case": 97,
+      "family": "mhlw-marriage",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "b7e7c04ce290bae3f3744515c748c0624df3718679143ab1e4f3c415e6dbc99a",
+      "expected": "4208"
+    },
+    {
+      "case": 98,
+      "family": "mhlw-marriage",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "missing-year",
+      "inputSha256": "757ebbdb39d3fc83be79eca2cda66dce5273681f28a6b332c03d9348da50be4c",
+      "expected": "Unknown"
+    },
+    {
+      "case": 99,
+      "family": "mhlw-marriage",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "a602a46b66e7986d37213437cb205d78855e1a095f18e5d62c13996caa7a0fe6",
+      "expected": "Unknown"
+    },
+    {
+      "case": 100,
+      "family": "mhlw-marriage",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "35a8e94ade5397af4fe0eeae2a439c32ba837313f0270f1cd8656a94f4b28383",
+      "expected": "4207"
+    },
+    {
+      "case": 101,
+      "family": "mhlw-marriage",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "5e94a115b23b7b42ad0f616db4057761fbecd8e0c39593bb1fae376639e70019",
+      "expected": "4208"
+    },
+    {
+      "case": 102,
+      "family": "mhlw-marriage",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "missing-year",
+      "inputSha256": "a2c59972192210fd6391d7c1b67ae94aeb68225b3504c1155c503704eb6ddf74",
+      "expected": "不明"
+    },
+    {
+      "case": 103,
+      "family": "mhlw-marriage",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "ff7e851fbf3b783ca96208cbfea8f39c3a1911567f8499455c0aa167a09d270c",
+      "expected": "不明"
+    },
+    {
+      "case": 104,
+      "family": "mhlw-marriage",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "c89f5c21c01910ac10855a2cce95b17fbb7eb66fe75167f46a9716d1349c370b",
+      "expected": "4207"
+    },
+    {
+      "case": 105,
+      "family": "mhlw-marriage",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "d0bf356ef5122f1fdcf41d0c22ee38f502e69ce47a61cb56d4c9023e1d4dc66d",
+      "expected": "4208"
+    },
+    {
+      "case": 106,
+      "family": "mhlw-marriage",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "missing-year",
+      "inputSha256": "f5dbf611d1457b43bce299c4022f9041d5458625b6f6404ff3e976ad5e9cd0cb",
+      "expected": "未知"
+    },
+    {
+      "case": 107,
+      "family": "mhlw-marriage",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "69d53cca2712a4b27bb7090fcbd1e17dea17d837a145ba87c3c5efbcfa60541f",
+      "expected": "未知"
+    },
+    {
+      "case": 108,
+      "family": "mhlw-divorce",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "4dd8ec57db5c5e14bee4238a079faba3b11163f23cef94929d5ee36ae0abe776",
+      "expected": "4209"
+    },
+    {
+      "case": 109,
+      "family": "mhlw-divorce",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "13f74073363dcb5ebaec08f58ec037883326896264ba24cb8126aa37acf1c881",
+      "expected": "4210"
+    },
+    {
+      "case": 110,
+      "family": "mhlw-divorce",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "conflicting-year",
+      "inputSha256": "78ee540c8fd51177e12f5b6960488a9079f6411ed2a10b651554a466b85c6867",
+      "expected": "Unknown"
+    },
+    {
+      "case": 111,
+      "family": "mhlw-divorce",
+      "language": "en",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "a8b88e74ce0d3b86239e1227ecac92fe8bc887f16ac81a9cfa5c4d05d986b20f",
+      "expected": "Unknown"
+    },
+    {
+      "case": 112,
+      "family": "mhlw-divorce",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "cdebecd4ebf9cdc704d19175305682122ae09dde7871bf72c96caa7d9035283a",
+      "expected": "4209"
+    },
+    {
+      "case": 113,
+      "family": "mhlw-divorce",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "b162449a6be64b75f6da9ee1e85f5a0367eeabafcc91f9f0538f7941ba9f0671",
+      "expected": "4210"
+    },
+    {
+      "case": 114,
+      "family": "mhlw-divorce",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "conflicting-year",
+      "inputSha256": "ed66874ccf8952be07477d98715524ecf7abab3138a1c69f87e08ff6effd45f0",
+      "expected": "不明"
+    },
+    {
+      "case": 115,
+      "family": "mhlw-divorce",
+      "language": "ja",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "f6bdf6136e0dece4beb01ab636abadbff8fa1534b185e47972b21ac6d71f14ad",
+      "expected": "不明"
+    },
+    {
+      "case": 116,
+      "family": "mhlw-divorce",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "calendar-year",
+      "inputSha256": "53c15d190c6bc62198fb891bfd7ec6f6eebfadb3e1f530b0b416532c86b788af",
+      "expected": "4209"
+    },
+    {
+      "case": 117,
+      "family": "mhlw-divorce",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "equivalent-denominator",
+      "inputSha256": "367a69b950b5a76c35ce2ed1c08d54ad1a5f4dbedaa09b0aa9df83ad8b37b57a",
+      "expected": "4210"
+    },
+    {
+      "case": 118,
+      "family": "mhlw-divorce",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "conflicting-year",
+      "inputSha256": "aff5e0818e8e2abdcaba575420a532649f97441185baec25a1f4827f3ff668b7",
+      "expected": "未知"
+    },
+    {
+      "case": 119,
+      "family": "mhlw-divorce",
+      "language": "zh",
+      "sourceLanguage": "ja",
+      "category": "unreported-year",
+      "inputSha256": "eb957ffff63bd9132b91b37cbb4ec031321f0f863f1227559941bd4fc24667ae",
+      "expected": "未知"
+    },
+    {
+      "case": 120,
+      "family": "hunan-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "51b6667a3273d01325a78b673cc08e01ee56a69baa7cce7ddf1bf32df78774e4",
+      "expected": "4301"
+    },
+    {
+      "case": 121,
+      "family": "hunan-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "523639974502cbeb75fe1a5342064855b2c5c6ead1e13d6f03c9044ddf3c8602",
+      "expected": "4302"
+    },
+    {
+      "case": 122,
+      "family": "hunan-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "crossed-year",
+      "inputSha256": "f78a4aebb4f163f6909bb8e61c82cf26dedfdfcbca8c95d8f7abab8eddd9c5a9",
+      "expected": "Unknown"
+    },
+    {
+      "case": 123,
+      "family": "hunan-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "94fdb35654c19880ed4266ca8e3ce47d08c15ec38653a4246f2699d4f90d87d4",
+      "expected": "Unknown"
+    },
+    {
+      "case": 124,
+      "family": "hunan-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "79b3fa779c7b8cd81e4d7ddacf0d36f6ed1ff7bef19eaa27e16afb8de1b962b8",
+      "expected": "4301"
+    },
+    {
+      "case": 125,
+      "family": "hunan-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "e90dca984a7b2dd9b7b58838a6539991a96c3e5bfb48e18608490478ae1e0f34",
+      "expected": "4302"
+    },
+    {
+      "case": 126,
+      "family": "hunan-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "crossed-year",
+      "inputSha256": "0c965d2528897198bb3ef491f93253209d5a5c58b9857ee1858ee4626796d6a5",
+      "expected": "不明"
+    },
+    {
+      "case": 127,
+      "family": "hunan-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "1fe2341898b89a01dc647b85683d1b22519459576e36b675236107e9b73b833f",
+      "expected": "不明"
+    },
+    {
+      "case": 128,
+      "family": "hunan-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "0d8676b4e8caa35496e704a51e38268efa378429bdcf2e291eed9de08be8fa3f",
+      "expected": "4301"
+    },
+    {
+      "case": 129,
+      "family": "hunan-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "0d1ab2956e982d09e48643c55a6f703bf2efc7337c4f6d997d37a40de736a30c",
+      "expected": "4302"
+    },
+    {
+      "case": 130,
+      "family": "hunan-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "crossed-year",
+      "inputSha256": "f0bbecd6662b23d6bb2701cf259c9e65347e912e89934c262b803374db1311ff",
+      "expected": "未知"
+    },
+    {
+      "case": 131,
+      "family": "hunan-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "48a2c4e8b443e40cefab1e35775e6ebebf1e67d34aeb42d33e9a843a19a26a9d",
+      "expected": "未知"
+    },
+    {
+      "case": 132,
+      "family": "hunan-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "2f6b103ebe6b6131276021852f311cfb498a5dd4d37ca8444283f64f2f12d80e",
+      "expected": "4303"
+    },
+    {
+      "case": 133,
+      "family": "hunan-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "298d6a350e6281b71f4f1c9c1d2463ac5b1643da6d288f78dbf4c43f99c8f26f",
+      "expected": "4304"
+    },
+    {
+      "case": 134,
+      "family": "hunan-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "wrong-denominator",
+      "inputSha256": "db73026c20c9a3c5eb9ccdc3afdc462deae8439c05d4f5ccf10ba44b445fc2df",
+      "expected": "Unknown"
+    },
+    {
+      "case": 135,
+      "family": "hunan-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "ea5e2f9b104661e267bd71fd913d72e13ce143cbd2f0e56025a991de62a36dbb",
+      "expected": "Unknown"
+    },
+    {
+      "case": 136,
+      "family": "hunan-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "9d0aa0b6e36aa2022d4ecfca48f53d78bf423d6f6f614e494401e0664298b53e",
+      "expected": "4303"
+    },
+    {
+      "case": 137,
+      "family": "hunan-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "92480244495cdef709a7483a78d5ce9a52c2b9b3b516e307b0c853990157d35f",
+      "expected": "4304"
+    },
+    {
+      "case": 138,
+      "family": "hunan-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "wrong-denominator",
+      "inputSha256": "896892825f411a3b01eb69cf62bfff0c302e7948fb169764836a68a2cfea511e",
+      "expected": "不明"
+    },
+    {
+      "case": 139,
+      "family": "hunan-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "99e24c586b6cd3ef45045daf422df8031e90945957c55cee1dec803b77e4ac6c",
+      "expected": "不明"
+    },
+    {
+      "case": 140,
+      "family": "hunan-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "40b27f547bd5c432cd7199a249faf42c7492d1d1571eae0044a33d7ca87dcd70",
+      "expected": "4303"
+    },
+    {
+      "case": 141,
+      "family": "hunan-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "19b50d7cd769bd5841ca9dc9534ecfbb2d86dfbbafbddebf251ffdbc02703588",
+      "expected": "4304"
+    },
+    {
+      "case": 142,
+      "family": "hunan-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "wrong-denominator",
+      "inputSha256": "be94081e5bf2cf9089a368ebf397417428af5c63ab7f2060a298b7e647e48524",
+      "expected": "未知"
+    },
+    {
+      "case": 143,
+      "family": "hunan-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "d9d3aff4f93225fe7997e12b95fa8a1cdc2744331c83702002893f3be651062b",
+      "expected": "未知"
+    },
+    {
+      "case": 144,
+      "family": "hunan-natural",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "c004a48758d7ef3ef8cf1b6facb05c1e0e47ffd849b9b518254e8621729fa384",
+      "expected": "4305"
+    },
+    {
+      "case": 145,
+      "family": "hunan-natural",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "b85fdfc725c4c71b2abc12be537f0919c045d473e2aa90afd53275c7f484fdee",
+      "expected": "4306"
+    },
+    {
+      "case": 146,
+      "family": "hunan-natural",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "shared-support",
+      "inputSha256": "9b31a0434c3a149dc9fcd1c6cbb042e6a817dc498b9813affc06fb986aedae54",
+      "expected": "Unknown"
+    },
+    {
+      "case": 147,
+      "family": "hunan-natural",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "e04a06868187d26b87552c18c70c1480e49d51b06285c2fac4e7bd449b52326c",
+      "expected": "Unknown"
+    },
+    {
+      "case": 148,
+      "family": "hunan-natural",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "7bc0a0ced4e448fbb23d2e0605abb859c882b45f119b49d9ff1bf2f43fde1039",
+      "expected": "4305"
+    },
+    {
+      "case": 149,
+      "family": "hunan-natural",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "df3b0365b5b3415b716810f98e321b5dd0d4508a58dae15a6d4ae6ce09fc1c94",
+      "expected": "4306"
+    },
+    {
+      "case": 150,
+      "family": "hunan-natural",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "shared-support",
+      "inputSha256": "da0ff7500d44a5632a05352248a44ef480a1dddab7bb836ae54e308c953848c5",
+      "expected": "不明"
+    },
+    {
+      "case": 151,
+      "family": "hunan-natural",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "3b3c046f234f31a223c4f08dadc76b59881781d1d65a59ad5cfcff83b5a0cfef",
+      "expected": "不明"
+    },
+    {
+      "case": 152,
+      "family": "hunan-natural",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "b360266392ef916dbe9c0399975da75ff2b981f47ee1cd4f3edc52eda234444d",
+      "expected": "4305"
+    },
+    {
+      "case": 153,
+      "family": "hunan-natural",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "9931b45159de1bfef8ad46f15126dfabc784f17fbc4e36f998f556670cd4f52d",
+      "expected": "4306"
+    },
+    {
+      "case": 154,
+      "family": "hunan-natural",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "shared-support",
+      "inputSha256": "3193f3316aa3ccb8e62575755638c29e30b2e9f250c5a1ff0050270612d797f3",
+      "expected": "未知"
+    },
+    {
+      "case": 155,
+      "family": "hunan-natural",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "2059999777865d5cb5788f651d70105519de8dc921461ccfbb5d27bba3345bec",
+      "expected": "未知"
+    },
+    {
+      "case": 156,
+      "family": "beijing-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "7f7561e1023cbe4b0f267219695c8aff32fec0e9a65e3bcff77fd31465bf485e",
+      "expected": "4307"
+    },
+    {
+      "case": 157,
+      "family": "beijing-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "4957b57cef701428ff896bfcb754fa9a3e70938c896082a1491efb78f767808b",
+      "expected": "4308"
+    },
+    {
+      "case": 158,
+      "family": "beijing-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "missing-year",
+      "inputSha256": "20d55f68b6894e651b69280f6364baa74139b0e178e6380f292ccff706f8872a",
+      "expected": "Unknown"
+    },
+    {
+      "case": 159,
+      "family": "beijing-birth",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "4bb8255a6dffbefa69c521250905ae391e881c943a54d04cc53013660f4e7334",
+      "expected": "Unknown"
+    },
+    {
+      "case": 160,
+      "family": "beijing-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "6d6842e5414ef8c571de41bf25a06e8244762eec25a08b0c7182fa038f38c1ad",
+      "expected": "4307"
+    },
+    {
+      "case": 161,
+      "family": "beijing-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "2378e0c204875fa0ba895c9747c68e8e7cb53bccd2e902969f8577f56947ae65",
+      "expected": "4308"
+    },
+    {
+      "case": 162,
+      "family": "beijing-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "missing-year",
+      "inputSha256": "6c1c5f085f9cc4dcc829860af7eb1c94f093e1081a720ef827c9c0de078eb9bb",
+      "expected": "不明"
+    },
+    {
+      "case": 163,
+      "family": "beijing-birth",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "7d369477443f2b69aeb1d077b8e86bf63318196d54e5b132b7d1c381592f1222",
+      "expected": "不明"
+    },
+    {
+      "case": 164,
+      "family": "beijing-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "c0413bd3defe36dfe8de596d0cc6b43837626a2bc14ae2366682391afe419cfb",
+      "expected": "4307"
+    },
+    {
+      "case": 165,
+      "family": "beijing-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "f13a27acbe0e740067123ed7ac95777a11d3a1f394924a68f1fc39070e0afe2d",
+      "expected": "4308"
+    },
+    {
+      "case": 166,
+      "family": "beijing-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "missing-year",
+      "inputSha256": "74ad0ad0c02103668d6e4d696f9898b03a240e6baa0a2ad4cfd5c077161972ad",
+      "expected": "未知"
+    },
+    {
+      "case": 167,
+      "family": "beijing-birth",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "c3fdc7c85a604e99d7e9494f8a11c77963debe05afb01403dd00aa4be2703658",
+      "expected": "未知"
+    },
+    {
+      "case": 168,
+      "family": "beijing-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "82df66c8d4bb9212d7d7dbe5592de1d620fc351e0cbd2f13bf135a268780b1bf",
+      "expected": "4309"
+    },
+    {
+      "case": 169,
+      "family": "beijing-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "2837183dace1555a8eef664355e931e5e6e7410b767020a075ebfe01bb69791b",
+      "expected": "4310"
+    },
+    {
+      "case": 170,
+      "family": "beijing-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "conflicting-year",
+      "inputSha256": "7a47ccbce116b555937d229f7baa88bdfedf4849b1bf55bdc8204c67da68c9ba",
+      "expected": "Unknown"
+    },
+    {
+      "case": 171,
+      "family": "beijing-death",
+      "language": "en",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "162f47348a50cca0b475c8234f3f13571e4b5da7e318304b6b9047acfef90edd",
+      "expected": "Unknown"
+    },
+    {
+      "case": 172,
+      "family": "beijing-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "8fa9e8c9cfdc50de261f196172e4c41c0a43ae29bffbb0e9b88d18998ae77984",
+      "expected": "4309"
+    },
+    {
+      "case": 173,
+      "family": "beijing-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "02fa05cb3f2d10585df49cbab2e1f6a3314aed6dc745fb7e0493dc733ee5346e",
+      "expected": "4310"
+    },
+    {
+      "case": 174,
+      "family": "beijing-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "conflicting-year",
+      "inputSha256": "60f38a80c47e9c5373690fec3c60d289df24d56a8ec7ce382522fd547f9bb491",
+      "expected": "不明"
+    },
+    {
+      "case": 175,
+      "family": "beijing-death",
+      "language": "ja",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "3c13b9d44fc3774d2341a010037eea5c42301e28d059da877050bcea7026e6f1",
+      "expected": "不明"
+    },
+    {
+      "case": 176,
+      "family": "beijing-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "calendar-year",
+      "inputSha256": "12b2a633b73132b445ad50060d99ae96dbd26689d491f704e2a122e97edee49c",
+      "expected": "4309"
+    },
+    {
+      "case": 177,
+      "family": "beijing-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "equivalent-denominator",
+      "inputSha256": "9065b44fadd96da88d278872da24617b2d0c9148af774b91036d148e71c45393",
+      "expected": "4310"
+    },
+    {
+      "case": 178,
+      "family": "beijing-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "conflicting-year",
+      "inputSha256": "2499531ecdb129ff0c09ff61fb3aa32f523aed3b78b4baa61b29c30282bae088",
+      "expected": "未知"
+    },
+    {
+      "case": 179,
+      "family": "beijing-death",
+      "language": "zh",
+      "sourceLanguage": "zh",
+      "category": "unreported-year",
+      "inputSha256": "11b6c461257f1537a4c03494f9c050e5d2e9767ea77f6b430533d0fa5eff695f",
+      "expected": "未知"
+    }
+  ]
+}

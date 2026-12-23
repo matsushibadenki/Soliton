@@ -13,6 +13,7 @@ import statistics
 import unicodedata
 
 from audit_context_pooling import archive_cases
+from benchmark_context_annual import public_annual, public_annual_sources
 from benchmark_context_fact_pairs import fact_cases, phrase_cases, teaching_cases
 from benchmark_context_holdout import holdout
 from benchmark_context_long_competition import long_cases
@@ -116,8 +117,9 @@ def summarize(rows):
 
 def measure(name, *, reverse=False, swap_sources=False, allocations=False, language=None, first_case=None):
     evidence_suites = {"pilot": holdout, "public-actions": public_actions, "public-conditions": public_conditions,
-                       "raw-sampling": raw_sampling_cases, "public-holdout": public_holdout}
-    strict_evidence = name == "public-holdout"
+                       "raw-sampling": raw_sampling_cases, "public-holdout": public_holdout,
+                       "annual-public": public_annual}
+    strict_evidence = name in ("public-holdout", "annual-public")
     pilot = list(evidence_suites[name]()) if name in evidence_suites else []
     if pilot:
         if language:
@@ -165,7 +167,7 @@ def measure(name, *, reverse=False, swap_sources=False, allocations=False, langu
         row.update(family=family, sourceLanguage=source_lang, expectedEvidence=target, observedEvidence=found,
                    groundedCorrect=(expected == row["answer"] and target == found))
     if strict_evidence:
-        result["documents"] = public_holdout_sources()
+        result["documents"] = public_annual_sources() if name == "annual-public" else public_holdout_sources()
     return {"summary": summarize(result["cases"]), **result}
 
 
@@ -219,7 +221,7 @@ def runtime():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     suites = ("development", "regression", "pilot", "public-actions", "public-conditions",
-              "raw-sampling", "public-holdout")
+              "raw-sampling", "public-holdout", "annual-public")
     parser.add_argument("--suite", choices=("all", *suites, "masked-probe"), default="all")
     parser.add_argument("--language", choices=tuple(UNAVAILABLE))
     parser.add_argument("--reverse", action="store_true", help="Reverse case execution order")

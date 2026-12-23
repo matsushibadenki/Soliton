@@ -202,6 +202,32 @@ def verify_attached_revisions(api, active):
                 assert [piece["text"] for piece in source["pieces"] if piece["match"]] == [september.splitlines()[1]]
     print("en, ja, zh: attached statistical texts opened the exact passage and abstained on a shared value")
 
+    first = "出生率 [a]: 4.7\n\n人口動態集計。\n\n[a] 集計年: 2018\n[a] 分母: 人口千対\nRecord ID: 2681"
+    latest = "[k] Reference year: 2019\n[k] Rate basis: per 1,000 residents\n\nCrude birth rate: 5.1 [k]\nRecord ID: 8347"
+    attach(1, "vital-2018.txt", first)
+    selected = attach(2, "vital-2019.txt", latest)
+    for language, question in (
+        ("en", "Which report number gives 470 per 100,000 residents for births relative to population in 2018?"),
+        ("ja", "470（人口100,000当たり）を2018年の人口に対する出生の割合として記載した資料の番号は？"),
+        ("zh", "哪份报告称相对人口的出生频率在2018年为470（每100,000居民）？请给出编号。"),
+    ):
+        current = api.api("/studio/state")["settings"]
+        api.action("settings", settings={**current, "language": language})
+        status, reply = SUPPORT["post"](api, "/studio/chat", {
+            **chat, "photonRevisionSet": selected, "messages": [{"role": "user", "content": question}],
+        })
+        assert status == 200 and reply["answer"] == "2681"
+        preview_budget(api, {"conversationId": active, "content": question, "max_tokens": 16,
+                             "photonRevisionSet": selected})
+        evidence = api.api("/studio/state")["document"]["messages"][-1]["inference"]["photonEvidence"]
+        original = api.action("photonRevisionSource", conversationId=active, ranges=evidence)
+        assert original["name"] == "vital-2018.txt"
+        assert "".join(piece["text"] for piece in original["pieces"]) == first
+        assert [piece["text"] for piece in original["pieces"] if piece["match"]] == [
+            "出生率 [a]: 4.7", "[a] 集計年: 2018", "[a] 分母: 人口千対",
+        ]
+    print("en, ja, zh: attached annual rates opened the metric, reporting year and calculation basis")
+
 
 def run(server, python):
     settings = {"engine": "photon", "photonModel": MODEL, "photonPython": str(python.absolute()),
