@@ -436,10 +436,36 @@ folder holds its GGUF file until the import replaces the folder with the convers
   as not checked yet.
 - `HF_TOKEN`, or the token `hf auth login` saved, is sent for gated or private repos; `HF_ENDPOINT` points at a mirror.
 
+`kapitsa pull org/name` checks Hugging Face for a new revision and downloads only files it cannot reuse.
+`kapitsa serve --model org/name` also checks before loading. A running server keeps the revision it loaded. Stop it
+before using `pull` to update that model. If Kapitsa cannot reach the file list, it can still use a complete copy on disk.
+
+If the upstream checksum is unchanged, `kapitsa pull` can keep local edits such as a custom chat template. Kapitsa
+still checks the weights, tokenizer, and n-gram table against the incoming revision. If an update would replace or
+remove files you edited, `pull` stops and names them. `serve` warns and uses the complete installed copy instead.
+Back up your edits before retrying with `kapitsa pull --force org/name`. `--force` can replace tracked files, but it
+cannot take over a file the previous download did not own. To keep using a specific revision, pull and serve
+`org/name@revision` instead.
+
+If Kapitsa was killed during a model update or repair, it can leave a `.kapitsa-pin-repair.*` folder beside the model.
+Wait until all pulls and repairs in that store have stopped. Inspect the leftover and back up any files you want to keep.
+Replace the example path with the exact path to that leftover folder. Do not use a wildcard.
+
+```sh
+rm -rf -- "/absolute/path/to/models/.kapitsa-pin-repair.ABC123"
+```
+
 `kapitsa list` shows the store and, for each catalog model, its variants not downloaded yet; `kapitsa rm 35b:6bit`
 deletes a variant (`kapitsa rm 35b`: the default one, or the only one downloaded). It says how much space it gave back: a
 model that is an APFS clone of
 another copy (Nace Agent's, a `--from` folder, the Hugging Face cache) frees nothing.
+If a named revision moves while an installed `repo@revision` needs repair, `kapitsa pull` names any file it would
+replace whose bytes changed or cannot be verified against the previous download. Back up that file before retrying
+with `kapitsa pull --force repo@revision`. Complete installs still work offline.
+
+If a repair of an installed `repo@revision` stops halfway, `kapitsa list` estimates the space its temporary files occupy
+without deleting them (`reclaimable_bytes` in JSON). Run `kapitsa pull repo@revision` again to clear those files and retry,
+or `kapitsa rm repo@revision` to remove them and the install. A first download still resumes from the bytes it saved.
 
 `kapitsa doctor` counts a model it planned as downloaded once its weights are on disk, not while only their headers are:
 one shard of a split model's weights written is enough.
@@ -724,8 +750,9 @@ and thinks only when the request asks for it.
 | Messages | by default, or `"thinking": {"type": "disabled"}` | `"thinking": {"type": "enabled"}` or `"adaptive"` | `output_config.effort` |
 
 Effort levels: `none` and `minimal` turn thinking off; `low` and `medium` go to the chat template, where Qwen3.8 uses
-them; `high`, `xhigh` and `max` keep the template's default, Qwen3.8's highest level. The other models think the same at
-every level. In Messages, `"thinking": {..., "display": "omitted"}` returns thinking blocks without their text.
+them; `high`, `xhigh` and `max` keep the template's default, Qwen3.8's highest level. Qwen 4's template has `xhigh`,
+`high` (its default), `low` and `off`, and refuses any other: there `medium` renders as its `high`, and `xhigh` and
+`max` as its `xhigh`. The other models think the same at every level. In Messages, `"thinking": {..., "display": "omitted"}` returns thinking blocks without their text.
 
 A chat template with a `preserve_thinking` switch (Qwen3.6's) drops earlier turns' reasoning from the prompt once a new
 user message arrives, so the prompt no longer matches what was cached and the conversation since is read again. Kapitsa
@@ -1209,6 +1236,14 @@ default is Metal's working set less a margin) so the head can give it the layers
 rows one pass may bring, 2112 by default, the room the head's 2048-row chunks can take; the head's own chunk must not
 exceed a stage's, and when it does the head stops and names this flag.
 
+Use the same `config.json` and trunk weight shards on every Mac. The head and each stage compare a SHA-256 hash of
+these files. A stage does not need the separate `mtp.safetensors` or `ple.safetensors` files, which only the head uses.
+Each stage reads every trunk shard before it starts listening. The head reads them on its first connection attempt
+and reuses the hash while the same files remain unchanged. Wait for each stage to say it is listening before starting
+a manual split. Stop the split before replacing or editing its files, then restart it. A manual `--split` refuses the
+requested ring if any stage has different weights or speaks the old protocol. Automatic pairing skips that stage and
+uses the compatible stages if they have enough memory.
+
 The head asks each stage for its GPU memory budget and its memory bandwidth, and gives each Mac the run of layers that
 fits its memory with the fastest pass (`src/cluster/place.h`: a Mac's layers cost their decode bytes over its bandwidth,
 one Mac after another; a layer's weights count with two conversations' states on a linear-attention layer and two
@@ -1265,9 +1300,10 @@ The terminal, Markdown and JSON reports record the requested size; the model may
 Custom-chunk runs are labelled `prefill` or `prefill-quick` and cannot be submitted as standard community results.
 
 `--dflash auto|none|DIR` goes to the benchmark server as `kapitsa serve --dflash` does, because the server starts
-without `NI_*` variables: `NI_DFLASH=none kapitsa bench` measures the drafter in both arms. With `none` (or a folder)
-the run stops if the server reports other decoding, so an A/B cannot quietly become the same run twice. The result
-records the decoding it measured (`decoding`, `decoding_detail`).
+without `NI_*` variables: `NI_DFLASH=none kapitsa bench` measures the drafter in both arms. `--dflash none` also passes
+`--spec 0` so models with an MTP head or prompt lookup decode plainly (Clover has no plain decoding path, so `--dflash
+none` is refused for Clover). With `none` (or a folder) the run stops if the server reports other decoding, so an A/B
+cannot quietly become the same run twice. The result records the decoding it measured (`decoding`, `decoding_detail`).
 
 It runs the protocol of [bench/harness](../bench/harness/README.md) (`bench.py`), request for request, as a client
 of the local API: it starts the model's server (`kapitsa serve` with one conversation slot and a 32K context, `NI_*`

@@ -52,6 +52,7 @@ using ojson = nlohmann::ordered_json;
 
 struct EngineOptions {
   std::string model_dir;
+  std::shared_ptr<const hub::OpenedModel> opened_model;  // the native model's lease, kept through idle reloads
   std::string model_id;        // id reported by /v1/models (default: directory name)
   int context = 32768;         // capacity of each slot (tokens)
   // requests that run at once, each on a slot with its own KV cache and state that keeps its conversation warm
@@ -82,13 +83,13 @@ struct EngineOptions {
   // serve`'s default: a quarter of the free space beyond 10 GiB, at most 32 GiB), "0" off, or a size ("16G"). "" =
   // NI_DISK_CACHE if set, else off (tools that construct an engine write nothing unless asked).
   std::string disk_cache;
-  // Splash as the engine: a non-empty splash_model is a Splash model folder (the one `splash
-  // serve-native` takes), and the engine runs text generation in a Splash child process from splash_binary instead of
-  // loading a model here. Only the tokenizer, chat template and stop ids are read from that folder; model_dir is unused.
+  // With splash_model set, text generation runs in a Splash child process from splash_binary. The child and
+  // this engine read the same resolved folder; this engine only reads its tokenizer, chat template and stop ids.
   // `context` is the child's context (tokens); splash_args follow the positional arguments of serve-native (e.g.
   // "--verify-rows", "2"). Requests that need what Splash's native protocol does not carry here (images, structured
   // output) are refused as invalid, never run elsewhere.
-  std::string splash_model, splash_binary;
+  std::shared_ptr<const hub::OpenedModel> splash_model;  // the resolved target and its lease, kept through child recovery
+  std::string splash_binary;
   std::vector<std::string> splash_args;
   std::vector<std::string> splash_env;  // "NAME=value" for the child: KFlash's switches (splash::pick_engine), else none
   bool splash_conversation_salt = false;  // a cache_salt per conversation: requests share cached prompts only within one
@@ -304,6 +305,14 @@ DraftPrompt draft_prompt(const ChatRequest& answered, const std::string& draft,
 // the text.
 bool think_flag_template(const std::string& template_source);
 ChatRequest think_flag_request(const ChatRequest& r);
+// Qwen 4's chat template reads reasoning_effort as one of xhigh, high (its default), low and off, and raises on any
+// other: a template that names xhigh and high and no medium. The effort to render a request with there ("" when the
+// request's own renders as asked): medium, OpenAI's default amount, as high, the template's; xhigh and max (which
+// apply_effort leaves to the template's default) as xhigh. CPU only; tools/api_test checks them.
+bool xhigh_high_effort_template(const std::string& template_source);
+std::string xhigh_high_effort(const ChatRequest& r);
+// The thinking level shown for such a template: thinking_level's Qwen3.8 rungs as xhigh_high_effort renders them
+std::string xhigh_high_thinking_level(const std::string& level, const ChatRequest& r);
 // A template with a preserve_thinking switch (Qwen3.6) and the default Engine::default_template_kwargs gives it: on, unless
 // the request sets it itself (chat_template_kwargs, false included). CPU only; tools/api_test checks them.
 bool preserve_thinking_template(const std::string& template_source);
@@ -428,6 +437,14 @@ class Engine {
     } ssd;
   };
   View view() const;
+  // Summary of the SSD prefix cache for `kapitsa serve`'s startup card (never blocks the accept path).
+  struct DiskStartup {
+    bool supported = false, enabled = false, ready = false, opening = false;
+    std::string note;
+    size_t entries = 0;
+    uint64_t bytes = 0, limit = 0;
+  };
+  DiskStartup disk_startup() const;
   // Splash mode (EngineOptions::splash_model): generation runs in the Splash child; chat() refuses (it is the native
   // path), and the caller picks chat_splash(), which has chat()'s signature and results.
   bool splash_mode() const { return splash_ != nullptr; }
@@ -552,6 +569,7 @@ class Engine {
     std::vector<std::pair<int32_t, uint64_t>> fills;
     uint64_t version = 0, disk_version = 0;
     bool live_ok = false;
+    uint64_t disk_read_bytes = 0;
   };
   // A free slot for a request (nullptr: every slot is busy). `arrival`: the request's number (requests_ when it
   // arrived); mm: the prompt's images (null for text), when `prompt` holds its prefix-reuse keys; key: its
@@ -756,6 +774,7 @@ class Engine {
   ReasoningMemory reasoning_;  // remember_reasoning / restore_reasoning
   bool preserve_thinking_default_ = false;  // the template has a preserve_thinking switch: on unless the request says
   bool reasoning_effort_template_ = false;  // chat_template has reasoning_effort parameter (e.g. Qwen3.8 default xhigh)
+  bool xhigh_high_effort_ = false;          // its efforts are xhigh, high, low and off (Qwen 4): xhigh_high_effort
   int think_open_ = -1, think_close_ = -1, tc_open_ = -1, tc_close_ = -1;
   // per token id, 1 when its text is whitespace only: a thinking budget waits through these for a generated <think>
   std::vector<uint8_t> think_space_;
@@ -819,6 +838,20 @@ class Engine {
   // refuse() must be read back by refused(), and a slot outside the store must read 0. A store is not built without a
   // model, so its wiring is checked here (api_test, no model loaded) rather than through the helpers alone (#467).
   static bool disk_wait_selftest(size_t slots);
+  // One piece read by disk_restore(): its kind, content key, exact expected header metadata, payload size, and sink.
+  struct DiskRestorePiece {
+    pcache::Kind kind = pcache::kKv;
+    pcache::Key key;
+    std::string meta;
+    uint64_t bytes = 0;
+    std::function<void(uint64_t off, const uint8_t* src, size_t n)> in;
+  };
+  // Reads all pieces in parallel, writing the exact sum of bytes read by this restore into *read_bytes (0 on failure).
+  static bool disk_read_pieces(pcache::Store& store, const std::vector<DiskRestorePiece>& pieces, uint64_t* read_bytes,
+                               const std::function<void(size_t)>& after_piece = nullptr);
+  // Holds a fake cache opener pending and verifies disk_startup reads `opening` without waiting before `on_ready`.
+  static DiskStartup disk_startup_selftest(uint64_t quota, const std::function<void()>& fake_open,
+                                           const std::function<void(const DiskStartup&)>& on_ready);
 };
 
 } // namespace ni

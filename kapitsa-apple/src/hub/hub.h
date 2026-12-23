@@ -3,6 +3,8 @@
 // cache and folders the user names), the companions that make a model faster (MTP head, DFlash2 drafter), and
 // the MTP sidecar builder (a port of tools/mtp_sidecar.py with byte-identical output).
 #pragma once
+#include "util/fd.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -118,6 +120,8 @@ struct ModelRef {
   std::string name;                     // for messages and `list`: "qwen3.5-4b:4bit", "org/name[@rev]" or the folder
   std::string id;                       // the API's model id: "qwen3.5-4b" (default variant), "qwen3.5-4b:8bit", ...
   std::string dir;                      // the model's folder
+  std::string canonical_pin_dir;        // if dir uses a legacy pin name, also lock the encoded slot
+  std::string legacy_pin_dir;           // candidate for matching marked scratch, even without a manifest
   bool variant_given = false;           // kCatalog: named by <name>:<variant> or by its repo (not the default)
 };
 // A catalog name or alias with an optional variant ("35b", "qwen3.6-35b", "27b:8bit" ...), a Hugging Face repo id
@@ -132,12 +136,18 @@ struct SpaceShort {
   uint64_t free = 0;  // bytes free beyond the spare
 };
 
+enum class Refresh { None, Pull, Serve };
+
 struct PullOptions {
   std::vector<std::string> from;  // folders to take files from that match the pinned files' checksums
   bool progress = true;           // progress line on stderr
   // Asked when the download does not fit the disk (in a terminal, ui::make_room offers to delete other downloaded
   // models); true when it freed space, and the check runs again
   std::function<bool(const SpaceShort&)> make_room;
+  bool replace_local_edits = false;  // only an explicit pull may discard changes during a revision move
+  Refresh refresh = Refresh::None;
+  std::function<std::string(const std::string&)> reject_staged;  // optional loader check before exchange
+  bool* refreshed = nullptr;  // set when a moving unpinned revision is installed
 };
 
 // Makes sure everything the model needs is in ref.dir and returns it. A finished download (its manifest, written
@@ -209,8 +219,25 @@ struct Installed {
   uint64_t bytes = 0;                // on disk (finished files + downloaded parts)
   uint64_t total = 0;                // when complete or known
   std::vector<std::string> extras;   // "MTP head", "DFlash2 drafter"
+  uint64_t reclaimable_bytes = 0;   // abandoned repair scratch, separate from model bytes
+  bool repair_only = false;         // an abandoned repair with no matching install
 };
-std::vector<Installed> installed();
+std::vector<Installed> installed(bool report_repairs = false);
+
+struct OpenedModel {
+  std::string dir;
+  Fd lease;
+};
+// Resolve a folder once. A pinned slot in the model store shares its repair and rm lock until the lease closes.
+OpenedModel open_for_load(const std::string& dir);
+OpenedModel open_for_load(const ModelRef& ref, const PullOptions& opt);
+
+struct CacheRemoval {
+  bool removed = false;
+  uint64_t bytes = 0;
+};
+// Removes a direct model-store child plus its abandoned repair stages. An explicit pin also finds former legacy slots.
+CacheRemoval remove_cached_model(const std::string& dir, const ModelRef* pin = nullptr);
 // What deleting `dir` gives back to the disk: each file's data that no APFS clone shares (ATTR_CMNEXT_PRIVATESIZE),
 // else its allocated size. A model cloned from another copy (Nace Agent's, a --from folder, the Hugging Face cache)
 // frees little or nothing.

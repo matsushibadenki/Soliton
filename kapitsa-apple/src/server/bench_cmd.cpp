@@ -47,7 +47,7 @@
 #include <vector>
 
 #ifndef KAPITSA_VERSION
-#define KAPITSA_VERSION "0.2.43"
+#define KAPITSA_VERSION "0.2.45"
 #endif
 #ifndef KAPITSA_GIT
 #define KAPITSA_GIT ""
@@ -79,8 +79,9 @@ const char* kHelp =
     "  --ctx TOKENS    append a context test AFTER the standard benchmark (e.g. 64k; minimum 4k)\n"
     "                  TTFT, cache reuse, reading and writing; live token progress, 3 repetitions\n"
     "  --prefill-chunk N  prompt tokens per prefill pass (default: automatic)\n"
-    "  --dflash MODE   the drafter this run's server uses: auto (default), none (plain decoding), or a drafter\n"
-    "                  folder. The server takes no NI_ variables, so the switch goes here.\n"
+    "  --dflash MODE   the drafter this run's server uses: auto (default), none (plain decoding; also passes\n"
+    "                  --spec 0 so MTP/prompt-lookup models decode plainly), or a drafter folder. The server takes\n"
+    "                  no NI_ variables, so the switch goes here.\n"
     "  --quick         3 standard writing runs per test and 4K reading; context stage still has 3 repetitions\n"
     "  --json          the result as JSON on stdout (progress on stderr)\n"
     "  --out FILE      where to save the result (default: %s/kapitsa-bench-<date>-<chip>-<model>.json)\n"
@@ -725,12 +726,36 @@ int run(const Options& o) {
   } catch (const hub::Error& e) {
     return fail(e.what(), 2);
   }
+  // tests (tests/test_bench.py): measure an existing server without downloading, taking the GPU lock or waiting for quiet.
+  const char* ext_env = getenv("KAPITSA_BENCH_SERVER");
+  const int external = ext_env ? atoi(ext_env) : 0;
+  hub::OpenedModel opened;
+  try {
+    if (!external) {
+      hub::PullOptions po;
+      if (!o.json && ui::can_prompt(o.yes)) po.make_room = ui::make_room;
+      opened = hub::open_for_load(ref, po);
+    } else {
+      struct stat st;
+      if (stat(ref.dir.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) opened = hub::open_for_load(ref.dir);
+    }
+    if (!opened.dir.empty()) ref.dir = opened.dir;
+  } catch (const hub::Stopped& e) {
+    if (g_tui) term::status(""), ui::warning(e.what());
+    else fprintf(stderr, "\n%s\n", e.what());
+    return 130;
+  } catch (const hub::Error& e) {
+    return fail(e.what());
+  }
   if (ref.kind == hub::ModelRef::kLocal) {
     struct stat st;
     if (stat((ref.dir + "/config.json").c_str(), &st) != 0)
       return fail(ref.dir + " has no config.json. --model takes a model folder, a model name (kapitsa --help) or a Hugging Face repo.", 2);
-    if (const std::string why = unsupported_model(ref.dir); !why.empty()) return fail(why, 2);
   }
+  if (!external || ref.kind == hub::ModelRef::kLocal)
+    if (const std::string why = unsupported_model(ref.dir); !why.empty()) return fail(why, 2);
+  if (const std::string why = dflash_model_problem(o.dflash, ref.model ? ref.model->name : "", ref.dir); !why.empty())
+    return fail(why, 2);
   ModelInfo mi = model_info(ref);
   const Mac mac = this_mac();
   const std::string mac_name = mac_display(mac.name, mac.year, mac.chip, mac.identifier);
@@ -753,31 +778,10 @@ int run(const Options& o) {
   }
   if (sha256_hex(corpus()) != kCorpusSha256)
     return fail("This build's prompt corpus is not the frozen one (bench/harness/corpus): its results would not compare.");
-  // tests (tests/test_bench.py): KAPITSA_BENCH_SERVER=<port> measures a server already listening on 127.0.0.1:<port>
-  // instead of starting one (no download, lock or quiet wait); its result is invalid, as nothing about that server is known
-  const char* ext_env = getenv("KAPITSA_BENCH_SERVER");
-  const int external = ext_env ? atoi(ext_env) : 0;
   // its process, so that its GPU work is the bench's own and not another app's, and it is not "another Kapitsa"
   const int ext_pid = external ? listening_pid(external) : 0;
   for (int p : other_kapitsas(ext_pid))
     warn_line("Another Kapitsa is running (pid " + std::to_string(p) + "): its model's memory and any requests it serves skew the numbers.");
-
-  // ---- the download, before the GPU lock (it needs no GPU)
-  try {
-    if (ref.kind != hub::ModelRef::kLocal && !external) {
-      hub::PullOptions po;
-      if (!o.json && ui::can_prompt(o.yes)) po.make_room = ui::make_room;  // out of disk space: what to delete, asked
-      ref.dir = hub::ensure(ref, po);
-    }
-  } catch (const hub::Stopped& e) {
-    if (g_tui) term::status(""), ui::warning(e.what());
-    else fprintf(stderr, "\n%s\n", e.what());
-    return 130;
-  } catch (const hub::Error& e) {
-    return fail(e.what());
-  }
-  if (!external)  // a repo already downloaded is not checked again by the download
-    if (const std::string why = unsupported_model(ref.dir); !why.empty()) return fail(why, 2);
 
   if (o.context) {
     const int limit = model_context_limit(ref.dir);
@@ -830,12 +834,9 @@ int run(const Options& o) {
     srv.log = hub::home_dir() + "/logs/bench-" + std::to_string(srv.port) + "-ctx" + std::to_string(context) + ".log";
     srv.gpu_mem_before = gpu_memory_in_use();
     // (no SSD prefix cache: a benchmark writes nothing to the disk, and no run reads what an earlier one left there)
-    std::vector<std::string> sargv = {self_path(), "serve", "--model", ref.dir, "--model-id", s.model, "--host", "127.0.0.1",
-                                      "--port", std::to_string(srv.port), "--ctx", std::to_string(context), "--slots", "1",
-                                      "--disk-cache", "0"};
-    if (o.prefill_chunk) sargv.insert(sargv.end(), {"--prefill-chunk", std::to_string(o.prefill_chunk)});
     // The loop below drops every NI_ variable, so NI_DFLASH never reaches this server: the drafter goes as a flag.
-    if (!o.dflash.empty()) sargv.insert(sargv.end(), {"--dflash", o.dflash});
+    std::vector<std::string> sargv =
+        bench_server_args(self_path(), ref.dir, s.model, srv.port, context, o.prefill_chunk, o.dflash);
     std::vector<std::string> senv, cleared;
     for (char** e = environ; *e; ++e) {
       const std::string kv = *e;
@@ -962,13 +963,9 @@ int run(const Options& o) {
       const std::string detail = decoding_detail(srv.log);
       mi.decoding_detail = detail;
       // An A/B of the drafter reads this switch: a server that loaded something else would make both arms the same run
-      if (!o.dflash.empty() && o.dflash != "auto") {
-        const std::string served = decoding_of(detail);
-        const bool wants_off = o.dflash == "none";
-        if (served != "unknown" && wants_off == decoding_has_drafter(served))
-          throw std::runtime_error("--dflash " + o.dflash + " was asked for, but the server decodes with " + detail +
-                                   ": the numbers would describe another run");
-      }
+      if (!decoding_matches_dflash(o.dflash, detail))
+        throw std::runtime_error("--dflash " + o.dflash + " was asked for, but the server decodes with " + detail +
+                                 ": the numbers would describe another run");
       mi.decoding = decoding_of(detail);
       // which drafter decodes: its "drafter: " line (the catalog's drafter when it is the one in the model's folder)
       const DrafterLine dl = parse_drafter(read_file(srv.log));
@@ -1202,7 +1199,11 @@ int run(const Options& o) {
           if (http_status(srv.port, "/health", 1) != 200) throw std::runtime_error("Context server did not become ready");
           t.done();
         }
-        cx["decoding_detail"] = external ? "unknown (external server)" : decoding_detail(srv.log);
+        const std::string cx_detail = external ? "unknown (external server)" : decoding_detail(srv.log);
+        if (!external && !decoding_matches_dflash(o.dflash, cx_detail))
+          throw std::runtime_error("--dflash " + o.dflash + " was asked for, but the server decodes with " + cx_detail +
+                                   ": the numbers would describe another run");
+        cx["decoding_detail"] = cx_detail;
         Settings cs = s;
         httplib::Client cli(cs.host, cs.port);
         auto r = cli.Get("/v1/models");
