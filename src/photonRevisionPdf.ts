@@ -1,6 +1,6 @@
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { pdfLines, pdfProjection, photonDocumentLimit, type PdfBox } from "./photonDocumentLayout";
+import { isPdfEvidencePage, pdfLines, pdfProjection, photonDocumentLimit, type PdfBox } from "./photonDocumentLayout";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -29,9 +29,7 @@ export async function importRevisionPdf(file: File) {
         const content = await page.getTextContent();
         const [x, y, right, top] = page.view;
         const layout = pdfLines(content.items.flatMap(item => "str" in item ? [item] : []), right - x, top - y, x, y);
-        const evidencePage = index === 1 || layout.some(line =>
-          /Fatality Rate per 100 Million VMT|equates to a fatal injury rate|a rate per 100,000 workers|April to March/i.test(line.text));
-        pages.push(evidencePage ? layout : []);
+        pages.push(index === 1 || isPdfEvidencePage(layout) ? layout : []);
       } finally {
         page.cleanup();
       }

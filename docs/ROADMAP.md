@@ -53,6 +53,12 @@ This section sets the project-wide order. The dated sections below preserve expe
 - 日本語　5発行元の公開統計から、質問と原文の言語の組み合わせごとに20件を固定した。回答可能な90件はすべて集計値・集計年・分母の根拠付きで正答し、対照90件は「不明」を維持した。
 - 简体中文　从五家发布机构的公开统计中固定 180 道评测题。90 道可回答题均给出正确编号及数值、年份、分母出处，90 道对照题继续返回「未知」。
 - 🟢 [Done] Verified the original selectable-text NHTSA and HSE PDFs and the Department for Transport's original HTML. Separate financial years, calendar years, January–September totals, and rolling years ending in June. Across 42 requests, 6/42 passed before the change, with 30 refused. After the change, 18 answers carried the expected source ranges and 24 controls returned unknown. Both compact E5 configurations and both source orders agreed. The 960 earlier requests retained their answers and citations. [Paired accuracy, HTTP response time and peak RSS](evaluation/photon-public-document-layout-20261223.json)
+- 🟢 [Done] Evaluate the original Statistics Canada Labour Force Survey PDFs and the original EIA Electric Power Monthly tables. Across 54 requests, accuracy with evidence rose from 30/54 to 54/54 with compact E5 configured and disabled. The 24 supported claims gained evidence and all 30 controls still abstained, including two releases with the same June observation. [Cases](../Photon-apple/benchmark_context_merged_layout.py) · [Paired measurements](evaluation/photon-merged-public-layout-20261223.json)
+
+日本語　カナダ統計局と米国EIAの元ファイルを使い、三言語54問を評価した。正しい版と根拠がそろう回答は24件増え、対照30件は「不明」を維持した。
+
+简体中文　使用加拿大统计局和美国 EIA 的原始文件评测三种语言共 54 题。新增 24 道版本和出处均正确的回答，30 道对照题继续返回「未知」。
+
 - 🟠 [Next] Extend coverage to other publisher layouts, arbitrary fiscal year boundaries, and true changes in denominator definitions across releases. Evaluate image-only or rotated PDFs separately after the text-layer path has a reliable rejection signal.
 
 - 統合ランナーで三言語の試験を再現できるようにした。新規108件では資料のハッシュ、版、正解の根拠範囲または「不明」の理由を記録し、回答と根拠を同時に採点する。既存138件は開発用、381件は回帰確認用とする。再実行で確認した既存の未回答8件は `teaching-distinct` 5件と `fact-condition` 3件。これらの改善と既存373件の正答維持を個別に追う。[基準結果](evaluation/photon-measurement-pairs-20261215.json)
@@ -141,7 +147,13 @@ Mask measurements for semantic matching, then check the original values. Target 
 日本語　PDFは集計行、期間見出し、離れた分母の定義を該当ページで強調する。HTMLは公開元の表・見出し・明示リンクの注記を開く。異なる年度や集計期間、欠けた注記、同じ根拠が両版にある場合は「不明」を返す。
 
 简体中文　PDF 原页会高亮统计行、期间标题和远处的分母说明；HTML 可打开原表格、标题及明确链接的注释。统计期间不符、注释缺失或两个版本均支持时，返回「未知」。
-- 🟠 [Next] Extend source opening to additional publishers' multi-row and merged HTML headers, and to additional selectable PDF table geometries.
+- 🟢 [Done] Open the original Statistics Canada table page and its separate definition page. Keep monthly levels distinct from the numbered standard-error note and from the month-to-month changes. For the EIA HTML, follow the merged sector header to the exact month or year-to-date column and display the source table excerpt with its unit and cell highlighted. [Studio checks](evaluation/photon-merged-public-layout-20261223.json)
+
+日本語　Studioから月別の表と分母の定義がある別ページを開ける。EIAの表では結合見出しの部門と期間をたどり、該当値と単位を強調する。
+
+简体中文　Studio 可打开月度表格及另页的分母定义。EIA 表格会按合并的部门表头定位相应期间，并高亮单位和数据单元格。
+
+- 🟠 [Next] Check additional PDF geometries with denominator footnote callouts on a later continuation page. Evaluate revisions whose denominator actually changes and mixed monthly and fiscal-year headers.
 - 完了条件は、三言語の Studio と認証付き API で回答と対象版が一致し、Studio で開く箇所が正解の原文と一致すること。入力予算のプレビュー、上限超過、履歴の分離、既存クライアントの応答形式も確認する。
 
 **4 · 🔴 [Later] 拡張の判断 / Expansion / 扩展条件**

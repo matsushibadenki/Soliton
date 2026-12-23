@@ -67,10 +67,83 @@ export function pdfProjection(pages: PageLine[][]) {
   return { text: lines.join("\n"), boxes };
 }
 
+const canadaTable = "Labour force characteristics by age group and sex, seasonally adjusted";
+const canadaBasis = "The unemployment rate is the number of unemployed people as a percentage of the labour force (employed and unemployed).";
+
+export function isPdfEvidencePage(lines: PageLine[]) {
+  return lines.some(({ text }) => text === canadaTable || text === canadaBasis ||
+    /Fatality Rate per 100 Million VMT|equates to a fatal injury rate|a rate per 100,000 workers|April to March/i.test(text));
+}
+
+type GridCell = { text: string; through: number };
+
+function cellText(cell: HTMLTableCellElement) {
+  if (!cell.querySelector("br")) return normalize(cell.textContent ?? "");
+  const copy = cell.cloneNode(true) as HTMLTableCellElement;
+  copy.querySelectorAll("br").forEach(lineBreak => lineBreak.replaceWith(" "));
+  return normalize(copy.textContent ?? "");
+}
+
+// Cell spans are confined to one HTML row group.
+function tableGrid(section: HTMLTableSectionElement, width: number) {
+  const columns: (GridCell | undefined)[] = Array(width);
+  return Array.from(section.rows, (row, rowIndex) => {
+    let col = 0;
+    for (const cell of row.cells) {
+      while (columns[col] && columns[col]!.through > rowIndex) col++;
+      const end = col + cell.colSpan;
+      const through = cell.rowSpan === 0 ? section.rows.length : rowIndex + cell.rowSpan;
+      if (end > width || through > section.rows.length) throw new Error("Invalid table span");
+      const entry = { text: cellText(cell), through };
+      for (; col < end; col++) {
+        if (columns[col] && columns[col]!.through > rowIndex) throw new Error("Overlapping table cells");
+        columns[col] = entry;
+      }
+    }
+    return Array.from(columns, entry => {
+      if (!entry || entry.through <= rowIndex) throw new Error("Missing table cell");
+      return entry.text;
+    });
+  });
+}
+
+function energyProjection(root: DocumentFragment): string | undefined {
+  const titles = Array.from(root.querySelectorAll(".systemtitle"))
+    .filter(title => /^Table 5\.6\.[AB]\. Average Price of Electricity to Ultimate Customers by End-Use Sector,$/
+      .test(normalize(title.textContent ?? "")));
+  if (!titles.length) return;
+  if (titles.length !== 1) throw new Error("Ambiguous energy table title");
+  const titleTable = titles[0].closest("table");
+  const bases = titleTable?.querySelectorAll(".systemtitle2");
+  const tables = titleTable?.closest(".branch")?.querySelectorAll("table.sel-1.table");
+  const table = tables?.length === 1 ? tables[0] : undefined;
+  if (bases?.length !== 1 || !(table instanceof HTMLTableElement) || !table.tHead ||
+      table.tHead.rows.length !== 2 || table.rows.length > 512 || table.querySelector("table")) {
+    throw new Error("Unsupported energy table structure");
+  }
+  const header = tableGrid(table.tHead, 11);
+  if (header[0][0] === header[1][0]) header[0][0] = "";
+  const totalRows = Array.from(table.tBodies).flatMap(section => Array.from(section.rows))
+    .filter(row => row.cells[0] && cellText(row.cells[0]) === "U.S. Total");
+  if (totalRows.length !== 1 || totalRows[0].cells.length !== 11 ||
+      Array.from(totalRows[0].cells).some(cell => cell.colSpan !== 1 || cell.rowSpan !== 1)) {
+    throw new Error("Invalid or ambiguous energy total");
+  }
+  const section = totalRows[0].parentElement as HTMLTableSectionElement;
+  const total = tableGrid(section, 11)[totalRows[0].sectionRowIndex];
+  return [htmlLayoutMarker, normalize(titles[0].textContent ?? ""), normalize(bases[0].textContent ?? ""),
+    ...header.map(row => row.join("\t")), total.join("\t")].join("\n");
+}
+
 export function htmlProjection(source: string): string {
   // Template contents are inert. Only text and verified cell structure leave the importer.
   const template = document.createElement("template");
   template.innerHTML = source;
+  const energy = energyProjection(template.content);
+  if (energy !== undefined) {
+    if (encoder.encode(energy).length > photonLayoutLimit) throw new Error("HTML evidence layout limit");
+    return energy;
+  }
   const main = template.content.querySelector("main") ?? template.content;
   const titles = main.querySelectorAll("h1");
   if (titles.length !== 1) throw new Error("Missing document title");

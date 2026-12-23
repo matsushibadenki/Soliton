@@ -88,11 +88,57 @@ export function PhotonRevisionFiles({ value, disabled, language, onChange }: {
   );
 }
 
-type Original = { name: string; revision: 1 | 2; pieces: { text: string; match: boolean }[]; pdf?: RevisionPdf };
+type SourcePiece = { text: string; match: boolean };
+type Original = { name: string; revision: 1 | 2; pieces: SourcePiece[]; pdf?: RevisionPdf };
+
+function renderPieces(pieces: SourcePiece[]) {
+  return pieces.map((piece, index) => piece.match
+    ? <mark key={index}>{piece.text}</mark>
+    : <span key={index}>{piece.text}</span>);
+}
+
+function energyTable(pieces: SourcePiece[]) {
+  if (!pieces.some(piece => piece.match && /^Table 5\.6\.[AB]\. Average Price of Electricity /u.test(piece.text))) return;
+  const rows: SourcePiece[][][] = [[[]]];
+  for (const piece of pieces) {
+    for (const part of piece.text.split(/([\t\n])/u)) {
+      if (part === "\n") rows.push([[]]);
+      else if (part === "\t") rows.at(-1)!.push([]);
+      else if (part) rows.at(-1)!.at(-1)!.push({ text: part, match: piece.match });
+    }
+  }
+  if (rows.length !== 5 || rows.slice(2).some(row => row.length !== 11)) return;
+  const [[title], [unit], sectors, periods, total] = rows;
+  return <figure className="photon-source-figure">
+    <figcaption>{renderPieces(title)}<br />{renderPieces(unit)}</figcaption>
+    <div className="photon-source-grid" tabIndex={0}>
+      <table className="photon-source-table" aria-label={title.map(piece => piece.text).join("")}>
+        <thead>
+          <tr><td />
+            {[1, 3, 5, 7, 9].map(index => {
+              const sector = sectors[index + 1].some(piece => piece.match) ? sectors[index + 1] : sectors[index];
+              return <th scope="colgroup" colSpan={2} key={index}>{renderPieces(sector)}</th>;
+            })}
+          </tr>
+          <tr>{periods.map((cell, index) => <th scope="col" key={index}>{renderPieces(cell)}</th>)}</tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">{renderPieces(total[0])}</th>
+            {total.slice(1).map((cell, index) => <td key={index}>{renderPieces(cell)}</td>)}
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </figure>;
+}
 
 function PdfOriginal({ pdf, language }: { pdf: RevisionPdf; language: Language }) {
   const pages = [...new Set(pdf.boxes.map(box => box.page))];
-  const [page, setPage] = useState(pages[0]);
+  const [page, setPage] = useState(() => {
+    const counts = new Map<number, number>();
+    for (const { page } of pdf.boxes) counts.set(page, (counts.get(page) ?? 0) + 1);
+    return pages.reduce((best, number) => counts.get(number)! > counts.get(best)! ? number : best);
+  });
   const [ready, setReady] = useState<number>();
   const [failed, setFailed] = useState<number>();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -145,7 +191,10 @@ export function PhotonOriginal({ conversationId, ranges, language }: {
   const labels = revisionWords[language];
 
   useEffect(() => {
-    if (original && !original.pdf) selection.current?.querySelector("mark")?.scrollIntoView({ block: "center" });
+    if (original && !original.pdf) {
+      const target = selection.current?.querySelector("tbody td mark, .photon-original-text > mark");
+      target?.scrollIntoView({ block: "center", inline: "center" });
+    }
   }, [original]);
 
   async function open() {
@@ -172,9 +221,9 @@ export function PhotonOriginal({ conversationId, ranges, language }: {
       </header>
       <div ref={selection} className={original?.pdf ? "photon-original-text photon-pdf-original" : "photon-original-text"} tabIndex={0}>
         {original?.pdf && <PdfOriginal pdf={original.pdf} language={language} />}
-        {original ? (original.pdf ? original.pieces.filter(piece => piece.match) : original.pieces).map((piece, index) => piece.match
-          ? <mark key={index}>{piece.text}</mark>
-          : <span key={index}>{piece.text}</span>)
+        {original ? original.pdf
+          ? renderPieces(original.pieces.filter(piece => piece.match))
+          : energyTable(original.pieces) ?? renderPieces(original.pieces)
           : <p role="status">{failed ? labels.changed : labels.loading}</p>}
       </div>
     </dialog>

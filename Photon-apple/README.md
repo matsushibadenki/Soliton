@@ -60,6 +60,16 @@ Studio uses the text saved when the file is attached. After editing a file, sele
 
 **简体中文**　在三维 PHOTON 的「初版」和「当前版」分别添加不超过 2,048 字节的 UTF-8 文本，可交换版本顺序。「查看原文依据」中的「打开原文」会高亮对应片段。在外部编辑文件后，请在原栏重新选择文件。
 
+### Attach original tables in Studio
+
+Each supported PDF or HTML file can be up to 1 MiB. PDFs need selectable text and unrotated pages. Statistics Canada's Labour Force Survey uses Table 1 and its continuation. The PDF viewer opens the monthly table and the separate “Note to readers” page that defines the labour-force denominator. The table's numbered standard-error footnote applies to its own column.
+
+For EIA Electric Power Monthly Tables 5.6.A and 5.6.B, the viewer opens the U.S. Total row under its merged sector headings and the cited monthly or year-to-date column. Ask for the period, sector or population group, value and denominator. Missing definitions, incompatible units and support in both versions return **Unknown**.
+
+**日本語**　対応PDF・HTMLは各1 MiBまで添付できます。PDFは選択可能な文字層がある回転なしのページに対応します。カナダ統計局の労働力調査では月別の表と分母の定義がある別ページを開けます。米国EIAの表では、部門、単月または年初来の列、米国合計の値を強調します。分母が欠ける場合や両版が同じ主張を裏付ける場合は「不明」を返します。
+
+**简体中文**　受支持的 PDF 或 HTML 文件每份最大 1 MiB。PDF 需要可选中的文本及未旋转的页面。加拿大统计局《劳动力调查》可打开月度表格及另页的分母定义。美国 EIA 表格会高亮用电部门、单月或年初至今的列和全美合计值。缺少分母定义、单位不符或两个版本均支持时返回「未知」。
+
 ### View source evidence
 
 For the experimental profile, Studio can expand verified excerpts from a completed answer using **View source evidence**. It shows the record and revision from the submitted JSON. The stored excerpt is checked against the submitted source hash and byte range. Editing the source in the transcript invalidates its previous evidence.

@@ -658,6 +658,39 @@ h3 {
   color: var(--accent-ink);
   background: var(--accent);
 }
+.photon-source-figure {
+  margin: 0;
+}
+.photon-source-figure figcaption {
+  margin-block-end: 8px;
+}
+.photon-source-grid {
+  overflow-x: auto;
+}
+.photon-source-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  white-space: nowrap;
+}
+.photon-source-table :is(th, td) {
+  padding: 4px 8px;
+  border-inline-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--line);
+}
+.photon-source-table thead tr:first-child > * {
+  border-block-start: 1px solid var(--line);
+}
+.photon-source-table tbody td {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.photon-source-table tr > :first-child {
+  position: sticky;
+  z-index: 1;
+  inset-inline-start: 0;
+  border-inline-start: 1px solid var(--line);
+  background: var(--panel);
+}
 @media (max-width: 560px) {
   .photon-revisions {
     grid-template-columns: minmax(0, 1fr) auto;
