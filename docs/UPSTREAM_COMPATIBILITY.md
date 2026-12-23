@@ -156,3 +156,17 @@ cargo test -p studio-core
 For future upstream updates, run the offline contract first, rebuild Metal from the new source rather than keeping an old executable, then exercise local-file preparation and authenticated real inference. Preserve the selected memory settings, conversations and stopped/running state. Do not infer compatibility with new model families solely from upstream support.
 
 Final real inference on Apple M4 / 32 GiB: the existing Q2_0 returned the exact synthetic verification code, 35 input / 8 output tokens, in 10.864 seconds. Twelve memory samples each counted three processes (server, native engine and watcher); sampled footprint peaked at 7.63 GiB. These short-request samples are not a performance benchmark of the release. [Raw measurement](benchmarks/metal-upstream-20261021.json). The native Engine tab showed the summed memory, then “—” after stopping. The six-message document, conversation metadata, layout and Studio settings matched their pre-test snapshot. The 8K context, prompt chunk 64 and 7 GB reserve were restored after upstream re-preparation by Studio’s existing policy.
+
+## MLX memory review — 2026-12-24
+
+The current managed Gemma 2 environment pairs MLX and MLX Metal 0.32.4 with MLX-LM 0.32.2. The official 0.33.0 wheel includes allocator failure recovery improvements. The supplied source at 0450a959d additionally contains the conditional uncached loader and batches Metal buffer retention per command buffer. Routing allocations through the command encoder currently forwards them to the existing allocator. [Runtime pins](../scripts/fixtures/mlx-0322-runtime-20261108.txt) · [0.33.0 release](https://github.com/ml-explore/mlx/releases/tag/v0.33.0) · [Buffer retention](https://github.com/ml-explore/mlx/pull/5174) · [Command encoder](https://github.com/ml-explore/mlx/commit/5aa5564e64bfc9aad4ff7e4e60590ddbaff527d0)
+
+On Apple Silicon the uncached loader compares open weight-file bytes with half of free pages after subtracting speculative pages. It aligns reads to file-page boundaries when uncached I/O is selected. With the larger Gemma 4 fixture, three paired CPU trials saw median resident file bytes fall from 2,486 MiB to zero. This is a filesystem-residency measurement. Process peak RSS was 3,623 → 3,634 MiB. [Upstream implementation](https://github.com/ml-explore/mlx/pull/5098) · [Test data and limits](evaluation/mlx-memory-20261224.json)
+
+Use the qualified Python interpreter to run the comparison with a local one-shard model. The candidate directory contains the isolated `mlx` package. For the CPU source-build comparison, use `--device cpu --load-only --rounds 3`.
+
+```sh
+"$mlx_python" scripts/compare-mlx-memory.py \
+  --model /path/to/local-model \
+  --candidate /path/to/isolated-candidate
+```

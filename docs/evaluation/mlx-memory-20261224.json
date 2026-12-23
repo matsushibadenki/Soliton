@@ -1,0 +1,695 @@
+{
+  "date": "2026-12-24",
+  "device": "Apple M4 / 32 GiB",
+  "runtimeUnderReview": {
+    "solitonMlx": "0.32.4",
+    "mlxLm": "0.32.2",
+    "officialComparisonMlx": "0.33.0",
+    "providedSource": "0450a959d2c9d7c9d61a7d56e6d0bb05f0d69914",
+    "noFileCacheCommit": "aab266e6d2f1975b2116405aa84c56d62705eec8"
+  },
+  "protocol": {
+    "memory": "mincore sampled resident file bytes immediately before load and after MLX-LM materialized model weights. Each trial starts with a fresh APFS file clone and a fresh Python process. ru_maxrss and MLX peak active memory describe separate process and allocator counters.",
+    "matching": "The compare script checks samples from the first and last elements of every loaded parameter. The real GPU trial additionally checks chat token counts, output IDs and decoded text in English, Japanese and Simplified Chinese.",
+    "models": "The same local Gemma 2 2B IT 4-bit fixture ran CPU and GPU. An existing single-shard Gemma 4 E2B integration fixture exercised the CPU loading path for a larger weight file. No artificial pressure process was used.",
+    "limitations": "The source candidate was built with CPU only. The Xcode 27.3 Metal toolchain was uninstalled. Both precompiled and JIT build attempts required xcrun metal. The official 0.33.0 wheel ran Metal, but predates the uncached load change. CPU and Metal builds may use different allocators. The short GPU runs exclude Studio and long-run qualification."
+  },
+  "summary": {
+    "gemma2Cpu": {
+      "baseline": {
+        "mlx": "0.32.4",
+        "trials": 3,
+        "medianLoadMs": 2002.296,
+        "medianResidentFileAfterBytes": 1470988882,
+        "maxPeakRssBytes": 2123792384,
+        "maxPeakActiveBytes": 1473045000,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 6082510848,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 6134071296,
+        "medianFirstMs": {}
+      },
+      "candidate": {
+        "mlx": "0.34.0.dev20261224+0450a959d",
+        "trials": 3,
+        "medianLoadMs": 2017.468,
+        "medianResidentFileAfterBytes": 1470988882,
+        "maxPeakRssBytes": 2119647232,
+        "maxPeakActiveBytes": 1470915080,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 6042222592,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 6120341504,
+        "medianFirstMs": {}
+      }
+    },
+    "gemma4Cpu": {
+      "baseline": {
+        "mlx": "0.32.4",
+        "trials": 3,
+        "medianLoadMs": 3469.95,
+        "medianResidentFileAfterBytes": 2607120384,
+        "maxPeakRssBytes": 3799465984,
+        "maxPeakActiveBytes": 2604104382,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 5616779264,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 6266306560,
+        "medianFirstMs": {}
+      },
+      "candidate": {
+        "mlx": "0.34.0.dev20261224+0450a959d",
+        "trials": 3,
+        "medianLoadMs": 3486.408,
+        "medianResidentFileAfterBytes": 0,
+        "maxPeakRssBytes": 3810344960,
+        "maxPeakActiveBytes": 2603981502,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 6301417472,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 6417727488,
+        "medianFirstMs": {}
+      }
+    },
+    "gemma2Gpu": {
+      "baseline": {
+        "mlx": "0.32.4",
+        "trials": 2,
+        "medianLoadMs": 2005.075,
+        "medianResidentFileAfterBytes": 1470988882,
+        "maxPeakRssBytes": 2122858496,
+        "maxPeakActiveBytes": 2265981592,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 5525291008,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 5932597248,
+        "medianFirstMs": {
+          "en": 3304.266,
+          "ja": 5252.558,
+          "zh": 5269.884
+        }
+      },
+      "candidate": {
+        "mlx": "0.33.0",
+        "trials": 2,
+        "medianLoadMs": 1982.614,
+        "medianResidentFileAfterBytes": 1470988882,
+        "maxPeakRssBytes": 2123382784,
+        "maxPeakActiveBytes": 2221429730,
+        "minFreeBytesBeforeLoadExcludingSpeculative": 5649563648,
+        "maxFreeBytesBeforeLoadExcludingSpeculative": 5850202112,
+        "medianFirstMs": {
+          "en": 3692.466,
+          "ja": 4899.265,
+          "zh": 4896.304
+        }
+      }
+    }
+  },
+  "runs": {
+    "gemma2Cpu": {
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "python": "3.12.16",
+      "parity": {
+        "weightSamplesMatch": true,
+        "generationMatches": null
+      },
+      "runs": [
+        {
+          "arm": "baseline",
+          "pair": 1,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 2057.8866669998206,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6134071296,
+          "hostFreeAfterBytes": 2746286080,
+          "loadPeakRssBytes": 2123792384,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2123792384,
+          "peakActiveBytes": 1473045000,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 1,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 1992.1429999999418,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6120341504,
+          "hostFreeAfterBytes": 2645917696,
+          "loadPeakRssBytes": 2119647232,
+          "loadPeakActiveBytes": 1470915080,
+          "peakRssBytes": 2119647232,
+          "peakActiveBytes": 1470915080,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 2,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 2017.4682910001138,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6042222592,
+          "hostFreeAfterBytes": 2700853248,
+          "loadPeakRssBytes": 2117697536,
+          "loadPeakActiveBytes": 1470915080,
+          "peakRssBytes": 2117697536,
+          "peakActiveBytes": 1470915080,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "baseline",
+          "pair": 2,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 1973.6192079999455,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6082510848,
+          "hostFreeAfterBytes": 2730344448,
+          "loadPeakRssBytes": 2122825728,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2122825728,
+          "peakActiveBytes": 1473045000,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "baseline",
+          "pair": 3,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 2002.2964999998294,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6107004928,
+          "hostFreeAfterBytes": 2755117056,
+          "loadPeakRssBytes": 2122727424,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2122727424,
+          "peakActiveBytes": 1473045000,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 3,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 2160.1216250001016,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 6084100096,
+          "hostFreeAfterBytes": 2553184256,
+          "loadPeakRssBytes": 2118107136,
+          "loadPeakActiveBytes": 1470915080,
+          "peakRssBytes": 2118107136,
+          "peakActiveBytes": 1470915080,
+          "allocatorCacheBeforeClearBytes": 3380,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        }
+      ]
+    },
+    "gemma4Cpu": {
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "python": "3.12.16",
+      "parity": {
+        "weightSamplesMatch": true,
+        "generationMatches": null
+      },
+      "runs": [
+        {
+          "arm": "baseline",
+          "pair": 1,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 3469.949999999699,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 2606514176,
+          "hostFreeBeforeBytes": 5616779264,
+          "hostFreeAfterBytes": 808271872,
+          "loadPeakRssBytes": 3798859776,
+          "loadPeakActiveBytes": 2604104382,
+          "peakRssBytes": 3798859776,
+          "peakActiveBytes": 2604104382,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 1,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 3604.3621250000797,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 0,
+          "hostFreeBeforeBytes": 6417727488,
+          "hostFreeAfterBytes": 3359457280,
+          "loadPeakRssBytes": 3803889664,
+          "loadPeakActiveBytes": 2603981502,
+          "peakRssBytes": 3803889664,
+          "peakActiveBytes": 2603981502,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 2,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 3472.1257080000214,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 0,
+          "hostFreeBeforeBytes": 6301417472,
+          "hostFreeAfterBytes": 3309977600,
+          "loadPeakRssBytes": 3810344960,
+          "loadPeakActiveBytes": 2603981502,
+          "peakRssBytes": 3810344960,
+          "peakActiveBytes": 2603981502,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "baseline",
+          "pair": 2,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 3439.7858749998704,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 2607120384,
+          "hostFreeBeforeBytes": 6266306560,
+          "hostFreeAfterBytes": 828653568,
+          "loadPeakRssBytes": 3798941696,
+          "loadPeakActiveBytes": 2604104382,
+          "peakRssBytes": 3798941696,
+          "peakActiveBytes": 2604104382,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "baseline",
+          "pair": 3,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": true,
+          "loadMs": 3529.565999999704,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 2607153152,
+          "hostFreeBeforeBytes": 6212091904,
+          "hostFreeAfterBytes": 800112640,
+          "loadPeakRssBytes": 3799465984,
+          "loadPeakActiveBytes": 2604104382,
+          "peakRssBytes": 3799465984,
+          "peakActiveBytes": 2604104382,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        },
+        {
+          "arm": "candidate",
+          "pair": 3,
+          "mlx": "0.34.0.dev20261224+0450a959d",
+          "mlxLm": "0.32.2",
+          "device": "cpu",
+          "metalAvailable": false,
+          "loadMs": 3486.40766599965,
+          "weightSampleSha256": "d61bd0c4d90bcb2949a144f21a7c56e4b45bf71427bcf85279965562a5014152",
+          "shardBytes": 3550670554,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 0,
+          "hostFreeBeforeBytes": 6414827520,
+          "hostFreeAfterBytes": 3440771072,
+          "loadPeakRssBytes": 3805298688,
+          "loadPeakActiveBytes": 2603981502,
+          "peakRssBytes": 3805298688,
+          "peakActiveBytes": 2603981502,
+          "allocatorCacheBeforeClearBytes": 5536,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 8,
+          "answers": {}
+        }
+      ]
+    },
+    "gemma2Gpu": {
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "python": "3.12.16",
+      "parity": {
+        "weightSamplesMatch": true,
+        "generationMatches": true
+      },
+      "runs": [
+        {
+          "arm": "baseline",
+          "pair": 1,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "gpu",
+          "metalAvailable": true,
+          "loadMs": 2026.3475840001774,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 5932597248,
+          "hostFreeAfterBytes": 2417623040,
+          "loadPeakRssBytes": 2122858496,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2122858496,
+          "peakActiveBytes": 2265981592,
+          "allocatorCacheBeforeClearBytes": 168392992,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 18,
+          "answers": {
+            "en": {
+              "promptTokens": 881,
+              "outputTokens": [
+                651,
+                21385,
+                11755,
+                729,
+                81719,
+                1794,
+                573,
+                5438
+              ],
+              "text": "The measuring instrument was calibrated before the reading",
+              "firstMs": 3506.114875000094,
+              "completionMs": 3807.74245900011
+            },
+            "ja": {
+              "promptTokens": 1267,
+              "outputTokens": [
+                115910,
+                235986,
+                235432,
+                236219,
+                235837,
+                14657,
+                235362,
+                235248
+              ],
+              "text": "測定器を校正しました。 ",
+              "firstMs": 5920.382082999822,
+              "completionMs": 6299.282790999769
+            },
+            "zh": {
+              "promptTokens": 1362,
+              "outputTokens": [
+                22094,
+                35475,
+                42840,
+                236219,
+                236692,
+                235445,
+                114264,
+                238535
+              ],
+              "text": "技术人员首先校准了测量仪",
+              "firstMs": 5135.065458000099,
+              "completionMs": 5411.3777080001455
+            }
+          }
+        },
+        {
+          "arm": "candidate",
+          "pair": 1,
+          "mlx": "0.33.0",
+          "mlxLm": "0.32.2",
+          "device": "gpu",
+          "metalAvailable": true,
+          "loadMs": 1942.5201660001221,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 5649563648,
+          "hostFreeAfterBytes": 2365997056,
+          "loadPeakRssBytes": 2121465856,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2121465856,
+          "peakActiveBytes": 2221429730,
+          "allocatorCacheBeforeClearBytes": 168819502,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 22,
+          "answers": {
+            "en": {
+              "promptTokens": 881,
+              "outputTokens": [
+                651,
+                21385,
+                11755,
+                729,
+                81719,
+                1794,
+                573,
+                5438
+              ],
+              "text": "The measuring instrument was calibrated before the reading",
+              "firstMs": 2953.4648750000088,
+              "completionMs": 3196.1753330001557
+            },
+            "ja": {
+              "promptTokens": 1267,
+              "outputTokens": [
+                115910,
+                235986,
+                235432,
+                236219,
+                235837,
+                14657,
+                235362,
+                235248
+              ],
+              "text": "測定器を校正しました。 ",
+              "firstMs": 4605.344667000281,
+              "completionMs": 4862.20800000001
+            },
+            "zh": {
+              "promptTokens": 1362,
+              "outputTokens": [
+                22094,
+                35475,
+                42840,
+                236219,
+                236692,
+                235445,
+                114264,
+                238535
+              ],
+              "text": "技术人员首先校准了测量仪",
+              "firstMs": 4701.63787499996,
+              "completionMs": 4974.164708999979
+            }
+          }
+        },
+        {
+          "arm": "candidate",
+          "pair": 2,
+          "mlx": "0.33.0",
+          "mlxLm": "0.32.2",
+          "device": "gpu",
+          "metalAvailable": true,
+          "loadMs": 2022.7085409997017,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 5850202112,
+          "hostFreeAfterBytes": 2360688640,
+          "loadPeakRssBytes": 2123382784,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2123382784,
+          "peakActiveBytes": 2221429730,
+          "allocatorCacheBeforeClearBytes": 168819982,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 22,
+          "answers": {
+            "en": {
+              "promptTokens": 881,
+              "outputTokens": [
+                651,
+                21385,
+                11755,
+                729,
+                81719,
+                1794,
+                573,
+                5438
+              ],
+              "text": "The measuring instrument was calibrated before the reading",
+              "firstMs": 4431.466375000127,
+              "completionMs": 4789.99979199989
+            },
+            "ja": {
+              "promptTokens": 1267,
+              "outputTokens": [
+                115910,
+                235986,
+                235432,
+                236219,
+                235837,
+                14657,
+                235362,
+                235248
+              ],
+              "text": "測定器を校正しました。 ",
+              "firstMs": 5193.184666000434,
+              "completionMs": 5543.668500000422
+            },
+            "zh": {
+              "promptTokens": 1362,
+              "outputTokens": [
+                22094,
+                35475,
+                42840,
+                236219,
+                236692,
+                235445,
+                114264,
+                238535
+              ],
+              "text": "技术人员首先校准了测量仪",
+              "firstMs": 5090.970958000071,
+              "completionMs": 5380.249207999896
+            }
+          }
+        },
+        {
+          "arm": "baseline",
+          "pair": 2,
+          "mlx": "0.32.4",
+          "mlxLm": "0.32.2",
+          "device": "gpu",
+          "metalAvailable": true,
+          "loadMs": 1983.8027920000059,
+          "weightSampleSha256": "d3a29f6b0ada62629d5a7ff65c6a80c427ca0e7fd01932c7859174b9bd6c5b95",
+          "shardBytes": 1470988882,
+          "residentFileBeforeBytes": 0,
+          "residentFileAfterBytes": 1470988882,
+          "hostFreeBeforeBytes": 5525291008,
+          "hostFreeAfterBytes": 2183004160,
+          "loadPeakRssBytes": 2121318400,
+          "loadPeakActiveBytes": 1473045000,
+          "peakRssBytes": 2121318400,
+          "peakActiveBytes": 2265981592,
+          "allocatorCacheBeforeClearBytes": 168393504,
+          "allocatorCacheAfterClearBytes": 0,
+          "activeAfterCleanupBytes": 18,
+          "answers": {
+            "en": {
+              "promptTokens": 881,
+              "outputTokens": [
+                651,
+                21385,
+                11755,
+                729,
+                81719,
+                1794,
+                573,
+                5438
+              ],
+              "text": "The measuring instrument was calibrated before the reading",
+              "firstMs": 3102.418082999975,
+              "completionMs": 3387.1567920000416
+            },
+            "ja": {
+              "promptTokens": 1267,
+              "outputTokens": [
+                115910,
+                235986,
+                235432,
+                236219,
+                235837,
+                14657,
+                235362,
+                235248
+              ],
+              "text": "測定器を校正しました。 ",
+              "firstMs": 4584.732999999687,
+              "completionMs": 4910.919417000059
+            },
+            "zh": {
+              "promptTokens": 1362,
+              "outputTokens": [
+                22094,
+                35475,
+                42840,
+                236219,
+                236692,
+                235445,
+                114264,
+                238535
+              ],
+              "text": "技术人员首先校准了测量仪",
+              "firstMs": 5404.701917000239,
+              "completionMs": 5691.56141700023
+            }
+          }
+        }
+      ]
+    }
+  }
+}

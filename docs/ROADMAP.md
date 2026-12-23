@@ -741,6 +741,18 @@ M4ではGemma 4 E2B IT 4-bitの16K・32K・60Kで、両ビルドが各4件全問
 
 Within individual backends, this performance order supersedes older performance entries below; historical measurements and unfinished work remain recorded. [Rationale, scope and acceptance rules](INFERENCE.md#エンジン性能の方針見直し2026-11-08).
 
+- 🟢 [Done] Reviewed the MLX memory changes through upstream commit 0450a959d. In three paired CPU loads of the larger Gemma 4 fixture, the median resident weight-file pages fell from 2,486 MiB to 0 MiB. Median loads were 3.47 and 3.49 s. Sampled parameter values matched. The smaller Gemma 2 weight file stayed cacheable in both builds. On the official 0.33.0 Metal wheel, all six Gemma 2 prompts matched token counts, output token IDs and text. Peak MLX active memory was 2,161 → 2,119 MiB, and process peak RSS was similar. The packaged runtime retains its existing pin. [Measurements](evaluation/mlx-memory-20261224.json) · [Runner](../scripts/compare-mlx-memory.py) · [Upstream file-cache change](https://github.com/ml-explore/mlx/pull/5098)
+
+日本語　開発版をCPUで検証し、大型重みの読み込み後にファイルキャッシュへ残る量が中央値で約2.43 GiBから0になった。読み込み時間は3.47秒から3.49秒。公開版0.33.0のGPU試験では、英語・日本語・簡体中文の6件でトークンと出力が一致した。
+
+简体中文　已在 CPU 上验证开发版。较大的权重文件在读取后驻留于文件缓存的中位数从约 2.43 GiB 降至 0。加载时间从 3.47 秒变为 3.49 秒。正式版 0.33.0 的 GPU 测试中，英、日、简体中文共 6 道提示的令牌和输出一致。
+
+- ⭕️ [Pending] Qualify a Metal build that includes the uncached loader when its toolchain or an official wheel is available. Run the existing 30-minute managed-runtime test with a large model load, 4,096-token admission and prefix reuse, cancellation, clean restart and package checks before updating the release pin.
+
+日本語　ファイルキャッシュ抑制を含むMetal版を入手できたら、大型モデルの読み込み、4,096トークン、接頭辞再利用、キャンセル、再起動を含む既存の30分試験と配布版確認を実施する。
+
+简体中文　获得包含文件缓存优化的 Metal 版本后，复验大模型加载、4,096 令牌、前缀复用、取消和重启，完成现有 30 分钟稳定性测试及安装包检查后再更新版本。
+
 - 🟢 [Done] Use a single authenticated native input-count request for Inkling and RWKV-7 chat and draft previews on the pinned llama.cpp runtime. The gateway validates the scalar count and caps the reply at 64 KiB. Rechecked the 4,096-token reservation and refusal for an invalid count in Rust. The shared path avoids transferring rendered prompts and token arrays as intermediate responses.
 - 🟢 [Done] M4 measurements matched the old count, new count and generation usage across 12 cases, including English, Japanese, Simplified Chinese, multi-turn templates and 4K-boundary inputs. In the before/after/after/before comparison, the 4,046-token RWKV-7 count took 5.04 → 2.00 ms, with 0 MiB swap. The 4,048-token Inkling count took 32.63 → 24.65 ms during a retry that overlapped a release build and saw rising swap. That timing is descriptive. The first Inkling attempt timed out during generation at 90 seconds. These timings cover only count requests. [Benchmarks and native package evidence](evaluation/native-gguf-count-dmg-20261205.json)
 - 🟢 [Done] Source/evidence review and priority reset: normal chat responsiveness and resident-engine reuse come first. SSD exact-prefix persistence remains a secondary opt-in experiment; its512-token profile and direct-HTTP pilot are not a replacement for the existing4,096-token MLX path or proof of faster decode. No runtime/default selection changed.
