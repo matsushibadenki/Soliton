@@ -20,6 +20,7 @@ from context_semantic import (
     SemanticLookup, SemanticReader, exact_measurement_evidence, lexical_phrase_confirmed, mask_measurement_conditions,
     measured_claim_evidence,
 )
+from context_statistics import statistical_evidence
 from context_tables import (
     COMPACT_SOURCE_BYTES, MAX_TABLE_SOURCE_BYTES, has_table_markup, original_table_request, structured_ids,
 )
@@ -416,6 +417,14 @@ class Engine:
                     return addressed.pop() if len(addressed) == 1 else UNAVAILABLE[language]
                 table_query = table_lookup_kind(text) is not None
             terms = literal_terms(question, language)
+            if terms is None:
+                statistic = statistical_evidence(question, entries, FIELD)
+                if statistic is not None:
+                    if not statistic:
+                        return UNAVAILABLE[language]
+                    if on_evidence is not None:
+                        on_evidence(statistic)
+                    return statistic.code
             scope_question = question
             if terms:
                 scope_question, quotes = QUOTED_FIELD.subn(" ", question)

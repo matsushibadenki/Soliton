@@ -171,6 +171,37 @@ def verify_attached_revisions(api, active):
     assert len(evidence) == 4
     print("attached revisions: budget parity, full original, stale range and selection rejection, and swapped answer")
 
+    september = "公表抜粋。\nThe shelter index rose 1.8 percent in September.\nRecord ID: 2719"
+    october = "10月份，居住成本指数环比上涨1.8%\nRecord ID: 2937"
+    attach(1, "september.txt", september)
+    selected = attach(2, "october.txt", october)
+    for language, question, ambiguous, unknown in (
+        ("en", "Which release identifier reports a 1.8% rise in the shelter index in September?",
+         "Which release identifier reports a 1.8% rise in the shelter index?", "Unknown"),
+        ("ja", "9月に住居費指数が1.8％上昇したと報告した資料の番号は？",
+         "住居費指数が1.8％上昇したと報告した資料の番号は？", "不明"),
+        ("zh", "哪份公报称9月份，居住成本指数环比上涨1.8%？请给出编号。",
+         "哪份公报称居住成本指数环比上涨1.8%？请给出编号。", "未知"),
+    ):
+        current = api.api("/studio/state")["settings"]
+        api.action("settings", settings={**current, "language": language})
+        for prompt, expected in ((question, "2719"), (ambiguous, unknown)):
+            payload = {**chat, "photonRevisionSet": selected, "messages": [{"role": "user", "content": prompt}]}
+            status, answer = SUPPORT["post"](api, "/studio/chat", payload)
+            assert status == 200 and answer["answer"] == expected
+            preview_budget(api, {"conversationId": active, "content": prompt, "max_tokens": 16,
+                                 "photonRevisionSet": selected})
+            message = api.api("/studio/state")["document"]["messages"][-1]
+            evidence = message["inference"].get("photonEvidence", [])
+            if expected == unknown:
+                assert not evidence
+            else:
+                source = api.action("photonRevisionSource", conversationId=active, ranges=evidence)
+                assert source["name"] == "september.txt" and source["revision"] == 1
+                assert "".join(piece["text"] for piece in source["pieces"]) == september
+                assert [piece["text"] for piece in source["pieces"] if piece["match"]] == [september.splitlines()[1]]
+    print("en, ja, zh: attached statistical texts opened the exact passage and abstained on a shared value")
+
 
 def run(server, python):
     settings = {"engine": "photon", "photonModel": MODEL, "photonPython": str(python.absolute()),

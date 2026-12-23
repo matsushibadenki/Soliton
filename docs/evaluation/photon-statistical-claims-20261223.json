@@ -1,0 +1,1043 @@
+{
+  "baselineCommit": "e32320cc13a2ab8b2cd9367235945e35318aeadd",
+  "inputSuite": "public-holdout, frozen at baseline HEAD. This is now a regression set for the statistical rules.",
+  "runtimeByMode": {
+    "off": {
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "python": "3.12.16",
+      "packages": {
+        "mlx": "0.32.4"
+      },
+      "sha256": {
+        "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+        "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+        "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+      },
+      "expectedSemanticSha256": {}
+    },
+    "on": {
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "python": "3.12.16",
+      "packages": {
+        "mlx": "0.32.4",
+        "onnxruntime": "1.23.2",
+        "tokenizers": "0.23.3",
+        "numpy": "2.5.4"
+      },
+      "sha256": {
+        "long-reading-fp16.safetensors": "eb515531df06d9057ecf097320843d99a2ba880165478ab7b8a9446d30656bb1",
+        "context-readout.safetensors": "37a40a225e5cc55070d00ab5e843c1281b2d3c852b98ce757970fcbe8f3be0b2",
+        "temporal-terms.json": "ed798d07039fbd4ce7ba2d0f9dc6655ca8bf8bd26633bef2263ffb6fd1f28111"
+      },
+      "expectedSemanticSha256": {
+        "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        "model_compact.onnx": "3a9c88d852d76063077382bfe5b972e3a78daaac18d249b444b584492c0e76e8",
+        "word_embeddings.npy": "4a8cf07cbdf892e7cb4fbf3bf4525f16f38021ec644ce67b594105784d30b1ac"
+      }
+    }
+  },
+  "protocol": {
+    "replay": "Apple Silicon. All suites in a single process per optional encoder setting. Request timings are in-process after each suite's four warmups.",
+    "firstRequests": "Three cold processes per language and arm, one answerable request per publication series after model initialization and without warmup. Time is in-process, excluding server startup, HTTP, and response serialization.",
+    "memory": "macOS ru_maxrss in bytes is process-wide across all suites. MLX peak memory is sampled per request.",
+    "integration": "Authenticated headless Studio gateway, attached text files, exact original and highlighted passage, and shared-value abstentions in all three languages."
+  },
+  "results": {
+    "off": {
+      "regression": {
+        "development": {
+          "cases": 138,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "regression": {
+          "cases": 381,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "pilot": {
+          "cases": 108,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "public-actions": {
+          "cases": 30,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "public-conditions": {
+          "cases": 42,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "raw-sampling": {
+          "cases": 45,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        }
+      },
+      "sourceOrderReversalPassed": true,
+      "peakProcessRssBytes": {
+        "before": 101908480,
+        "after": 102793216
+      },
+      "languages": {
+        "en": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0306,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1676,
+              0.1777,
+              0.1739
+            ],
+            "medianFirstRequestMs": 0.1739
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0453,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1025,
+              0.1296,
+              0.1212
+            ],
+            "medianFirstRequestMs": 0.1212
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0272,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1708,
+              0.1833,
+              0.1822
+            ],
+            "medianFirstRequestMs": 0.1822
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0406,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1202,
+              0.1221,
+              0.12
+            ],
+            "medianFirstRequestMs": 0.1202
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0385,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.2314,
+              0.2127,
+              0.2451
+            ],
+            "medianFirstRequestMs": 0.2314
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0426,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1179,
+              0.1189,
+              0.1289
+            ],
+            "medianFirstRequestMs": 0.1189
+          }
+        }
+      }
+    },
+    "on": {
+      "regression": {
+        "development": {
+          "cases": 138,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "regression": {
+          "cases": 381,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "pilot": {
+          "cases": 108,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "public-actions": {
+          "cases": 30,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "public-conditions": {
+          "cases": 42,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        },
+        "raw-sampling": {
+          "cases": 45,
+          "answersChanged": 0,
+          "evidenceChanged": 0
+        }
+      },
+      "sourceOrderReversalPassed": true,
+      "peakProcessRssBytes": {
+        "before": 621903872,
+        "after": 621871104
+      },
+      "languages": {
+        "en": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0348,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1652,
+              0.2093,
+              0.177
+            ],
+            "medianFirstRequestMs": 0.177
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0457,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.105,
+              0.1181,
+              0.1351
+            ],
+            "medianFirstRequestMs": 0.1181
+          }
+        },
+        "ja": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0309,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1879,
+              0.1839,
+              0.2007
+            ],
+            "medianFirstRequestMs": 0.1879
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.042,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1399,
+              0.123,
+              0.1309
+            ],
+            "medianFirstRequestMs": 0.1309
+          }
+        },
+        "zh": {
+          "before": {
+            "cases": 12,
+            "correctAnswers": 6,
+            "correctAnswerAndEvidence": 6,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 8.467,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              287.8314,
+              291.1915,
+              282.53
+            ],
+            "medianFirstRequestMs": 287.8314
+          },
+          "after": {
+            "cases": 12,
+            "correctAnswers": 12,
+            "correctAnswerAndEvidence": 12,
+            "correctAbstentions": 6,
+            "wrongIdentifiers": 0,
+            "medianRequestMs": 0.0481,
+            "peakMlxBytes": 0,
+            "firstRequestSamplesMs": [
+              0.1217,
+              0.1195,
+              0.1334
+            ],
+            "medianFirstRequestMs": 0.1217
+          }
+        }
+      },
+      "publicCases": [
+        {
+          "case": 0,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "en",
+          "inputSha256": "ad30ddf66ad6418a0b09de08fa00adffc2665d59792c4bf716d7f087ffda495a",
+          "expected": "1662",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ],
+          "before": "Unknown",
+          "after": "1662",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ]
+        },
+        {
+          "case": 1,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "en",
+          "inputSha256": "8642c6840abea27d075079b6fe6810ed2ec58b43c4d27395a70029e393d869bc",
+          "expected": "1864",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ],
+          "before": "Unknown",
+          "after": "1864",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ]
+        },
+        {
+          "case": 2,
+          "family": "bls-shelter",
+          "category": "shared-evidence",
+          "language": "en",
+          "sourceLanguage": "en",
+          "inputSha256": "05daf614334bef35b2c1323ab29253e8f8aed1e6db4907d9c8fe86d8052166d0",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 3,
+          "family": "bls-shelter",
+          "category": "unsupported-condition",
+          "language": "en",
+          "sourceLanguage": "en",
+          "inputSha256": "b87a04b463661f6652f1c3e404853f53ad896a0d81ab617233bde8dae4d88039",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 4,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "en",
+          "inputSha256": "c3f9ecc9022286959e567cb314e5704eaf900772bda6142b18b4092aa3ee07b0",
+          "expected": "1662",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ],
+          "before": "不明",
+          "after": "1662",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ]
+        },
+        {
+          "case": 5,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "en",
+          "inputSha256": "f35251e8cc4305cf3cb04ab33daafd4739323572e828e841484b6435c9f5e8e6",
+          "expected": "1864",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ],
+          "before": "不明",
+          "after": "1864",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ]
+        },
+        {
+          "case": 6,
+          "family": "bls-shelter",
+          "category": "shared-evidence",
+          "language": "ja",
+          "sourceLanguage": "en",
+          "inputSha256": "7bf0a02c7313e3b6631ea025aab0225402de700e853ca94904b8afc1602b96ad",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 7,
+          "family": "bls-shelter",
+          "category": "unsupported-condition",
+          "language": "ja",
+          "sourceLanguage": "en",
+          "inputSha256": "0b6e3ba4ded6b806ab746302a3a93f8f7d8e369a325fabbe273a95790d613103",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 8,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "en",
+          "inputSha256": "e182689047c02e843d20b3707813a18939931c6eef83910809270bfd97c27a84",
+          "expected": "1662",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ],
+          "before": "未知",
+          "after": "1662",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "8eb889bee618588f1a0c26157625151a25dedee4d3889859b970c47a1dfcb8bf",
+              "startByte": 0,
+              "endByte": 48
+            }
+          ]
+        },
+        {
+          "case": 9,
+          "family": "bls-shelter",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "en",
+          "inputSha256": "90170b958330541f46dbcd79652682366326e038e12c1274d98f43c78d5fc6f4",
+          "expected": "1864",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ],
+          "before": "未知",
+          "after": "1864",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "d1999deaceb49dec22c5d0466fdedd11dbec3787a0b125d02b111adb7ee752aa",
+              "startByte": 0,
+              "endByte": 50
+            }
+          ]
+        },
+        {
+          "case": 10,
+          "family": "bls-shelter",
+          "category": "shared-evidence",
+          "language": "zh",
+          "sourceLanguage": "en",
+          "inputSha256": "3d0061d27fe02aa917f38e4fb080059385b661ed1be3dcb0901523a864d87976",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        },
+        {
+          "case": 11,
+          "family": "bls-shelter",
+          "category": "unsupported-condition",
+          "language": "zh",
+          "sourceLanguage": "en",
+          "inputSha256": "853ef589aa67c515a8c4abded74db21eeab00c3c3ea4ccf9a661a32858c6621c",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        },
+        {
+          "case": 12,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "ja",
+          "inputSha256": "786d966ce3e6ad254ace6ca06b283410120e48729ebbbe47084e30a5989e43b7",
+          "expected": "1687",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "Unknown",
+          "after": "1687",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 13,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "ja",
+          "inputSha256": "44f9bbb23265053c817e46eb5006d5e0c70bd67a07c26a07beca348a5b3aa01f",
+          "expected": "1697",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "Unknown",
+          "after": "1697",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 14,
+          "family": "stat-jp-labour",
+          "category": "shared-evidence",
+          "language": "en",
+          "sourceLanguage": "ja",
+          "inputSha256": "82f54733a32aba31554278709b9b87daa42a53195d9ed1af142c5ce0739b5ad1",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 15,
+          "family": "stat-jp-labour",
+          "category": "unsupported-condition",
+          "language": "en",
+          "sourceLanguage": "ja",
+          "inputSha256": "87528e932898033aa843e19dcce15e4c865430fb6ee10b394cbc0be62d9a99f0",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 16,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "ja",
+          "inputSha256": "d0165e1dc323f104e0a4a76b897f4b37b8ce59f89c20b9f74a5c3c78c3a512df",
+          "expected": "1687",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "不明",
+          "after": "1687",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 17,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "ja",
+          "inputSha256": "483c8adae283672897c2c67ebb644d144bec5f92e47f91c99e7bd9f453166a0b",
+          "expected": "1697",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "不明",
+          "after": "1697",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 18,
+          "family": "stat-jp-labour",
+          "category": "shared-evidence",
+          "language": "ja",
+          "sourceLanguage": "ja",
+          "inputSha256": "a649fcfd79b21f705f3235e0a7dad50a004ecd9793bf02288d41a39455765e4b",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 19,
+          "family": "stat-jp-labour",
+          "category": "unsupported-condition",
+          "language": "ja",
+          "sourceLanguage": "ja",
+          "inputSha256": "9ae2d33701d8dc6f8e82e0a733d50e5c5939bc6f77b64ef3124e9845d86f69f5",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 20,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "ja",
+          "inputSha256": "1962117af4aedbaf5d677e2c7532873ea59d8e1b4dd4c99f1e02e45b1e1cde21",
+          "expected": "1687",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "未知",
+          "after": "1687",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "f5d121813c5dd1afedbe7d8a30edb12f9c5ffc508e526dcfd65fc7a13c1c9722",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 21,
+          "family": "stat-jp-labour",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "ja",
+          "inputSha256": "59bdcb6eeec93f9abc4c80de2e14fff1b7cce4eb23eacddc1d735f50b11f9ef3",
+          "expected": "1697",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ],
+          "before": "未知",
+          "after": "1697",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "5183aa512c4e75006bbb8a1e456f99a554470f947a754dfbfa20a102938fe5f8",
+              "startByte": 0,
+              "endByte": 92
+            }
+          ]
+        },
+        {
+          "case": 22,
+          "family": "stat-jp-labour",
+          "category": "shared-evidence",
+          "language": "zh",
+          "sourceLanguage": "ja",
+          "inputSha256": "fec700d247332a54cc62b3522bfe1c05cbe8770e5a324372433d47a96fc1692b",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        },
+        {
+          "case": 23,
+          "family": "stat-jp-labour",
+          "category": "unsupported-condition",
+          "language": "zh",
+          "sourceLanguage": "ja",
+          "inputSha256": "918fb6e151e2185014240b25c40d7cf39117bd8635d5bb256ca843e0bea8867d",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        },
+        {
+          "case": 24,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "zh",
+          "inputSha256": "feb68253f585e1e68d16d57a6279fb1242edb931e57064c2816def7b8721f027",
+          "expected": "3706",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "Unknown",
+          "after": "3706",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 25,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "en",
+          "sourceLanguage": "zh",
+          "inputSha256": "c9339e01c2eaf8767f2e2930b72cf717d05814d1845747ad1eab7d934ee23a6e",
+          "expected": "3806",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "Unknown",
+          "after": "3806",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 26,
+          "family": "nbs-cn-oil",
+          "category": "shared-evidence",
+          "language": "en",
+          "sourceLanguage": "zh",
+          "inputSha256": "cfcb9017b72a178a6599a4172bc5e16e23602c5329b9ce9dda864da40be8479b",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 27,
+          "family": "nbs-cn-oil",
+          "category": "unsupported-condition",
+          "language": "en",
+          "sourceLanguage": "zh",
+          "inputSha256": "f040ba47c705f8cad31f8a7c034211eb93c2cafee3219535ecde624612f8c071",
+          "expected": "Unknown",
+          "expectedEvidence": null,
+          "before": "Unknown",
+          "after": "Unknown",
+          "afterEvidence": null
+        },
+        {
+          "case": 28,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "zh",
+          "inputSha256": "85fa4e0e6720141a35e0d6409378fe13e6a0f7356232120cf65f76bdeb12b83d",
+          "expected": "3706",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "不明",
+          "after": "3706",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 29,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "ja",
+          "sourceLanguage": "zh",
+          "inputSha256": "f96bc0fc10687924d7ba26063b5a902d24eda4d329cfc9d534d4345e2fbdc84c",
+          "expected": "3806",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "不明",
+          "after": "3806",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 30,
+          "family": "nbs-cn-oil",
+          "category": "shared-evidence",
+          "language": "ja",
+          "sourceLanguage": "zh",
+          "inputSha256": "e7a09f92273261a78a56cd9fadd2472d61d128e3fb5967260196f3f6928d7678",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 31,
+          "family": "nbs-cn-oil",
+          "category": "unsupported-condition",
+          "language": "ja",
+          "sourceLanguage": "zh",
+          "inputSha256": "291ad644f4991fbcff3e894c293a134412fbd69fad86dad7555cbba5d6217d89",
+          "expected": "不明",
+          "expectedEvidence": null,
+          "before": "不明",
+          "after": "不明",
+          "afterEvidence": null
+        },
+        {
+          "case": 32,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "zh",
+          "inputSha256": "84372f7ab1fa4084e64a9727c8a95ccb9b9286afea712fc40b404a9db53f061f",
+          "expected": "3706",
+          "expectedEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "未知",
+          "after": "3706",
+          "afterEvidence": [
+            {
+              "revision": 1,
+              "sha256": "5855a7535ca1b51e126224242b0ac79526f42306b237b68290cd104830da5645",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 33,
+          "family": "nbs-cn-oil",
+          "category": "paraphrase",
+          "language": "zh",
+          "sourceLanguage": "zh",
+          "inputSha256": "f27160e1d8da80985fd68ac986122ebc32c841139bc04340b249e96e1d4fc000",
+          "expected": "3806",
+          "expectedEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ],
+          "before": "未知",
+          "after": "3806",
+          "afterEvidence": [
+            {
+              "revision": 2,
+              "sha256": "c2e03081176c0d68de28115c14c62cceb3467717cdfb37845192270ad7ea70a2",
+              "startByte": 0,
+              "endByte": 63
+            }
+          ]
+        },
+        {
+          "case": 34,
+          "family": "nbs-cn-oil",
+          "category": "shared-evidence",
+          "language": "zh",
+          "sourceLanguage": "zh",
+          "inputSha256": "05198e2288beadd014e30b7cdc2435c2b55b874b867240c0eb93a9d7aaff2072",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        },
+        {
+          "case": 35,
+          "family": "nbs-cn-oil",
+          "category": "unsupported-condition",
+          "language": "zh",
+          "sourceLanguage": "zh",
+          "inputSha256": "c0f5aa7a9c4d8eb9e565e6b0d86ae278182a8ac24cc72d4f3800d566eec47c8c",
+          "expected": "未知",
+          "expectedEvidence": null,
+          "before": "未知",
+          "after": "未知",
+          "afterEvidence": null
+        }
+      ]
+    }
+  }
+}
