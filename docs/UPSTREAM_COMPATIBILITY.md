@@ -1,3 +1,19 @@
+# Vendored-library update · 2026-12-23
+
+- 🟢 [Done] Strata 0.2.38 / source-built Metal 0.1.90, source tree `60475d379b149edcf6bc7541ba8420022724b615`; Kapitsa 0.2.45. Existing Soliton vendor modifications preserved.
+- 🟢 [Done] Lucide 1.95.0, Vite 8.4.5, rustix 1.1.7 and UUID 1.30.0; Tauri 2.13.1 retained. Rust/UI/docking, existing-Q2_0 authentication and desktop distribution checks passed. Kapitsa CPU24/local Hub235 and fake-Splash checks passed. [Evidence and limits](DEPENDENCY_UPDATE_20261223.md).
+- ⭕️ [Pending] Kapitsa GPU, controlled latency, vLLM upstream/real inference, new models, full preparation and other-host/native/public distribution qualification remain open.
+- 日本語：独自修正・モデル・設定を保持して流用元を更新し、利用可能な検証を完了しました。
+- 简体中文：保留独立修改、模型和设置完成上游更新及可用验证。
+
+# Dependency update · 2026-12-21
+
+- 🟢 [Done] Strata 0.2.36 (`498e83443241ed51e7054ce5c89dcd90406aa10f`), Metal 0.1.87, committed tree `4b6342ab5bfefe2f7f3ccf60ea7c64156ae183d4`. Updated six npm packages and 27 Cargo resolutions; Tauri 2.13.1 retained.
+- 🟢 [Done] Source and distribution contracts, 231 core tests, 18 desktop tests, multilingual UI/engine/docking, authenticated existing-Q2_0 inference, signature and 68-file distribution checks passed. [Evidence and limits](DEPENDENCY_UPDATE_20261221.md).
+- ⭕️ [Pending] Full regeneration, other environments, native OS input, real vLLM/new models and public notarization were not repeated.
+- 日本語：ソースと配布ピンを同期し、既存データを保持して実推論を検証しました。
+- 简体中文：同步源码与分发固定值，保留原有数据并验证真实推理。
+
 # Strata source integration · 2026-12-15
 
 🟢 [Done] [Strata-apple](../Strata-apple/) is tracked directly in Soliton, based on [Strata 0.2.29 at `3f72fa282`](https://github.com/Niko1221/Strata/tree/3f72fa282604d2405e00a73c928c5076bc0c0df0).

@@ -1,0 +1,152 @@
+{
+  "date": "2026-12-23",
+  "sourceCommit": "d3b49156fc44843948b3d094e4bd7b9c105f5fca",
+  "validatedBuildCommit": "3025099c3163d4bb138085a597aba711b27ac544",
+  "strata": {
+    "tag": "v0.2.38",
+    "upstream": "91eb3c22e7e3986030e2304a5d6c77d7672c3494",
+    "tree": "60475d379b149edcf6bc7541ba8420022724b615",
+    "metal": "0.1.90"
+  },
+  "kapitsa": {
+    "tag": "v0.2.45",
+    "upstream": "8c9319210b0255923a66eab7e9cc7759de29b0bb",
+    "tree": "83980b6a3f9f06bdaf2e0f3c57da8e24023382aa",
+    "cpuCases": 24,
+    "localHubCases": 235,
+    "splashFakeEngine": true,
+    "gpuValidated": false
+  },
+  "protectedSourceHashMatches": 2276,
+  "npmOutdated": {},
+  "npmAudit": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "cargoChanges": [
+    "rustix 1.1.7",
+    "uuid 1.30.0"
+  ],
+  "tauri": "2.13.1",
+  "tests": {
+    "core": 231,
+    "desktop": 18,
+    "desktopIgnored": 3,
+    "macSourceAndBundledEach": 47,
+    "contractsSourceAndBundledEach": 3,
+    "distributionUnit": 8,
+    "nativeFiles": 68
+  },
+  "vllmSource": "retained; upstream metadata/Git fetch 404; Ruff 0.17.8 current",
+  "performance": "not qualified; cold model request ran under compilation contention",
+  "logs": {
+    "build": {
+      "sha256": "658fa19694787efd9705c808e093afbf9e48708ab6a724952f3a7c615dd6dce7",
+      "tail": "ptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive \"use client\" in \"node_modules/lucide-react/dist/esm/Icon.mjs\" may not be preserved when bundling.\n   \u256d\u2500[ node_modules/lucide-react/dist/esm/Icon.mjs:2:1 ]\n   \u2502\n 2 \u2502 \"use client\";\n   \u2502 \u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500  \n   \u2502       \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 module level directive may not be preserved\n   \u2502 \n   \u2502 Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives\n\u2500\u2500\u2500\u256f\n\n[MODULE_LEVEL_DIRECTIVE] The semantics of the module level directive \"use client\" in \"node_modules/lucide-react/dist/esm/context.mjs\" may not be preserved when bundling.\n   \u256d\u2500[ node_modules/lucide-react/dist/esm/context.mjs:2:1 ]\n   \u2502\n 2 \u2502 \"use client\";\n   \u2502 \u2500\u2500\u2500\u2500\u2500\u2500\u252c\u2500\u2500\u2500\u2500\u2500\u2500  \n   \u2502       \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500 module level directive may not be preserved\n   \u2502 \n   \u2502 Help: For more information, see https://rolldown.rs/in-depth/directives#other-directives\n\u2500\u2500\u2500\u256f\n\n\u2713 built in 228ms\n"
+    },
+    "check": {
+      "sha256": "45914a470460469da1dfff7d41242f407b39b8bf056b615dd554384cd005a035",
+      "tail": "auri-utils v2.11.1\n    Checking tauri-runtime v2.13.1\n    Checking tauri-runtime-wry v2.14.0\n    Checking studio-server v0.1.19 (/Users/Shared/Program/Tauri/Soliton/crates/studio-server)\n   Compiling tauri-plugin v2.8.1\n   Compiling tauri-codegen v2.8.1\n   Compiling tauri-build v2.8.1\n   Compiling tauri v2.13.1\n   Compiling tauri-plugin-fs v2.8.0\n   Compiling tauri-plugin-dialog v2.9.0\n   Compiling tauri-macros v2.8.1\n   Compiling soliton v0.1.19 (/Users/Shared/Program/Tauri/Soliton/src-tauri)\nwarning: soliton@0.1.19: src/microphone.m:12:98: warning: unused parameter 'granted' [-Wunused-parameter]\nwarning: soliton@0.1.19:    12 |             [AVCaptureDevice requestAccessForMediaType:AVMediaTypeAudio completionHandler:^(BOOL granted) {}];\nwarning: soliton@0.1.19:       |                                                                                                  ^\nwarning: soliton@0.1.19: 1 warning generated.\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 11.78s\n"
+    },
+    "core": {
+      "sha256": "6b8c9090e0e677d80af4cf573c39c556700c205a49f443c248318bcf4c48228f",
+      "tail": "tests::preparation_never_counts_or_restarts_a_failed_worker ... ok\ntest preparation::tests::cancellation_and_failure_preserve_existing_engine_config ... ok\ntest token_budget::tests::reuse_failure_and_stop_are_isolated ... ok\ntest token_budget::tests::cancelled_count_settles_its_partial_reply_before_the_next_request ... ok\ntest tests::stalled_or_oversized_engine_rejections_release_chat_without_retrying ... ok\ntest preparation::tests::preparation_and_repreparation_apply_memory_policy ... ok\ntest prefix_staging::tests::staging_rejects_links_nested_unknown_and_unbounded_inventories ... ok\ntest prefix_store::tests::eviction_handles_entry_limit_and_protects_recent_temporaries ... ok\ntest tests::state_sampling_shares_frames_and_reuses_unchanged_messages ... ok\n\ntest result: ok. 231 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.82s\n\n   Doc-tests studio_core\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n"
+    },
+    "desktop-tests": {
+      "sha256": "7525528847b833b16517fa200a8fc9cf184e4eece0bc9e15c5853494273bcd4c",
+      "tail": "st hub::tests::verified_download_publishes_only_matching_bytes ... ok\ntest strata_migration::tests::migrates_only_reviewed_managed_config_with_existing_assets ... ok\ntar: missing-manifest: Not found in archive\ntar: Error exit delayed from previous errors.\ntest hub::tests::paused_body_and_capped_ranges_preserve_the_resumable_prefix ... ok\ntest bundled_engine_tests::failed_runtime_publish_restores_already_updated_sources ... ok\ntest bundled_engine_tests::metal_update_preserves_configuration_and_failed_extraction_keeps_old_runtime ... ok\ntest bundled_engine_tests::gemma_addon_upgrade_preserves_existing_models_and_config ... ok\ntest bundled_engine_tests::install_is_atomic_and_preserves_existing_tree ... ok\ntest strata_runtime::tests::installed_id_is_reusable_and_generated_files_survive_verification ... ok\ntest bundled_engine_tests::split_revision_update_keeps_sources_and_engine_together ... ok\n\ntest result: ok. 18 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.19s\n\n"
+    },
+    "strata-contract": {
+      "sha256": "092d6366aa829f1f0e310c7d8271a8c7f45e7d7a5ec17a95267990474ee55e9d",
+      "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.310s\n\nOK\n"
+    },
+    "strata-mac": {
+      "sha256": "b5966ddf5b5e0a2fb89280a800de3dbac15279fd908aa5f01d163670061a0455",
+      "tail": "te]\n                [--draft-vocab {cjk,en,cyrillic,fr,latin,arabic}]\n                [--low-ram {auto,on,off,resident,mmap}]\n                [--resident-budget-gib N] [--tier auto|A|B|C]\n                [--vram-budget-gib N] [--ram-budget-gib N]\n                [--expert-skip {off,medium}] [--turbo-ssd] [--cpu-coexec N]\n                [--thinking on|off] [--loop on|off]\n                [--effort off|low|medium|high|xhigh]\n                [--ple q4|q8|default|bf16] [--vram-reserve-mib N]\n                [--peer-reserve-mib N] [--mtp {on,off,auto}]\n                [--mtp-sidecar PATH]\n                [--drafter {mtp,dflash2,dfly2,dspark,off}] [--parallel N]\n                [--replicas N] [--replica-profile]\n                [--kv-streaming {auto,on,off}] [--backend {cuda,hip,sycl}]\nsetup.py: error: --model UD-IQ1_S is a size of --family inkling-2-mini\n......................................\n----------------------------------------------------------------------\nRan 47 tests in 1.285s\n\nOK\n"
+    },
+    "bundled-contract": {
+      "sha256": "37287348fc321c1b05e369c4c508491f908d786a2a5c334c1124b38207cc6cab",
+      "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.687s\n\nOK\n"
+    },
+    "bundled-mac": {
+      "sha256": "6cb1988f2023683d95eabceb3742e1a3cd1191bb4d3c592ed9adb3722edf54dd",
+      "tail": "te]\n                [--draft-vocab {cjk,en,cyrillic,fr,latin,arabic}]\n                [--low-ram {auto,on,off,resident,mmap}]\n                [--resident-budget-gib N] [--tier auto|A|B|C]\n                [--vram-budget-gib N] [--ram-budget-gib N]\n                [--expert-skip {off,medium}] [--turbo-ssd] [--cpu-coexec N]\n                [--thinking on|off] [--loop on|off]\n                [--effort off|low|medium|high|xhigh]\n                [--ple q4|q8|default|bf16] [--vram-reserve-mib N]\n                [--peer-reserve-mib N] [--mtp {on,off,auto}]\n                [--mtp-sidecar PATH]\n                [--drafter {mtp,dflash2,dfly2,dspark,off}] [--parallel N]\n                [--replicas N] [--replica-profile]\n                [--kv-streaming {auto,on,off}] [--backend {cuda,hip,sycl}]\nsetup.py: error: --model UD-IQ1_S is a size of --family inkling-2-mini\n......................................\n----------------------------------------------------------------------\nRan 47 tests in 3.706s\n\nOK\n"
+    },
+    "engines": {
+      "sha256": "ebca56dc542556ed1211b7b6316c66a5a3eaf5e72875c4936796a7662b578fdc",
+      "tail": "\n> soliton@0.1.19 test:engines\n> node scripts/engines-smoke.mjs\n\nPASS: Soliton branding, Strata\u2192Apple\u2192Strata stop/switch, readiness, shared chat/history/logs/metrics, private auth, shared metadata diagnostics and cache invalidation, active API stream lock, worker cleanup, EN/JA/ZH, 390/1440px, restart persistence\n"
+    },
+    "workspace": {
+      "sha256": "f1fdc07bd5c4c1f3cc4b5966f3a7881fadd60ac0b3ebe6db0db324386c185511",
+      "tail": "\n> soliton@0.1.19 test:workspace\n> node scripts/workspace-smoke.mjs\n\nPASS: two-view rail selection; draft retention; keyboard navigation; reload; invalid request; message preservation; EN/JA/ZH light/dark at 1440/390/320; floating-group content; no overlay/console errors. Native window lifecycle requires native QA.\n"
+    },
+    "docking": {
+      "sha256": "21696233fb50e00ff4196c64fb7d4f2ef6c366ebfd2c7d6831532f2644587f22",
+      "tail": "\n> soliton@0.1.19 test:docking\n> node scripts/split-docking-smoke.mjs\n\nPASS: horizontal/vertical split, merge, real edge/center drag, shared two-view geometry, pointer/keyboard resize, reload, isolated group projection, draft/message preservation, EN/JA/ZH light/dark at 1440/390/320, menu bounds, no blank/overlay/console errors.\n"
+    },
+    "floating": {
+      "sha256": "6771968f7a0c130958539d549b5c0154c365d001f1fb55b864ebd05f9179dc4c",
+      "tail": "\n> soliton@0.1.19 test:floating\n> node scripts/floating-docking-smoke.mjs\n\nPASS: real Rust host routing + cross-WebView drag payload transport, plain-text Cocoa fallback, floating-to-main split via placeholder, floating-to-floating merge, split inside retained floating host, partial return, direct merge to main, retired-host bookkeeping, invalid-payload rejection, message preservation, no overlay/console errors. Native OS pointer drag is not covered by this fixture.\n"
+    },
+    "reuse": {
+      "sha256": "8a9e2dbc26043076381b8261cd97bc91f21531362b4774d3b0970c909ba253f8",
+      "tail": "\n> soliton@0.1.19 test:reuse\n> node scripts/reuse-smoke.mjs\n\nPENDING: successful preparation requires more free disk; verified disk refusal without bypassing the guard.\nPASS: real API model selection, missing-shard refusal, existing-config activation, insufficient-disk refusal (preparation PENDING), 3 languages, 4 responsive selection footers.\n"
+    },
+    "roadmap": {
+      "sha256": "cbb5f2cbb2ea27987c77e670266e5117b223f3a3f9ba40b1c56608c64628a2aa",
+      "tail": "\n> soliton@0.1.19 test:roadmap\n> node scripts/roadmap-smoke.mjs\n\nPASS: setup diagnostics, config discovery/selection, no automatic download, consent enforcement, three dialog languages, dialog responsiveness, tabbed preferences and workspace, keyboard tab navigation.\n"
+    },
+    "distribution-unit": {
+      "sha256": "133449d6f429f0588126e0403937f271f33f90517460d5c4b39d69c2eeda0f25",
+      "tail": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.005s\n\nOK\n"
+    },
+    "metal": {
+      "sha256": "fad0bd6b2fa0ebee274bc7c26476d31de6e20b89c6ea13ef2ad3e8b96a6d89c1",
+      "tail": "\n[ 98%] Building CXX object tools/server/CMakeFiles/server-context.dir/server-schema.cpp.o\n[ 98%] Linking CXX static library libserver-context.a\n[ 98%] Built target server-context\n[ 98%] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-models.cpp.o\n[ 98%] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server-http.cpp.o\n[100%] Building CXX object tools/server/CMakeFiles/llama-server-impl.dir/server.cpp.o\n[100%] Linking CXX static library libllama-server-impl.a\n[100%] Built target llama-server-impl\n[100%] Building CXX object tools/server/CMakeFiles/llama-server.dir/main.cpp.o\n[100%] Linking CXX executable ../../bin/llama-server\n[100%] Built target llama-server\nBuilt engine for 60475d379b149edcf6bc7541ba8420022724b615: /private/tmp/soliton-1223/candidate/.soliton-runtime/metal-distribution/60475d379b149edcf6bc7541ba8420022724b615/engine/build-metal/strata\nDistribution archive: /private/tmp/soliton-1223/candidate/src-tauri/resources/strata.tar.gz\n"
+    },
+    "kapitsa-targeted-build": {
+      "sha256": "3a85dd95de52fdc3f38d80ffb771fcef71907ab6d2e2b713718804f88a82cb6e",
+      "tail": "ecutable load_error_test\n[100%] Built target load_error_test\n[100%] Built target execution_session_test\n[ 95%] Built target naceinfer\n[ 95%] Building CXX object CMakeFiles/think_control_test.dir/tools/think_control_test.cpp.o\n[100%] Linking CXX executable think_control_test\n[100%] Built target think_control_test\nBuilt target flint_kv_test\nBuilt target token_suppression_test\n[ 95%] Built target naceinfer\n[ 95%] Building CXX object CMakeFiles/serve_options_test.dir/src/server/service_config.cpp.o\n[100%] Building CXX object CMakeFiles/serve_options_test.dir/tests/serve_options_test.cpp.o\n[100%] Linking CXX executable serve_options_test\n[100%] Built target serve_options_test\n[100%] Built target events_test\n[100%] Built target control_test\n[100%] Built target engine_view_test\n[100%] Built target http_stream_test\nBuilt target disconnect_test\nBuilt target splash_protocol_test\n[100%] Built target splash_runtime_test\n[100%] Built target splash_discover_test\n[100%] Built target splash_plan_test\n"
+    },
+    "kapitsa-ctest": {
+      "sha256": "0add4ee2b9d4d8eba0ed2b91673e28f5e46067d2af4872a5b11de0a842f3e85e",
+      "tail": "16: events_test\n16/24 Test #16: events_test ......................   Passed    0.71 sec\n      Start 17: control_test\n17/24 Test #17: control_test .....................   Passed   13.37 sec\n      Start 18: engine_view_test\n18/24 Test #18: engine_view_test .................   Passed    2.15 sec\n      Start 19: http_stream_test\n19/24 Test #19: http_stream_test .................   Passed    1.63 sec\n      Start 20: disconnect_test\n20/24 Test #20: disconnect_test ..................   Passed    1.83 sec\n      Start 21: splash_protocol_test\n21/24 Test #21: splash_protocol_test .............   Passed    0.21 sec\n      Start 22: splash_runtime_test\n22/24 Test #22: splash_runtime_test ..............   Passed   16.12 sec\n      Start 23: splash_discover_test\n23/24 Test #23: splash_discover_test .............   Passed    0.24 sec\n      Start 24: splash_plan_test\n24/24 Test #24: splash_plan_test .................   Passed    0.22 sec\n\n100% tests passed out of 24\n\nTotal Test time (real) =  45.12 sec\n"
+    },
+    "kapitsa-hub": {
+      "sha256": "20b478bfa1d4585eefa3b1052721fa8fd14e5d6e52bd3e1ed89e76b2047e689d",
+      "tail": "l alone\nPASS active repair: list --json leaves the stage and install alone\nPASS active repair: rm Test/resume@refs/pr/123 leaves the stage and install alone\nPASS active repair: rm test/resume@refs/pr/123 leaves the stage and install alone\nPASS active repair: rm test/resume@refs/pr/123 from a second home sharing the store leaves the stage and install alone\nPASS active repair publishes and removes its stage when the owner finishes\nPASS paused rm (modern): reaches the checkpoint after removing the live directory\nPASS paused rm (modern): pull refuses without requests or recreating the install\nPASS paused rm (modern): completes with the live directory and stage gone\nPASS paused rm (legacy): reaches the checkpoint after removing the live directory\nPASS paused rm (legacy): pull refuses without requests or recreating the install\nPASS paused rm (legacy): completes with the live directory and stage gone\nPASS rm: leaves a dangling unpinned cache symlink untouched\nHub checks: 235 passed, 0 failed\n"
+    },
+    "kapitsa-extra": {
+      "sha256": "511b03cec2831075ae91af1ee2fe755995ecebd2bec15d72338acf0e501dbfc6",
+      "tail": " later\nPASS join: not itself\nPASS splits: a server with stages\nPASS join: a split first, whatever started when, with all its stages, then the servers that run it alone\nPASS join: not a server that runs the model whole by itself\nPASS join: not a split past 15 ms\nPASS join: not a split of another variant\nPASS describe, link_text\nPASS how_it_runs\nPASS table: a stage, and the Mac it holds layers for\nPASS table: a header, this Mac's server first, then the others by name\nPASS table: the header names every column\nPASS table: a server's row\nPASS table: a proxy, a Mac that streams and does not answer, this Mac\nPASS table: columns aligned\nPASS table: this Mac without a server still comes first\nPASS table: at most 100 columns\nPASS table: at most 80 columns\nPASS table: at most 64 columns\nPASS table: no chip column where it does not fit\n91 passed, 0 failed\n9744704-byte config: first read 600.7 ms, second 0.115 ms, 2000 reads 84.5 ms\njson_file_test: all checks passed\nPASS (0 failed)\nPASS (0 failed)\n"
+    },
+    "kapitsa-splash": {
+      "sha256": "56f2af5d14be680003f903a13230545c8892e5a5dae7b699cee71db295e15ed6",
+      "tail": "Splash initial: [('/private/var/folders/yz/bsd6nq0941lc9tsfd9pxxhb40000gn/T/tmph0f9gwxm/models/fixture--model@first', 'first revision')]\nSplash replacement: [('/private/var/folders/yz/bsd6nq0941lc9tsfd9pxxhb40000gn/T/tmph0f9gwxm/models/fixture--model@first', 'first revision')]\nSplash leased rm: exit 1: kapitsa: Another kapitsa is using ~/models/fixture--model@first. Try again when it finishes.\nSplash released rm: exit 0: Deleted /private/var/folders/yz/bsd6nq0941lc9tsfd9pxxhb40000gn/T/tmph0f9gwxm/models/fixture--model@first (nothing freed: its files are shared with another copy).\ntest_splash_engine: ok\n"
+    },
+    "infer": {
+      "sha256": "389beff4fad26963a483298affcd2f32a857de0b7b57578f936c77cc2d134353",
+      "tail": "PASS: SOLITON223, authentication 401, clean shutdown, existing data preserved\n"
+    },
+    "desktop-build": {
+      "sha256": "47c3609dd7b872cb9cc415e975b2331c32417641e6d6b9553cbc300f6be791cd",
+      "tail": "acos/Soliton.app/Contents/MacOS/soliton: replacing existing signature\nSigning with identity \"-\"\nSigning /private/tmp/soliton-1223/candidate/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app\n/private/tmp/soliton-1223/candidate/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app: replacing existing signature\n        Warn skipping app notarization, no APPLE_ID & APPLE_PASSWORD & APPLE_TEAM_ID or APPLE_API_KEY & APPLE_API_ISSUER & APPLE_API_KEY_PATH environment variables found\n    Finished 1 bundle at:\n        /private/tmp/soliton-1223/candidate/target/aarch64-apple-darwin/release/bundle/macos/Soliton.app (125.81 MiB)\n\n\n> soliton@0.1.19 postdesktop:build\n> npm run check:distribution\n\n\n> soliton@0.1.19 check:distribution\n> .soliton-runtime/python-build/cpython-3.12.16-macos-aarch64-none/bin/python3 scripts/check-distribution.py\n\n{\"passed\": true, \"nativeFiles\": 68, \"errors\": [], \"output\": \"/private/tmp/soliton-1223/candidate/.soliton-runtime/distribution-preflight.json\"}\n"
+    },
+    "distribution": {
+      "sha256": "a1208225a28370cc59cbbe81152a6dfe27869a8f1e6275e0627d0370c11e5c0f",
+      "tail": "{\"passed\": true, \"nativeFiles\": 68, \"errors\": [], \"output\": \"/tmp/soliton-1223/distribution.json\"}\n"
+    }
+  },
+  "pending": [
+    "Kapitsa GPU/real models/SDK",
+    "controlled latency",
+    "new models/full preparation",
+    "real vLLM/upstream refresh",
+    "native/other-host QA",
+    "public notarization"
+  ]
+}

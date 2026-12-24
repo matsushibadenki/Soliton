@@ -1,6 +1,6 @@
 # Soliton
 
-通常ビルドはStrata 0.2.29とTauri 2.13.1を使用し、実推論・配布検査を通過しました。[バージョンと検証範囲](docs/DEPENDENCY_UPDATE_20261214.md)。
+通常ビルドはStrata 0.2.38とTauri 2.13.1を使用し、実推論・配布検査を通過しました。[バージョンと検証範囲](docs/DEPENDENCY_UPDATE_20261223.md)。
 
 以前の0.2.20版では自動移行、新規Q2_0準備、Appleの公証とGatekeeperに合格しました。[以前の検証結果](docs/evaluation/strata-split-migration-020-20261123.json)。
 

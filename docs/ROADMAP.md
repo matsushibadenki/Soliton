@@ -2037,3 +2037,17 @@ Use a separate, on-demand Tauri workspace with Rust-owned scene documents and re
 - 简体中文：保留实现和数据完成更新，等待Strata Mac文件发布后验证下一次升级。
 
 - 🟢 [Done] 2026-12-14 final local desktop build, strict signature verification and 68-file distribution/relocated-Python audit passed.
+
+## Dependency maintenance · 2026-12-21
+
+- 🟢 [Done] Strata 0.2.36 Mac source/Metal, npm and Rust maintenance; source-tree pin, desktop build, existing-model authentication, UI/docking and distribution checks verified. [Report](DEPENDENCY_UPDATE_20261221.md).
+- ⭕️ [Pending] Full regeneration, native and other-host GUI, real vLLM/new model families, public notarization.
+- 日本語：既存モデル・設定を保持して更新と実推論が通過しました。
+- 简体中文：保留已有模型和设置，更新及真实推理通过。
+
+## Vendored-library maintenance · 2026-12-23
+
+- 🟢 [Done] Strata 0.2.38 and Kapitsa 0.2.45 with local modifications preserved; dependency refresh, Rust/UI/Strata real inference and desktop distribution validated. Kapitsa CPU24/local Hub235/fake-Splash checks passed. [Report](DEPENDENCY_UPDATE_20261223.md).
+- ⭕️ [Pending] Kapitsa GPU/SDK/new models, controlled latency, full preparation, vLLM upstream/real inference, native/other-host QA and public notarization.
+- 日本語：流用コードの独自修正と既存データを保持して更新しました。
+- 简体中文：保留流用代码的独立修改和已有数据完成更新。
