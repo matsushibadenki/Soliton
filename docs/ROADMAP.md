@@ -724,6 +724,15 @@ M4ではGemma 4 E2B IT 4-bitの16K・32K・60Kで、両ビルドが各4件全問
 
 在 M4 上，Gemma 4 E2B IT 4-bit 的两种构建在 16K、32K 和 60K 各答对 4 题。仅 BF16 的候选构建提高了解码速度，在隔离的认证 API 中也答对全部 3 题，输入词元计数一致。借鉴 AppleGPU 的比较方法，在 82 个 Metal 中间表示定义中验证只有目标 BF16 内核发生变化。暂缓在产品中默认启用。待注册 Gemma 4 架构并通过正常启动路径的资格验证后再评估。M5 Max 复现暂挂。
 
+## LiteRT-LM and Apple Neural Engine · 2026-12-25
+
+- 🟢 [Done] Adapted the LiteRT desktop comparison to measure compiler cold start, cached process restart, first visible text and completion separately. On M4 / macOS 27.3, official Gemma 4 E2B Metal and Core AI artifacts matched the three expected facts in all nine paired EN, JA and ZH requests. At approximately 16K input tokens, median first visible text was 22.03 s on Metal and 3.79 s on Core AI. Core AI initialized in 155.02 s with an empty cache and 1.72 s after restart. [Evaluation](evaluation/litert-gemma4-20261225.md) · [Runner](../scripts/benchmark-litert-gemma4.py)
+- 🟠 [Next] Qualify an opt-in Core AI long-document profile on macOS 27 or later. Bind the model to the actual working backend, report compilation progress, and test exact budgeting, cancellation and restart before Studio integration. Measure device energy and whole-system memory separately.
+
+日本語　Core AIをGemma 4 E2Bの長文処理候補として登録。初回コンパイル、キャッシュ付き再起動、最初の応答、応答完了を別々に測定する。Studio統合前に、実際のバックエンド、トークン上限、キャンセル、再起動を確認する。
+
+简体中文　将 Core AI 纳入 Gemma 4 E2B 长文处理候选。分别测量首次编译、带缓存重启、首段输出与生成完成时间。接入 Studio 前核验实际后端、令牌上限、取消和重启。
+
 ## WhiteMatter and cross-layer KV storage · 2026-12-07
 
 - 🟢 [Done] Adopted separate measurement of model depth, stored KV channels, and end-to-end costs. WhiteMatter learns mixtures across layers and shares their projected K/V channels. The paper's 1.3B half-cache model on RTX A6000 BF16 at batch 64 reached similar decode throughput with 39.4% lower peak device memory, while prefill reached 31% of the vanilla baseline's throughput. The 12.5× result compares cyclic prefill with Jacobi at matched perplexity on a separate four-layer model. [WhiteMatter v2, §§3–4](https://arxiv.org/html/2608.18486v2)

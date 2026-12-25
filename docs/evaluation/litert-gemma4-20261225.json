@@ -1,0 +1,583 @@
+{
+  "procedure": "Fresh CLI-free Python process for each start. The first run uses an empty cache directory. The repeat run uses that directory and starts each prompt with a new conversation. Independent official artifacts, one pass per language per size and backend. No app, matched silicon power tests, or GPU-wide memory telemetry.",
+  "checkpoints": {
+    "repository": "litert-community/gemma-4-E2B-it-litert-lm",
+    "revision": "c6a1202a829ddd234650c1adaebfa7215c935c8b",
+    "npuSha256": "219d577d9d0b4c41a73af8adeb9a1762ddab1326183daaf543f8c39bc71a3772",
+    "gpuSha256": "3bbd6af6e175fec302cf1a0ebbbf13a0dd15a446215e20abec980042d9f27415"
+  },
+  "runs": {
+    "npu-first": {
+      "backend": "npu",
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "litertLmNightly": "0.22.0.dev20261223",
+      "model": "gemma-4-E2B-it_coreai_4k_32k.litertlm",
+      "context": 32768,
+      "maxOutputTokens": 128,
+      "peakProcessRssBytes": 4298309632,
+      "engines": [
+        {
+          "cacheFilesPresentAtStart": false,
+          "cacheBytesAfter": 1445883700,
+          "engineInitSeconds": 155.0185664160008,
+          "samples": [
+            {
+              "firstContentSeconds": 0.35252700000000914,
+              "wallSeconds": 0.9873315419999926,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates an inspection window of 73 days, the site code is DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 155.014724917,
+                "time_to_first_token_in_second": 0.31668413625,
+                "last_prefill_token_count": 980,
+                "last_prefill_tokens_per_second": 3309.3266448915224,
+                "last_decode_token_count": 33,
+                "last_decode_tokens_per_second": 48.6585178394291,
+                "init_to_first_token_time_in_second": 156.912567459
+              },
+              "language": "en",
+              "targetInput": 1000,
+              "renderedTokens": 979,
+              "promptSha256": "72a436bcb9f82c0bdf34c9ffaf05fe90c4ebd1b18f86e8d1e4f2633ad756a129",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "npu-repeat": {
+      "backend": "npu",
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "litertLmNightly": "0.22.0.dev20261223",
+      "model": "gemma-4-E2B-it_coreai_4k_32k.litertlm",
+      "context": 32768,
+      "maxOutputTokens": 128,
+      "peakProcessRssBytes": 3978838016,
+      "engines": [
+        {
+          "cacheFilesPresentAtStart": true,
+          "cacheBytesAfter": 1445883700,
+          "engineInitSeconds": 1.715337042000101,
+          "samples": [
+            {
+              "firstContentSeconds": 0.22788970800047537,
+              "wallSeconds": 0.8538851250004882,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates an inspection window of 73 days, the site code is DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.1934606755,
+                "last_prefill_token_count": 980,
+                "last_prefill_tokens_per_second": 5656.867682690129,
+                "last_decode_token_count": 33,
+                "last_decode_tokens_per_second": 49.45616635682778,
+                "init_to_first_token_time_in_second": 2.195460125
+              },
+              "language": "en",
+              "targetInput": 1000,
+              "renderedTokens": 979,
+              "promptSha256": "72a436bcb9f82c0bdf34c9ffaf05fe90c4ebd1b18f86e8d1e4f2633ad756a129",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 0.34929283400015265,
+              "wallSeconds": 1.1134960420004063,
+              "finishReason": null,
+              "answer": "杉プロジェクトの最終記録は以下の通りです。\n\n* **検査期間:** 73日\n* **現場コード:** DT572\n* **最終結果:** 承認",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.31906943975,
+                "last_prefill_token_count": 993,
+                "last_prefill_tokens_per_second": 3327.383270603167,
+                "last_decode_token_count": 39,
+                "last_decode_tokens_per_second": 48.45728522798384,
+                "init_to_first_token_time_in_second": 3.19089675
+              },
+              "language": "ja",
+              "targetInput": 1000,
+              "renderedTokens": 992,
+              "promptSha256": "a184153ae9bf13af3c7d129f4b67255b299930453f8813fadd94505e280d12a4",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 0.3166641249999884,
+              "wallSeconds": 0.8703256250000777,
+              "finishReason": null,
+              "answer": "雪松项目的最终记录是：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.28516780475000003,
+                "last_prefill_token_count": 993,
+                "last_prefill_tokens_per_second": 3742.3923861784424,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 50.429879675466985,
+                "init_to_first_token_time_in_second": 4.288846042
+              },
+              "language": "zh",
+              "targetInput": 1000,
+              "renderedTokens": 992,
+              "promptSha256": "99b324b6f2ddb69837b26eb70f6264fac1f7900d723f48180498923c37a3f901",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 0.7133868749997418,
+              "wallSeconds": 1.345414083999458,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates that the inspection window was 73 days, the site code was DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.6785437645,
+                "last_prefill_token_count": 3901,
+                "last_prefill_tokens_per_second": 5921.84635305878,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 50.51394221947862,
+                "init_to_first_token_time_in_second": 5.650391542
+              },
+              "language": "en",
+              "targetInput": 3900,
+              "renderedTokens": 3900,
+              "promptSha256": "55cd51fd74d503220903695896c9f83da215a4a01e14d23b1567043a2b4a7232",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 0.7015116250004212,
+              "wallSeconds": 3.0447541670000646,
+              "finishReason": null,
+              "answer": "## 杉プロジェクトの最終記録の要約\n\n**検査期間:** 73日\n**現場コード:** DT572\n**最終結果:** 承認\n\n**概要:**\n提供された記録は、保管記録00000から保管記録00135までの全項目について、担当者が別の研修資料を確認し、すべて保管棚に戻したことを示しています。**未処理の項目は一切ありませんでした。**\n\n**特記事項:**\n* 杉プロジェクトの最終記録として、上記の情報が示されています。",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.67116074225,
+                "last_prefill_token_count": 3877,
+                "last_prefill_tokens_per_second": 5958.974600922845,
+                "last_decode_token_count": 116,
+                "last_decode_tokens_per_second": 48.6725761188215,
+                "init_to_first_token_time_in_second": 7.022104875
+              },
+              "language": "ja",
+              "targetInput": 3900,
+              "renderedTokens": 3876,
+              "promptSha256": "e0e68442386e85bc82816059aac075476719aac026e79e316561d7592e6ac5b5",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 0.7211247080003886,
+              "wallSeconds": 1.292386125000121,
+              "finishReason": null,
+              "answer": "雪松项目的最终记录是：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 0.689701472,
+                "last_prefill_token_count": 3876,
+                "last_prefill_tokens_per_second": 5791.2375408457065,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 48.98485684911175,
+                "init_to_first_token_time_in_second": 10.120758625
+              },
+              "language": "zh",
+              "targetInput": 3900,
+              "renderedTokens": 3875,
+              "promptSha256": "7eac34eb488604e652bb3b3bca076c3c7db515e628d590b989823dfac85e0b80",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 3.869858375000149,
+              "wallSeconds": 4.655897958999958,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates that the inspection window was 73 days, the site code was DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 3.81725508325,
+                "last_prefill_token_count": 15999,
+                "last_prefill_tokens_per_second": 4218.559148736477,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 40.44005516860872,
+                "init_to_first_token_time_in_second": 15.056210542
+              },
+              "language": "en",
+              "targetInput": 16000,
+              "renderedTokens": 15998,
+              "promptSha256": "2b9637753f7982d3768c6efaca9d7a07e0fe7341fc9eb4db21732a9bbd9b8956",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 3.7862013329995534,
+              "wallSeconds": 6.845010625000214,
+              "finishReason": null,
+              "answer": "## 杉プロジェクトの最終記録の要約\n\n**検査期間:** 73日\n**現場コード:** DT572\n**最終結果:** 承認\n\n**その他の記録について:**\n提供されたデータは、保管記録00000から保管記録00568までの全記録について、「担当者は別の研修資料を確認して保管棚に戻した。未処理の項目はなかった。」という一貫した処理内容が記録されています。\n\n**要約:**\n杉プロジェクトに関する最終記録として、検査期間73日、現場コードDT572、最終結果は「承認」",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 3.7455721715,
+                "last_prefill_token_count": 16001,
+                "last_prefill_tokens_per_second": 4299.869809772123,
+                "last_decode_token_count": 128,
+                "last_decode_tokens_per_second": 41.157831432035735,
+                "init_to_first_token_time_in_second": 19.76438875
+              },
+              "language": "ja",
+              "targetInput": 16000,
+              "renderedTokens": 16000,
+              "promptSha256": "ded2129944f140a29d1f83b39d030eeb4f29397f1e74224caf161fd52bf10a21",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 3.7426654579994647,
+              "wallSeconds": 4.4097539159993175,
+              "finishReason": null,
+              "answer": "雪松项目的最终记录是：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 1.710554417,
+                "time_to_first_token_in_second": 3.7006894235,
+                "last_prefill_token_count": 15997,
+                "last_prefill_tokens_per_second": 4350.990311315301,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 41.571098809875004,
+                "init_to_first_token_time_in_second": 26.676290792
+              },
+              "language": "zh",
+              "targetInput": 16000,
+              "renderedTokens": 15996,
+              "promptSha256": "23136af226da57ac313d3a9463b754ac4fadc538b1d477188c8113a21f503df9",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "gpu-first": {
+      "backend": "gpu",
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "litertLmNightly": "0.22.0.dev20261223",
+      "model": "gemma-4-E2B-it.litertlm",
+      "context": 32768,
+      "maxOutputTokens": 128,
+      "peakProcessRssBytes": 2028240896,
+      "engines": [
+        {
+          "cacheFilesPresentAtStart": false,
+          "cacheBytesAfter": 1078067848,
+          "engineInitSeconds": 2.872345167000276,
+          "samples": [
+            {
+              "firstContentSeconds": 1.1768096249998052,
+              "wallSeconds": 1.7228350000004866,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates an inspection window of 73 days, a site code of DT572, and a final result that was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 2.866783875,
+                "time_to_first_token_in_second": 1.154308713,
+                "last_prefill_token_count": 980,
+                "last_prefill_tokens_per_second": 861.8156631259308,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 58.22555896536607,
+                "init_to_first_token_time_in_second": 5.184782208
+              },
+              "language": "en",
+              "targetInput": 1000,
+              "renderedTokens": 979,
+              "promptSha256": "72a436bcb9f82c0bdf34c9ffaf05fe90c4ebd1b18f86e8d1e4f2633ad756a129",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "gpu-repeat": {
+      "backend": "gpu",
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "litertLmNightly": "0.22.0.dev20261223",
+      "model": "gemma-4-E2B-it.litertlm",
+      "context": 32768,
+      "maxOutputTokens": 128,
+      "peakProcessRssBytes": 1028456448,
+      "engines": [
+        {
+          "cacheFilesPresentAtStart": true,
+          "cacheBytesAfter": 1078067848,
+          "engineInitSeconds": 0.4703175419999752,
+          "samples": [
+            {
+              "firstContentSeconds": 1.0952029589998347,
+              "wallSeconds": 1.6296035420000408,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates an inspection window of 73 days, a site code of DT572, and a final result that was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 1.072912529,
+                "last_prefill_token_count": 980,
+                "last_prefill_tokens_per_second": 927.9438944062797,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 59.473554162301646,
+                "init_to_first_token_time_in_second": 1.81783
+              },
+              "language": "en",
+              "targetInput": 1000,
+              "renderedTokens": 979,
+              "promptSha256": "72a436bcb9f82c0bdf34c9ffaf05fe90c4ebd1b18f86e8d1e4f2633ad756a129",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 1.110168082999735,
+              "wallSeconds": 1.743432749999556,
+              "finishReason": null,
+              "answer": "杉プロジェクトの最終記録は以下の通りです。\n\n* **検査期間:** 73日\n* **現場コード:** DT572\n* **最終結果:** 承認",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 1.093097928,
+                "last_prefill_token_count": 993,
+                "last_prefill_tokens_per_second": 922.8645265460601,
+                "last_decode_token_count": 39,
+                "last_decode_tokens_per_second": 58.47835207428068,
+                "init_to_first_token_time_in_second": 3.471827583
+              },
+              "language": "ja",
+              "targetInput": 1000,
+              "renderedTokens": 992,
+              "promptSha256": "a184153ae9bf13af3c7d129f4b67255b299930453f8813fadd94505e280d12a4",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 1.0662847920002605,
+              "wallSeconds": 1.5526294999999664,
+              "finishReason": null,
+              "answer": "雪松项目的最终记录是：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 1.0487765135,
+                "last_prefill_token_count": 993,
+                "last_prefill_tokens_per_second": 962.7497221046681,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 57.61760790410022,
+                "init_to_first_token_time_in_second": 5.178073333
+              },
+              "language": "zh",
+              "targetInput": 1000,
+              "renderedTokens": 992,
+              "promptSha256": "99b324b6f2ddb69837b26eb70f6264fac1f7900d723f48180498923c37a3f901",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 4.144642624999506,
+              "wallSeconds": 4.71557379099977,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates that the inspection window was 73 days, the site code was DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 4.1243254085,
+                "last_prefill_token_count": 3901,
+                "last_prefill_tokens_per_second": 949.9556112602664,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 56.123832283831426,
+                "init_to_first_token_time_in_second": 9.899035041
+              },
+              "language": "en",
+              "targetInput": 3900,
+              "renderedTokens": 3900,
+              "promptSha256": "55cd51fd74d503220903695896c9f83da215a4a01e14d23b1567043a2b4a7232",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 4.097873707999497,
+              "wallSeconds": 6.302120499999546,
+              "finishReason": null,
+              "answer": "## 杉プロジェクトの最終記録の要約\n\n**検査期間:** 73日\n**現場コード:** DT572\n**最終結果:** 承認\n\n**概要:**\n提供された記録は、保管記録00000から保管記録00135までの全記録であり、担当者が別の研修資料を確認して保管棚に戻し、**未処理の項目は一切なかった**ことを示しています。\n\n**杉プロジェクトの最終記録**として、以下の情報が確認されました。\n\n* **検査期間:** 73日\n* **現場コード:** DT572\n*",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 4.079330728,
+                "last_prefill_token_count": 3877,
+                "last_prefill_tokens_per_second": 954.4926976904222,
+                "last_decode_token_count": 128,
+                "last_decode_tokens_per_second": 57.18472879690921,
+                "init_to_first_token_time_in_second": 14.600796875
+              },
+              "language": "ja",
+              "targetInput": 3900,
+              "renderedTokens": 3876,
+              "promptSha256": "e0e68442386e85bc82816059aac075476719aac026e79e316561d7592e6ac5b5",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 4.060400124999433,
+              "wallSeconds": 4.536985332999393,
+              "finishReason": null,
+              "answer": "雪松项目最终记录为：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 4.04214206275,
+                "last_prefill_token_count": 3876,
+                "last_prefill_tokens_per_second": 962.9540228717561,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 58.72759328205272,
+                "init_to_first_token_time_in_second": 20.899356
+              },
+              "language": "zh",
+              "targetInput": 3900,
+              "renderedTokens": 3875,
+              "promptSha256": "7eac34eb488604e652bb3b3bca076c3c7db515e628d590b989823dfac85e0b80",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 21.204807125000116,
+              "wallSeconds": 21.90168204099973,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates that the inspection window was 73 days, the site code was DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 21.169132354000002,
+                "last_prefill_token_count": 15999,
+                "last_prefill_tokens_per_second": 756.5496185442327,
+                "last_decode_token_count": 34,
+                "last_decode_tokens_per_second": 45.85425033404012,
+                "init_to_first_token_time_in_second": 43.032799541
+              },
+              "language": "en",
+              "targetInput": 16000,
+              "renderedTokens": 15998,
+              "promptSha256": "2b9637753f7982d3768c6efaca9d7a07e0fe7341fc9eb4db21732a9bbd9b8956",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 22.02995416700014,
+              "wallSeconds": 24.859784499999478,
+              "finishReason": null,
+              "answer": "## 杉プロジェクトの最終記録の要約\n\n**検査期間:** 73日\n**現場コード:** DT572\n**最終結果:** 承認\n\n**その他の記録について:**\n提供されたデータには、保管記録00000から保管記録00568までの多数の記録が含まれていますが、これらはすべて「担当者は別の研修資料を確認して保管棚に戻した。未処理の項目はなかった。」という内容であり、**無関係な情報**として無視します。\n\n**要約:**\n杉プロジェクトの最終記録は、**検査期間73日、現場",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 21.990744933499997,
+                "last_prefill_token_count": 16001,
+                "last_prefill_tokens_per_second": 728.371460750592,
+                "last_decode_token_count": 128,
+                "last_decode_tokens_per_second": 44.329073413274585,
+                "init_to_first_token_time_in_second": 65.890219625
+              },
+              "language": "ja",
+              "targetInput": 16000,
+              "renderedTokens": 16000,
+              "promptSha256": "ded2129944f140a29d1f83b39d030eeb4f29397f1e74224caf161fd52bf10a21",
+              "correct": true
+            },
+            {
+              "firstContentSeconds": 24.356100750000223,
+              "wallSeconds": 25.04254787500031,
+              "finishReason": null,
+              "answer": "雪松项目最终记录为：**检查周期为73天，工地代码为DT572，最终结果为批准。**",
+              "nativeTiming": {
+                "init_time_in_second": 0.460754041,
+                "time_to_first_token_in_second": 24.3241261015,
+                "last_prefill_token_count": 15997,
+                "last_prefill_tokens_per_second": 658.3268809682237,
+                "last_decode_token_count": 30,
+                "last_decode_tokens_per_second": 40.57217356772607,
+                "init_to_first_token_time_in_second": 93.205176625
+              },
+              "language": "zh",
+              "targetInput": 16000,
+              "renderedTokens": 15996,
+              "promptSha256": "23136af226da57ac313d3a9463b754ac4fadc538b1d477188c8113a21f503df9",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mlxLongReference": {
+    "checkpoint": "mlx-community/gemma-4-E2B-it-4bit",
+    "revision": "238767527555cb75a05732a84dff5d6ba0dd6809",
+    "prefillStep": 512,
+    "mlx": "0.32.4",
+    "mlxLm": "0.32.2",
+    "engineInitSeconds": 2.141721874999348,
+    "peakProcessRssBytes": 3799728128,
+    "samples": [
+      {
+        "language": "en",
+        "renderedTokens": 15999,
+        "promptSha256": "2b9637753f7982d3768c6efaca9d7a07e0fe7341fc9eb4db21732a9bbd9b8956",
+        "firstContentSeconds": 12.725357083000745,
+        "wallSeconds": 13.904044833000626,
+        "decodeTokens": 35,
+        "peakMlxBytes": 3380518678,
+        "answer": "**Project Cedar Final Record Summary:**\n\n* **Inspection Window:** 73 days\n* **Site Code:** DT572\n* **Final Result:** Approved",
+        "correct": true
+      },
+      {
+        "language": "ja",
+        "renderedTokens": 16001,
+        "promptSha256": "ded2129944f140a29d1f83b39d030eeb4f29397f1e74224caf161fd52bf10a21",
+        "firstContentSeconds": 9.572800707999704,
+        "wallSeconds": 14.048417790999338,
+        "decodeTokens": 128,
+        "peakMlxBytes": 3381046998,
+        "answer": "提供された記録は、多数の保管記録（保管記録00000から保管記録00568まで）について、担当者が別の研修資料を確認して保管棚に戻したという作業記録のみで構成されています。\n\n**プロジェクトの最終記録として特定された情報:**\n\n* **最終記録:** 杉プロジェクトの最終記録\n* **検査期間:** 73日\n* **現場コード:** DT572\n* **最終結果:** 承認\n\n**要約:**\n\nこの記録は、**杉プロジェクト**に関する最終記録であり、**検査期間は73日**、**",
+        "correct": true
+      },
+      {
+        "language": "zh",
+        "renderedTokens": 15997,
+        "promptSha256": "23136af226da57ac313d3a9463b754ac4fadc538b1d477188c8113a21f503df9",
+        "firstContentSeconds": 11.230451499999617,
+        "wallSeconds": 12.141864874999555,
+        "decodeTokens": 27,
+        "peakMlxBytes": 3381046998,
+        "answer": "雪松项目最终记录：检查周期为73天，工地代码为DT572，最终结果为批准。",
+        "correct": true
+      }
+    ]
+  },
+  "backendChecks": {
+    "metalArtifactRequestedOnNpu": "Refused before cache creation by model capability precheck.",
+    "coreAiArtifactRequestedOnGpu": "Backend initialization failed with missing decode signature.",
+    "finalCoreAiWarmSmoke": {
+      "backend": "npu",
+      "platform": "macOS-27.3-arm64-arm-64bit",
+      "litertLmNightly": "0.22.0.dev20261223",
+      "model": "gemma-4-E2B-it_coreai_4k_32k.litertlm",
+      "artifactMetadata": {
+        "declaredTextBackends": [
+          "cpu",
+          "gpu",
+          "npu"
+        ],
+        "declaredMaxContext": 32768
+      },
+      "context": 32768,
+      "maxOutputTokens": 128,
+      "peakProcessRssBytes": 3858448384,
+      "engines": [
+        {
+          "cacheFilesPresentAtStart": true,
+          "cacheBytesAfter": 1445883700,
+          "engineInitSeconds": 5.523579833999975,
+          "samples": [
+            {
+              "firstContentSeconds": 0.3513860829998521,
+              "wallSeconds": 0.9922613329999876,
+              "finishReason": null,
+              "answer": "The final record for Project Cedar indicates an inspection window of 73 days, the site code is DT572, and the final result was approved.",
+              "nativeTiming": {
+                "init_time_in_second": 5.523367709,
+                "time_to_first_token_in_second": 0.31915938774999997,
+                "last_prefill_token_count": 980,
+                "last_prefill_tokens_per_second": 3283.3868545492996,
+                "last_decode_token_count": 33,
+                "last_decode_tokens_per_second": 48.33931265484665,
+                "init_to_first_token_time_in_second": 6.326226167
+              },
+              "language": "en",
+              "targetInput": 1000,
+              "renderedTokens": 979,
+              "promptSha256": "72a436bcb9f82c0bdf34c9ffaf05fe90c4ebd1b18f86e8d1e4f2633ad756a129",
+              "correct": true
+            }
+          ]
+        }
+      ]
+    },
+    "observedCoreAiBucketsForLongPrompt": [
+      4096,
+      8192,
+      12288,
+      16384
+    ]
+  }
+}
