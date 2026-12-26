@@ -15,3 +15,19 @@ The Strata Gemma 3 1B IT Metal profile used existing F16 GGUF weights. Before fi
 日本語　Gemma 3 1B の実モデルで、起動中止、生成中止直後の回答、再起動後の回答を三言語で確認しました。中止したターンは会話に保存し、次の推論の入力から除外します。
 
 简体中文　使用 Gemma 3 1B 实际验证三种语言的启动取消、生成取消后的回答和重启后的回答。已取消的轮次保留在会话记录中，后续推理会跳过该轮次。
+
+## LFM3-Omni
+
+| Language | Stop during qualification checks at startup | First response after cancelling generation | First response after restart |
+| --- | --- | --- | --- |
+| EN | Passed | 42 | 58 |
+| JA | Passed | 73 | 64 |
+| zh-CN | Passed | 91 | 85 |
+
+The LFM3-Omni-2B Q4_K_M model and Q8_0 projector used the reviewed b11960 runtime with the native Realtime patch. Fresh media and text qualification completed 1,801.28 seconds with 4,863 successful soak requests, zero failures, clean exit, and exact processor count parity for text, image, audio and video. The managed cancellation cases use text output. [Results](engine-recovery-omni-20261226.json)
+
+The first managed run exposed a gap between saving the interrupted reply and releasing the native slot. A request in that interval received a busy response. Studio now shows the wait and holds the Send button until the slot becomes available. Chromium exercised the localized status, disabled Send, restored Send and draft retention in all three languages using a controlled state fixture.
+
+日本語　LFM3-Omni-2B の実モデルで三言語の中止と再起動後の応答を確認しました。中止した応答の保存後、ネイティブ処理が残る間は送信を待つ表示にしました。
+
+简体中文　使用 LFM3-Omni-2B 实际验证三种语言的取消和重启后回答。取消的回复保存后，如果原生推理仍未释放，界面会提示等待并暂时禁用发送。
