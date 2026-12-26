@@ -67,7 +67,8 @@ class Volume(unittest.TestCase):
             return wrapped
         for code in ["import sys;sys.stdout.write('x'*70000)","import time;time.sleep(10)"]:
             started=time.monotonic()
-            with patch.object(contract.subprocess,'Popen',side_effect=launch(code)):
+            with patch.object(contract.subprocess, 'Popen', side_effect=launch(code)), \
+                 patch.object(contract, 'DISKUTIL_DEADLINE_SECONDS', 1):
                 with self.assertRaises(ValueError):contract._diskutil_info('/dev/disk9s9')
             self.assertIsNotNone(children[-1].poll())
             self.assertLess(time.monotonic()-started,5)

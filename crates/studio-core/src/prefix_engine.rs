@@ -218,7 +218,7 @@ impl Settings {
         let mut verify = self.base(port, key, true)?;
         verify.arg("--verify-only");
         let output = crate::launch::probe(
-            verify, stop, Duration::from_secs(60), "MLX SSD evidence verification timed out",
+            verify, stop, Duration::from_secs(180), "MLX SSD evidence verification timed out",
         ).await?;
         if !output.status.success() {
             return Err(format!(

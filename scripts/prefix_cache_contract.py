@@ -21,6 +21,7 @@ REQUIRED_GATES = {'authentication', 'request_rejection', 'cold', 'restart_hit', 
 
 
 BINDING_SCHEMA = 2
+DISKUTIL_DEADLINE_SECONDS = 15
 
 
 def binding_digest(bound):
@@ -33,7 +34,7 @@ def _diskutil_info(node):
                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
-    output = bytearray(); deadline = time.monotonic()+3
+    output = bytearray(); deadline = time.monotonic() + DISKUTIL_DEADLINE_SECONDS
     try:
         while True:
             remaining = deadline-time.monotonic()

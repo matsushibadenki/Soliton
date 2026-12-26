@@ -9,6 +9,7 @@ from pathlib import Path
 import secrets
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.error
@@ -45,6 +46,10 @@ def main():
     parser.add_argument('--output',required=True,type=Path)
     parser.add_argument('--quota-mib',type=int,default=256)
     parser.add_argument('--port',type=int,default=18082)
+    parser.add_argument('--startup-timeout', type=int, choices=range(1, 601), metavar='SECONDS', default=60,
+                        help='Maximum time to wait for each model load (default: 60)')
+    parser.add_argument('--request-timeout', type=int, choices=range(1, 601), metavar='SECONDS', default=60,
+                        help='Maximum wait for each request (default: 60)')
     parser.add_argument('--preflight',action='store_true')
     parser.add_argument('--require-eviction',action='store_true',help='Require real pressure eviction, retained restart hit and evicted-prefix recomputation')
     args=parser.parse_args()
@@ -70,7 +75,7 @@ def main():
         request=urllib.request.Request(f'http://127.0.0.1:{args.port}'+path,
             headers=headers if authenticate else {},data=None if body is None else json.dumps(body).encode())
         try:
-            with urllib.request.urlopen(request,timeout=60) as reply:return json.load(reply)
+            with urllib.request.urlopen(request,timeout=args.request_timeout) as reply:return json.load(reply)
         except urllib.error.HTTPError as error:
             # Preserve bounded server diagnostics without retrying or forgiving any failure.
             annotate_http_error(error)
@@ -80,7 +85,8 @@ def main():
         worker=subprocess.Popen([str(args.python),str(root/'prefix-cache-http.py'),'--model',str(args.model),
             '--cache-root',str(args.cache_root),'--quota-mib',str(args.quota_mib),'--store-executable',str(args.store_executable),
             '--port',str(args.port),'--qualification-mode'],env=env,stdout=logfile,stderr=logfile,start_new_session=True)
-        for _ in range(200):
+        deadline = time.monotonic() + args.startup_timeout
+        while time.monotonic() < deadline:
             if worker.poll() is not None:raise RuntimeError('Qualification worker failed; inspect private log')
             try:
                 info=request('/health')
@@ -90,13 +96,26 @@ def main():
         raise RuntimeError('Qualification worker readiness timeout')
     def stop():
         nonlocal worker
-        if worker is None:return
+        if worker is None:
+            return
+        child, worker = worker, None
         try:
-            if worker.poll() is None:os.killpg(worker.pid,signal.SIGINT)
-            worker.wait(timeout=15)
+            # Use the same termination signal and deadline as the managed engine.
+            if child.poll() is None:
+                os.killpg(child.pid, signal.SIGTERM)
+            status = child.wait(timeout=8)
         except subprocess.TimeoutExpired:
-            os.killpg(worker.pid,signal.SIGKILL);worker.wait();raise RuntimeError('Worker did not shut down cleanly')
-        finally:worker=None
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait()
+            raise RuntimeError('Worker did not stop after SIGTERM')
+        try:
+            os.killpg(child.pid, 0)
+        except ProcessLookupError:
+            if status not in (0, -signal.SIGTERM):
+                raise RuntimeError(f'Worker exited with status {status}')
+        else:
+            os.killpg(child.pid, signal.SIGKILL)
+            raise RuntimeError('Worker descendants survived SIGTERM')
     prompt='The fictional code word is soliton. '*20+'What is the code word? Answer briefly.'
     body=dict(model='default_model',messages=[dict(role='user',content=prompt)],temperature=0,seed=0,max_tokens=16)
     arithmetic=dict(body,messages=[dict(role='user',content='What is 2 + 2? Answer with only the number.')])
@@ -261,7 +280,7 @@ def main():
         # Recompute all content identities after the soak, without model allocation.
         checked=subprocess.run([str(args.python),str(root/'prefix-cache-http.py'),'--model',str(args.model),
             '--cache-root',str(args.cache_root),'--quota-mib',str(args.quota_mib),'--store-executable',str(args.store_executable),
-            '--qualification-mode','--verify-only'],env=env,capture_output=True,check=True,timeout=60)
+            '--qualification-mode','--verify-only'],env=env,capture_output=True,check=True,timeout=args.startup_timeout)
         final_binding=json.loads(checked.stdout)
         if final_binding['identity']!=identity or final_binding['cache_binding']!=original['cache_binding']:raise RuntimeError('Model/runtime/volume changed during qualification')
         report=dict(result='preflight' if args.preflight else 'passed',identity=identity,profile=PROFILE,binding_schema=original['binding_schema'],cache_binding=original['cache_binding'],cache_device_observed=original['cache_device_observed'],cache_device_observed_end=final_binding['cache_device_observed'],
@@ -271,7 +290,15 @@ def main():
             publish_evidence(args.output, report, identity, args.quota_mib * 1024**2)
         print(json.dumps(report),flush=True)
     finally:
-        stop();logfile.close()
+        failed = sys.exc_info()[0] is not None
+        try:
+            stop()
+        except Exception as cleanup_error:
+            if not failed:
+                raise
+            print(f'Qualification cleanup: {cleanup_error}', file=sys.stderr)
+        finally:
+            logfile.close()
 
 
 if __name__=='__main__':main()
