@@ -47,3 +47,23 @@ The controller now distinguishes an inventory timeout from other fingerprint err
 日本語　Gemma 2 2B で三言語の復旧を確認しました。MPS設定が資格確認時と異なる場合は起動を拒否し、診断に構成不一致の理由を表示します。
 
 简体中文　使用 Gemma 2 2B 验证了三种语言的恢复。MPS 设置与资格验证时不一致会阻止启动，诊断会显示具体原因。
+
+## MLX SSD
+
+| Language | Stop during evidence verification at startup | First response after cancelling generation | First response after restart |
+| --- | --- | --- | --- |
+| EN | Passed | 42 | 58 |
+| JA | Passed | 73 | 64 |
+| zh-CN | Passed | 91 | 85 |
+
+The managed MLX SSD profile used Gemma 2 2B IT 4-bit, MLX-LM 0.32.0, a 512-token context and a separate 256 MiB cache. The fresh qualification passed 12 gates in 1,800.191 seconds with 1,988 successful requests, zero failures and zero sampled RSS growth. The gates included restart reuse, disconnect recovery and context admission. The separate optional eviction-pressure workload was outside this run. [Results](engine-recovery-mlx-ssd-20261226.json)
+
+On this busy Mac, an earlier run exceeded the volume inspection deadline after restarting. The volume lookup now allows up to 15 seconds, and the abortable Rust verification allows up to 180 seconds. The qualification script uses the managed engine's SIGTERM and checks that the worker group exits. File, volume, cache and qualification validation remained active during the run.
+
+日本語　Gemma 2 2B と256 MiBの独立キャッシュで三言語の中止と復旧が通過しました。再起動時のボリューム確認に必要な待機時間を確保し、停止後に子プロセスが残らないことを確認しました。
+
+简体中文　使用 Gemma 2 2B 和独立的 256 MiB 缓存通过了三种语言的取消及恢复验证。为重启时的卷检查留出所需时间，并确认停止后没有残留子进程。
+
+## Scope
+
+All 12 engine and language combinations passed through the isolated Studio gateway. Chromium covered the trilingual engine settings and used a fixture to check the new Omni waiting state. The reported startup cancellation stage depends on each profile. Strata and vLLM stopped a worker during startup, while Omni and MLX SSD stopped during preflight verification. This run did not use the packaged native UI for the real-model cases.

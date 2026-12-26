@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | 🟢 [Done] | Rust が5エンジンの切替と会話を管理。実験用 PHOTON で二版のテキストを照合し、原文を開ける。 | Rust manages five engines and shared conversations. Experimental PHOTON can compare two text revisions and reopen evidence. | Rust 管理五种引擎及共享会话。实验性 PHOTON 可对比两个文本版本并打开原文依据。 |
 | 1 · 🟢 [Done] | 5エンジン共通の起動前診断、設定欄への移動、修正後の再確認。 | Shared preflight diagnostics, direct access to the affected setting and rechecks across five engines. | 五种引擎共用启动前诊断、设置项定位与修复后复查。 |
-| 1b · 🟠 [Next] | 実モデル別に中止・再起動後の最初の応答まで検証する。 | Verify the first response after cancellation and restart for each real model profile. | 逐项验证真实模型取消和重启后的首次回答。 |
+| 1b · 🟢 [Done] | 4エンジンの実モデルで中止と再起動後の応答を三言語で確認。 | Verified cancellation and replies after restart with real models across four engines and three languages. | 使用四种引擎的真实模型验证了三种语言的取消及重启后回答。 |
 | 2 · 🟠 [Next] | PDF・HTML の試作を本体で再検証し、原本・版・位置を Rust で管理する。 | Reproduce the PDF and HTML prototype against the current main branch. Bind original files, revisions and positions in Rust. | 在主线复验 PDF 和 HTML 原型，由 Rust 管理原件、版本与位置。 |
 | 3 · 🟠 [Next] | 未知の発行元で期間・分母の照合を検証し、正しい根拠を開くまでの時間を短縮する。 | Test periods and denominators on unseen publishers and reduce time to open correct evidence. | 使用新发布机构的资料验证统计期与分母，缩短定位正确依据的时间。 |
 | 🔴 [Later] | 根拠付き変更説明、中間版、画像資料、新しい実行環境を順に評価する。 | Evaluate cited change explanations, intermediate revisions, scanned pages and additional runtimes. | 后续评估带出处的变更说明、中间版本、扫描件及新运行环境。 |
@@ -32,7 +32,7 @@
 - 🟢 [Done] Strata Gemma 3 1B IT passed startup cancellation, generation cancellation and the next response after restart in all three languages through the headless gateway. Studio keeps the interrupted exchange in history and skips it when building subsequent model input. [Real-model checks](evaluation/engine-recovery-20261226.md)
 - 🟢 [Done] LFM3-Omni-2B passed recovery in all three languages after renewed media and text qualification. Studio exposes native slot recovery after a cancelled chat and retains the new draft while sending is paused. [Real-model checks](evaluation/engine-recovery-20261226.md)
 - 🟢 [Done] vLLM-Apple with qualified Gemma 2 2B and MLX-LM 0.32.2 passed the real-model recovery checks in all three languages. The launch diagnostic identifies evidence mismatch, expiry and context limits separately. [Real-model checks](evaluation/engine-recovery-20261226.md)
-- 🟠 [Next] Repeat recovery with qualified MLX SSD weights. The [switching and history tests](../scripts/engines-smoke.mjs) use fixtures. Check cancellation during loading and generation, the following response, retained history and cleanup of owned processes. Record native Tauri and browser results separately.
+- 🟢 [Done] MLX SSD passed startup and generation cancellation, the next response after restart, history retention and owned-process cleanup in all three languages with newly qualified Gemma 2 2B. The four real-model profiles completed all 12 engine and language cases through the isolated Studio gateway. ⭕️ [Pending] Repeat the real-model recovery matrix through the packaged native UI. [Real-model checks](evaluation/engine-recovery-20261226.md)
 
 **2. 原文を開くまで**　[現行の二版添付](../crates/studio-core/src/photon.rs) は各 2,048 バイトまでの UTF-8 テキストを会話に保存する。[試作の取り込み処理](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) は一部の見出しを文字列で判定する。発行元別の規則を増やす前に、行・列・結合セル・脚注の位置と、期間・単位・分母の解釈を分離する。
 
