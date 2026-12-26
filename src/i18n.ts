@@ -385,6 +385,7 @@ const english = {
     inferenceInterrupted: "The response was interrupted. You can send a follow-up to continue.",
     chatTemplateRejected: "This model cannot format the conversation. Start a new conversation or choose a compatible model.",
     conversationChanged: "The active conversation changed. Review the current conversation before sending again.",
+    omniBusy: "Waiting for Omni to release its inference slot…",
     generationInProgress: "Wait for the current generation or engine operation to finish, then try again.",
     connecting: "Connecting to Studio…",
     connectionError:
@@ -780,6 +781,7 @@ export const words = {
     inferenceInterrupted: "応答が途中で中断されました。続けるには、追加のメッセージを送信してください。",
     chatTemplateRejected: "このモデルは現在の会話形式に対応していません。新しい会話を始めるか、対応するモデルを選んでください。",
     conversationChanged: "表示中の会話が切り替わりました。現在の会話を確認してから、もう一度送信してください。",
+    omniBusy: "Omniの処理が終わるまでお待ちください…",
     generationInProgress: "現在の生成やエンジンの処理が終わってから、もう一度お試しください。",
     connecting: "Studioに接続中…",
     connectionError:
@@ -1165,6 +1167,7 @@ export const words = {
     inferenceInterrupted: "回复中途断开。您可以发送后续消息继续对话。",
     chatTemplateRejected: "此模型不支持当前对话格式。请开始新对话或选择兼容的模型。",
     conversationChanged: "当前对话已切换。请确认当前对话后重新发送。",
+    omniBusy: "正在等待 Omni 释放推理资源…",
     generationInProgress: "请等待当前生成或引擎操作结束，然后重试。",
     connecting: "正在连接Studio…",
     connectionError: "Studio不可用。请在端口8080启动Rust服务器。",

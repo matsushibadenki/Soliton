@@ -188,6 +188,7 @@ const imageInputWords = {
 };
 type Snapshot = {
   engineExit?: string | null;
+  omniBusy?: boolean;
   inklingVision?: boolean;
   strataTextContext?: number | null;
   engineSession?: string;
@@ -791,7 +792,7 @@ function App() {
       (snapshot.settings.engine === "vllmApple" && snapshot.settings.vllm.backend === "mlx_lm" &&
         Boolean(snapshot.settings.vllm.ssdPersistence
           ? snapshot.settings.vllm.ssdEvidence : snapshot.settings.vllm.evidence)));
-  const canCheckBudget = snapshot?.status === "ready" && (canAttachMedia || canCheckTextBudget);
+  const canCheckBudget = snapshot?.status === "ready" && !snapshot.omniBusy && (canAttachMedia || canCheckTextBudget);
   const budgetKey = () => JSON.stringify([
     budgetConversation, snapshot?.engineSession, settings.maxTokens, draftText, mediaDraft, fileRevisionSet,
     messages.map(message => [message.role, message.content, message.attachments]),
@@ -908,6 +909,7 @@ function App() {
       (photonPreview && shownBudget?.fits === false) ||
       busy ||
       snapshot?.document.generating ||
+      snapshot?.omniBusy ||
       snapshot?.status !== "ready"
     )
       return;
@@ -1990,6 +1992,8 @@ function App() {
             </output>}
           </div>
         )}
+        {snapshot?.omniBusy && !busy && !snapshot.document.generating &&
+          <div className="chat-budget" role="status">{t.omniBusy}</div>}
         <form
           className="composer"
           onSubmit={(e) => {
@@ -2047,9 +2051,10 @@ function App() {
               className="primary send-circle"
               aria-label={t.send}
               aria-keyshortcuts="Meta+Enter"
-              title={`${t.send} (⌘↩)`}
+              title={snapshot?.omniBusy ? t.omniBusy : `${t.send} (⌘↩)`}
               disabled={
                 status !== "ready" ||
+                snapshot?.omniBusy ||
                 (photonPreview && shownBudget?.fits === false) ||
                 readingPromptFiles ||
                 editingRevisions ||

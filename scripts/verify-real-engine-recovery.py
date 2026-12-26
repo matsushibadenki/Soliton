@@ -12,6 +12,8 @@ import time
 
 gateway = runpy.run_path(str(Path(__file__).with_name("compare-managed-mlx-ssd.py")))["gateway"]
 STATE = "/studio/state"
+ACTION = "/studio/action"
+START_TIMEOUT = 360
 CASES = {
     "en": ("Count from 1 to 300, separating numbers with commas.", "Reply only with the number {}."),
     "ja": ("1から300まで、数字をカンマで区切って順に書いてください。", "数字の{}だけを返してください。"),
@@ -49,9 +51,14 @@ def children(pid):
 def stop_during_startup(api, fields):
     before = time.monotonic()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        request = pool.submit(api.action, "start", **fields)
-        starting = wait_for(api, lambda state: state["status"] == "starting",
-                            "Engine never reported startup")
+        request = pool.submit(api.api, ACTION, {"action": "start", **fields}, timeout=START_TIMEOUT)
+
+        def is_starting(state):
+            if request.done():
+                request.result()
+            return state["status"] == "starting"
+
+        starting = wait_for(api, is_starting, "Engine never reported startup")
         owned = children(api.pid)
         api.action("stop")
         try:
@@ -70,16 +77,17 @@ def stop_during_startup(api, fields):
 
 
 def start(api, fields):
-    api.action("start", **fields)
+    api.api(ACTION, {"action": "start", **fields}, timeout=START_TIMEOUT)
+
     def ready(state):
         if state["status"] == "offline":
             raise RuntimeError("Engine exited during startup: " + str(state["logs"][-4:]))
         return state["status"] == "ready"
-    return wait_for(api, ready, "Engine did not reach readiness", seconds=180)
+    return wait_for(api, ready, "Engine did not reach readiness", seconds=START_TIMEOUT)
 
 
 def stream(api, prompt, limit, interrupt=False):
-    connection = HTTPConnection("127.0.0.1", api.port, timeout=60)
+    connection = HTTPConnection("127.0.0.1", api.port, timeout=240)
     chunks = []
     try:
         connection.request("POST", "/studio/chat", json.dumps({
@@ -119,7 +127,7 @@ def verify(args, settings, report):
             desired["language"] = language
             api.action("settings", settings=desired)
             # Bind the same selection a Studio Start click submits.
-            choices = api.action("engineChoices")
+            choices = api.api(ACTION, {"action": "engineChoices"}, timeout=START_TIMEOUT)
             issue = choices["issue"]
             assert not issue or not issue["blocking"], issue
             fields = {"engine": desired["engine"], "model": args.launch_model,
@@ -132,6 +140,9 @@ def verify(args, settings, report):
                                  and state["requests"] and state["requests"][-1]["status"] == "cancelled",
                                  "Generation did not finish cancellation")
             assert cancelled["document"]["messages"][-1]["content"].startswith(partial)
+            if desired["engine"] == "lfm3Omni":
+                wait_for(api, lambda state: state.get("omniBusy") is False,
+                         "Omni did not release its native slot")
             next_code = ("42", "73", "91")[index]
             answer = stream(api, short_prompt.format(next_code), 16).strip()
             assert answer == next_code, (language, "following cancellation", answer)

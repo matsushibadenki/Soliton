@@ -786,6 +786,7 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool, stop_
     let storage =
         std::env::temp_dir().join(format!("omni-chat-cancel-{}.json", uuid::Uuid::new_v4()));
     let studio = Arc::new(Studio::new(PathBuf::new(), 8080).with_storage(storage.clone()));
+    studio.settings.write().await.engine = engine::Engine::Lfm3Omni;
     let mut tracker = inference::Tracker::new("chat", "test");
     tracker.begin_gateway(std::time::Instant::now());
     let original = {
@@ -884,6 +885,9 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool, stop_
     .await
     .unwrap();
     assert_eq!(studio.active_requests.load(Ordering::SeqCst), 1);
+    let recovering = studio.snapshot().await;
+    assert_eq!(recovering["omniBusy"], true);
+    assert_eq!(recovering["document"]["generating"], false);
     let saved: Value = serde_json::from_slice(&tokio::fs::read(&storage).await.unwrap()).unwrap();
     assert_eq!(saved["document"]["generating"], false);
     assert_eq!(
@@ -939,6 +943,7 @@ async fn check_cancelled_omni_chat(break_stream: bool, late_content: bool, stop_
     tokio::time::timeout(Duration::from_secs(3), wait_until_released())
         .await
         .unwrap();
+    assert_eq!(studio.snapshot().await["omniBusy"], false);
     {
         let mut doc = studio.document.write().await;
         assert!(!doc.generating);

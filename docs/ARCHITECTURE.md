@@ -61,6 +61,8 @@ Stop is available during startup. Python and SSD verification processes are stop
 
 An interrupted chat remains visible in the conversation. Later Studio requests and their token previews omit the interrupted user and assistant pair, so the next prompt starts from completed turns. External API clients continue to supply their histories.
 
+Omni can retain the native inference slot while a disconnected stream finishes. The gateway reports this as `omniBusy` even after the interrupted transcript has been saved. Studio waits for the slot before submitting another chat or token count. Stop remains available during this wait.
+
 ### Planned document changes
 
 1. **Separate evidence from rendering.** The [PDF and HTML prototype](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) filters some pages by literal titles and prepares table text in the WebView. Its PDF path passes base64 data through state actions. Move original bytes and position maps into bounded Rust-managed storage. Bind the original digest, extractor version, extracted text digest, revision and byte ranges to a conversation. Resolve ranges to page regions or cells and linked notes. Invalidate on replacement, reordering or incompatible extraction. Preserve the existing small-text state on migration. Send only handles, visible excerpts and highlight coordinates to windows. Use Rust/wgpu for heavy rendering if needed.
