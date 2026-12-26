@@ -110,23 +110,13 @@ impl RevisionSet {
             .map(|range| serde_json::from_value(range.clone()).ok()).collect::<Option<_>>()?;
         let revision = ranges.first()?.revision;
         let file = self.files.get(revision.checked_sub(1)? as usize)?.as_ref()?;
-        let digest = hash_text(&file.text);
-        let (mut end, mut shown) = (0, 0);
+        let ranges = verify_source_ranges(&self.id, revision, &file.text, ranges)?;
+        let mut end = 0;
         let mut pieces = Vec::with_capacity(ranges.len() * 2 + 1);
-        for range in ranges {
-            if range.record != self.id || range.revision != revision || range.sha256 != digest
-                || range.start_byte < end || range.start_byte >= range.end_byte
-            {
-                return None;
-            }
-            let before = file.text.get(end..range.start_byte)?;
-            let matched = file.text.get(range.start_byte..range.end_byte)?;
-            shown += matched.len();
-            if shown > 1024 {
-                return None;
-            }
-            pieces.push(serde_json::json!({"text": before, "match": false}));
-            pieces.push(serde_json::json!({"text": matched, "match": true}));
+        for evidence in ranges {
+            let range = evidence.range;
+            pieces.push(serde_json::json!({"text": &file.text[end..range.start_byte], "match": false}));
+            pieces.push(serde_json::json!({"text": evidence.excerpt, "match": true}));
             end = range.end_byte;
         }
         pieces.push(serde_json::json!({"text": &file.text[end..], "match": false}));
@@ -194,6 +184,12 @@ mod revision_tests {
             "record":id,"revision":2,"sha256":hash_text(current),
             "startByte":"現行。\n".len(),"endByte":current.len()-1,
         }]});
+        let submitted = EvidenceInput::from_content(&content.to_string()).unwrap();
+        let mut invalid = old_range.clone();
+        invalid["ranges"][0]["startByte"] = json!(1); // Inside the first UTF-8 character.
+        assert!(submitted.verify(&invalid["ranges"]).is_none());
+        assert!(set.open(&invalid).is_none());
+        assert!(submitted.verify(&old_range["ranges"]).is_some());
         let opened = set.open(&old_range).unwrap();
         assert_eq!(opened["name"], "current.txt");
         assert_eq!(opened["pieces"], json!([
@@ -289,25 +285,37 @@ impl EvidenceInput {
         }
         let revision = ranges.first()?.revision;
         let source = self.sources.iter().find(|source| source.revision == revision)?;
-        let digest = hash_text(&source.text);
-        let (mut end, mut size) = (0, 0);
-        let mut excerpts = Vec::with_capacity(ranges.len());
-        for range in ranges {
-            if range.record != self.record || range.revision != revision || range.sha256 != digest
-                || range.start_byte < end || range.start_byte >= range.end_byte
-            {
-                return None;
-            }
-            let excerpt = source.text.get(range.start_byte..range.end_byte)?.to_owned();
-            size += excerpt.len();
-            if size > 1024 {
-                return None;
-            }
-            end = range.end_byte;
-            excerpts.push(EvidenceExcerpt { range, excerpt });
-        }
-        Some(excerpts)
+        verify_source_ranges(&self.record, revision, &source.text, ranges)
     }
+}
+
+fn verify_source_ranges(
+    record: &str,
+    revision: u32,
+    text: &str,
+    ranges: Vec<EvidenceRange>,
+) -> Option<Vec<EvidenceExcerpt>> {
+    if !(1..=8).contains(&ranges.len()) {
+        return None;
+    }
+    let digest = hash_text(text);
+    let (mut end, mut size) = (0, 0);
+    let mut excerpts = Vec::with_capacity(ranges.len());
+    for range in ranges {
+        if range.record != record || range.revision != revision || range.sha256 != digest
+            || range.start_byte < end || range.start_byte >= range.end_byte
+        {
+            return None;
+        }
+        let excerpt = text.get(range.start_byte..range.end_byte)?;
+        size += excerpt.len();
+        if size > 1024 {
+            return None;
+        }
+        end = range.end_byte;
+        excerpts.push(EvidenceExcerpt { range, excerpt: excerpt.to_owned() });
+    }
+    Some(excerpts)
 }
 
 pub(crate) fn revalidate_transcript_evidence(messages: &mut [crate::Message]) {

@@ -161,6 +161,8 @@ Mask measurements for semantic matching, then check the original values. Target 
 简体中文　在三维 PHOTON 的初版和当前版栏中添加 UTF-8 文本文件，可交换版本顺序。通过回答中的「打开原文」查看高亮依据。重新选择修改后的文件会移除旧依据，下次提问使用新文本。
 
 - 🟢 [Done] Verified the attachment flow in Chromium in English, Japanese and Simplified Chinese, including swapping the two files, reselecting a changed file with the same name, reopening after a refresh and showing the new excerpt. The authenticated gateway verifies budget parity, rejects stale range requests and opens four linked spans in a single original.
+- 🟢 [Done] 回答の根拠と原文ビューアーで、版・本文ハッシュ・UTF-8 範囲の検証を共有。 / Answer citations and the source reader share revision, source hash and UTF-8 range validation. / 回答引用与原文查看器共用版本、原文哈希和 UTF-8 范围校验。
+
 - 次に元 HTML の行グループ、列見出し、結合セル、印刷形式の脚注番号を追跡し、PDF はページとテキスト位置を保持する。表と脚注の両方が必要なら両方を示す。実際の公開資料で、版の入れ替え、番号の重複、脚注欠落、原文更新、キャンセル後の別会話を検証する。[元 HTML 評価](evaluation/photon-original-html-20261214.json) · [GovInfo](evaluation/photon-govinfo-revisions-20261215.json)
 - 完了条件は、三言語の Studio と認証付き API で回答と対象版が一致し、Studio で開く箇所が正解の原文と一致すること。入力予算のプレビュー、上限超過、履歴の分離、既存クライアントの応答形式も確認する。
 
