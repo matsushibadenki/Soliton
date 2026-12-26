@@ -232,6 +232,11 @@ pub(crate) fn inspect_config_value(path: &Path, root: &Path, value: &Value) -> C
     info.selectable = info.usable();
     info
 }
+pub(crate) fn python_exists(python: &Path) -> bool {
+    python.is_file() || (python.components().count() == 1 && std::env::var_os("PATH").is_some_and(|paths|
+        std::env::split_paths(&paths).any(|dir| dir.join(python).is_file())))
+}
+
 pub(crate) fn configs(root: &Path) -> Vec<ConfigInfo> {
     let mut paths: Vec<_> = [root.to_path_buf(), root.join("engine")]
         .into_iter()
@@ -317,9 +322,7 @@ impl Studio {
             && self.memory_bytes.is_some_and(|bytes| bytes >= native_gguf::MIN_MEMORY_BYTES);
         let server = crate::strata_terminal_root(Path::new(&settings.strata_root)).join("serve/server.py");
         let python = Path::new(&settings.python);
-        let runtime = server.is_file() && (python.is_file() ||
-            (python.components().count() == 1 && std::env::var_os("PATH").is_some_and(|paths|
-                std::env::split_paths(&paths).any(|dir| dir.join(python).is_file()))));
+        let runtime = server.is_file() && python_exists(python);
         for c in &mut found {
             c.selectable &= if native_gguf::Profile::from_backend(&c.backend).is_some() {
                 native_supported

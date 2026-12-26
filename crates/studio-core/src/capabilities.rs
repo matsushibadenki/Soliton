@@ -202,6 +202,9 @@ pub(crate) fn inventory(
 impl crate::Studio {
     pub(crate) async fn engine_choices(&self) -> Value {
         let settings = self.settings.read().await.clone();
+        use crate::launch::Issue;
+        let launch_key = crate::launch::key(&settings);
+        let mut issue = crate::launch::prerequisite(&settings);
         let mut configs = Vec::new();
         let mut models = Vec::new();
         let mut custom = None;
@@ -215,6 +218,9 @@ impl crate::Studio {
         match settings.engine {
             Engine::Strata => {
                 configs = self.selectable_strata_configs(&settings).await;
+                if issue.is_none() && !settings.mock && !configs.iter().any(|c| c.path == settings.config) {
+                    issue = Some(Issue::new("config", "config"));
+                }
                 for config in &configs {
                     if let Some(model) = strata_model(config) {
                         let setup = match model {
@@ -243,6 +249,19 @@ impl crate::Studio {
             }
             Engine::Photon => {
                 let (reader, chats) = tokio::join!(crate::photon::reader_available(&settings), crate::photon::chat_profiles(&settings));
+                if issue.is_none() {
+                    use crate::photon::{selected, MODEL, CONTEXT_MODEL};
+                    issue = match selected(&settings) {
+                        MODEL | CONTEXT_MODEL if !reader => Some(Issue::new(
+                            if settings.photon_cpu { "torch" } else { "mlx" }, "python")),
+                        CONTEXT_MODEL if !crate::photon::context_available(&settings) =>
+                            Some(Issue::new("reader", "")),
+                        MODEL | CONTEXT_MODEL => None,
+                        id if !chats.iter().any(|chat| chat.path == id) =>
+                            Some(Issue::new("chat", "photonChatDirectory")),
+                        _ => None,
+                    };
+                }
                 for chat in chats {
                     configured.push(json!({"model":chat.path,"selected":chat.path == settings.photon_model,
                         "task":"text","engine":crate::photon::chat_backend(&settings),"setup":"photonChat","context":chat.context,
@@ -259,10 +278,10 @@ impl crate::Studio {
                     }
                 }
             }
-            Engine::VllmApple => {
+            Engine::VllmApple if issue.is_none() => {
                 let path = Path::new(&settings.vllm.model);
-                if crate::vllm_inspect::inspect_profile(&settings.vllm).await
-                    .is_ok_and(|inspection| inspection.runnable) {
+                let inspection = crate::vllm_inspect::inspect_profile(&settings.vllm).await;
+                if inspection.as_ref().is_ok_and(|i| i.runnable) {
                     match (settings.vllm.backend.as_str(), mlx_model(path)) {
                         ("mlx_lm", Some(model)) => include("mlx", model),
                         (backend, _) => {
@@ -274,15 +293,28 @@ impl crate::Studio {
                             }
                         }
                     }
+                } else {
+                    // Unverified profiles can still be launched through the daemon's own checks.
+                    let evidence = if settings.vllm.ssd_persistence { "ssdEvidence" } else { "evidence" };
+                    issue = Some(match inspection.as_ref().map(|i| i.reason.as_str()) {
+                        Ok("unverified") => Issue::advisory("unverified", evidence),
+                        Ok(reason) if reason.starts_with("evidence_") => Issue::new("qualification", evidence),
+                        Ok("architecture_unsupported") => Issue::new("architecture_unsupported", "model"),
+                        Ok("model_memory_budget") => Issue::new("model_memory_budget", "model"),
+                        _ => Issue::advisory("inspection_failed", "executable"),
+                    });
                 }
             }
-            Engine::MlxPrefix => {
-                if mlx_model(Path::new(&settings.prefix_cache.model)) == Some("Gemma 2 2B")
-                    && settings.prefix_cache.command(18082, &uuid::Uuid::new_v4().to_string()).await.is_ok() {
+            Engine::MlxPrefix if issue.is_none() => {
+                if mlx_model(Path::new(&settings.prefix_cache.model)) != Some("Gemma 2 2B") {
+                    issue = Some(Issue::new("gemma2", "model"));
+                } else if settings.prefix_cache.command(18082, &uuid::Uuid::new_v4().to_string()).await.is_ok() {
                     include("ssd", "Gemma 2 2B");
+                } else {
+                    issue = Some(Issue::new("qualification", "evidence"));
                 }
             }
-            Engine::Lfm3Omni => {
+            Engine::Lfm3Omni if issue.is_none() => {
                 let omni = settings.omni;
                 let verified = tokio::task::spawn_blocking(move || {
                     let identity = omni.verify().ok()?;
@@ -291,10 +323,14 @@ impl crate::Studio {
                 if let Some(voice) = verified {
                     include("media", "LFM3-Omni-2B");
                     if voice { include("voice", "LFM3-Omni-2B"); }
+                } else {
+                    issue = Some(Issue::new("qualification", "evidence"));
                 }
             }
+            _ => {}
         }
-        json!({"engine":settings.engine,"configs":configs,"models":models,"custom":custom,"configured":configured})
+        json!({"engine":settings.engine,"configs":configs,"models":models,"custom":custom,
+            "configured":configured,"launchKey":launch_key,"issue":issue})
     }
 }
 

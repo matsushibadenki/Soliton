@@ -81,7 +81,7 @@ pub(crate) async fn action(
             } else if let Some(config) = v.get("strataConfig") {
                 match (config.as_str(), v["mock"].as_bool()) {
                     (Some(config), Some(mock)) => Some(LaunchSelection {
-                        engine: engine::Engine::Strata, model: config.into(), mock: Some(mock),
+                        engine: engine::Engine::Strata, model: config.into(), mock: Some(mock), launch_key: None,
                     }),
                     _ => return error(StatusCode::BAD_REQUEST, "Invalid Strata selection"),
                 }
@@ -209,7 +209,7 @@ pub(crate) async fn action(
                     && catalog::valid_directories(&settings.model_directories)
                     && settings.metal_memory.valid(s.memory_bytes)
                     && settings.vllm.valid()
-                    && (settings.engine != engine::Engine::Lfm3Omni || settings.omni.valid())
+                    && settings.omni.valid_draft()
                     && settings.prefix_cache.valid() =>
             {
                 let _lifecycle = s.lifecycle.lock().await;

@@ -28,6 +28,11 @@ impl Default for Settings {
         }
     }
 }
+pub(crate) const RUNTIME_FILES: [&str; 4] = [
+    "prefix-cache-http.py", "prefix_cache_contract.py",
+    "prefix_cache_roundtrip_support.py", "prefix_cache_writes.py",
+];
+
 impl Settings {
     /// Control-plane inspection/maintenance; the qualified worker and its executable are unchanged.
     pub fn storage(&self, trim: bool) -> std::io::Result<Value> {
@@ -128,11 +133,7 @@ impl Settings {
         for file in [
             Path::new(&self.python).to_path_buf(),
             Path::new(&self.store_executable).to_path_buf(),
-            Path::new(&self.runtime_dir).join("prefix-cache-http.py"),
-            Path::new(&self.runtime_dir).join("prefix_cache_contract.py"),
-            Path::new(&self.runtime_dir).join("prefix_cache_roundtrip_support.py"),
-            Path::new(&self.runtime_dir).join("prefix_cache_writes.py"),
-        ] {
+        ].into_iter().chain(RUNTIME_FILES.map(|name| Path::new(&self.runtime_dir).join(name))) {
             if !file.is_file() {
                 return Err(format!(
                     "MLX SSD required file not found: {}",

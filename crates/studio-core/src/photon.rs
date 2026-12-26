@@ -440,7 +440,7 @@ pub(crate) fn command(
     Ok(cmd)
 }
 
-fn reader_files_present(root: &Path) -> bool {
+pub(crate) fn reader_files_present(root: &Path) -> bool {
     ["studio_worker.py", "photon.py", "run.py", "document_reading.py", "numeric_evidence.py",
      "checkpoints/long-reading-fp16.safetensors"].iter().all(|file| root.join(file).is_file())
 }

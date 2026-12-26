@@ -102,6 +102,12 @@ const ORIGINAL_RUNTIME_HASH: &str =
     "3d573493c4ff356474c6a6e874fb5e38799af62f4c05682e07a7c78d8e60ea2e";
 
 impl Settings {
+    // Save one path at a time. Only the full valid()/verify() contract can launch.
+    pub(crate) fn valid_draft(&self) -> bool {
+        self.context <= 4096 && [&self.runtime_dir, &self.model, &self.projector,
+            &self.media_root, &self.evidence, &self.realtime_evidence].iter()
+            .all(|s| s.len() <= 4096 && !s.contains('\0'))
+    }
     pub fn valid(&self) -> bool {
         (1..=4096).contains(&self.context)
             && [

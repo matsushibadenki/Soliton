@@ -1,6 +1,7 @@
 mod allocation_report;
 mod backend_budget;
 mod capabilities;
+mod launch;
 pub mod model_compatibility;
 pub mod catalog;
 pub mod conversations;
@@ -112,11 +113,13 @@ struct LaunchSelection {
     engine: engine::Engine,
     model: String,
     mock: Option<bool>,
+    #[serde(rename = "launchKey")]
+    launch_key: Option<String>,
 }
 
 impl LaunchSelection {
     fn validate(&self, settings: &Settings) -> Result<(), String> {
-        if self.engine != settings.engine {
+        if self.engine != settings.engine || self.launch_key.as_ref().is_some_and(|key| key != &launch::key(settings)) {
             return Err(MODEL_SELECTION_CHANGED.into());
         }
         let configured = match self.engine {
@@ -136,6 +139,9 @@ impl LaunchSelection {
             }
         };
         if self.model != configured { return Err(MODEL_SELECTION_CHANGED.into()); }
+        if self.launch_key.is_some() && launch::prerequisite(settings).is_some() {
+            return Err(MODEL_SELECTION_CHANGED.into());
+        }
         Ok(())
     }
 }
