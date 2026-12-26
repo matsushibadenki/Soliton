@@ -167,7 +167,9 @@ pub(crate) fn gemma3_output_reservation(body: &Value) -> Option<u64> {
     body["max_tokens"].as_u64().filter(|&n| n > 0)
 }
 
-pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Result<(PathBuf, &'static str), String> {
+pub(crate) async fn verify(
+    profile: Profile, artifacts: &Artifacts<'_>, stop: tokio::sync::watch::Receiver<()>,
+) -> Result<(PathBuf, &'static str), String> {
     if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
         return Err(format!("{} requires Apple Silicon", profile.name()));
     }
@@ -175,22 +177,27 @@ pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Resul
     let model = PathBuf::from(artifacts.model);
     let projector = artifacts.projector.map(PathBuf::from);
     tokio::task::spawn_blocking(move || {
+        let check = || crate::check_launch_cancelled(&stop);
+        check()?;
         let root = executable
             .parent()
             .ok_or("Missing llama.cpp runtime directory")?
             .canonicalize()
             .map_err(|e| e.to_string())?;
         let release = crate::native_runtime::verify_runtime(&root)?;
+        check()?;
         if let Some(projector) = projector {
-            verify_file(
+            verify_file_cancellable(
                 &projector,
                 "5a72e0b6e2bef13c3f455f4edb85df0c752b92ff76ab46af879eae088163efe6",
                 Some(INKLING_PROJECTOR_BYTES),
+                &check,
             )?;
         }
         let (hash, bytes) = profile.weights();
-        verify_file(&model, hash, Some(bytes))
-            .map_err(|e| format!("{} weights: {e}", profile.name()))?;
+        let verified = verify_file_cancellable(&model, hash, Some(bytes), &check);
+        check()?;
+        verified.map_err(|e| format!("{} weights: {e}", profile.name()))?;
         Ok((root, release))
     })
     .await
@@ -198,13 +205,26 @@ pub(crate) async fn verify(profile: Profile, artifacts: &Artifacts<'_>) -> Resul
 }
 
 pub(crate) fn verify_file(path: &Path, expected: &str, size: Option<u64>) -> Result<(), String> {
-    if file_sha256(path, size)? != expected {
+    verify_file_cancellable(path, expected, size, &|| Ok(()))
+}
+
+fn verify_file_cancellable(
+    path: &Path, expected: &str, size: Option<u64>, check: &impl Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    if file_sha256_cancellable(path, size, check)? != expected {
         return Err("SHA-256 mismatch".into());
     }
     Ok(())
 }
 
 pub(crate) fn file_sha256(path: &Path, size: Option<u64>) -> Result<String, String> {
+    file_sha256_cancellable(path, size, &|| Ok(()))
+}
+
+fn file_sha256_cancellable(
+    path: &Path, size: Option<u64>, check: &impl Fn() -> Result<(), String>,
+) -> Result<String, String> {
+    check()?;
     let mut file = std::fs::File::open(path).map_err(|e| e.to_string())?;
     let metadata = file.metadata().map_err(|e| e.to_string())?;
     if !metadata.is_file() || size.is_some_and(|n| metadata.len() != n) {
@@ -213,6 +233,7 @@ pub(crate) fn file_sha256(path: &Path, size: Option<u64>) -> Result<String, Stri
     let mut hash = Sha256::new();
     let mut buffer = vec![0; 1024 * 1024];
     loop {
+        check()?;
         let bytes = file.read(&mut buffer).map_err(|e| e.to_string())?;
         if bytes == 0 {
             break;

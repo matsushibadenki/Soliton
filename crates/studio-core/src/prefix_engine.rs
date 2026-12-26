@@ -209,12 +209,17 @@ impl Settings {
         Ok(value)
     }
     pub async fn command(&self, port: u16, key: &str) -> Result<(Command, String), String> {
+        self.command_cancellable(port, key, None).await
+    }
+
+    pub(crate) async fn command_cancellable(
+        &self, port: u16, key: &str, stop: Option<&mut tokio::sync::watch::Receiver<()>>,
+    ) -> Result<(Command, String), String> {
         let mut verify = self.base(port, key, true)?;
-        verify.arg("--verify-only").kill_on_drop(true);
-        let output = tokio::time::timeout(Duration::from_secs(60), verify.output())
-            .await
-            .map_err(|_| "MLX SSD evidence verification timed out")?
-            .map_err(|e| e.to_string())?;
+        verify.arg("--verify-only");
+        let output = crate::launch::probe(
+            verify, stop, Duration::from_secs(60), "MLX SSD evidence verification timed out",
+        ).await?;
         if !output.status.success() {
             return Err(format!(
                 "MLX SSD qualification refused: {}",

@@ -1219,7 +1219,7 @@ function App() {
     const nameTaken = presets.some((item) => item.name === name);
     const draftChanged = !saved || saved.engine !== settings.engine ||
       JSON.stringify(presetSettings(settings.engine, saved)) !== JSON.stringify(presetSettings(settings.engine, settings));
-    const photonStarting = snapshot?.settings.engine === "photon" && status === "starting";
+    const engineStarting = status === "starting";
     function savePreset() {
       void run(async () => {
         if (dirty.current) await persist();
@@ -1275,7 +1275,7 @@ function App() {
                 {t.start}
               </button>
               <button
-                disabled={stoppingEngine || (pending && !photonStarting) || !online || status === "offline" || busy}
+                disabled={stoppingEngine || (pending && !engineStarting) || !online || status === "offline" || busy}
                 onClick={async () => {
                   setStoppingEngine(true);
                   try {

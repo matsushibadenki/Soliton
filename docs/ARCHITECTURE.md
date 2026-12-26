@@ -57,6 +57,10 @@ The two hosts are alternative entry points. Tauri runs the gateway inside the de
 
 Studio sends the returned `launchKey` with the engine and model on Start. The lifecycle lock protects the settings comparison and prerequisite recheck. A stale selection returns HTTP 409 and triggers fresh discovery. The key describes settings only. It grants no authorization and provides no proof of file identity. Older clients can omit it. Only backend readiness enables inference. [Trilingual browser test](../scripts/launch-diagnostics-smoke.mjs)
 
+Stop is available during startup. Python and SSD verification processes are stopped and reaped on cancellation. Omni and native GGUF check for cancellation while reading model files. The managed worker group is stopped if it has already been started.
+
+An interrupted chat remains visible in the conversation. Later Studio requests and their token previews omit the interrupted user and assistant pair, so the next prompt starts from completed turns. External API clients continue to supply their histories.
+
 ### Planned document changes
 
 1. **Separate evidence from rendering.** The [PDF and HTML prototype](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) filters some pages by literal titles and prepares table text in the WebView. Its PDF path passes base64 data through state actions. Move original bytes and position maps into bounded Rust-managed storage. Bind the original digest, extractor version, extracted text digest, revision and byte ranges to a conversation. Resolve ranges to page regions or cells and linked notes. Invalidate on replacement, reordering or incompatible extraction. Preserve the existing small-text state on migration. Send only handles, visible excerpts and highlight coordinates to windows. Use Rust/wgpu for heavy rendering if needed.

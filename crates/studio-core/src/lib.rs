@@ -108,6 +108,13 @@ fn valid_appearance(size: u8, theme: &str) -> bool {
 const MODEL_SELECTION_CHANGED: &str = "The model selection changed. Check the selected model and start again.";
 const PHOTON_MODEL_UNSUPPORTED: &str = "Select the bundled Photon reader or a local MLX chat model from the launch list.";
 const ENGINE_START_CANCELLED: &str = "Engine startup cancelled";
+
+fn check_launch_cancelled(stop: &tokio::sync::watch::Receiver<()>) -> Result<(), String> {
+    if stop.has_changed().unwrap_or(true) {
+        return Err(ENGINE_START_CANCELLED.into());
+    }
+    Ok(())
+}
 #[derive(Deserialize)]
 struct LaunchSelection {
     engine: engine::Engine,
@@ -416,7 +423,7 @@ pub struct Studio {
     requests: Mutex<VecDeque<inference::Metrics>>,
     preparation: Mutex<preparation::Preparation>,
     lifecycle: Arc<Mutex<()>>,
-    photon_starting: Mutex<()>,
+    launching: Mutex<()>,
     stop_requested: tokio::sync::watch::Sender<()>,
     catalog: Mutex<Option<catalog::CachedScan>>,
     model_downloads: Option<PathBuf>,
@@ -500,7 +507,7 @@ impl Studio {
             storage: Mutex::new(None),
             preparation: Mutex::new(preparation::Preparation::default()),
             lifecycle: Arc::new(Mutex::new(())),
-            photon_starting: Mutex::new(()),
+            launching: Mutex::new(()),
             stop_requested: tokio::sync::watch::channel(()).0,
             catalog: Mutex::new(None),
             model_downloads: None,
@@ -906,7 +913,9 @@ impl Studio {
                 }
             }
         }
+        let _launching = self.launching.lock().await;
         self.stop_inner().await?;
+        check_launch_cancelled(&stop_requested)?;
         let preparation_started = std::time::Instant::now();
         let mut p = self.process.lock().await;
         let s = self.settings.read().await.clone();
@@ -917,7 +926,11 @@ impl Studio {
             let reserve = std::net::TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
             let port = reserve.local_addr().map_err(|e| e.to_string())?.port();
             let key = uuid::Uuid::new_v4().to_string();
-            let (mut cmd, identity) = s.prefix_cache.command(port, &key).await?;
+            drop(p);
+            let (mut cmd, identity) = s.prefix_cache
+                .command_cancellable(port, &key, Some(&mut stop_requested)).await?;
+            let mut p = self.process.lock().await;
+            check_launch_cancelled(&stop_requested)?;
             cmd.kill_on_drop(true)
                 .stdout(std::process::Stdio::piped())
                 .stderr(std::process::Stdio::piped());
@@ -957,9 +970,15 @@ impl Studio {
             let key = uuid::Uuid::new_v4().to_string();
             let config = s.omni.clone();
             let command_key = key.clone();
-            let mut cmd = tokio::task::spawn_blocking(move || config.command(port, &command_key))
-                .await
-                .map_err(|e| e.to_string())??;
+            drop(p);
+            let stop = stop_requested.clone();
+            let mut cmd = tokio::task::spawn_blocking(move || {
+                config.command_cancellable(port, &command_key, || check_launch_cancelled(&stop))
+            })
+            .await
+            .map_err(|e| e.to_string())??;
+            let mut p = self.process.lock().await;
+            check_launch_cancelled(&stop_requested)?;
             #[cfg(target_os = "macos")]
             let cache = std::env::var_os("SOLITON_OMNI_SSD_DIR")
                 .map(|root| omni_ssd::Cache::configure(&mut cmd, std::path::Path::new(&root), &key))
@@ -1039,7 +1058,6 @@ impl Studio {
             }
             if s.engine == engine::Engine::Photon {
                 // Keep the unverified worker private while reporting startup to all windows.
-                let _starting = self.photon_starting.lock().await;
                 drop(p);
                 let ready = tokio::select! {
                     biased;
@@ -1146,7 +1164,10 @@ impl Studio {
                         return Err(format!("{} experimental profile requires at least 32 GiB", profile.name()));
                     }
                     let verification_started = std::time::Instant::now();
-                    let (directory, release) = native_gguf::verify(profile, artifacts).await?;
+                    drop(p);
+                    let (directory, release) = native_gguf::verify(profile, artifacts, stop_requested.clone()).await?;
+                    p = self.process.lock().await;
+                    check_launch_cancelled(&stop_requested)?;
                     runtime_release = Some(release);
                     artifact_verification_ms =
                         Some(verification_started.elapsed().as_secs_f64() * 1000.0);
@@ -1279,10 +1300,14 @@ impl Studio {
             }
         }
         let terminal_root = terminal_root.ok_or("Missing Strata terminal directory")?;
-        let probe = tokio::time::timeout(Duration::from_secs(10), Command::new(&s.python)
-            .args(["-c", "import sys; assert sys.version_info >= (3,10), 'Python 3.10+ required'; import jinja2, regex, numpy, PIL"])
-            .kill_on_drop(true).output()).await.map_err(|_| "Python check timed out")?
-            .map_err(|e| format!("Cannot launch Python: {e}"))?;
+        drop(p);
+        let mut python = Command::new(&s.python);
+        python.args(["-c", "import sys; assert sys.version_info >= (3,10), 'Python 3.10+ required'; import jinja2, regex, numpy, PIL"]);
+        let probe = launch::probe(
+            python, Some(&mut stop_requested), Duration::from_secs(10), "Python check timed out",
+        ).await?;
+        let mut p = self.process.lock().await;
+        check_launch_cancelled(&stop_requested)?;
         if !probe.status.success() {
             return Err(format!(
                 "Python 3.10+ and Strata dependencies required: {}",
@@ -1554,7 +1579,7 @@ impl Studio {
         messages_revision: Option<uuid::Uuid>,
         memory_cursor: Option<&str>,
     ) -> Value {
-        let (settings, running, photon_starting, engine_exit, upstream, key, engine_session, active_memory) = {
+        let (settings, running, launching, engine_exit, upstream, key, engine_session, active_memory) = {
             let mut p = self.process.lock().await;
             let (running, exit) = match p.child.as_mut().map(|child| child.try_wait()) {
                 Some(Ok(None)) => (true, None),
@@ -1565,7 +1590,7 @@ impl Studio {
             (
                 self.settings.read().await.clone(),
                 running,
-                self.photon_starting.try_lock().is_err(),
+                self.launching.try_lock().is_err(),
                 exit,
                 p.port,
                 p.key.clone(),
@@ -1623,7 +1648,7 @@ impl Studio {
             None
         };
         let memory_tuning = json!({"automatic":metal_policy::automatic(self.memory_bytes),"next":metal_policy::preview(&PathBuf::from(&settings.config),self.memory_bytes,&settings.metal_memory),"active":active_memory});
-        let status = if photon_starting {
+        let status = if launching && !running {
             "starting"
         } else if !running {
             "offline"

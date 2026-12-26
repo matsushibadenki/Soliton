@@ -164,20 +164,25 @@ pub(crate) async fn chat_budget(
             if doc.generating || studio.active_requests.load(Ordering::SeqCst) != 0 {
                 return generation_in_progress("A conversation is already generating or the engine is busy");
             }
-            if !omni && !inkling_vision && doc.messages.iter().any(|m| !m.attachments.is_empty()) {
-                return error(StatusCode::UNPROCESSABLE_ENTITY, "Text counting requires a conversation without media");
-            }
             let content = match photon_revision_content(&doc, &input, content, photon_context, &settings.language) {
                 Ok(Some(content)) => content,
                 Ok(None) => content.into(),
                 Err(response) => return response,
             };
             let draft = Message { role: "user".into(), content, ..Message::default() };
+            let has_media = |messages: &[Message]| messages.iter().any(|m| !m.attachments.is_empty());
             if photon_context {
+                if has_media(&doc.messages) {
+                    return error(StatusCode::UNPROCESSABLE_ENTITY, "Text counting requires a conversation without media");
+                }
                 // The evidence worker reads only the final user request.
                 vec![draft]
             } else {
-                doc.prompt_with(draft)
+                let messages = doc.prompt_with(draft);
+                if !omni && !inkling_vision && has_media(&messages) {
+                    return error(StatusCode::UNPROCESSABLE_ENTITY, "Text counting requires a conversation without media");
+                }
+                messages
             }
         };
         if photon && crate::photon::selected(&settings) != crate::photon::MODEL {

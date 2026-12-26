@@ -24,11 +24,12 @@ pub struct Settings {
 pub(crate) fn digest_hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
-fn hash_file(path: &Path) -> Result<String, String> {
+fn hash_file(path: &Path, check: &impl Fn() -> Result<(), String>) -> Result<String, String> {
     let mut f = fs::File::open(path).map_err(|e| e.to_string())?;
     let mut h = Sha256::new();
     let mut b = [0u8; 1048576];
     loop {
+        check()?;
         let n = f.read(&mut b).map_err(|e| e.to_string())?;
         if n == 0 {
             break;
@@ -123,6 +124,11 @@ impl Settings {
             })
     }
     pub fn identity(&self) -> Result<Value, String> {
+        self.identity_cancellable(&|| Ok(()))
+    }
+
+    fn identity_cancellable(&self, check: &impl Fn() -> Result<(), String>) -> Result<Value, String> {
+        check()?;
         if !self.valid() {
             return Err("Select local Omni runtime, model, projector, media directory and qualification evidence".into());
         }
@@ -136,12 +142,12 @@ impl Settings {
         for p in files {
             h.update(p.strip_prefix(&root).unwrap().to_string_lossy().as_bytes());
             h.update(b"\0");
-            h.update(hash_file(&p)?.as_bytes());
+            h.update(hash_file(&p, check)?.as_bytes());
             h.update(b"\n");
         }
         let runtime_hash = digest_hex(&h.finalize());
-        let model_hash = hash_file(Path::new(&self.model))?;
-        let projector_hash = hash_file(Path::new(&self.projector))?;
+        let model_hash = hash_file(Path::new(&self.model), check)?;
+        let projector_hash = hash_file(Path::new(&self.projector), check)?;
         if !matches!(
             runtime_hash.as_str(),
             ORIGINAL_RUNTIME_HASH | REALTIME_RUNTIME_HASH
@@ -158,10 +164,15 @@ impl Settings {
             return Err("Cannot identify Omni host OS".into());
         }
         Ok(
-            json!({"runtimeSha256":runtime_hash,"modelSha256":model_hash,"projectorSha256":projector_hash,"platform":format!("{}-{}",std::env::consts::OS,std::env::consts::ARCH),"osVersion":String::from_utf8_lossy(&os.stdout).trim(),"hardware":hardware()?,"ffmpegSha256":hash_file(Path::new("/opt/homebrew/bin/ffmpeg"))?,"ffprobeSha256":hash_file(Path::new("/opt/homebrew/bin/ffprobe"))?,"context":self.context,"parallel":1,"reasoning":false,"admissionVersion":1}),
+            json!({"runtimeSha256":runtime_hash,"modelSha256":model_hash,"projectorSha256":projector_hash,"platform":format!("{}-{}",std::env::consts::OS,std::env::consts::ARCH),"osVersion":String::from_utf8_lossy(&os.stdout).trim(),"hardware":hardware()?,"ffmpegSha256":hash_file(Path::new("/opt/homebrew/bin/ffmpeg"), check)?,"ffprobeSha256":hash_file(Path::new("/opt/homebrew/bin/ffprobe"), check)?,"context":self.context,"parallel":1,"reasoning":false,"admissionVersion":1}),
         )
     }
     pub fn verify(&self) -> Result<Value, String> {
+        self.verify_cancellable(&|| Ok(()))
+    }
+
+    fn verify_cancellable(&self, check: &impl Fn() -> Result<(), String>) -> Result<Value, String> {
+        check()?;
         let meta = fs::metadata(&self.evidence).map_err(|e| e.to_string())?;
         if meta.len() > 1048576 {
             return Err("Omni evidence too large".into());
@@ -173,7 +184,7 @@ impl Settings {
             .duration_since(UNIX_EPOCH)
             .map_err(|e| e.to_string())?
             .as_secs();
-        let identity = self.identity()?;
+        let identity = self.identity_cancellable(check)?;
         validate_evidence(&v, &identity, now)?;
         Ok(identity)
     }
@@ -198,7 +209,14 @@ impl Settings {
         crate::omni_realtime::verify_audio_scope(&proof, identity, now)
     }
     pub fn command(&self, port: u16, key: &str) -> Result<Command, String> {
-        let identity = self.verify()?;
+        self.command_cancellable(port, key, || Ok(()))
+    }
+
+    pub(crate) fn command_cancellable(
+        &self, port: u16, key: &str, check: impl Fn() -> Result<(), String>,
+    ) -> Result<Command, String> {
+        let identity = self.verify_cancellable(&check)?;
+        check()?;
         private_directory(Path::new(&self.media_root))?;
         let realtime = identity["runtimeSha256"] == REALTIME_RUNTIME_HASH;
         let launcher = if realtime { "llama-server" } else { "llama" };

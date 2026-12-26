@@ -12,24 +12,32 @@ fn now() -> u64 {
         .as_millis() as u64
 }
 impl Document {
-    /// Build model input from the active conversation, omitting unfinished empty replies
-    /// and display-only inference metadata.
+    /// Keep interrupted turns in the transcript but exclude them from the next
+    /// prompt so the model does not continue the abandoned request.
     pub(crate) fn prompt_with(&self, user: Message) -> Vec<Message> {
-        self.messages
-            .iter()
-            .filter(|message| message.role != "assistant" || !message.content.is_empty())
-            .map(|message| Message {
-                role: message.role.clone(),
-                content: message.content.clone(),
-                attachments: message.attachments.clone(),
-                inference: None,
-            })
-            .chain(std::iter::once(Message {
-                inference: None,
-                ..user
-            }))
-            .collect()
+        let mut prompt = Vec::with_capacity(self.messages.len() + 1);
+        let mut messages = self.messages.iter().peekable();
+        while let Some(message) = messages.next() {
+            if message.role == "user" && messages.peek().is_some_and(|next| was_cancelled(next)) {
+                messages.next();
+                continue;
+            }
+            if message.role == "assistant" && (message.content.is_empty() || was_cancelled(message)) {
+                continue;
+            }
+            let mut message = message.clone();
+            message.inference = None;
+            prompt.push(message);
+        }
+        prompt.push(Message { inference: None, ..user });
+        prompt
     }
+
+}
+
+fn was_cancelled(message: &Message) -> bool {
+    message.role == "assistant"
+        && message.inference.as_ref().is_some_and(|info| info.metrics.status == "cancelled")
 }
 
 #[derive(Default, Serialize, Deserialize)]
@@ -234,6 +242,24 @@ mod tests {
         assert!(prompt.iter().all(|m| m.inference.is_none()));
         assert!(doc.messages[1].inference.is_some());
         assert_eq!(doc.messages.len(), 3);
+    }
+
+    #[test]
+    fn cancelled_turn_remains_in_history_but_is_not_sent_to_the_model() {
+        let mut document = Document::default();
+        let mut interrupted = crate::inference::Tracker::new("chat", "test").info;
+        interrupted.metrics.status = "cancelled".into();
+        document.messages = vec![
+            message("Remember 42"),
+            Message { role: "assistant".into(), content: "OK".into(), ..Default::default() },
+            message("Count to 300"),
+            Message { role: "assistant".into(), content: "1, 2".into(),
+                inference: Some(interrupted), ..Default::default() },
+        ];
+        let prompt = document.prompt_with(message("Recall the number"));
+        assert_eq!(prompt.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(),
+                   ["Remember 42", "OK", "Recall the number"]);
+        assert_eq!(document.messages[3].content, "1, 2");
     }
 
     #[test]

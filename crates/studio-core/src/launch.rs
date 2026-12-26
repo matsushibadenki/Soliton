@@ -194,6 +194,54 @@ pub(crate) fn prerequisite(s: &Settings) -> Option<Issue> {
     Some(problem)
 }
 
+/// Run a preflight in its own process group and reap it on stop or timeout.
+pub(crate) async fn probe(
+    mut command: tokio::process::Command,
+    stop: Option<&mut tokio::sync::watch::Receiver<()>>,
+    limit: std::time::Duration,
+    timeout_message: &'static str,
+) -> Result<std::process::Output, String> {
+    use std::process::Stdio;
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(unix)]
+    command.process_group(0);
+    let child = command.spawn().map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    let group = child.id();
+    let mut output = std::pin::pin!(child.wait_with_output());
+    let cancelled = async {
+        match stop {
+            Some(stop) => {
+                let _ = stop.changed().await;
+            }
+            None => std::future::pending::<()>().await,
+        }
+    };
+    let failure = tokio::select! {
+        biased;
+        _ = cancelled => crate::ENGINE_START_CANCELLED,
+        result = tokio::time::timeout(limit, &mut output) => {
+            match result {
+                Ok(output) => return output.map_err(|e| e.to_string()),
+                Err(_) => timeout_message,
+            }
+        }
+    };
+    #[cfg(unix)]
+    if let Some(group) = group {
+        // Only signal the process group created by this probe.
+        unsafe {
+            libc::kill(-(group as i32), libc::SIGKILL);
+        }
+        let _ = tokio::time::timeout(std::time::Duration::from_secs(2), &mut output).await;
+    }
+    Err(failure.into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

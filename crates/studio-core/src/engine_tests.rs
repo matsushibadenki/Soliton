@@ -1579,3 +1579,38 @@ async fn qualified_adapters_distinguish_context_overflow_and_counter_failures() 
     }
     task.abort();
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn stopping_strata_during_python_check_releases_lifecycle() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let dir = std::env::temp_dir().join(format!("soliton-strata-start-{}", uuid::Uuid::new_v4()));
+    std::fs::create_dir(&dir).unwrap();
+    let python = dir.join("python");
+    std::fs::write(&python, "#!/bin/sh\nexec /bin/sleep 30\n").unwrap();
+    std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let studio = studio();
+    {
+        let mut settings = studio.settings.write().await;
+        settings.mock = true;
+        settings.python = python.to_string_lossy().into();
+    }
+    for _ in 0..2 {
+        let starting = tokio::spawn({
+            let studio = studio.clone();
+            async move { studio.start().await }
+        });
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while studio.snapshot().await["status"] != "starting" {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        }).await.expect("The Python check must not block status reads");
+        tokio::time::timeout(Duration::from_secs(2), studio.stop())
+            .await.expect("Stop must interrupt the Python check").unwrap();
+        assert_eq!(starting.await.unwrap().unwrap_err(), ENGINE_START_CANCELLED);
+        assert_eq!(studio.snapshot().await["status"], "offline");
+        assert!(studio.process.lock().await.child.is_none());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
