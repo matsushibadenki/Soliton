@@ -11,7 +11,7 @@ const english = {
     vllmArchitecture: "Architecture",
     vllmEstimated: "Estimated resident memory",
     vllmIdentityMismatch:
-      "Model, dependencies, runtime or Mac changed. Requalify this exact environment.",
+      "The model or runtime settings differ from qualification. Check the model, backend and MPS settings.",
     vllmExpired: "Evidence expired. Run a fresh qualification.",
     vllmLimit: "Context exceeds the qualified limit.",
     vllmCorrupt: "Evidence integrity check failed.",
@@ -407,7 +407,7 @@ export const words = {
     vllmArchitecture: "アーキテクチャ",
     vllmEstimated: "概算常駐メモリ",
     vllmIdentityMismatch:
-      "モデル・依存環境・実装・Macが変わっています。現在の環境で再検証してください。",
+      "資格確認時の構成と一致しません。モデル、バックエンド、MPSの設定を確認してください。",
     vllmExpired: "証跡の期限切れです。再検証してください。",
     vllmLimit: "コンテキストが検証済みの上限を超えています。",
     vllmCorrupt: "証跡の整合性検査に失敗しました。",
@@ -799,7 +799,7 @@ export const words = {
     vllmArchitecture: "架构",
     vllmEstimated: "预计驻留内存",
     vllmIdentityMismatch:
-      "模型、依赖、runtime或Mac已变化。请重新验证当前环境。",
+      "当前配置与验证时不一致。请检查模型、后端和 MPS 设置。",
     vllmExpired: "证据已过期，请重新验证。",
     vllmLimit: "上下文超出已验证上限。",
     vllmCorrupt: "证据完整性检查失败。",

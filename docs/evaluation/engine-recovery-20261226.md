@@ -31,3 +31,19 @@ The first managed run exposed a gap between saving the interrupted reply and rel
 日本語　LFM3-Omni-2B の実モデルで三言語の中止と再起動後の応答を確認しました。中止した応答の保存後、ネイティブ処理が残る間は送信を待つ表示にしました。
 
 简体中文　使用 LFM3-Omni-2B 实际验证三种语言的取消和重启后回答。取消的回复保存后，如果原生推理仍未释放，界面会提示等待并暂时禁用发送。
+
+## vLLM-Apple
+
+| Language | Stop during startup | First response after cancelling generation | First response after restart |
+| --- | --- | --- | --- |
+| EN | Passed | 42 | 58 |
+| JA | Passed | 73 | 64 |
+| zh-CN | Passed | 91 | 85 |
+
+The managed profile used the vendored controller, Gemma 2 2B IT 4-bit and MLX-LM 0.32.2 with a 4,096-token context and one request at a time. The fresh qualification completed 1,800.314 seconds with 3,093 successful requests, zero failures and clean shutdown. [Results](engine-recovery-vllm-20261226.json)
+
+The controller now distinguishes an inventory timeout from other fingerprint errors and keeps the file checks bounded. The first managed run refused qualification because its explicitly enabled MPS fallback changed the bound environment. Using the inherited MPS preference matched the qualification. The launch diagnostic now preserves the specific reason and identifies the affected setting. The evidence still binds the exact environment.
+
+日本語　Gemma 2 2B で三言語の復旧を確認しました。MPS設定が資格確認時と異なる場合は起動を拒否し、診断に構成不一致の理由を表示します。
+
+简体中文　使用 Gemma 2 2B 验证了三种语言的恢复。MPS 设置与资格验证时不一致会阻止启动，诊断会显示具体原因。

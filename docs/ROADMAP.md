@@ -31,7 +31,8 @@
 - 🟢 [Done] 三种语言均验证了五种引擎的诊断与设置修复。移除 Strata 词表后拒绝启动，恢复文件并重新检查后可再次启动。Photon 阅读器每种语言实际启动并停止两次，另行验证了三维 PHOTON 的回答与「未知」。
 - 🟢 [Done] Strata Gemma 3 1B IT passed startup cancellation, generation cancellation and the next response after restart in all three languages through the headless gateway. Studio keeps the interrupted exchange in history and skips it when building subsequent model input. [Real-model checks](evaluation/engine-recovery-20261226.md)
 - 🟢 [Done] LFM3-Omni-2B passed recovery in all three languages after renewed media and text qualification. Studio exposes native slot recovery after a cancelled chat and retains the new draft while sending is paused. [Real-model checks](evaluation/engine-recovery-20261226.md)
-- 🟠 [Next] Repeat recovery with qualified vLLM-Apple and MLX SSD weights. The [switching and history tests](../scripts/engines-smoke.mjs) use fixtures. Check cancellation during loading and generation, the following response, retained history and cleanup of owned processes. Record native Tauri and browser results separately.
+- 🟢 [Done] vLLM-Apple with qualified Gemma 2 2B and MLX-LM 0.32.2 passed the real-model recovery checks in all three languages. The launch diagnostic identifies evidence mismatch, expiry and context limits separately. [Real-model checks](evaluation/engine-recovery-20261226.md)
+- 🟠 [Next] Repeat recovery with qualified MLX SSD weights. The [switching and history tests](../scripts/engines-smoke.mjs) use fixtures. Check cancellation during loading and generation, the following response, retained history and cleanup of owned processes. Record native Tauri and browser results separately.
 
 **2. 原文を開くまで**　[現行の二版添付](../crates/studio-core/src/photon.rs) は各 2,048 バイトまでの UTF-8 テキストを会話に保存する。[試作の取り込み処理](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) は一部の見出しを文字列で判定する。発行元別の規則を増やす前に、行・列・結合セル・脚注の位置と、期間・単位・分母の解釈を分離する。
 

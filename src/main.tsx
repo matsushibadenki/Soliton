@@ -1619,6 +1619,7 @@ function App() {
                     <input
                       type="number"
                       aria-label={t.contextLength}
+                      data-launch-field="context"
                       min={1}
                       max={131072}
                       value={

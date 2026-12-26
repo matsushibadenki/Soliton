@@ -298,7 +298,12 @@ impl crate::Studio {
                     let evidence = if settings.vllm.ssd_persistence { "ssdEvidence" } else { "evidence" };
                     issue = Some(match inspection.as_ref().map(|i| i.reason.as_str()) {
                         Ok("unverified") => Issue::advisory("unverified", evidence),
-                        Ok(reason) if reason.starts_with("evidence_") => Issue::new("qualification", evidence),
+                        Ok("evidence_identity_mismatch") => Issue::new("evidence_identity_mismatch", evidence),
+                        Ok("evidence_expired") => Issue::new("evidence_expired", evidence),
+                        Ok("evidence_limit_exceeded") => Issue::new("evidence_limit_exceeded", "context"),
+                        Ok("evidence_corrupt") => Issue::new("evidence_corrupt", evidence),
+                        Ok("evidence_permissions") => Issue::new("evidence_permissions", evidence),
+                        Ok("backend_fingerprint_failed") => Issue::advisory("backend_fingerprint_failed", "executable"),
                         Ok("architecture_unsupported") => Issue::new("architecture_unsupported", "model"),
                         Ok("model_memory_budget") => Issue::new("model_memory_budget", "model"),
                         _ => Issue::advisory("inspection_failed", "executable"),
@@ -426,6 +431,39 @@ mod tests {
         assert_eq!(choices["configured"][0]["selected"], true);
         fs::remove_file(root.join("runner")).unwrap();
         assert_eq!(studio.engine_choices().await["configured"], json!([]));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn vllm_launch_diagnostic_preserves_evidence_identity_error() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir_all(root.join("vllm_apple")).unwrap();
+        fs::write(root.join("vllm_apple/cli.py"), "").unwrap();
+        let probe = root.join("python");
+        fs::write(
+            &probe,
+            "#!/bin/sh\nexec /usr/bin/printf '%s' '{\"detail\":\"architecture evidence identity mismatch\"}'\n",
+        ).unwrap();
+        fs::set_permissions(&probe, fs::Permissions::from_mode(0o700)).unwrap();
+        let evidence = root.join("qualification.json");
+        fs::write(&evidence, "{}").unwrap();
+        let studio = crate::Studio::new(root.clone(), 0);
+        {
+            let mut settings = studio.settings.write().await;
+            settings.engine = Engine::VllmApple;
+            settings.vllm.root = root.to_string_lossy().into();
+            settings.vllm.model = settings.vllm.root.clone();
+            settings.vllm.python = probe.to_string_lossy().into();
+            settings.vllm.executable = settings.vllm.python.clone();
+            settings.vllm.evidence = evidence.to_string_lossy().into();
+        }
+        let choices = studio.engine_choices().await;
+        assert_eq!(choices["issue"], json!({
+            "code": "evidence_identity_mismatch", "field": "evidence", "blocking": true
+        }));
         fs::remove_dir_all(root).unwrap();
     }
 
