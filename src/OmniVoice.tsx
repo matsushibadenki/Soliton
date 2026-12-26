@@ -340,7 +340,7 @@ export function OmniSettings({ language, value, locked, onChange, onSave }: {
   return <div className="prefix-settings">
     {fields.map((field, index) => <label key={field}>
       {fieldLabels[language][index]}
-      <input value={value[field] || ""} disabled={locked} spellCheck={false}
+      <input data-launch-field={field} value={value[field] || ""} disabled={locked} spellCheck={false}
         onChange={event => onChange({ ...value, context: 4096, [field]: event.target.value })}
         onBlur={onSave} />
     </label>)}

@@ -58,6 +58,8 @@ Stop inference, then **Train & evaluate** runs base-model evaluation → LoRA/QL
 
 ## Engine selection
 
+If Start is unavailable, check the diagnostic in Engine settings. Use **Go to setting** to focus the field, edit it and leave the field to save and recheck. Use **Refresh** after restoring files at the same path. Model loading and backend verification still run at startup.
+
 Preferences → Engine → Inference engine offers **Strata** (bundled text inference), **vLLM-Apple** (configured text backends), **LFM3-Omni** (media and voice), **MLX SSD** (qualified text with persistent prefix caching) and **Photon-apple** (experimental document reading). Switching stops the previous managed engine and its workers, then saves the selection. Click Start to load the selected engine. Active GUI/API requests and model preparation block switching. Only one managed engine runs at a time. Stop independently launched engines before using Soliton.
 
 In the desktop model library, paste a Hugging Face repository or file URL and click the magnifier next to **Download** to check engine compatibility before fetching weights. Selecting a local model runs the same assessment. Candidate engines reflect the model metadata and the configured backend loader. Launch checks also verify the local files and any required qualification.

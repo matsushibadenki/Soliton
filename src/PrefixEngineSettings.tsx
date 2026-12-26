@@ -112,7 +112,10 @@ export function PrefixEngineSettings({
               ? "evidence"
               : "python";
       const path = await invoke<string | null>("select_path", { kind });
-      if (path) onChange({ ...value, [key]: path });
+      if (path) {
+        onChange({ ...value, [key]: path });
+        await onSave();
+      }
     } catch (e) {
       setError(String(e));
     }
@@ -139,6 +142,7 @@ export function PrefixEngineSettings({
           {t[key]}
           <div className="path-input">
             <input
+              data-launch-field={key}
               value={value[key]}
               aria-label={t[key]}
               disabled={locked}

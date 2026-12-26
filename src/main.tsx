@@ -3,6 +3,7 @@ import { version as appVersion } from "../package.json";
 import solitonIcon from "../src-tauri/icons/soliton.svg?no-inline";
 import { ChatTranscript, type Message, type Attachment, type MediaKind } from "./ChatTranscript";
 import { PhotonRevisionFiles, photonContextModel, photonRevisionTextLimit, revisionWords, type PhotonRevisions, type RevisionEdit } from "./PhotonRevisions";
+import { LaunchDiagnostic, type LaunchIssue } from "./LaunchDiagnostic";
 import { EngineGuide, type Profile } from "./EngineGuide";
 import { ModelPlan, type ModelPlanState } from "./ModelPlan";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -132,7 +133,7 @@ const enginePresetKeys = {
   lfm3Omni: ["omni"],
   photon: ["photonPython", "photonCpu", "photonCpuPython", "photonModel", "photonChatDirectory"],
 } as const;
-type EngineChoices = { engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null; configured?: Profile[] };
+type EngineChoices = { launchKey?: string; issue?: LaunchIssue | null; engine: Settings["engine"]; configs: ConfigInfo[]; models: Pick<Profile, "model" | "setup">[]; custom?: Profile | null; configured?: Profile[] };
 type EnginePreset = {
   engine: Settings["engine"];
   name: string;
@@ -269,6 +270,8 @@ function App() {
   const [setupLocalView, setSetupLocalView] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const [inspection, setInspection] = useState<Inspection | null>(null);
+  const [failedLaunchKey, setFailedLaunchKey] = useState<string>();
+  const [checkRevision, setCheckRevision] = useState(0);
   const [engineChoices, setEngineChoices] = useState<{ key: string; value: EngineChoices } | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [enginePresets, setEnginePresets] = useState(readEnginePresets);
@@ -994,7 +997,7 @@ function App() {
   const saved = snapshot?.settings;
   const choicesKey = saved && JSON.stringify([saved.engine, presetSettings(saved.engine, saved),
     saved.engine === "photon" && [saved.vllm.backend, saved.vllm.executable, saved.vllm.model],
-    snapshot.preparation.status, snapshot.status, snapshot.engineSession]);
+    snapshot.preparation.status, snapshot.status, snapshot.engineSession, checkRevision]);
   useEffect(() => {
     if (!showModelPicker || !choicesKey) return;
     const lifetime = new AbortController();
@@ -1006,7 +1009,7 @@ function App() {
       }).catch((error: Error) => {
         if (!lifetime.signal.aborted) {
           setError(error);
-          setEngineChoices({ key: choicesKey, value: { engine: settings.engine, configs: [], models: [] } });
+          setEngineChoices({ key: choicesKey, value: { engine: settings.engine, configs: [], models: [], issue: { code: "failed", field: "", blocking: true } } });
         }
       });
     return () => lifetime.abort();
@@ -1176,7 +1179,7 @@ function App() {
         {label}
         {key === "evidence" && <span title={t.vllmEvidenceHelp} tabIndex={0}><Info size={13} /></span>}
         <div className="path-input">
-          <input aria-label={label} value={mlx[key] ?? ""} disabled={disabled}
+          <input data-launch-field={key} aria-label={label} value={mlx[key] ?? ""} disabled={disabled}
             onChange={event => setPath(event.target.value)}
             onBlur={() => void persist().catch((e: Error) => setError(e.message))} />
           {desktop && button(<FolderOpen />, t.browse + " · " + label, () => void run(async () => {
@@ -1214,6 +1217,8 @@ function App() {
       : selectableProfiles[0]?.model;
     const name = presetName.trim();
     const nameTaken = presets.some((item) => item.name === name);
+    const draftChanged = !saved || saved.engine !== settings.engine ||
+      JSON.stringify(presetSettings(settings.engine, saved)) !== JSON.stringify(presetSettings(settings.engine, settings));
     const photonStarting = snapshot?.settings.engine === "photon" && status === "starting";
     function savePreset() {
       void run(async () => {
@@ -1248,17 +1253,20 @@ function App() {
                 className="primary"
                 disabled={
                   pending || stoppingEngine || !online || status !== "offline" || preparing ||
-                  (settings.engine === "photon" && !photonOptions.some(p => p.model === launchModel)) ||
-                  (settings.engine === "strata" && !settings.mock && !selectedConfig)
+                  draftChanged || !choices?.launchKey || choices.issue?.blocking === true
                 }
                 onClick={() =>
                   run(async () => {
-                    const selection = { engine: settings.engine, model: launchModel, mock: settings.mock };
+                    setFailedLaunchKey(undefined);
+                    const selection = { engine: settings.engine, model: launchModel, mock: settings.mock, launchKey: choices?.launchKey };
                     await persist();
                     try {
                       await action("start", selection);
                     } catch (error) {
-                      if (!(error instanceof StudioResponseError && error.code === "engine_start_cancelled")) throw error;
+                      setCheckRevision(value => value + 1);
+                      if (error instanceof StudioResponseError && error.code === "engine_start_cancelled") return;
+                      setFailedLaunchKey(choices?.launchKey);
+                      throw error;
                     }
                   })
                 }
@@ -1385,7 +1393,7 @@ function App() {
                 })}><Info size={15} />{t.vllmInspect}</button>}
               {settings.engine === "photon" && <>
                 <label>{t.photonRuntime}
-                  <select value={settings.photonCpu ? "cpu" : "mlx"} disabled={presetLocked}
+                  <select data-launch-field="photonRuntime" value={settings.photonCpu ? "cpu" : "mlx"} disabled={presetLocked}
                     onChange={event => { update("photonCpu", event.target.value === "cpu"); void run(persist); }}>
                     <option value="mlx">MLX</option>
                     <option value="cpu">CPU · PyTorch</option>
@@ -1393,7 +1401,7 @@ function App() {
                 </label>
                 <label>{t.photonChatDirectory}
                   <div className="path-input">
-                    <input aria-label={t.photonChatDirectory} value={settings.photonChatDirectory ?? ""}
+                    <input data-launch-field="photonChatDirectory" aria-label={t.photonChatDirectory} value={settings.photonChatDirectory ?? ""}
                       disabled={presetLocked} onChange={event => update("photonChatDirectory", event.target.value)}
                       onBlur={() => void persist().catch(setError)} />
                     {desktop && button(<FolderOpen />, t.browse + " · " + t.photonChatDirectory,
@@ -1405,7 +1413,7 @@ function App() {
                 </label>
                 <label>
                   {t.python} · {settings.photonCpu ? "CPU" : "MLX"}
-                  <input value={(settings.photonCpu ? settings.photonCpuPython : settings.photonPython) ?? ""} disabled={status !== "offline" || pending}
+                  <input data-launch-field="python" value={(settings.photonCpu ? settings.photonCpuPython : settings.photonPython) ?? ""} disabled={status !== "offline" || pending}
                     placeholder={!settings.photonCpu && settings.vllm.backend === "mlx_lm" && settings.vllm.executable?.endsWith("/mlx_lm.server")
                       ? settings.vllm.executable.replace(/mlx_lm\.server$/, "python") : "/path/to/.venv/bin/python"}
                     onChange={event => update(settings.photonCpu ? "photonCpuPython" : "photonPython", event.target.value)}
@@ -1477,7 +1485,7 @@ function App() {
                     {t.root}
                     <div className="path-input">
                       <input
-                        aria-label={t.root}
+                        aria-label={t.root} data-launch-field="strataRoot"
                         value={settings.strataRoot}
                         disabled={status !== "offline" || preparing}
                         onChange={(e) => update("strataRoot", e.target.value)}
@@ -1502,7 +1510,7 @@ function App() {
                     </span>
                     <div className="path-input">
                       <input
-                        aria-label={t.config}
+                        aria-label={t.config} data-launch-field="config"
                         value={settings.config}
                         placeholder="strata-iq3_s.json"
                         disabled={status !== "offline" || preparing}
@@ -1525,7 +1533,7 @@ function App() {
                     {t.python}
                     <div className="path-input">
                       <input
-                        aria-label={t.python}
+                        aria-label={t.python} data-launch-field="python"
                         value={settings.python}
                         disabled={status !== "offline" || preparing}
                         onBlur={() =>
@@ -1706,7 +1714,7 @@ function App() {
                       <label className="toggle">
                         <input
                           type="checkbox"
-                          checked={settings.vllm.ssdPersistence ?? false}
+                          data-launch-field="ssdPersistence" checked={settings.vllm.ssdPersistence ?? false}
                           disabled={status !== "offline" || pending || (
                             !settings.vllm.ssdPersistence && (
                               settings.vllm.context !== 4096 ||
@@ -1747,6 +1755,18 @@ function App() {
               )}
             </div>
           </details>
+          {status === "offline" && online && <LaunchDiagnostic
+            language={language} checking={!choices}
+            issue={draftChanged ? { code: "edited", field: "", blocking: true } :
+              choices?.issue ?? (failedLaunchKey && failedLaunchKey === choices?.launchKey
+                ? { code: "launchFailed", field: "", blocking: false } : null)}
+            locked={presetLocked}
+            refresh={() => void run(async () => {
+              setFailedLaunchKey(undefined);
+              await persist();
+              setCheckRevision(value => value + 1);
+            })}
+          />}
           {snapshot?.engineExit && <p role="alert" className="notice error">
             {t.engineExited} ({snapshot.engineExit})
           </p>}

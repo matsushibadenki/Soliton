@@ -15,7 +15,8 @@
 | Priority | 日本語 | English | 简体中文 |
 | --- | --- | --- | --- |
 | 🟢 [Done] | Rust が5エンジンの切替と会話を管理。実験用 PHOTON で二版のテキストを照合し、原文を開ける。 | Rust manages five engines and shared conversations. Experimental PHOTON can compare two text revisions and reopen evidence. | Rust 管理五种引擎及共享会话。实验性 PHOTON 可对比两个文本版本并打开原文依据。 |
-| 1 · 🟠 [Next] | 起動できない理由と修正先を表示し、修正後の起動・中止・再起動を確認する。 | Show the blocking condition and the setting to fix. Verify recovery, cancellation and restart. | 显示启动失败的原因和需修改的设置，验证修复、取消和重启。 |
+| 1 · 🟢 [Done] | 5エンジン共通の起動前診断、設定欄への移動、修正後の再確認。 | Shared preflight diagnostics, direct access to the affected setting and rechecks across five engines. | 五种引擎共用启动前诊断、设置项定位与修复后复查。 |
+| 1b · 🟠 [Next] | 実モデル別に中止・再起動後の最初の応答まで検証する。 | Verify the first response after cancellation and restart for each real model profile. | 逐项验证真实模型取消和重启后的首次回答。 |
 | 2 · 🟠 [Next] | PDF・HTML の試作を本体で再検証し、原本・版・位置を Rust で管理する。 | Reproduce the PDF and HTML prototype against the current main branch. Bind original files, revisions and positions in Rust. | 在主线复验 PDF 和 HTML 原型，由 Rust 管理原件、版本与位置。 |
 | 3 · 🟠 [Next] | 未知の発行元で期間・分母の照合を検証し、正しい根拠を開くまでの時間を短縮する。 | Test periods and denominators on unseen publishers and reduce time to open correct evidence. | 使用新发布机构的资料验证统计期与分母，缩短定位正确依据的时间。 |
 | 🔴 [Later] | 根拠付き変更説明、中間版、画像資料、新しい実行環境を順に評価する。 | Evaluate cited change explanations, intermediate revisions, scanned pages and additional runtimes. | 后续评估带出处的变更说明、中间版本、扫描件及新运行环境。 |
@@ -23,10 +24,12 @@
 
 ### Acceptance criteria / 完了条件 / 验收条件
 
-**1. 起動から最初の応答まで**　現状は [Rust の候補一覧](../crates/studio-core/src/capabilities.rs) が検査に失敗した候補を省き、[画面](../src/main.tsx) も独自に起動可否を決める。最初の変更は、失敗した検査の理由と修正先を Rust から返すこと。候補の発見、設定の検証、モデルの読み込み、推論可能を区別する。起動直前に再検証し、利用者の選択を維持する。
+**1. 起動から最初の応答まで**　[Rust の起動前診断](../crates/studio-core/src/launch.rs) と [Studio の修正操作](../src/LaunchDiagnostic.tsx) を共通化。設定の確認と推論可能の判定は別に行う。設定変更やファイルの欠落を起動直前にも確認し、古い選択での起動を拒否する。
 
-- Test the missing Strata configuration, vLLM source directory, MLX SSD paths or qualification file, Omni executable and unavailable Photon reader in EN/JA/zh-CN. Each fixture must identify the failed prerequisite and recover after correction without editing saved JSON. Exercise stale selections, cancellation, restart and the following request. Run [engine fixtures](../scripts/engines-smoke.mjs) separately from real-model checks.
-- 用三种语言验证五种引擎的缺失配置、修复、取消和重启。区分发现模型、通过检查、加载中和可推理。实际启动前重新验证，模拟测试与真实推理分别记录。
+- 🟢 [Done] Run `npm run test:launch` after building the frontend and `studio-server`. The [isolated browser test](../scripts/launch-diagnostics-smoke.mjs) covered all five selections at 1440×900 (EN), 760×900 (JA) and 390×900 (zh-CN). It checked field focus, incremental settings saves, removal and restoration of the Strata vocabulary, stale launch refusal and rechecking without restarting Studio. Setting `STUDIO_TEST_PHOTON_PYTHON` to an MLX Python also exercised two real reader starts and stops per language. [Three-axis PHOTON](../scripts/verify-context-photon.py) separately passed the trilingual Studio and API response checks.
+- 🟢 [Done] 三言語で5エンジンの診断と設定修正を確認。Strata の語彙ファイルが消えた場合は起動を拒否し、復元後は再確認で起動可能に戻った。Photon の読解モデルは各言語で実起動・停止を2回実施。三次元 PHOTON の回答と「不明」も別途確認した。
+- 🟢 [Done] 三种语言均验证了五种引擎的诊断与设置修复。移除 Strata 词表后拒绝启动，恢复文件并重新检查后可再次启动。Photon 阅读器每种语言实际启动并停止两次，另行验证了三维 PHOTON 的回答与「未知」。
+- 🟠 [Next] Repeat recovery with qualified Strata, vLLM-Apple, MLX SSD and Omni weights. The [switching and history tests](../scripts/engines-smoke.mjs) use fixtures. Check cancellation during loading and generation, the following response, retained history and cleanup of owned processes. Record native Tauri and browser results separately.
 
 **2. 原文を開くまで**　[現行の二版添付](../crates/studio-core/src/photon.rs) は各 2,048 バイトまでの UTF-8 テキストを会話に保存する。[試作の取り込み処理](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) は一部の見出しを文字列で判定する。発行元別の規則を増やす前に、行・列・結合セル・脚注の位置と、期間・単位・分母の解釈を分離する。
 

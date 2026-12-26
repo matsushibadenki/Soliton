@@ -3586,3 +3586,21 @@ button:focus-visible {
   }
   .hub-search button { grid-column: 1 / -1; justify-self: end; }
 }
+
+.launch-diagnostic {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.launch-diagnostic > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.launch-diagnostic bdi { white-space: nowrap; }
+.launch-diagnostic > svg, .launch-diagnostic > button { flex: none; }
+.launch-diagnostic > svg { color: var(--accent); }
+.launch-diagnostic:not([data-check="checked"]) > svg { color: #c88723; }
