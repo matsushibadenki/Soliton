@@ -1,8 +1,65 @@
 # Soliton architecture
 
-## Inspected upstream
+## System overview · 2026-12-26
 
-Local Strata revision: `296b59d2f73c8f04a805df29c2fa97655adace78`, engine version `0.1.44.1`. The upstream checkout remains unchanged.
+**方針**　Apple Silicon 上で、利用者が実行環境を選び、手元の資料で回答を確かめられる Studio を作る。起動と復旧は全エンジンで共通化し、二版の照合と原文の表示を最初の重点機能にする。[実装順と完了条件](ROADMAP.md)
+
+**Direction**　Build a local Apple Silicon workspace where users choose the runtime and verify answers against their files. Prioritize reliable startup and recovery across engines, then deliver two-revision comparison with inspectable sources.
+
+**方向**　在 Apple Silicon 本地运行，由用户选择引擎并回到原文核对回答。先统一各引擎的启动与恢复流程，再重点完善两个版本的对比和原文定位。
+
+### Current system
+
+```mermaid
+flowchart TB
+  W[React WebViews] <-->|native commands and events| T[Tauri desktop host]
+  W <-->|Studio actions, snapshots and streams| G[Authenticated loopback gateway]
+  C[API clients] <-->|supported v1 requests| G
+  T --> S[studio-core]
+  H[studio-server headless host] --> S
+  S --- G
+  S --- D[Document, settings and conversation library]
+  S --- L[Lifecycle, request budgets and metrics]
+  L --> A{One selected engine}
+  A --> R[Strata or a native GGUF profile]
+  A --> V[vLLM-Apple]
+  A --> M[MLX SSD]
+  A --> O[LFM3-Omni]
+  A --> P[Photon-apple]
+```
+
+The two hosts are alternative entry points. Tauri runs the gateway inside the desktop process. [WebViews](../src/client.ts) obtain the connection from Tauri. The [headless host](../crates/studio-server/src/main.rs) serves the same core to browsers and API clients. Studio owns GUI chat history. External clients supply their own history.
+
+| Boundary | Owner and current behavior |
+| --- | --- |
+| Workspace | [Tauri](../src-tauri/src/main.rs) manages native windows and [Hub transfers](../src-tauri/src/hub.rs). [React](../src/main.tsx) renders snapshots, edits drafts and keeps local presets. [Rust](../crates/studio-core/src/layout.rs) owns shared layout and [conversation state](../crates/studio-core/src/conversations.rs). |
+| Inference | [Studio](../crates/studio-core/src/lib.rs) serializes lifecycle changes. [GUI chat](../crates/studio-core/src/routes/chat.rs) and the [API proxy](../crates/studio-core/src/routes/proxy.rs) have distinct request paths with shared [telemetry](../crates/studio-core/src/inference.rs). Protocols, model formats, context budgets and cancellation vary by profile. |
+| Documents | [RevisionSet](../crates/studio-core/src/photon.rs) stores two ordered UTF-8 texts with the conversation, up to 2,048 bytes each. [Studio](../src/PhotonRevisions.tsx) opens the imported copy. Rust checks the set ID, revision, digest and byte ranges. Replacing or swapping files invalidates old evidence through [actions](../crates/studio-core/src/routes/action.rs). External edits require reimport. Ordinary prompt attachments have separate limits. |
+| Experiments | [Knowledge Lab](KNOWLEDGE_LAB.md) isolates adapter trials. [Roundtable](../crates/studio-core/src/roundtable.rs) records discussions. Explicit external planning and manual transfers remain separate from local inference. |
+
+### Engine responsibilities
+
+[Engine](../crates/studio-core/src/engine.rs) defines the five persisted IDs. A model, acceleration backend or experimental profile can change independently of this list. Build contents and machine readiness differ by profile.
+
+| ID | Primary role | Decision |
+| --- | --- | --- |
+| `strata` | Bundled text generation and model preparation, including selected [native profiles](../crates/studio-core/src/native_gguf.rs) | Keep as the default and the distribution check for ordinary chat. |
+| `vllmApple` | [Locally configured MLX LM or vLLM-Metal](VLLM_APPLE.md) | Use for controlled model and runtime comparisons. Retain daemon verification. |
+| `mlxPrefix` | [Persistent exact-prefix reuse](SSD_PREFIX_CACHE.md) | Keep opt-in. Measure cold misses, edits, restart hits and SSD writes before folding into an MLX profile. |
+| `lfm3Omni` | [Media and voice](LFM3_OMNI.md) | Qualify each input mode separately. Evaluate page images after measuring text extraction failures. |
+| `photon` | [Reader, experimental revision comparison and local chat profiles](../crates/studio-core/src/photon.rs) | Focus the three-axis profile on selecting a revision and returning verifiable evidence or a localized unknown. |
+
+[Kapitsa](../kapitsa-apple/) is vendored for separate development and evaluation. It has no Studio engine ID. The same distinction applies to research on new accelerators. Preserve manual switching, one managed engine at a time and backend-specific KV formats.
+
+### Changes to make in place
+
+1. **Explain startup failures.** [Inventory and engine choices](../crates/studio-core/src/capabilities.rs) already distinguish discoverable models from selectable configurations. Several failed checks currently omit a choice, and the WebView also applies its own Start conditions. Return a structured reason and corrective action from the Rust checks, keyed to the selected settings. Display it in the existing controls. Revalidate under the lifecycle lock before launch. Keep discovery cheap and perform expensive checks on demand. Inference readiness still requires the backend's own signal.
+2. **Separate evidence from rendering.** The [PDF and HTML prototype](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) filters some pages by literal titles and prepares table text in the WebView. Its PDF path passes base64 data through state actions. Move original bytes and position maps into bounded Rust-managed storage. Bind the original digest, extractor version, extracted text digest, revision and byte ranges to a conversation. Resolve ranges to page regions or cells and linked notes. Invalidate on replacement, reordering or incompatible extraction. Preserve the existing small-text state on migration. Send only handles, visible excerpts and highlight coordinates to windows. Use Rust/wgpu for heavy rendering if needed.
+3. **Keep matching testable without the desktop UI.** Separate format decoding from interpreting periods, units and denominators. The PHOTON worker proposes a revision with supporting spans. Rust verifies identity and bounds before publication and again when reopening. Missing or conflicting facts yield unknown with no citation. A failed import, unsupported layout or runtime fault gets a separate error. Share the checks across GUI and API while keeping API history caller-owned. Introduce the changes as modules in `studio-core` and small view components, retaining existing state and protocol compatibility.
+
+## Strata source and packaging
+
+The reviewed baseline uses Strata 0.2.38. Compare `git rev-parse HEAD:Strata-apple` with the [distribution tree pin](../src-tauri/strata-revision.txt) after a vendor update. The [maintenance report](DEPENDENCY_UPDATE_20261223.md) distinguishes the upstream revision, local tree and tested package.
 
 | Directory                                                   | Role                                                                                               |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -14,29 +71,9 @@ Local Strata revision: `296b59d2f73c8f04a805df29c2fa97655adace78`, engine versio
 | `Strata-apple/terminal/setup.py`, `Strata-apple/engine/metal/setup_mac.py`              | Runtime installation, native builds, model preparation, generated run configs                      |
 | `Strata-apple/terminal/tests`, `Strata-apple/engine/metal/tests`, `Strata-apple/terminal/serve/test_*` | Existing engine, Metal, API regression suites                                                      |
 
-## Runtime boundaries
-
-```mermaid
-flowchart LR
-  W[Tauri WebViews] -->|commands, state, text| R[Rust Studio shared state]
-  C[API clients] -->|authenticated loopback HTTP| A[Axum gateway]
-  R --- A
-  A -->|private loopback API and SSE| P[Existing Strata Python protocol server]
-  P -->|engine protocol| E[Strata C++ / Metal engine]
-  A -->|selected engine only, private API / SSE| V[vLLM-Apple daemon]
-  V --> B[vLLM-Metal / MLX backend]
-  E --- G[Model weights / GPU buffers / SSD expert cache]
-```
-
-`studio-core` owns Document, Settings, child process, bounded logs, gateway authentication, streamed conversation updates and atomic state saves. `studio-server` runs the same core without Tauri. `src-tauri` owns native windows and passes their operations to the shared core. `src` renders state and maintains only temporary interaction drafts.
-
-The API server does not translate model formats or duplicate upstream sampling/tool-call behavior. `/v1/*` is forwarded to the existing protocol implementation. GUI chat uses `/studio/chat`, which updates Rust's conversation during each SSE delta and rejects concurrent document mutations. External API conversations remain caller-owned, as in the upstream API.
-
-Apple Silicon inference stays in the upstream native Metal implementation; no GPU buffers or large frame data cross the Rust/JavaScript boundary. This workbench has no heavy image/canvas renderer, so it does not introduce an unused wgpu renderer. Future heavyweight visualization should be implemented in a Rust wgpu renderer with command/state-only IPC.
-
 ## Lifecycle and storage
 
-The Python server and its engine run in a dedicated Unix process group. Stop/desktop exit sends SIGTERM, waits up to eight seconds, then kills the group if needed. Unexpected exit is reflected as offline. Python version/dependencies and config existence are checked before launch. A port occupied by another application is not silently reused.
+The Strata Python server and its engine run in a dedicated Unix process group. Stop/desktop exit sends SIGTERM, waits up to eight seconds, then kills the group if needed. Unexpected exit is reflected as offline. Python version/dependencies and config existence are checked before launch. A port occupied by another application is not silently reused.
 
 The gateway is loopback-only and authenticated. Its public session key is separate from the private upstream key. The browser session bootstrap accepts only the gateway's own origin or the local Vite origin. No external-origin CORS access is granted. API key headers from clients are replaced by the private upstream key.
 
@@ -44,13 +81,13 @@ Settings and conversation are written atomically; Unix saved-state permissions a
 
 ## Verification scope
 
-Development hardware reports Apple Silicon (`aarch64`), 32 GiB unified memory, macOS 27.0.1. Rust core tests cover authentication, missing-model configuration, atomic save/reload and reset of transient flags. Browser E2E covers upstream mock lifecycle, Rust-owned streamed chat, OpenAI models/SSE, Anthropic JSON, authorization, offline response, languages and responsive widths. Native Tauri tests cover floating engine/API windows, docking, window-close restoration and mock chat. Real Q2_0 inference has now been verified on the M4 through native GUI chat and the API; extended accuracy/performance testing remains pending.
+The initial verification used Apple Silicon (`aarch64`), 32 GiB unified memory, macOS 27.0.1. Rust core tests cover authentication, missing-model configuration, atomic save/reload and reset of transient flags. Browser E2E covers upstream mock lifecycle, Rust-owned streamed chat, OpenAI models/SSE, Anthropic JSON, authorization, offline response, languages and responsive widths. Native Tauri tests cover floating engine/API windows, docking, window-close restoration and mock chat. Real Q2_0 inference has now been verified on the M4 through native GUI chat and the API; extended accuracy/performance testing remains pending.
 
 ## Model preparation and workspace chrome
 
 `preparation.rs` inspects Python and generated configs without importing or executing setup. The setup job is opt-in: model names are an allowlist, capacity is reviewed before launch, and `confirmed: true` is required. The job bootstraps an isolated `.venv` under the selected source root, verifies that it is not a shared environment, then execs the official `metal/setup_mac.py` with `--yes --setup --no-start --no-browser --vision no` and an explicit model/context/data directory. Inference startup and settings changes are locked while preparation runs. The process group supports interruption with a kill fallback. Completion applies the expected model config only when its engine and tokenizer paths exist; failure/cancellation preserve the previous config. Download/working-space numbers are estimates from the inspected upstream model definitions, not measured transfer or inference results. Optional expert copies can require more disk.
 
-The main WebView displays a single Chat/Logs workspace with bottom tabs. Preferences groups General, Engine and API settings in a modal dialog. Menus support keyboard navigation, Escape, outside-click dismissal and viewport-aware placement. Selected tabs, menu focus, selection ranges and unsent text are temporary interaction state; settings and conversation remain in Rust. Native export snapshots the Rust conversation, opens a save picker and writes JSON; native Quit shuts down managed processes before app exit. Legacy floating-window and validated dock-geometry commands remain available for compatibility, but the main UI no longer exposes side docks.
+The main WebView offers Inference, Roundtable and Knowledge Lab. In Inference, Chat and Logs can share a tab group, split or float in separate windows. [Workspace controls](WORKSPACE.md) update the shared Rust layout. Preferences include engine and API settings. Focus, selection ranges and unsent text stay local to the view. Native export snapshots the Rust conversation and writes JSON to the selected destination. Quit shuts down managed processes before exit.
 
 Verification covers setup diagnostics and consent, three dialog languages, responsive preferences and menus, keyboard tab/menu navigation, editor selection/undo, JSON export, streamed mock chat and API compatibility. Real model download/build/inference has also been verified; see LOCAL_INFERENCE_VERIFICATION.md.
 
@@ -90,7 +127,7 @@ Appearance lives in shared Rust Settings (`chatFontSize`, `theme`), with default
 
 `inference.rs` incrementally parses OpenAI/Anthropic SSE and JSON, including CRLF and split UTF-8. It stores response-reported usage/timings separately from gateway-clock latency. Chat messages carry optional inference metadata (old files remain readable); API requests keep only metrics in a bounded shared 100-record deque. Completed, cancelled and failed streams remain distinguishable. Restoring an interrupted chat clears its running state and unknown final duration. See [inference display and metrics](INFERENCE.md).
 
-Workspace tab order and selection are persisted in `Document.layout`. Atomic validated actions select or move tabs without replacing unrelated layout values. Tauri serializes float/dock operations, keeps one `panel-workspace` WebView, and clears its transient detach state on destruction. WebViews render the shared Rust conversation and logs. See [workspace](WORKSPACE.md).
+Workspace tab order and selection are persisted in `Document.layout`. Atomic validated actions select or move tabs without replacing unrelated layout values. Tauri serializes float/dock operations and clears transient host membership when a floating window closes. WebViews render the shared Rust conversation and logs. See [workspace](WORKSPACE.md).
 
 Split docking adds an optional horizontal/vertical orientation and a bounded ratio to the persisted layout. Rust derives `workspaceGroups` so every workspace tab has exactly one home. Native identity-based split/merge commits topology and transient host membership atomically under the document lock. Browser-only action calls cannot reconcile native windows and still reject topology changes while groups float. Floating creation validates group membership under the document lock; each group has its own native window label and returns to its slot on close. WebViews preview divider movement locally and commit only the ratio, never document or frame data.
 
@@ -101,9 +138,9 @@ Upstream 0.2.x compatibility: local setup patches both the legacy Mac aliases an
 
 ## Multiple engines
 
-`engine.rs` stores a backwards-compatible `strata` / `vllmApple` selection and separate vLLM-Apple settings. `switchEngine` holds the Rust lifecycle lock, rejects active GUI/API requests and preparation, stops/reaps the previous process tree, then persists the selection without starting a second engine. `start` launches only that selection. On macOS native descendants in separate process groups are tracked by PID and birth time; shutdown checks worker exit before permitting a new engine. vLLM-Apple launches through its reviewed CLI with compatibility and runtime probes intact, an explicit local model directory, separate ephemeral daemon/backend ports and a private token passed through the environment. Its model readiness requires `inference_ready`, not a successful control health response alone. No dependencies/models are downloaded by Soliton.
+The five engine selections retain the original `strata` and `vllmApple` IDs and separate vLLM-Apple settings. `switchEngine` holds the Rust lifecycle lock, rejects active GUI/API requests and preparation, stops/reaps the previous process tree, then persists the selection without starting a second engine. `start` launches only that selection. On macOS native descendants in separate process groups are tracked by PID and birth time; shutdown checks worker exit before permitting a new engine. vLLM-Apple launches through its reviewed CLI with compatibility and runtime probes intact, an explicit local model directory, separate ephemeral daemon/backend ports and a private token passed through the environment. Its model readiness requires `inference_ready`, not a successful control health response alone. The vLLM-Apple launch path expects a prepared runtime and a local model.
 
-OpenAI chat/API streaming, cancellation, conversation storage and bounded request telemetry use the common Rust paths. Metrics add an optional engine field, preserving old history. MLX model routing uses `default_model`; vLLM-Metal uses the configured local path. The frontend owns temporary drafts only. Native process-memory telemetry works for either selected engine; Strata memory tuning and model preparation remain engine-specific. Anthropic requests are not translated to the vLLM-Apple OpenAI protocol.
+OpenAI chat/API streaming, cancellation, conversation storage and bounded request telemetry use the common Rust paths. Metrics add an optional engine field, preserving old history. MLX model routing uses `default_model`; vLLM-Metal uses the configured local path. Native process-memory telemetry covers both Strata and vLLM-Apple. Memory tuning and model preparation remain engine-specific. Anthropic requests are not translated to the vLLM-Apple OpenAI protocol.
 
 Renamed desktop bundles use `dev.soliton.desktop`; when the new state does not exist, the previous sibling `dev.strata.studio/studio.json` is read and future writes target the new location. No original history is removed. Existing headless state paths and environment variables remain compatible.
 

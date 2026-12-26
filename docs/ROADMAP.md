@@ -1,21 +1,62 @@
 # Soliton roadmap
 
+## Product direction · 2026-12-26
+
+**日本語**　Soliton は Apple Silicon 上で推論を実行し、回答の根拠を手元の原文で確認できるアプリに育てる。まず起動でつまずいたときに直す場所が分かるようにする。次に、二つの版から条件に合う記述を特定し、表・見出し・脚注まで一緒に開けるようにする。版を一意に選べないときは「不明」と返す。
+
+**English**　Make Soliton a local Apple Silicon workspace for running models and checking answers against the user's own documents. First make startup failures actionable. Then let users compare two revisions and open the exact passage, table headers and notes supporting the answer. Return “Unknown” when the evidence fails to identify a unique revision.
+
+**简体中文**　让用户在 Apple Silicon 上本地运行模型并回到自己的原文核对回答。先让用户知道引擎为何无法启动以及如何修复，再完善两个版本的对比，直接打开相关段落、表头和脚注。两个版本都符合或都缺乏依据时返回「未知」。
+
+[System design / 全体構成 / 系统架构](ARCHITECTURE.md) · [Distribution baseline / 配布検証 / 打包验证](DEPENDENCY_UPDATE_20261223.md) · [Measurement definitions / 計測の定義 / 指标定义](INFERENCE.md)
+
+### Implementation order / 実装順 / 实施顺序
+
+| Priority | 日本語 | English | 简体中文 |
+| --- | --- | --- | --- |
+| 🟢 [Done] | Rust が5エンジンの切替と会話を管理。実験用 PHOTON で二版のテキストを照合し、原文を開ける。 | Rust manages five engines and shared conversations. Experimental PHOTON can compare two text revisions and reopen evidence. | Rust 管理五种引擎及共享会话。实验性 PHOTON 可对比两个文本版本并打开原文依据。 |
+| 1 · 🟠 [Next] | 起動できない理由と修正先を表示し、修正後の起動・中止・再起動を確認する。 | Show the blocking condition and the setting to fix. Verify recovery, cancellation and restart. | 显示启动失败的原因和需修改的设置，验证修复、取消和重启。 |
+| 2 · 🟠 [Next] | PDF・HTML の試作を本体で再検証し、原本・版・位置を Rust で管理する。 | Reproduce the PDF and HTML prototype against the current main branch. Bind original files, revisions and positions in Rust. | 在主线复验 PDF 和 HTML 原型，由 Rust 管理原件、版本与位置。 |
+| 3 · 🟠 [Next] | 未知の発行元で期間・分母の照合を検証し、正しい根拠を開くまでの時間を短縮する。 | Test periods and denominators on unseen publishers and reduce time to open correct evidence. | 使用新发布机构的资料验证统计期与分母，缩短定位正确依据的时间。 |
+| 🔴 [Later] | 根拠付き変更説明、中間版、画像資料、新しい実行環境を順に評価する。 | Evaluate cited change explanations, intermediate revisions, scanned pages and additional runtimes. | 后续评估带出处的变更说明、中间版本、扫描件及新运行环境。 |
+| ⭕️ [Pending] | [別の Mac](CLEAN_MAC_VALIDATION.md) での初回導入と、対象ビルドの公開用公証を確認する。 | Clean installation on another Mac and public notarization of the target build await verification. | 待验证另一台 Mac 的全新安装与目标构建的公开发布公证。 |
+
+### Acceptance criteria / 完了条件 / 验收条件
+
+**1. 起動から最初の応答まで**　現状は [Rust の候補一覧](../crates/studio-core/src/capabilities.rs) が検査に失敗した候補を省き、[画面](../src/main.tsx) も独自に起動可否を決める。最初の変更は、失敗した検査の理由と修正先を Rust から返すこと。候補の発見、設定の検証、モデルの読み込み、推論可能を区別する。起動直前に再検証し、利用者の選択を維持する。
+
+- Test the missing Strata configuration, vLLM source directory, MLX SSD paths or qualification file, Omni executable and unavailable Photon reader in EN/JA/zh-CN. Each fixture must identify the failed prerequisite and recover after correction without editing saved JSON. Exercise stale selections, cancellation, restart and the following request. Run [engine fixtures](../scripts/engines-smoke.mjs) separately from real-model checks.
+- 用三种语言验证五种引擎的缺失配置、修复、取消和重启。区分发现模型、通过检查、加载中和可推理。实际启动前重新验证，模拟测试与真实推理分别记录。
+
+**2. 原文を開くまで**　[現行の二版添付](../crates/studio-core/src/photon.rs) は各 2,048 バイトまでの UTF-8 テキストを会話に保存する。[試作の取り込み処理](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/src/photonDocumentLayout.ts) は一部の見出しを文字列で判定する。発行元別の規則を増やす前に、行・列・結合セル・脚注の位置と、期間・単位・分母の解釈を分離する。
+
+- Reproduce the [180 transcribed cases](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/docs/evaluation/photon-annual-public-20261223.json), [42 original-file cases](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/docs/evaluation/photon-public-document-layout-20261223.json) and [54 merged-header and note cases](https://github.com/matsushibadenki/Soliton/blob/1d38bc2c82e2ec2c83ec44e460cd23f55e854bfb/docs/evaluation/photon-merged-public-layout-20261223.json) separately. Preserve the recorded answers and evidence with semantic search on and off, including swapped inputs. Recheck Studio placement, authenticated API parity, existing text history, restart, document removal, replacement under the same name and stale-window access. Require zero wrong revisions, zero stale citations and all ambiguity controls rejected on these fixed suites.
+- 分别复验转录题和原始文件题，检查语义搜索开关、交换顺序、历史迁移及重启。核对 Studio 打开的原文位置与 API 回答，替换或移除文件后旧窗口也不能显示失效依据。固定用例中版本误选与过期引用均须为零，歧义题全部返回「未知」。
+
+**3. 精度と実用コスト**　過去の評価は回帰用に固定する。新しい発行元の資料を実装前に確保し、年度の途中集計、分母そのものの変更、別ページの注記、両版が同値の例を含める。質問と原文の言語を交差させ、翻訳や順序反転は同じ設問系列として数える。未対応形式・読み込み失敗を「不明」の正答に含めない。
+
+- For each language, report correct answers with complete evidence on answerable cases, wrong answers over all requests, correct abstentions over ambiguous cases and import/runtime failures separately. Measure cold preparation, first visible answer and elapsed time from import to opening the correct source with scripted actions. Record success counts, p50/p95 with sample sizes, peak process footprint, swap and disk writes on the same Mac. Publish failures alongside timings. Keep the existing default unless paired runs preserve quality and improve the target workflow within its memory budget.
+- 在实现前固定新发布机构的测试集，交叉测试提问与原文语言。分语言报告含完整依据的正确率、误答率、正确拒答率及导入或运行失败。分别测量冷启动、首次可见回答、从导入到打开正确原文的时间和内存峰值。只有质量不下降、内存符合预算且能复现收益时才调整默认设置。
+
+### Research decisions / 研究投資 / 研究取舍
+
+The baseline is [main at 324ac9c3](https://github.com/matsushibadenki/Soliton/tree/324ac9c3e7116c965de6dc98ed13d43709f0542f). The linked experiments are separate commits. Reproduce each candidate against current main, record its tested scope and rollback path, then update this table when it lands. Keep Strata as the text default and engine changes explicit. Maintain Knowledge Lab and Roundtable without expanding their scope during steps 1–3.
+
+| Evidence | Decision |
+| --- | --- |
+| [LiteRT Gemma 4 E2B](https://github.com/matsushibadenki/Soliton/blob/3a3a8c3fd261ba45eb86e0157c274946130bcede/docs/evaluation/litert-gemma4-20261225.md) | 🔴 [Later] First accelerator to evaluate for repeated long prompts. On the reference M4, cached 16K first text took 3.79 s on Core AI and 11.23 s on experimental MLX with different checkpoints. Core AI initialization took 155 s with an empty cache. Verify exact budgets, interruption, quality and total cost including compilation before offering it. |
+| [MLX memory trial](https://github.com/matsushibadenki/Soliton/commit/4fee241e47286047052fc1950c6bbd2388d0bfd5) | ⭕️ [Pending] Keep the packaged pin until the large-weight loader is qualified on Metal. File cache savings and process memory savings are different measurements. |
+| [LiteCa](https://github.com/matsushibadenki/Soliton/blob/fc013636bcc552858ae2c2676cfcaaa24ac23efd/docs/evaluation/liteca-adoption-20261224.md) · [Muse Glimmer](https://github.com/matsushibadenki/Soliton/commit/8309ab19e39e50c4f923893775bc8afb3719efc2) | 🔴 [Later] Keep diffusion caching and the 30B GGUF trial separate from document work. Retain Kapitsa as a source of independently tested techniques until real Metal inference is qualified. |
+
+日本語　通常の文章生成は Strata を既定とし、切替は手動で行う。長文の反復利用では Core AI を最初の比較候補とする。初期コンパイルを含めた総時間で判断する。MLX の更新は Metal での再検証を待ち、画像生成・大型モデル・知識編集・三者協議の機能拡張は後に回す。
+
+简体中文　普通文本默认使用 Strata，由用户手动切换。重复处理长文时优先评估 Core AI，计入首次编译成本。MLX 更新等待 Metal 复验，图像生成、大模型、知识编辑和三方讨论的功能扩展暂缓。
+
+---
+
 ## Development and research priorities · 2026-12-15
 
-**Next product milestone.** A user can open two revisions on a Mac, ask in English, Japanese or Simplified Chinese what changed, and inspect the passage, cell or footnote behind the answer. A missing or disputed fact should produce a localized unknown answer. Start with identifier lookup. Extend to explanations only after users can verify the source.
-
-**日本語**　Mac 上で二つの版を開き、英語・日本語・簡体中文で変更点を尋ね、回答から根拠の行・表セル・脚注へ戻れるようにする。最初の対象は識別番号の照合とする。根拠が欠ける場合や競合する場合は「不明」とし、出典の検証ができた段階で変更点の説明へ広げる。
-
-**简体中文**　在 Mac 上打开两个版本，用英语、日语或简体中文提问，并从回答定位到原文、单元格或脚注。先验证编号查询，证据缺失或冲突时返回「未知」。用户能核对出处后，再扩展到变更说明。
-
-This section sets the project-wide order. The dated sections below preserve experiments and work within each area. Their 🟠 [Next] labels identify local priorities. Revisit the order after each milestone, using the measured failures and cost of the selected runtime.
-
-| Order | English | 日本語 | 简体中文 |
-| --- | --- | --- | --- |
-| 1 · 🟠 [Next] | Freeze independent tests and measure answers with their evidence. | 独立評価を固定し、回答と根拠を同時に採点する。 | 固定独立评测集，同时核对答案与出处。 |
-| 2 · 🟠 [Next] | Verify the meaning of paraphrased conditions before resolving the value. | 言い換えた条件の意味を検証してから数値で版を選ぶ。 | 先核实改写后的条件，再按数值选择版本。 |
-| 3 · 🟠 [Next] | Let Studio users inspect the source of each answer. | Studio から根拠の原文を開けるようにする。 | 在 Studio 中直接查看每个答案的原文。 |
-| 4 · 🔴 [Later] | Compare engines on complete workflows and extend to more revisions and media. | 作業全体でエンジンを比較し、多版・画像資料へ広げる。 | 按完整任务比较引擎，再扩展到多版本和图像资料。 |
+Historical plan. The implementation order above takes precedence over local priorities in the dated sections below.
 
 ### いま優先する理由 / Why this order / 优先依据
 

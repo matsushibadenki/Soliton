@@ -8,7 +8,9 @@ Version 0.1.11 adds the qualified LFM3-Omni-2B Realtime API on Apple Silicon and
 
 [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-A Tauri 2 workbench for local inference, knowledge-editing experiments and OpenAI-assisted editing plans on Apple Silicon, with a shared Rust API gateway for its four managed engines. Rust owns conversations, history, logs and metrics across all windows. Engines run separately and are selected manually.
+A Tauri 2 workbench for local inference, knowledge-editing experiments and OpenAI-assisted editing plans on Apple Silicon. Rust manages conversations, history, logs and metrics across all windows. Users select one of five managed engines at a time.
+
+Our priorities are reliable engine startup and comparing two revisions with answers that open the supporting passages in the source. [Development priorities](docs/ROADMAP.md) · [Architecture](docs/ARCHITECTURE.md)
 
 ## Screenshots
 

@@ -8,7 +8,9 @@
 
 [English](README.md) · [日本語](README.ja.md)
 
-面向Apple Silicon的Tauri 2应用，支持本地推理、知识编辑实验及OpenAI辅助编辑规划；四种推理引擎共用Rust API网关。Rust统一管理会话、历史、日志和指标，推理引擎手动切换。
+面向 Apple Silicon 的 Tauri 2 应用，支持本地推理、知识编辑实验及 OpenAI 辅助编辑规划。Rust 统一管理会话、历史、日志和指标。用户可从五种推理引擎中选择一种运行。
+
+接下来优先改善引擎启动流程，让用户能比较两个版本并从回答直接定位到原文依据。[开发方向与实施顺序](docs/ROADMAP.md) · [整体架构](docs/ARCHITECTURE.md)
 
 ## 界面截图
 
