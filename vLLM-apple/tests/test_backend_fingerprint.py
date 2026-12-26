@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,6 +10,21 @@ from vllm_apple.backend_fingerprint import fingerprint_backend, installed_finger
 
 
 class BackendFingerprintTests(unittest.TestCase):
+    def test_fingerprint_timeout_remains_a_verification_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            python = root / "python"
+            python.symlink_to(sys.executable)
+            launcher = root / "launcher"
+            launcher.write_text(f"#!{python}\n")
+            with (
+                patch.dict("os.environ", {"PYTHONPATH": "", "PYTHONHOME": ""}),
+                patch("vllm_apple.backend_fingerprint.subprocess.run",
+                      side_effect=subprocess.TimeoutExpired("fixture", 300)),
+                self.assertRaisesRegex(ValueError, "fingerprint probe failed: inventory timed out"),
+            ):
+                fingerprint_backend(launcher)
+
     def test_inventory_content_change_invalidates_digest(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

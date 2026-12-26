@@ -140,7 +140,7 @@ pub(crate) async fn inspect_profile(settings: &VllmSettings) -> Result<Inspectio
     let mut stderr = child.stderr.take().unwrap().take(16385);
     let mut out = Vec::new();
     let mut err = Vec::new();
-    let result = tokio::time::timeout(Duration::from_secs(150), async {
+    let result = tokio::time::timeout(Duration::from_secs(360), async {
         tokio::try_join!(
             stdout.read_to_end(&mut out),
             stderr.read_to_end(&mut err),

@@ -188,8 +188,10 @@ def fingerprint_backend(executable: Path) -> str:
             result = subprocess.run(
                 [str(python), "-I", str(Path(__file__).resolve()), str(path)],
                 stdout=output, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
-                timeout=120, check=False,
+                timeout=300, check=False,
             )
+        except subprocess.TimeoutExpired as error:
+            raise ValueError("backend fingerprint probe failed: inventory timed out") from error
         except (OSError, subprocess.SubprocessError) as error:
             raise ValueError("backend fingerprint probe failed") from error
         output.seek(0)
