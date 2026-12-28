@@ -86,9 +86,32 @@ The baseline is [main at 324ac9c3](https://github.com/matsushibadenki/Soliton/tr
 | [MLX memory trial](https://github.com/matsushibadenki/Soliton/commit/4fee241e47286047052fc1950c6bbd2388d0bfd5) | ⭕️ [Pending] Keep the packaged pin until the large-weight loader is qualified on Metal. File cache savings and process memory savings are different measurements. |
 | [LiteCa](https://github.com/matsushibadenki/Soliton/blob/fc013636bcc552858ae2c2676cfcaaa24ac23efd/docs/evaluation/liteca-adoption-20261224.md) · [Muse Glimmer](https://github.com/matsushibadenki/Soliton/commit/8309ab19e39e50c4f923893775bc8afb3719efc2) | 🔴 [Later] Keep diffusion caching and the 30B GGUF trial separate from document work. Retain Kapitsa as a source of independently tested techniques until real Metal inference is qualified. |
 
-日本語　通常の文章生成は Strata を既定とし、切替は手動で行う。長文の反復利用では Core AI を最初の比較候補とする。初期コンパイルを含めた総時間で判断する。MLX の更新は Metal での再検証を待ち、モデル作成は手順 4c で独立評価を広げる。画像生成・大型モデル・三者協議の機能拡張は後に回す。
+日本語　通常の文章生成は Strata を既定とし、切替は手動で行う。長文の反復利用では Core AI を最初の比較候補とする。初期コンパイルを含めた総時間で判断する。MLX の更新は Metal での再検証を待ち、モデル作成では学習例の配合と独立評価を検証する。画像生成・大型モデル・三者協議の機能拡張は後に回す。
 
-简体中文　普通文本默认使用 Strata，由用户手动切换。重复处理长文时优先评估 Core AI，计入首次编译成本。MLX 更新等待 Metal 复验，模型训练在第 4c 步扩展独立评估，图像生成、大模型和三方讨论的功能扩展暂缓。
+简体中文　普通文本默认使用 Strata，由用户手动切换。重复处理长文时优先评估 Core AI，计入首次编译成本。MLX 更新等待 Metal 复验，模型训练验证样本配比与独立评估，图像生成、大模型和三方讨论的功能扩展暂缓。
+
+### PHOTON research transfer / PHOTON の研究計画 / PHOTON 研究计划
+
+[富士通研究所の技術記事 · Fujitsu Research, 2026-12-28](https://blog-en.fltech.dev/entry//2026/12/28/fujitsu-kozuchi-photon-coding-vlm-photonization-en) · [Measurement conditions](https://blog-en.fltech.dev/entry//2026/12/28/fujitsu-kozuchi-photon-coding-vlm-photonization-en#Measurement-conditions-for-VLM-Photonization)
+
+日本語　記事の9.7倍は Qwen3.5-0.8B の視覚エンコーダーを AMD EPYC 9534 の8コア、BF16、3840×2176で測った2回の平均に基づく。精度試験は別の解像度。以下は Soliton 独自の検証案で、Apple Silicon での性能は未測定。
+
+English　Fujitsu's 9.7× result covers the Qwen3.5-0.8B vision encoder on eight AMD EPYC 9534 cores at BF16, averaging two runs at 3840×2176. Accuracy used other resolutions. These are proposed Soliton experiments. Apple Silicon results remain open.
+
+简体中文　富士通的 9.7 倍来自 Qwen3.5-0.8B 视觉编码器在 AMD EPYC 9534 八核上用 BF16 处理 3840×2176 图像的两次平均值。准确率另用其他分辨率评估。以下为 Soliton 自主验证计划，尚无 Apple Silicon 实测结果。
+
+| Priority | 日本語 | English | 简体中文 |
+| --- | --- | --- | --- |
+| 2–3 · 🟠 [Next] | 元PDF・HTML再検証後、Rust でページ・表・行群の概要索引を作る。近隣セルと、遠くても明示参照された見出し・脚注は原文で照合。候補が競合・欠落すれば全走査に戻し、解決できなければ「不明」。 | After the original-file replay, index pages, tables and row groups in Rust. Read local cells and distant linked headers and notes in full. Fall back to exhaustive search on gaps or conflicts, then Unknown if unresolved. | 复验原始 PDF 和 HTML 后，在 Rust 建立页、表和行组的分层索引。精读相邻单元格和远处引用的表头、脚注。缺失或冲突时回退到全量搜索，仍有歧义则答「未知」。 |
+| 4 · 🟠 [Next] | Knowledge Lab で編集例のみと別項目の数値を含む保護用学習例を混ぜた場合を同じ更新回数で比較。原資料単位で分割し、複数の乱数シードで調整用だけを途中評価。採択後に独立評価を1回実行。 | Compare edit-only training with mixtures including unrelated numerical records at equal update counts. Split by source, repeat seeds and score intermediate checkpoints on development data only. Evaluate the selected recipe once on fresh families. | 在相同更新次数下比较仅编辑样本与混入无关数字记录的训练。按来源划分数据，多随机种子复验，中间检查点只看调参集。选定后用新同源组做一次独立评估。 |
+| 🔴 [Later] | 同じ重みで画像全体と階層処理を比較。校正画像でパッチ配置を検証できない場合は通常処理を使う。別試験で KV の K と V の精度を個別に変更する。 | Compare dense and hierarchical vision with frozen weights. Use dense processing if calibration cannot verify patch layout. Test separate K/V precision in a different experiment. | 固定权重对比稠密和分层视觉计算。校准无法确认图块布局时保留稠密计算。另行测试 K、V 分别量化。 |
+| 🔴 [Later] | Rust・TypeScript の修正課題をリポジトリ単位で分割。同じ指示・ツール・時間で各1回実行し、テスト合格数と総時間を測る。 | Split Rust and TypeScript tasks by repository. Give each engine one attempt with identical prompts, tools and deadlines. Count tested fixes and total time. | 按仓库拆分 Rust 和 TypeScript 修复任务。统一提示、工具和时限，每题一次，记录通过测试的修复数与总耗时。 |
+
+日本語　全走査と同じ三言語の設問で、正しい版と根拠位置、誤答、不明、原文を開くまでの時間、ピークメモリを比較。画像は同じ解像度で精度、エンコード時間、初回トークン時間を別々に測る。言語別の根拠精度が落ちるか誤答が増えれば既定化しない。
+
+English　Replay identical trilingual queries against exhaustive search. Score revision and span jointly, errors, abstentions, time to open evidence and peak memory. For images measure quality, encoder latency and time to first token separately at matching resolutions. Reject a default change if any language loses evidence accuracy or gains errors.
+
+简体中文　用相同三语问题对比全量搜索，统计版本与出处联合正确率、误答、未知、打开原文耗时和峰值内存。图像在相同分辨率下分别测准确率、编码耗时和首词延迟。任一语言出处准确率下降或误答增加时不设为默认。
 
 ---
 
