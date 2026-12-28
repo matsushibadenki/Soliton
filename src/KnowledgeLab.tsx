@@ -21,6 +21,7 @@ import {
 import { desktop, request, withBackgroundReadDeadline } from "./client";
 import type { Language } from "./i18n";
 import { KnowledgePlanner, type GeneratedPlan } from "./KnowledgePlanner";
+import { TrainingPlan, memorySize, trainingText, type Budget } from "./TrainingPlan";
 import { knowledgeWords } from "./knowledge-i18n";
 import { pollWhileVisible } from "./visible-poll";
 import type { EvaluationCase, EvaluationKind } from "./knowledge-types";
@@ -38,6 +39,7 @@ type Draft = {
   layers: number;
   learningRate: number;
   maxTokens: number;
+  memoryLimitMiB: number;
 };
 type Answer = {
   text: string;
@@ -50,6 +52,7 @@ type Answer = {
 type Status = keyof typeof knowledgeWords.en.status;
 type Experiment = {
   assessmentVersion?: number;
+  budget?: Budget;
   id: string;
   createdAt: number;
   draft: Draft;
@@ -104,6 +107,7 @@ export function KnowledgeLab({
   const [draft, setDraft] = useState<Draft>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [trainingBlocked, setTrainingBlocked] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
   const [copied, setCopied] = useState(false);
   const dirty = useRef(false),
@@ -160,7 +164,7 @@ export function KnowledgeLab({
         action === "save" || action === "run" || action === "importPlan",
       );
     } catch (e) {
-      setError(String(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       commanding.current = false;
       setPending(false);
@@ -297,7 +301,7 @@ export function KnowledgeLab({
       {error && (
         <div className="knowledge-error" role="alert">
           <strong>{t.invalid}</strong>
-          <span>{error}</span>
+          <span>{trainingText(language, error)}</span>
         </div>
       )}
       {!draft || !state ? (
@@ -317,6 +321,7 @@ export function KnowledgeLab({
               ref={form}
               onSubmit={(e) => {
                 e.preventDefault();
+                if (trainingBlocked || locked || conflict || !engineOffline) return;
                 void command("run", { draft, revision: revision.current });
               }}
             >
@@ -357,7 +362,7 @@ export function KnowledgeLab({
                 <button
                   type="submit"
                   className="primary"
-                  disabled={locked || conflict || !engineOffline}
+                  disabled={locked || conflict || !engineOffline || trainingBlocked}
                   title={!engineOffline ? t.offline : t.run}
                 >
                   <Play size={14} />
@@ -427,6 +432,14 @@ export function KnowledgeLab({
                     </label>
                   ))}
                 </div>
+                <TrainingPlan
+                  language={language}
+                  draft={draft}
+                  revision={revision.current}
+                  disabled={locked || conflict}
+                  onLimit={(memoryLimitMiB) => change({ memoryLimitMiB })}
+                  onBlocked={setTrainingBlocked}
+                />
                 <label>
                   {t.source}
                   {info(t.sourceHint)}
@@ -762,9 +775,15 @@ export function KnowledgeLab({
                     <Archive />
                   </button>
                 </div>
+                {selected.budget && (
+                  <p className="muted">
+                    {trainingText(language, "peak")} {memorySize(selected.budget.peakBytes)}
+                    {" · "}{trainingText(language, "budget")} {memorySize(selected.budget.limitBytes)}
+                  </p>
+                )}
                 {selected.error && (
                   <p className="knowledge-error" role="alert">
-                    {selected.error}
+                    {trainingText(language, selected.error)}
                   </p>
                 )}
                 {selected.progress && (
