@@ -1,0 +1,251 @@
+//! Input-only annotations for short Gemma numeric edits. No expected answers,
+//! evaluation roles, split flags or language labels enter the transformation.
+use super::Draft;
+use serde_json::{json, Value};
+
+fn identifier(prompt: &str) -> Option<&str> {
+    let mut ids = prompt
+        .split(|c: char| !(c.is_ascii_alphanumeric() || "_-".contains(c)))
+        .filter(|word| {
+            let letters = word.bytes().take_while(u8::is_ascii_uppercase).count();
+            (1..=8).contains(&letters)
+                && (1..=8).contains(&(word.len() - letters))
+                && word[letters..].bytes().all(|c| c.is_ascii_digit())
+        });
+    let first = ids.next()?;
+    ids.all(|id| id == first).then_some(first)
+}
+
+// A constant number across several translations can be memorized as the
+// default response. Give it a shared, explicit key when the records agree.
+fn record_key(d: &Draft) -> Option<&str> {
+    let first = d.training.first()?;
+    if d.training.len() < 2
+        || first.response.is_empty()
+        || !first.response.bytes().all(|c| c.is_ascii_digit())
+        || d.training.iter().any(|r| r.response != first.response)
+    {
+        return None;
+    }
+    let id = identifier(&first.prompt)?;
+    d.training
+        .iter()
+        .skip(1)
+        .all(|r| identifier(&r.prompt) == Some(id))
+        .then_some(id)
+}
+
+// Keep calendar months separate from fixed time. In particular, no
+// interpretation is supplied for days in a month/year or compound conditions.
+fn unit(s: &str) -> Option<(&'static str, &'static str)> {
+    Some(match s {
+        "年" | "年間" => ("calendar", "year"),
+        "か月" | "カ月" | "ヶ月" | "箇月" | "个月" => ("calendar", "month"),
+        "週" | "週間" | "周" | "星期" => ("time", "week"),
+        "日" | "日間" | "天" => ("time", "day"),
+        "時間" | "小时" | "个小时" => ("time", "hour"),
+        "分" | "分間" | "分钟" => ("time", "minute"),
+        "秒" | "秒間" | "秒钟" => ("time", "second"),
+        "キロメートル" | "千米" | "公里" => ("length", "kilometer"),
+        "メートル" | "米" => ("length", "meter"),
+        "センチ" | "センチメートル" | "厘米" => ("length", "centimeter"),
+        "ミリメートル" | "毫米" => ("length", "millimeter"),
+        "キログラム" | "公斤" | "千克" => ("mass", "kilogram"),
+        "グラム" | "克" => ("mass", "gram"),
+        "ミリグラム" | "毫克" => ("mass", "milligram"),
+        "リットル" | "升" => ("volume", "liter"),
+        "ミリリットル" | "毫升" => ("volume", "milliliter"),
+        _ => return None,
+    })
+}
+
+fn quantity(s: &str) -> Option<(u32, &str)> {
+    let first = s.chars().next()?;
+    if let Some(n) = "一二三四五六七八九十".chars().position(|c| c == first) {
+        return Some((1 + n as u32, &s[first.len_utf8()..]));
+    }
+    if let Some(rest) = s.strip_prefix('两') {
+        return Some((2, rest));
+    }
+    let len = s.bytes().take_while(u8::is_ascii_digit).count();
+    if len > 4 || s.starts_with('0') {
+        return None;
+    }
+    Some((s[..len].parse().ok()?, &s[len..]))
+}
+
+fn conversion(prompt: &str) -> Option<String> {
+    let compact: String = prompt
+        .trim()
+        .chars()
+        .map(|c| match c {
+            '０'..='９' => char::from_u32(c as u32 - '０' as u32 + '0' as u32).unwrap(),
+            _ => c,
+        })
+        .collect();
+    let (question, instruction) = compact
+        .trim_end_matches(['。', '.'])
+        .split_once(['？', '?', '。'])?;
+    let (n, rest) = quantity(question)?;
+    let (src, dst) = match instruction.trim() {
+        "数字のみ"
+        | "数字だけ"
+        | "数字だけ答えて"
+        | "数字だけで答えてください"
+        | "数字のみで答えてください" => rest
+            .strip_suffix("ですか")
+            .unwrap_or(rest)
+            .split_once("は何")?,
+        "只写数字" | "只回答数字" | "只用数字回答" | "仅写数字" => {
+            ["有多少", "有几", "等于多少", "等于几", "是多少"]
+                .iter()
+                .find_map(|sep| rest.split_once(sep))?
+        }
+        _ => return None,
+    };
+    let (a, source) = unit(src)?;
+    let (b, target) = unit(dst)?;
+    if a != b || source == target {
+        return None;
+    }
+    let amount = match n {
+        1 => format!("one {source}"),
+        2 => format!("two {source}s"),
+        _ => format!("{n} {source}s"),
+    };
+    Some(format!("How many {target}s are in {amount}? Digits only."))
+}
+
+pub(super) fn annotations(d: &Draft) -> Option<Value> {
+    if d.operation != "add" {
+        return None;
+    }
+    let key = record_key(d);
+    let suffix = |prompt: &str| {
+        if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
+            return Some(format!("Record ID: {id}"));
+        }
+        conversion(prompt)
+    };
+    let train: Vec<_> = d.training.iter().map(|r| suffix(&r.prompt)).collect();
+    let eval: Vec<_> = d.evaluation.iter().map(|r| suffix(&r.prompt)).collect();
+    train.iter().chain(&eval).any(Option::is_some).then(|| {
+        json!({
+            "version": "numeric-context-v1", "recordKey": key, "training": train, "evaluation": eval
+        })
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::knowledge::Example;
+
+    #[test]
+    fn conversion_asks_for_the_target_without_supplying_a_factor() {
+        for (question, expected) in [
+            (
+                "３週間は何日ですか。数字のみ。",
+                "How many days are in 3 weeks? Digits only.",
+            ),
+            (
+                "一年有几个月？只写数字。",
+                "How many months are in one year? Digits only.",
+            ),
+            (
+                "1年は何か月ですか。数字だけ答えて。",
+                "How many months are in one year? Digits only.",
+            ),
+            (
+                "两公斤等于多少克？只回答数字。",
+                "How many grams are in two kilograms? Digits only.",
+            ),
+            (
+                "十秒は何分？数字だけ",
+                "How many minutes are in 10 seconds? Digits only.",
+            ),
+        ] {
+            assert_eq!(conversion(question).as_deref(), Some(expected));
+        }
+    }
+
+    #[test]
+    fn no_inference_for_ambiguous_units_negation_or_conditions() {
+        for prompt in [
+            "一年有多少天？只写数字。",
+            "1ヶ月は何日ですか。数字のみ。",
+            "一米有几秒？只写数字。",
+            "1年は何か月ですか。数字のみ。休日を除く。",
+            "1年は何か月ですか。数字だけで答えないで。",
+            "2月は何日ですか。数字のみ。",
+            "1.5時間は何分ですか。数字のみ。",
+            "A1の1時間は何分ですか。数字のみ。",
+            "一年有几个月？请解释。",
+            "一升有多少克？只写数字。",
+        ] {
+            assert_eq!(conversion(prompt), None, "{prompt}");
+        }
+    }
+
+    fn records() -> Draft {
+        let mut d = Draft {
+            training: ["Capacity of RX4?", "RX4の容量は？", "RX4容量？"]
+                .map(|prompt| Example {
+                    prompt: prompt.into(),
+                    response: "79".into(),
+                    ..Default::default()
+                })
+                .into(),
+            ..Draft::default()
+        };
+        for (r, p) in d
+            .evaluation
+            .iter_mut()
+            .zip(["RX4は？", "RX40", "XRX4", "RX4-B"])
+        {
+            r.prompt = p.into();
+        }
+        d
+    }
+
+    #[test]
+    fn context_is_keyed_only_to_exact_ids_and_independent_of_rules() {
+        assert_eq!(identifier("RX4 or AB8?"), None);
+        assert_eq!(identifier("RX4 or RX4?"), Some("RX4"));
+        let mut d = records();
+        let plan = annotations(&d).unwrap();
+        assert_eq!(
+            plan["training"],
+            json!(["Record ID: RX4", "Record ID: RX4", "Record ID: RX4"])
+        );
+        assert_eq!(
+            plan["evaluation"],
+            json!(["Record ID: RX4", null, null, null])
+        );
+        for r in &mut d.evaluation {
+            r.expected = "whatever".into();
+            r.kind = "locality".into();
+            r.development = true;
+            r.language = "en".into();
+        }
+        assert_eq!(annotations(&d), Some(plan));
+        d.operation = "suppress".into();
+        assert!(annotations(&d).is_none());
+    }
+
+    #[test]
+    fn skip_ambiguous_or_non_numeric_training() {
+        let mut d = records();
+        d.training[0].response = "67".into();
+        assert!(annotations(&d).is_none());
+        for row in &mut d.training {
+            row.response = "red".into();
+        }
+        assert!(annotations(&d).is_none());
+        for row in &mut d.training {
+            row.response = "79".into();
+            row.prompt.push_str(" AB8");
+        }
+        assert!(annotations(&d).is_none());
+    }
+}

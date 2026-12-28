@@ -15,6 +15,8 @@ type Reason = &'static str;
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct Budget {
+    #[serde(skip)]
+    pub(super) gemma_numeric_context: bool,
     weights_bytes: u64,
     adapter_bytes: u64,
     optimizer_and_gradient_bytes: u64,
@@ -251,6 +253,7 @@ impl Budget {
             .then(|| required_bytes - (512 - 32) * 4 * 3 * s.vocab);
         let disk_required_bytes = adapter * (if d.auto_recipe { 6 } else { 3 }) + 64 * MIB;
         Self {
+            gemma_numeric_context: s.short_profile,
             weights_bytes: s.weights,
             adapter_bytes: adapter,
             optimizer_and_gradient_bytes: 3 * adapter,
@@ -273,7 +276,8 @@ impl Budget {
 
     // Recheck the profile after Python startup, before relying on a smaller projection.
     pub(super) async fn recheck_source(&self, draft: &Draft) -> Result<(), Reason> {
-        if !draft.auto_recipe && self.short_required_bytes.is_none() {
+        if !draft.auto_recipe && !self.gemma_numeric_context && self.short_required_bytes.is_none()
+        {
             return Ok(());
         }
         let d = draft.clone();

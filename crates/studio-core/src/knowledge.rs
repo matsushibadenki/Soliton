@@ -1,6 +1,7 @@
 //! Versioned, offline knowledge-editing experiments. Rust owns the document,
 //! job lifecycle, acceptance gates and reports; MLX owns model/adapter buffers.
 mod evaluation;
+mod prompts;
 mod training;
 use crate::{authorized, error, Studio};
 use axum::{
@@ -753,6 +754,14 @@ impl Studio {
                 .map_err(|e| e.to_string())?;
         }
         let mut manifest = serde_json::to_value(experiment).map_err(|e| e.to_string())?;
+        let mut budget = experiment.budget.clone().ok_or("capacity")?;
+        let context = budget
+            .gemma_numeric_context
+            .then(|| prompts::annotations(&experiment.draft))
+            .flatten();
+        if let Some(ref plan) = context {
+            manifest["promptContext"] = plan.clone();
+        }
         if experiment.draft.auto_recipe {
             manifest["recipes"] = json!(evaluation::RECIPES);
         }
@@ -769,7 +778,6 @@ impl Studio {
         if *cancel.borrow() {
             return Err("Cancelled".into());
         }
-        let mut budget = experiment.budget.clone().ok_or("capacity")?;
         let mut command = Command::new(&experiment.draft.python);
         command
             .args(["-u", "-I"])
@@ -902,6 +910,12 @@ impl Studio {
                                         check?;
                                     }
                                     Some("complete") => {
+                                        if let Some(ref plan) = context {
+                                            if event["promptContextVersion"] != plan["version"] {
+                                                return Err("Missing numeric prompt context".into());
+                                            }
+                                            event["promptContext"] = plan.clone();
+                                        }
                                         event["finalEvaluation"] = json!(gate.finish()?);
                                         if experiment.draft.auto_recipe && event["recipe"] != json!(evaluation::RECIPES.get(gate.trials.len().saturating_sub(1))) {
                                             return Err("Unexpected adapter recipe".into());

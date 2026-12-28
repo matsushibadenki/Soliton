@@ -40,7 +40,24 @@ def fingerprint(model, metadata_only=False):
 MAX_SEQUENCE = 512
 
 
-def prepare_tokens(draft, tokenizer):
+def annotated_draft(draft, context):
+    """Apply Rust's input-only annotations without mutating the original rows."""
+    if context is None:
+        return draft
+    if context["version"] != "numeric-context-v1":
+        raise ValueError("Unknown prompt context version.")
+    effective = dict(draft)
+    for group in ("training", "evaluation"):
+        if len(context[group]) != len(draft[group]):
+            raise ValueError("Prompt context row count mismatch.")
+        effective[group] = [
+            dict(row, prompt=row["prompt"] + "\n" + suffix) if suffix else row
+            for row, suffix in zip(draft[group], context[group])
+        ]
+    return effective
+
+
+def prepare_tokens(draft, tokenizer, original=None):
     """Use the same exact tokens for bounds, training and both evaluation arms."""
     def encode(prompt, answer=None):
         messages = [{"role": "user", "content": prompt}]
@@ -52,9 +69,18 @@ def prepare_tokens(draft, tokenizer):
 
     examples = []
     prompts = set()
+
+    def forms(group, index, ids):
+        keys = {tuple(ids)}
+        if original is not None:
+            raw = original[group][index]["prompt"]
+            if raw != draft[group][index]["prompt"]:
+                keys.add(tuple(encode(raw)))
+        return keys
+
     for i, row in enumerate(draft["training"], 1):
         prefix = encode(row["prompt"])
-        prompts.add(tuple(prefix))
+        prompts.update(forms("training", i - 1, prefix))
         ids = encode(row["prompt"], row["response"])
         if len(ids) > MAX_SEQUENCE:
             raise ValueError(f"Training row {i} has {len(ids)} tokens (limit {MAX_SEQUENCE}).")
@@ -74,9 +100,10 @@ def prepare_tokens(draft, tokenizer):
         ids = encode(case["prompt"])
         if not 0 < len(ids) <= MAX_SEQUENCE:
             raise ValueError(f"Evaluation row {i} has {len(ids)} tokens (limit {MAX_SEQUENCE}).")
-        if tuple(ids) in prompts:
+        keys = forms("evaluation", i - 1, ids)
+        if not prompts.isdisjoint(keys):
             raise ValueError(f"Evaluation row {i} repeats an existing tokenized question.")
-        prompts.add(tuple(ids))
+        prompts.update(keys)
         queries.append(ids)
     return examples, queries
 
@@ -107,7 +134,7 @@ def answer_loss(model, batch, lengths, answer_width=None):
     return mx.where(mask, losses, 0).astype(mx.float32).sum() / count, count
 
 
-def fit(model, examples, draft, folder, progress):
+def fit(model, examples, draft, folder, progress, context):
     from functools import partial
     import mlx.core as mx
     import mlx.optimizers as optim
@@ -127,7 +154,12 @@ def fit(model, examples, draft, folder, progress):
         and model.args.num_hidden_layers == 26
         and importlib.metadata.version("mlx-lm") == "0.32.0"
     )
-    params = {"rank": 8, "scale": 2.0 if gemma else 20.0, "dropout": 0.0}
+    # A repeated constant can otherwise dominate unrelated numerical answers.
+    # Use the smaller update only for an unambiguous numeric record edit.
+    scale = 2.0 if gemma else 20.0
+    if gemma and context and context.get("recordKey"):
+        scale = 1.25
+    params = {"rank": 8, "scale": scale, "dropout": 0.0}
     linear_to_lora_layers(model, draft["layers"], params)
     adapter = folder / "adapter"
     adapter.mkdir()
@@ -148,7 +180,8 @@ def fit(model, examples, draft, folder, progress):
 
 def run(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
-    draft = manifest["draft"]
+    context = manifest.get("promptContext")
+    draft = annotated_draft(manifest["draft"], context)
     auto = draft.get("autoRecipe", False)
     recipes = manifest["recipes"] if auto else [
         {key: draft[key] for key in ("steps", "layers", "learningRate")}
@@ -179,7 +212,7 @@ def run(folder):
     tokenizer = load_tokenizer(source, {"trust_remote_code": False}, eos_token_ids=config.get("eos_token_id"))
     if not tokenizer.chat_template:
         raise ValueError("This workflow requires a model with a chat template.")
-    examples, queries = prepare_tokens(draft, tokenizer)
+    examples, queries = prepare_tokens(draft, tokenizer, manifest["draft"] if context else None)
     counts = {"training": [len(ids) for ids, _ in examples],
               "supervised": [len(ids) - offset for ids, offset in examples],
               "evaluation": [len(ids) for ids in queries]}
@@ -233,7 +266,7 @@ def run(folder):
     for index, recipe in enumerate(recipes):
         emit("phase", phase="training")
         with contextlib.redirect_stdout(sys.stderr):
-            width, params = fit(model, examples, {**draft, **recipe}, folder, Progress())
+            width, params = fit(model, examples, {**draft, **recipe}, folder, Progress(), context)
         # Reload the saved adapter; evaluation therefore covers the deliverable on disk.
         # Reuse only a fully stripped, frozen base. Unexpected adapter types
         # require a fresh model, never an overlay on top of the trained weights.
@@ -276,7 +309,8 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
+    emit("complete", promptContextVersion=context["version"] if context else None,
+         recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
 
 

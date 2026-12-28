@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import answer_loss, prepare_tokens
+from knowledge_worker import annotated_draft, answer_loss, prepare_tokens
 
 try:
     import mlx.core as mx
@@ -50,6 +50,31 @@ class TemplateTests(unittest.TestCase):
         # This fixture maps all two-character prompts to the same token IDs.
         with self.assertRaisesRegex(ValueError, "repeats"):
             prepare_tokens(data("ab"), Tokenizer())
+
+    def test_context_keeps_original_and_effective_duplicate_checks(self):
+        plan = {"version": "numeric-context-v1", "training": ["ID"], "evaluation": [None]}
+        raw = data("ab")
+        effective = annotated_draft(raw, plan)
+        self.assertEqual(raw["training"][0]["prompt"], "ab")
+        self.assertEqual(effective["training"][0]["prompt"], "ab\nID")
+        with self.assertRaisesRegex(ValueError, "repeats"):
+            prepare_tokens(effective, Tokenizer(), raw)
+        raw["evaluation"][0]["prompt"] = "a" * 5
+        with self.assertRaisesRegex(ValueError, "repeats"):
+            prepare_tokens(annotated_draft(raw, plan), Tokenizer(), raw)
+
+    def test_effective_tokens_are_budgeted_and_supervise_only_answer(self):
+        raw = data("abc")
+        plan = {"version": "numeric-context-v1", "training": ["ID"], "evaluation": ["units"]}
+        examples, queries = prepare_tokens(annotated_draft(raw, plan), Tokenizer(), raw)
+        ids, offset = examples[0]
+        self.assertEqual((offset, ids[offset:], len(queries[0])), (8, [4, 9], 10))
+        plan["evaluation"] = ["x" * 508]
+        with self.assertRaisesRegex(ValueError, "Evaluation row 1 has 513"):
+            prepare_tokens(annotated_draft(raw, plan), Tokenizer(), raw)
+        plan["evaluation"] = []
+        with self.assertRaisesRegex(ValueError, "row count"):
+            annotated_draft(raw, plan)
 
     def test_template_cannot_drop_or_change_answer_boundary(self):
         with self.assertRaisesRegex(ValueError, "stop token"):

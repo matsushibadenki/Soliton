@@ -49,6 +49,19 @@ Capacity checks reserve the full eight-layer estimate even for short inputs and 
 
 **简体中文**　「自动选择训练配置」默认关闭。适用于 Gemma 2 2B 4-bit、MLX 0.32.2 和 MLX-LM 0.32.0。调参集每种语言都要包含编辑目标问题和无关问题。先试 2 层，未通过时再从原模型尝试 8 层。若原模型在调参阶段答错无关问题，则停止重试。最多执行一次最终评估。关闭后恢复手动参数。
 
+## Numeric context for Gemma 2
+
+**日本語**　対象は Gemma 2 2B 4-bit（グループサイズ64）の対応構成で知識を追加する場合。日本語・簡体中文の短い「数字だけ」の換算質問には、量と変換方向を英語で再掲する。日数が変わる年月や複合条件は対象外。複数の学習例すべてが同じ整数文字列を答えとし、同じ識別子が一つだけある場合は、該当する質問に識別子を追記し、MLX-LM 0.32.0 で LoRA の更新強度を2から1.25に下げる。元モデルと候補には同じ質問を渡す。保存した重みを別の環境で使う場合は補足も再現する必要がある。
+
+**English**　[Input preparation](../crates/studio-core/src/knowledge/prompts.rs) applies to additions on the calibrated Gemma 2 2B 4-bit layout with group size 64, in both manual and automatic runs. The two changes are independent.
+
+- A complete Japanese or Simplified Chinese conversion question with an explicit digits-only instruction can receive a second line in English. It repeats the quantity and requested units. The supported families are calendar years/months, fixed durations, metric length, mass and volume. The parser supplies no conversion factors or answers. Compound conditions, unspecified units and conversions from months or years to days are left alone.
+- At least two training rows must share a digit string and a single uppercase letter sequence followed by digits, such as RX4. Only prompts carrying that same unambiguous identifier receive a final line such as `Record ID: RX4`. On MLX-LM 0.32.0 these keyed edits use scale 1.25 instead of 2 at rank 8. This is a learned association. The saved adapter still generates every candidate answer, including unrelated controls.
+
+Rust records suffixes in the local manifest and `provenance.promptContext` with the version and optional key. A null entry keeps the prompt as written. The worker adds each suffix after a newline, checks both original and effective token sequences for overlap and budgets the effective inputs. Training JSONL records the actual training messages. Evaluation rules, family IDs, language labels and splits do not choose the annotation. Both models see identical effective questions. Exact scoring, baseline control checks and retention rules are unchanged. When using a saved adapter outside the lab, reproduce the input preparation separately. The weights alone do not supply it.
+
+**简体中文**　适用于在指定 Gemma 2 2B 4-bit（组大小64）上添加知识。日语和简体中文的简短纯数字换算问题会附上英文复述，只明确数量和换算方向，不提供换算系数。含多个条件、年月转天数等情况保持原文。至少两条训练样本的答案为同一数字串且仅含同一明确编号时，给匹配该编号的问题补充编号，MLX-LM 0.32.0 将 LoRA 更新强度从2降到1.25。原模型与候选模型接收相同输入。报告记录补充内容，在其他环境使用适配器时须另行复现。
+
 ## Training preflight
 
 **日本語**　編集画面でモデルと Python を指定し、必要に応じてメモリ上限を入力して「学習前チェック」を押す。判定を選ぶと各工程の理由が分かる。「候補」はファイル構成と予算の一次判定。MLX-LM の動作や最終モデルの適用を保証しない。自動では利用可能メモリの20%と1 GiBの大きい方を残す。実行中は約0.5秒間隔で監視するため、瞬間的に上限を超えることがある。
@@ -73,7 +86,7 @@ Capacity checks reserve the full eight-layer estimate even for short inputs and 
 
 For Gemma 2 2B 4-bit (group size 64), up to two adapter layers and at most 128 generated tokens, preflight can show a range. On Run, Rust checks the worker’s lengths and rechecks the source layout and size before authorizing any tensor reads. The lower estimate requires MLX 0.32.2, MLX-LM 0.32.0, at most 128 tokens per training row and evaluation prompt, and at most 32 supervised tokens per row. It keeps the original hidden-state and workspace allowances and limits the three vocabulary buffers to 32 positions. Other versions and longer sequences retain the full estimate. The report records the resolved estimate. The original ceiling and both runtime monitors still apply.
 
-For Gemma 2 with width 2304 and 26 layers on MLX-LM 0.32.0, the update scale is 2 at rank 8. The worker computes all context states and projects only positions predicting the answer, padded to the longest answer in the training set. It removes the trained LoRA modules and reloads the disk adapter against the frozen base. Residual trainable parameters force a fresh load. Other layouts and MLX-LM versions use the full output projection, scale 20 and a fresh base load. The saved adapter keys and shapes must match the training parameters.
+For Gemma 2 with width 2304 and 26 layers on MLX-LM 0.32.0, the default update scale is 2 at rank 8, with [a narrower update for keyed numeric edits](#numeric-context-for-gemma-2). The worker computes all context states and projects only positions predicting the answer, padded to the longest answer in the training set. It removes the trained LoRA modules and reloads the disk adapter against the frozen base. Residual trainable parameters force a fresh load. Other layouts and MLX-LM versions use the full output projection, scale 20 and a fresh base load. The saved adapter keys and shapes must match the training parameters.
 
 **简体中文**　加载权重前用实际模板检查问题和答案的词元数，拒绝编码后重复的评估问题。训练保留回答及结束标记，排除后续分隔符与填充。部分 Gemma 2 2B 配置显示预计内存范围。运行时若符合短输入条件，Rust 会重新计算预算，内存上限保持不变。
 
