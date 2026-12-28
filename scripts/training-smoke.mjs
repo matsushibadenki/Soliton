@@ -119,6 +119,8 @@ try {
       await page.screenshot({
         path: join(process.env.STUDIO_SCREEN_DIR, "edit-" + language + ".png"),
       });
+    const automatic = page.locator(".knowledge-auto input");
+    assert(!(await automatic.isChecked()));
     const check = panel.getByRole("button", { name: label, exact: true });
     const run = page.locator('#knowledge-edit button[type="submit"]');
     const limit = panel.locator("input");
@@ -163,6 +165,14 @@ try {
         });
     }
     await page.setViewportSize({ width, height: 900 });
+    await automatic.check();
+    await check.click();
+    await panel
+      .locator('[data-reason="developmentCoverage"]')
+      .first()
+      .waitFor();
+    assert(await run.isDisabled());
+    await automatic.uncheck();
     await limit.fill("1400");
     await check.click();
     await panel.locator('[data-reason="tokenCheck"]').first().waitFor();
@@ -346,6 +356,38 @@ try {
     assert.equal(snapshot.workspace.revision, revision);
     assert.equal(snapshot.workspace.experiments.length, 0);
     assert.equal(snapshot.busy, false);
+    await automatic.check();
+    await check.click();
+    await panel.locator('[data-reason="trialModel"]').first().waitFor();
+    assert(await run.isDisabled());
+    assert.match(await panel.getByRole("alert").innerText(), /Gemma 2 2B/);
+    await model("gemma2");
+    const languagePicker = tests
+      .nth(5)
+      .locator(".knowledge-case-meta select")
+      .nth(1);
+    await languagePicker.selectOption(language === "en" ? "zh" : "en");
+    await check.click();
+    await panel.locator('[data-reason="trialLanguages"]').first().waitFor();
+    assert(await run.isDisabled());
+    await languagePicker.selectOption(language);
+    await check.click();
+    await panel.locator('[data-reason="qlora"]').first().waitFor();
+    assert(await run.isEnabled());
+    assert.equal(
+      await page
+        .locator("#knowledge-edit .knowledge-settings input[type=number]")
+        .count(),
+      1,
+    );
+    await automatic.uncheck();
+    assert.equal(
+      await page
+        .locator("#knowledge-edit .knowledge-settings input[type=number]")
+        .count(),
+      4,
+    );
+    await automatic.check();
     const saved = page.waitForResponse(
       (r) =>
         r.url() === base + "/studio/knowledge" &&
@@ -364,6 +406,8 @@ try {
     assert.equal(updated.draft.evaluation[3].family, "Math");
     assert.equal(await split(5).inputValue(), "development");
     assert.equal(updated.draft.evaluation[5].development, true);
+    assert(await automatic.isChecked());
+    assert.equal(updated.draft.layers, 2);
     await api("knowledge", {
       action: "save",
       revision: updated.revision,
@@ -378,7 +422,24 @@ try {
       const answer = { passed: true, tokens: 1, elapsedMs: 1 };
       const experiment = {
         id: "test",
-        draft: updated.draft,
+        draft: {
+          ...updated.draft,
+          layers: 8,
+          steps: 30,
+          learningRate: 0.000025,
+        },
+        trials: [2, 8].map((layers) => ({
+          recipe: {
+            layers,
+            steps: 30,
+            learningRate: layers === 2 ? 0.0001 : 0.000025,
+          },
+          edits: 1,
+          editsPassed: 1,
+          locality: 1,
+          baselinePassed: 1,
+          localityPassed: skipped || layers === 2 ? 0 : 1,
+        })),
         assessmentVersion: 1,
         logs: [],
         directory: "fixture",
@@ -417,6 +478,8 @@ try {
       { en: /skipped/, ja: /実行していません/, zh: /跳过/ }[language],
     );
     assert.equal(await result.locator(".knowledge-comparison").count(), 2);
+    assert.equal(await result.locator(".control-warning").count(), 1);
+    assert.equal(await result.locator(".trial-choice").count(), 0);
     assert.equal(await result.locator(".knowledge-scorecards").count(), 1);
     assert(
       await result.locator(".knowledge-actions button").first().isDisabled(),
@@ -433,6 +496,27 @@ try {
     await result.locator(".knowledge-scorecards").nth(1).waitFor();
     assert.equal(await result.locator(".knowledge-comparison").count(), 6);
     assert.equal(await notice.count(), 0);
+    const trials = result.locator(".knowledge-trials");
+    assert.equal(await trials.locator("div").count(), 2);
+    assert.equal(await trials.locator(".trial-choice").count(), 1);
+    assert.match(await trials.innerText(), /0.000025/);
+    for (const w of [width, 320]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      assert(
+        await trials.evaluate(
+          (el) =>
+            el.scrollWidth <= el.clientWidth + 1 &&
+            el.getBoundingClientRect().right <= innerWidth + 1,
+        ),
+      );
+      if (process.env.STUDIO_SCREEN_DIR)
+        await trials.screenshot({
+          path: join(
+            process.env.STUDIO_SCREEN_DIR,
+            "trials-" + language + "-" + w + ".png",
+          ),
+        });
+    }
     assert(
       await result.locator(".knowledge-actions button").first().isEnabled(),
     );

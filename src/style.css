@@ -3624,6 +3624,41 @@ button:focus-visible {
 .launch-diagnostic:not([data-check="checked"]) > svg { color: #c88723; }
 
 /* Knowledge Lab training preflight */
+.knowledge-auto, .knowledge-trials > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.knowledge-auto label { cursor: pointer; }
+.knowledge-auto input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.knowledge-trials {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.knowledge-trials > div {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.knowledge-trials > div > * { white-space: nowrap; }
+.knowledge-trials .trial-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--success);
+}
+.knowledge-comparison .control-warning {
+  display: block;
+  margin: 6px 12px;
+  color: var(--warning);
+}
 .training-plan {
   margin: 0 0 14px;
   padding: 12px;

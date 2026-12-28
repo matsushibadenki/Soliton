@@ -29,11 +29,25 @@ The optional `family` string travels with each row in drafts, manifests and repo
 
 **English**　Set **Split** on each test. A row with `development: true` runs during development. Missing or false means final. With development enabled, label every family and keep each family in exactly one of training, development or final evaluation. Reserve at least one edit check and one unrelated question for development. Final evaluation still needs all four categories. The combined maximum remains 32.
 
-The worker tokenizes all questions for size and duplicate checks. Only training examples enter the optimizer. After reload, Rust requires all development candidates and all baseline locality answers to pass. It sends a single decision to the worker. A failure leaves both final columns empty, records `provenance.finalEvaluation = "skipped"` and blocks retention. On success the worker evaluates the saved adapter on final prompts, then strips the adapter for the corresponding base answers. A new base is loaded when reuse is unsupported. Rust rejects early, incomplete or duplicate answers and rechecks raw answers on retention. Scorecards never pool the splits.
+The worker tokenizes all questions for size and duplicate checks. Only training examples enter the optimizer. After reload, Rust requires all development candidates and all baseline locality answers to pass. It sends a decision after each development round. Exhausting the candidates leaves both final columns empty, records `provenance.finalEvaluation = "skipped"` and blocks retention. On success the worker evaluates the saved adapter on final prompts, then strips the adapter for the corresponding base answers. A new base is loaded when reuse is unsupported. Rust rejects early, incomplete or duplicate answers and rechecks raw answers on retention. Scorecards never pool the splits.
 
-This separates generation and scoring within a single run. It does not hide questions from the user or worker, prevent reuse across experiments, or select training settings automatically. Replace final families if you tune on their results.
+This separates generation and scoring within a single run. It does not hide questions from the user or worker, or prevent reuse across experiments. Replace final families if you tune on their results.
 
 **简体中文**　在评估问题的「用途」中选择调参后，训练、调参和最终评估的每行都要填写同源组 ID。每组只能用于一个集合。调参集至少要有一个编辑目标问题和一个无关问题。最终评估仍需覆盖四类问题。调参检查未通过时，跳过最终评估并禁止保留适配器。旧草稿默认全部用于最终评估。
+
+## Automatic recipe selection
+
+**日本語**　「学習設定を自動選択」は任意。Gemma 2 2B 4-bit、MLX 0.32.2、MLX-LM 0.32.0 が対象。調整用の各言語に編集内容と無関係な内容を問う質問をそれぞれ用意する。2層で不合格の場合に限り、元モデルから8層を試す。元モデルが調整用の無関係な質問に誤答した場合は再試行しない。最終評価は最大1回。自動選択を解除すると手動の設定値に戻る。
+
+**English**　Enable **Auto-select settings** (`autoRecipe: true`) for the qualified Gemma 2 2B 4-bit layout, MLX 0.32.2 and MLX-LM 0.32.0. This is an opt-in local adapter experiment. Manual values remain in the workspace. The output token limit and memory ceiling still apply. Every language label used in development needs both an edit check and an unrelated control. Assign actual languages for multilingual checks. Unspecified labels form a single group.
+
+1. Rust supplies the two recipes in order. Start with 2 adapter layers, learning rate 0.0001 and 30 steps. After loading the saved adapter, score all development rows. A failed baseline control disqualifies the run.
+2. If a candidate misses any check but the base controls all passed, try 8 layers at 0.000025 for 30 steps. Remove the previous adapter, reset optimizer and seeds and reuse the base answers. Rust clears the previous candidate answers. The worker preserves the first artifact in `rejected-1`.
+3. The first candidate to pass every check gets one final evaluation. A final failure cannot trigger another trial. If neither qualifies, no final answers are generated. Rust verifies the reported recipe, trial sequence and scores before retention. The report contains `trials` summaries and the last attempted settings. The answer columns belong only to that attempt. Selection alone grants no inference or deployment approval.
+
+Capacity checks reserve the full eight-layer estimate even for short inputs and disk space for both artifacts. Trials run sequentially inside one supervised worker and share a single timeout. Manual mode retains its existing budget rules. The choice is limited to these two recipes, with no claim of global optimality.
+
+**简体中文**　「自动选择训练配置」默认关闭。适用于 Gemma 2 2B 4-bit、MLX 0.32.2 和 MLX-LM 0.32.0。调参集每种语言都要包含编辑目标问题和无关问题。先试 2 层，未通过时再从原模型尝试 8 层。若原模型在调参阶段答错无关问题，则停止重试。最多执行一次最终评估。关闭后恢复手动参数。
 
 ## Training preflight
 

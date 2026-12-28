@@ -59,6 +59,8 @@ pub struct Draft {
     pub source: String,
     pub training: Vec<Example>,
     pub evaluation: Vec<Case>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub auto_recipe: bool,
     pub steps: u32,
     pub layers: u32,
     pub learning_rate: f64,
@@ -83,6 +85,7 @@ impl Default for Draft {
                     ..Case::default()
                 })
                 .collect(),
+            auto_recipe: false,
             steps: 20,
             layers: 4,
             learning_rate: 0.0001,
@@ -143,6 +146,8 @@ pub struct Experiment {
     pub status: String,
     pub directory: String,
     pub results: Vec<Comparison>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    trials: Vec<evaluation::Trial>,
     pub logs: Vec<String>,
     pub error: Option<String>,
     pub provenance: Option<Value>,
@@ -356,6 +361,20 @@ impl Draft {
             }
         }
         if run {
+            if self.auto_recipe {
+                if !self.has_development() {
+                    return Err("developmentCoverage".into());
+                }
+                let dev = self.evaluation.iter().filter(|c| c.development);
+                for case in dev.clone() {
+                    if !dev.clone().any(|other| {
+                        case.language == other.language
+                            && (case.kind == "locality") != (other.kind == "locality")
+                    }) {
+                        return Err("trialLanguages".into());
+                    }
+                }
+            }
             if let Some(issue) = self.family_issue() {
                 return Err(issue.reason.into());
             }
@@ -434,6 +453,7 @@ fn quality_passed(experiment: &Experiment) -> bool {
     experiment.assessment_version == ASSESSMENT_VERSION
         && experiment.draft.validate(true).is_ok()
         && experiment.provenance.is_some()
+        && evaluation::valid_selection(experiment)
         && experiment.results.len() == experiment.draft.evaluation.len()
         && experiment
             .results
@@ -583,7 +603,11 @@ async fn apply(s: Arc<Studio>, v: Value) -> Result<Value, String> {
                 let parent = storage.as_deref().and_then(Path::parent).unwrap_or(&s.root);
                 let directory = std::path::absolute(parent.join(".soliton-knowledge").join(&id))
                     .map_err(|e| e.to_string())?;
+                if draft.auto_recipe {
+                    evaluation::RECIPES[0].apply(&mut draft);
+                }
                 let experiment = Experiment {
+                    trials: vec![],
                     assessment_version: ASSESSMENT_VERSION,
                     id: id.clone(),
                     created_at: std::time::SystemTime::now()
@@ -728,9 +752,13 @@ impl Studio {
                 .await
                 .map_err(|e| e.to_string())?;
         }
+        let mut manifest = serde_json::to_value(experiment).map_err(|e| e.to_string())?;
+        if experiment.draft.auto_recipe {
+            manifest["recipes"] = json!(evaluation::RECIPES);
+        }
         tokio::fs::write(
             directory.join("manifest.json"),
-            serde_json::to_vec_pretty(experiment).map_err(|e| e.to_string())?,
+            serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?,
         )
         .await
         .map_err(|e| e.to_string())?;
@@ -828,7 +856,20 @@ impl Studio {
                                     Some("developmentReview") => {
                                         let mut stdin = review.take().ok_or("Unexpected development review")?;
                                         if *cancel.borrow() { return Err("Cancelled".into()); }
-                                        stdin.write_all(gate.decide()?).await.map_err(|e| e.to_string())?;
+                                        let decision = gate.decide()?;
+                                        if experiment.draft.auto_recipe {
+                                            let next = evaluation::RECIPES.get(gate.trials.len());
+                                            self.update_knowledge(&experiment.id, |e| {
+                                                e.trials.clone_from(&gate.trials);
+                                                if decision == b"retry\n" {
+                                                    if let Some(recipe) = next { recipe.apply(&mut e.draft); }
+                                                    for row in &mut e.results { row.candidate = None; }
+                                                    e.progress = None;
+                                                }
+                                            }).await;
+                                        }
+                                        stdin.write_all(decision).await.map_err(|e| e.to_string())?;
+                                        if decision == b"retry\n" { review = Some(stdin); }
                                     }
                                     Some("phase") => {
                                         let phase = event["phase"].as_str().unwrap_or("");
@@ -862,6 +903,9 @@ impl Studio {
                                     }
                                     Some("complete") => {
                                         event["finalEvaluation"] = json!(gate.finish()?);
+                                        if experiment.draft.auto_recipe && event["recipe"] != json!(evaluation::RECIPES.get(gate.trials.len().saturating_sub(1))) {
+                                            return Err("Unexpected adapter recipe".into());
+                                        }
                                         for key in ["sourceSha256", "adapterSha256"] {
                                             let hash = event[key].as_str().unwrap_or("");
                                             if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) { return Err("Missing artifact fingerprint".into()); }
@@ -1070,6 +1114,7 @@ mod tests {
     #[test]
     fn acceptance_needs_complete_results_and_passing_baseline_locality() {
         let mut e = Experiment {
+            trials: vec![],
             assessment_version: ASSESSMENT_VERSION,
             id: "id".into(),
             created_at: 0,
@@ -1164,6 +1209,7 @@ mod tests {
         let mut d = draft();
         d.python = python.to_string_lossy().into();
         let experiment = Experiment {
+            trials: vec![],
             assessment_version: ASSESSMENT_VERSION,
             id: "limited".into(),
             created_at: 0,

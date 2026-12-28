@@ -23,7 +23,7 @@
 | 4b · 🟢 [Done] | [Gemma 2 の実測](evaluation/knowledge-training-20261229.md)を基に学習対象とメモリ予算を修正。 | Revised target masking and memory planning using Gemma 2 measurements. | 根据 Gemma 2 实测修正训练目标和内存预算。 |
 | 4c · 🟢 [Done] | [系列ID](KNOWLEDGE_LAB.md#question-families)で学習例と評価質問の混在を検出。 | Reject overlap between labelled training and test families. | 按同源组 ID 防止训练与评估样本混用。 |
 | 4d · 🟢 [Done] | [調整用と最終評価用を分離](KNOWLEDGE_LAB.md#development-and-final-evaluation)。調整用が不合格なら最終評価を行わない。 | Separate development from final evaluation. Skip final generation if development checks fail. | 分离调参与最终评估。调参检查失败时跳过最终评估。 |
-| 4e · 🟠 [Next] | 無関係な回答を守りながら調整用データだけで学習設定を選ぶ。 | Select settings on development data while preserving unrelated answers. | 仅用调参集选择训练配置，保护无关问题的回答。 |
+| 4e · 🟢 [Done] | Gemma 2 2B 4-bit で[学習設定を自動選択](KNOWLEDGE_LAB.md#automatic-recipe-selection)。調整用の全問に合格した候補だけを最終評価する。 | Optional Gemma 2 recipe selection requires all development checks to pass before one final evaluation. | 可为 Gemma 2 自动选择训练配置。仅在通过全部调参检查后运行一次最终评估。 |
 | 🔴 [Later] | 根拠付き変更説明、中間版、画像資料、新しい実行環境を順に評価する。 | Evaluate cited change explanations, intermediate revisions, scanned pages and additional runtimes. | 后续评估带出处的变更说明、中间版本、扫描件及新运行环境。 |
 | ⭕️ [Pending] | [別の Mac](CLEAN_MAC_VALIDATION.md) での初回導入と、対象ビルドの公開用公証を確認する。 | Clean installation on another Mac and public notarization of the target build await verification. | 待验证另一台 Mac 的全新安装与目标构建的公开发布公证。 |
 
@@ -63,7 +63,8 @@
 | 🟢 [Done] | 系列IDの未入力と重複をRustで検査。三言語で修正箇所への移動・保存・再読込を確認。 | Rust checks missing and overlapping family IDs. Tested row navigation, save and reload in three languages. | Rust 检查同源组 ID 缺失及跨集重叠。三语验证行定位、保存与重新加载。 |
 | 🟢 [Done] | 系列IDで学習・調整・最終評価を分離。Rustが未許可・重複・欠落した回答を拒否する。 | Split labelled families three ways. Rust rejects unauthorized, duplicate or missing answers. | 按同源组拆分训练、调参与最终评估。Rust 拒绝未授权、重复及缺失的回答。 |
 | 🟢 [Done] | [実機比較](evaluation/knowledge-splits-20261229.md)で最終評価の実行・見送りを確認。元モデル再利用でピークが3.18 GBから2.09 GBに低下。 | Verified both decisions on Gemma 2. Reusing the stripped model reduced the observed peak from 3.18 to 2.09 GB. | 在 Gemma 2 上验证执行与跳过两条路径。复用移除适配器后的原模型，实测峰值从 3.18 GB 降至 2.09 GB。 |
-| 🟠 [Next] | 8層でQ7は12/12に改善したが、配送と合唱は低下。最終評価を使わずに設定を選び、別系列で再検証する。 | Eight layers improved Q7 but hurt N52 and V5. Choose on development data, then test on fresh families. | 8 层改善了 Q7，却降低了 N52 和 V5 的分数。仅用调参数据选择配置，再用新组验证。 |
+| 🟢 [Done] | Rust が調整用の各言語で編集内容と周辺知識を判定し、2層から必要時のみ8層に進む。 | Rust checks edits and locality per development language and retries with eight layers only when needed. | Rust 检查调参集中每种语言的编辑效果和无关回答，仅在必要时从 2 层重试 8 层。 |
+| 🟠 [Next] | 元モデルの誤答と学習後の悪化を分けて検証し、未使用の系列で再評価する。 | Separate baseline failures from regressions and repeat with unused families. | 区分原模型错误与训练后的退化，使用未用过的同源组复测。 |
 | 🔴 [Later] | Gemma 2 の統合候補を vLLM-Apple と MLX SSD で個別検証。次に PHOTON 判定層、Strata の Gemma 3 → F16 GGUF を検証する。 | Qualify a fused Gemma 2 candidate independently on vLLM-Apple and MLX SSD, then test the PHOTON readout and Strata Gemma 3 F16 GGUF conversion. | 分别在 vLLM-Apple 和 MLX SSD 验证融合的 Gemma 2，再验证 PHOTON 读出层及 Strata 的 Gemma 3 F16 GGUF 转换。 |
 | 🔴 [Later] | Rust＋Burn／wgpu で判定層を MLX と比較し、小型言語モデルをゼロから学習する。 | Compare a Rust Burn/wgpu readout with MLX, then train a small language model from scratch. | 用 Rust 和 Burn／wgpu 对照 MLX 读出层，再从零训练小型语言模型。 |
 | ⭕️ [Pending] | LFM3-Omni は学習可能な元モデル、利用条件、新しい重みと投影器の検証経路を確認するまで保留。 | Hold LFM3-Omni derivatives until trainable sources, rights and a qualification path for new weights and projector are verified. | LFM3-Omni 等待确认可训练权重、授权及新权重与投影器的验证流程。 |

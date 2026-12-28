@@ -130,7 +130,7 @@ fn source(d: &Draft) -> Result<Source, Reason> {
     let width = dimension("hidden_size", 131072)?;
     let layers = dimension("num_hidden_layers", 1024)?;
     let vocab = dimension("vocab_size", 4_194_304)?;
-    if u64::from(d.layers) > layers {
+    if !d.auto_recipe && u64::from(d.layers) > layers {
         return Err("layers");
     }
     if !["tokenizer.json", "tokenizer.model"]
@@ -219,7 +219,17 @@ impl Budget {
     // output widths up to 24h per layer, FP32 params, gradients and Adam moments.
     // These are planning estimates. The physical footprint monitor is independent.
     fn estimate(s: &Source, d: &Draft, available: Option<u64>, disk: Option<u64>) -> Self {
-        let adapter = 24 * s.width * 8 * u64::from(d.layers) * 4;
+        // Candidates run sequentially, but rejected artifacts remain on disk.
+        let layers = if d.auto_recipe {
+            super::evaluation::RECIPES
+                .iter()
+                .map(|r| r.layers)
+                .max()
+                .unwrap()
+        } else {
+            d.layers
+        };
+        let adapter = 24 * s.width * 8 * u64::from(layers) * 4;
         // The read-only planner cannot assume that labels are short or that
         // the selected MLX-LM supports answer-only projection. In the measured
         // Gemma profile a single vocabulary buffer undercounted long answers.
@@ -237,9 +247,9 @@ impl Budget {
         let required_bytes = s.weights + adapter * 4 + activation + workspace;
         // Keep all hidden-state and workspace headroom. Only the vocabulary
         // buffers shrink, and only for the calibrated answer-only projection.
-        let short_required_bytes = (s.short_profile && d.layers <= 2 && d.max_tokens <= 128)
+        let short_required_bytes = (s.short_profile && layers <= 2 && d.max_tokens <= 128)
             .then(|| required_bytes - (512 - 32) * 4 * 3 * s.vocab);
-        let disk_required_bytes = adapter * 3 + 64 * MIB;
+        let disk_required_bytes = adapter * (if d.auto_recipe { 6 } else { 3 }) + 64 * MIB;
         Self {
             weights_bytes: s.weights,
             adapter_bytes: adapter,
@@ -263,7 +273,7 @@ impl Budget {
 
     // Recheck the profile after Python startup, before relying on a smaller projection.
     pub(super) async fn recheck_source(&self, draft: &Draft) -> Result<(), Reason> {
-        if self.short_required_bytes.is_none() {
+        if !draft.auto_recipe && self.short_required_bytes.is_none() {
             return Ok(());
         }
         let d = draft.clone();
@@ -298,9 +308,13 @@ impl Budget {
         {
             return Err("data");
         }
+        let qualified =
+            event["versions"]["mlx-lm"] == "0.32.0" && event["versions"]["mlx"] == "0.32.2";
+        if d.auto_recipe && !qualified {
+            return Err("trialRuntime");
+        }
         if let Some(short) = self.short_required_bytes.take() {
-            if event["versions"]["mlx-lm"] == "0.32.0"
-                && event["versions"]["mlx"] == "0.32.2"
+            if qualified
                 && counts
                     .training
                     .iter()
@@ -460,11 +474,13 @@ fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> P
         .as_ref()
         .err()
         .copied()
+        .or_else(|| (d.auto_recipe && !src.as_ref().ok()?.short_profile).then_some("trialModel"))
         .or_else(|| budget.as_ref()?.problem())
         .or_else(|| family_issue.as_ref().map(|issue| issue.reason))
         .or_else(|| {
             d.validate(true).err().map(|e| match e.as_str() {
                 super::HELD_OUT_ERROR => "leakage",
+                "trialLanguages" => "trialLanguages",
                 "developmentCoverage" => "developmentCoverage",
                 "finalCoverage" => "finalCoverage",
                 _ => "data",
@@ -579,6 +595,36 @@ mod tests {
         assert_eq!(
             json!(plan(&d, ROOM, ROOM, true))["targets"][0]["train"]["state"],
             "review"
+        );
+    }
+
+    #[test]
+    fn selection_budgets_both_artifacts_and_rejects_unqualified_runtimes() {
+        let f = Fixture::new();
+        let mut d = f.draft("gemma3_text", 1152, false);
+        d.auto_recipe = true;
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("trialModel"));
+        let s = Source {
+            layout: Some("Gemma 2 2B"),
+            short_profile: true,
+            quantized: true,
+            width: 2304,
+            layers: 26,
+            vocab: 256000,
+            weights: 1_470_988_882,
+        };
+        d.layers = 1;
+        let mut b = Budget::estimate(&s, &d, ROOM, ROOM);
+        assert!(b.short_required_bytes.is_none());
+        assert_eq!(b.required_bytes, 4_363_334_300);
+        assert_eq!(b.disk_required_bytes, b.adapter_bytes * 6 + 64 * MIB);
+        let event = json!({"versions":{"mlx":"0.32.2","mlx-lm":"other"},
+            "tokenCounts":{"training":[20],"supervised":[4],"evaluation":[10,10,10,10]}});
+        assert_eq!(b.resolve_tokens(&d, &event), Err("trialRuntime"));
+        d.memory_limit_mib = 3072;
+        assert_eq!(
+            Budget::estimate(&s, &d, ROOM, ROOM).problem(),
+            Some("memory")
         );
     }
 

@@ -147,7 +147,12 @@ def fit(model, examples, draft, folder, progress):
 
 
 def run(folder):
-    draft = json.loads((folder / "manifest.json").read_text())["draft"]
+    manifest = json.loads((folder / "manifest.json").read_text())
+    draft = manifest["draft"]
+    auto = draft.get("autoRecipe", False)
+    recipes = manifest["recipes"] if auto else [
+        {key: draft[key] for key in ("steps", "layers", "learningRate")}
+    ]
     source = Path(draft["model"]).resolve(strict=True)
     if not source.is_dir() or not (source / "config.json").is_file():
         raise ValueError("Select a local MLX model folder with config.json.")
@@ -210,23 +215,11 @@ def run(folder):
                  elapsedMs=round((time.monotonic() - started) * 1000))
 
     evaluate("baseline", development)
-    emit("phase", phase="training")
     data = folder / "data"
     data.mkdir()
     records = [{"messages": [{"role": "user", "content": row["prompt"]},
                               {"role": "assistant", "content": row["response"]}]} for row in draft["training"]]
     (data / "train.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
-    with contextlib.redirect_stdout(sys.stderr):
-        width, params = fit(model, examples, draft, folder, Progress())
-    # Reload the saved adapter; evaluation therefore covers the deliverable on disk.
-    # Reuse only a fully stripped, frozen base. Unexpected adapter types
-    # require a fresh model, never an overlay on top of the trained weights.
-    expected = {key: tuple(t.shape) for key, t in tree_flatten(model.trainable_parameters())}
-    saved = mx.load(str(folder / "adapter" / "adapters.safetensors"))
-    if not expected or {key: tuple(t.shape) for key, t in saved.items()} != expected:
-        raise ValueError("Saved adapter parameters do not match the trained model.")
-    del saved
-
     def restore_base():
         nonlocal model
         model = remove_lora_layers(model)
@@ -237,33 +230,53 @@ def run(folder):
             model, _ = load_model(source, trust_remote_code=False)
         mx.clear_cache()
 
-    restore_base()
-    model = load_adapters(model, str(folder / "adapter"))
-    evaluate("candidate", development)
-    if development:
+    for index, recipe in enumerate(recipes):
+        emit("phase", phase="training")
+        with contextlib.redirect_stdout(sys.stderr):
+            width, params = fit(model, examples, {**draft, **recipe}, folder, Progress())
+        # Reload the saved adapter; evaluation therefore covers the deliverable on disk.
+        # Reuse only a fully stripped, frozen base. Unexpected adapter types
+        # require a fresh model, never an overlay on top of the trained weights.
+        expected = {key: tuple(t.shape) for key, t in tree_flatten(model.trainable_parameters())}
+        saved = mx.load(str(folder / "adapter" / "adapters.safetensors"))
+        if not expected or {key: tuple(t.shape) for key, t in saved.items()} != expected:
+            raise ValueError("Saved adapter parameters do not match the trained model.")
+        if not all(bool(mx.all(mx.isfinite(tensor)).item()) for tensor in saved.values()):
+            raise ValueError("Adapter contains non-finite weights; results are invalid.")
+        del saved
+
+        restore_base()
+        model = load_adapters(model, str(folder / "adapter"))
+        evaluate("candidate", development)
+        if not development:
+            break
         emit("developmentReview")
         decision = sys.stdin.readline()
+        if decision == "retry\n" and index + 1 < len(recipes):
+            # Reuse only the frozen base and baseline answers. Each fit seeds
+            # a new adapter, optimizer and batch order independently.
+            restore_base()
+            (folder / "adapter").rename(folder / f"rejected-{index + 1}")
+            continue
         if decision == "final\n":
-            # Compare the same saved adapter, then strip it for the base arm.
             evaluate("candidate", False)
             restore_base()
             evaluate("baseline", False)
         elif decision != "skip\n":
             raise RuntimeError("Final evaluation was not authorized.")
+        break
     emit("phase", phase="verifying")
     if fingerprint(source) != original:
         raise ValueError("Source model changed during the experiment; results are invalid.")
     adapter = folder / "adapter" / "adapters.safetensors"
     if not adapter.is_file():
         raise ValueError("Training did not produce an adapter.")
-    if not all(bool(mx.all(mx.isfinite(tensor)).item()) for tensor in mx.load(str(adapter)).values()):
-        raise ValueError("Adapter contains non-finite weights; results are invalid.")
     digest = hashlib.sha256()
     with adapter.open("rb") as file:
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
+    emit("complete", recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
 
 

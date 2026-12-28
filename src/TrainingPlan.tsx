@@ -146,6 +146,21 @@ const messages = {
     "同じ系列は調整用か最終評価用のどちらかにまとめてください。",
     "同源问题只能用于调参或最终评估中的一项。",
   ],
+  trialLanguages: [
+    "Include an edit check and an unrelated check for each development language.",
+    "調整用の各言語に、編集内容を問う質問と無関係な質問の両方が必要です。",
+    "调参集中的每种语言都需要编辑目标问题和无关问题。",
+  ],
+  trialModel: [
+    "Automatic selection requires Gemma 2 2B 4-bit. Choose manual settings for this model.",
+    "自動選択はGemma 2 2B 4-bit専用です。このモデルでは手動設定を使ってください。",
+    "自动选择仅支持 Gemma 2 2B 4-bit。请为此模型使用手动设置。",
+  ],
+  trialRuntime: [
+    "Automatic selection requires MLX 0.32.2 and MLX-LM 0.32.0.",
+    "自動選択にはMLX 0.32.2とMLX-LM 0.32.0が必要です。",
+    "自动选择需要 MLX 0.32.2 和 MLX-LM 0.32.0。",
+  ],
   developmentCoverage: [
     "Include both an edit check and an unrelated question in development.",
     "調整用には、編集内容を問う質問と無関係な質問の両方が必要です。",

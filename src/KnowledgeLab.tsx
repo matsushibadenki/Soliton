@@ -35,6 +35,7 @@ type Draft = {
   operation: "add" | "suppress";
   training: TrainingExample[];
   evaluation: EvaluationCase[];
+  autoRecipe?: boolean;
   steps: number;
   layers: number;
   learningRate: number;
@@ -52,6 +53,14 @@ type Answer = {
 type Status = keyof typeof knowledgeWords.en.status;
 type Experiment = {
   assessmentVersion?: number;
+  trials?: {
+    recipe: {layers: number; learningRate: number; steps: number};
+    edits: number;
+    editsPassed: number;
+    locality: number;
+    localityPassed: number;
+    baselinePassed: number;
+  }[];
   budget?: Budget;
   id: string;
   createdAt: number;
@@ -453,6 +462,18 @@ export function KnowledgeLab({
                     </label>
                   ))}
                 </div>
+                <div className="knowledge-auto">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={draft.autoRecipe ?? false}
+                      onChange={(e) => change({autoRecipe: e.target.checked})}
+                    />
+                    {t.autoRecipe}
+                  </label>
+                  {info(t.autoRecipeHelp)}
+                  {draft.autoRecipe && <span className="muted">Gemma 2 2B · 4-bit</span>}
+                </div>
                 <TrainingPlan
                   language={language}
                   draft={draft}
@@ -706,7 +727,7 @@ export function KnowledgeLab({
                         ["learningRate", 0.000001, 0.001, 0.000001],
                         ["maxTokens", 16, 512, 1],
                       ] as const
-                    ).map(([key, min, max, step]) => (
+                    ).filter(([key]) => !draft.autoRecipe || key === "maxTokens").map(([key, min, max, step]) => (
                       <label key={key}>
                         {
                           t[
@@ -817,6 +838,25 @@ export function KnowledgeLab({
                     <Archive />
                   </button>
                 </div>
+                {selected.draft.autoRecipe && (
+                  <section className="knowledge-trials" aria-label={t.autoRecipe}>
+                    <h3>{t.autoRecipe} · {t.development}</h3>
+                    {selected.trials?.map((trial) => (
+                      <div key={trial.recipe.layers}>
+                        <strong>{t.layers} {trial.recipe.layers} · {trial.recipe.learningRate}</strong>
+                        <span>{t.editChecks} {trial.editsPassed}/{trial.edits}</span>
+                        <span>{t.locality} {trial.baselinePassed}/{trial.locality} → {trial.localityPassed}/{trial.locality}</span>
+                        {selected.provenance?.finalEvaluation === "completed" &&
+                          trial.recipe.layers === selected.draft.layers && (
+                            <span className="trial-choice"><Check size={14}/>{t.chosenTrial}</span>
+                          )}
+                      </div>
+                    ))}
+                    {!terminal.has(selected.status) && (
+                      <p>{t.layers} {selected.draft.layers} · {selected.draft.learningRate}</p>
+                    )}
+                  </section>
+                )}
                 {selected.budget && (
                   <p className="muted">
                     {trainingText(language, "estimate")} {memorySize(selected.budget.requiredBytes)}
@@ -889,6 +929,13 @@ export function KnowledgeLab({
                       <h3>{test.prompt}</h3>
                     </header>
                     <p className="knowledge-rule-summary">{test.family && `${t.family} ${test.family} · `}{test.language !== "und" && test.language ? `${test.language.toUpperCase()} · ` : ""}{test.matchMode === "exact" ? t.exact : t.contains} · {test.expected}{test.aliases?.length ? ` / ${test.aliases.join(" / ")}` : ""}</p>
+                    {test.kind === "locality" && selected.results[i]?.baseline && selected.results[i]?.candidate && (
+                      !selected.results[i].baseline?.passed ? (
+                        <small className="control-warning">{t.baseMiss}</small>
+                      ) : !selected.results[i].candidate?.passed && (
+                        <small className="control-warning">{t.lostControl}</small>
+                      )
+                    )}
                     <div className="knowledge-comparison-grid">
                       <section>
                         <h4>{t.baseline}</h4>
