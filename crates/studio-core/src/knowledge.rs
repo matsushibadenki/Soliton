@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{collections::BTreeSet, path::Path, sync::Arc, time::Duration};
 use tokio::{
-    io::{AsyncBufReadExt, BufReader},
+    io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::Command,
     sync::watch,
 };
@@ -657,7 +657,7 @@ impl Studio {
             .env("HF_DATASETS_OFFLINE", "1")
             .env("TOKENIZERS_PARALLELISM", "false")
             .env("WANDB_DISABLED", "true")
-            .stdin(std::process::Stdio::null())
+            .stdin(std::process::Stdio::piped())
             .stdout(std::process::Stdio::piped())
             .stderr(std::process::Stdio::piped())
             .kill_on_drop(true);
@@ -666,6 +666,7 @@ impl Studio {
         let mut child = command
             .spawn()
             .map_err(|e| format!("Could not start MLX Python: {e}"))?;
+        let mut grant = child.stdin.take();
         let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
         let mut stderr = BufReader::new(child.stderr.take().unwrap()).lines();
         let timeout = tokio::time::sleep(Duration::from_secs(3600));
@@ -689,8 +690,12 @@ impl Studio {
                 let previous = budget.peak_bytes;
                 let check = budget.observe(sample.used_bytes);
                 if previous != budget.peak_bytes {
-                    self.update_knowledge(&experiment.id, |e| e.budget = Some(budget.clone()))
-                        .await;
+                    self.update_knowledge(&experiment.id, |e| {
+                        if let Some(b) = &mut e.budget {
+                            b.peak_bytes = budget.peak_bytes;
+                        }
+                    })
+                    .await;
                 }
                 check?;
             }
@@ -707,6 +712,19 @@ impl Studio {
                             if line.len() > 128 * 1024 { return Err("Worker response exceeded the protocol limit".into()); }
                             if let Ok(event) = serde_json::from_str::<Value>(&line) {
                                 match event["kind"].as_str() {
+                                    Some("tokenPlan") => {
+                                        let mut stdin = grant.take().ok_or("Repeated token plan")?;
+                                        let mut resolved = experiment.budget.clone().ok_or("capacity")?;
+                                        resolved.recheck_source(&experiment.draft).await?;
+                                        let decision = resolved.resolve_tokens(&experiment.draft, &event);
+                                        self.update_knowledge(&experiment.id, |e| {
+                                            resolved.peak_bytes = e.budget.as_ref().and_then(|b| b.peak_bytes);
+                                            e.budget = Some(resolved);
+                                        }).await;
+                                        decision?;
+                                        if *cancel.borrow() { return Err("Cancelled".into()); }
+                                        stdin.write_all(b"load\n").await.map_err(|e| e.to_string())?;
+                                    }
                                     Some("phase") => {
                                         let phase = event["phase"].as_str().unwrap_or("");
                                         if !["checking", "baseline", "training", "candidate", "verifying"].contains(&phase) { return Err("Unknown worker phase".into()); }
@@ -767,7 +785,7 @@ impl Studio {
                 _ = &mut timeout => Err("Experiment timed out".into()),
                 status = child.wait() => {
                     let status = status.map_err(|e| e.to_string())?;
-                    if status.success() && complete { Ok(()) } else { Err(format!("MLX worker did not finish successfully ({status})")) }
+                    if status.success() && complete && grant.is_none() { Ok(()) } else { Err(format!("MLX worker did not finish successfully ({status})")) }
                 }
             }
         };

@@ -39,7 +39,7 @@ Peak worker-tree physical footprint in decimal GB, sampled every 500 ms. One pai
 
 The length probes use three steps and synthetic repeated text. Their scores are irrelevant to task quality. Token counts for successful probes refer to the revised training sequence through the stop token. Both workers rejected the 525-token template. The revised worker did so before reading the tensor payload. Sampling can miss short peaks.
 
-The old 3.272 GB estimate was below several observed peaks. The new 4.321 GB estimate budgets the worst supported sequence across the full vocabulary. It covered these runs but overestimates short-answer jobs and may reject some tight limits. Future calibration should use exact token counts before admitting a smaller budget. Test other architectures, layer counts, devices and data families before generalizing.
+The old 3.272 GB estimate was below several observed peaks. The new 4.321 GB estimate budgets the worst supported sequence across the full vocabulary. It covered these runs but overestimates short-answer jobs and may reject some tight limits. The capped run below tests an adjustment for short rows. Test other architectures, layer counts, devices and data families before generalizing.
 
 ## Reproduction
 
@@ -50,3 +50,11 @@ cargo build --locked -p studio-server
 /path/to/mlx/python scripts/knowledge-worker.test.py -v
 node scripts/knowledge-calibration.mjs /absolute/path/to/model /absolute/path/to/mlx/python /tmp/soliton-calibration.json
 ```
+
+## Capped run
+
+Append `--check-cap` to the calibration command above and use a fresh output path. See the [seven capped results](knowledge-training-capped-20261229.json). The 3,072 MiB limit sits below the previous fixed estimate (4,320,866,972 bytes) and above the short estimate (2,846,306,972 bytes). This changes admission, not the training algorithm or the actual memory limit.
+
+- Q7, N52 and the 114-token training row finished under the cap. All three adapter hashes and language scores matched the uncapped run. Q7 still failed quality review. N52 still passed.
+- The 450-token answer and the 259- and 464-token training rows kept the full estimate and stopped before baseline evaluation. The 525-token input hit the existing length check. These four failures are expected. Zero scores in their records mean no answers were generated.
+- This checks one profile on one machine. It does not establish a safe minimum for other models or runtimes. Run without the flag to measure the longer rows under the automatic limit.

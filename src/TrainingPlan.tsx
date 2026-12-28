@@ -18,6 +18,7 @@ type Target = Record<(typeof stages)[number], Decision> & {
 };
 export type Budget = {
   requiredBytes: number;
+  shortRequiredBytes?: number;
   availableBytes: number | null;
   limitBytes: number | null;
   diskRequiredBytes: number;
@@ -95,6 +96,16 @@ const messages = {
     "Select a local Python executable with MLX-LM.",
     "MLX-LMを含むPythonの実行ファイルを指定してください。",
     "请选择已安装 MLX-LM 的本地 Python 可执行文件。",
+  ],
+  tokenCheck: [
+    "At this limit, only short inputs on a verified runtime can run. Token counts are checked before loading weights.",
+    "この上限では検証済み環境で短い入力のみ学習できます。重みを読む前にトークン数を確認します。",
+    "此上限仅支持已验证环境中的短输入。加载权重前会检查词元数。",
+  ],
+  modelChanged: [
+    "Model files changed. Check training again.",
+    "モデルが変更されました。学習前チェックをやり直してください。",
+    "模型文件已更改，请重新进行训练前检查。",
   ],
   memory: [
     "Estimated memory exceeds the limit.",
@@ -322,7 +333,14 @@ export function TrainingPlan({
         <dl>
           {(
             [
-              ["estimate", memorySize(b.requiredBytes)],
+              [
+                "estimate",
+                b.shortRequiredBytes
+                  ? [b.shortRequiredBytes, b.requiredBytes]
+                      .map(memorySize)
+                      .join(" – ")
+                  : memorySize(b.requiredBytes),
+              ],
               ["budget", memorySize(b.limitBytes)],
               ["available", memorySize(b.availableBytes)],
               [
@@ -345,6 +363,12 @@ export function TrainingPlan({
           {plan.blocker && (
             <p role="alert">{trainingText(language, plan.blocker)}</p>
           )}
+          {!plan.blocker &&
+            b?.shortRequiredBytes &&
+            b.limitBytes != null &&
+            b.limitBytes < b.requiredBytes && (
+              <p role="note">{t("tokenCheck")}</p>
+            )}
           <table>
             <thead>
               <tr>

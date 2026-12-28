@@ -777,7 +777,8 @@ export function KnowledgeLab({
                 </div>
                 {selected.budget && (
                   <p className="muted">
-                    {trainingText(language, "peak")} {memorySize(selected.budget.peakBytes)}
+                    {trainingText(language, "estimate")} {memorySize(selected.budget.requiredBytes)}
+                    {" · "}{trainingText(language, "peak")} {memorySize(selected.budget.peakBytes)}
                     {" · "}{trainingText(language, "budget")} {memorySize(selected.budget.limitBytes)}
                   </p>
                 )}

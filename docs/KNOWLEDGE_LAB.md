@@ -31,13 +31,15 @@ The first implementation prioritizes the requested knowledge addition, suppressi
 
 [Real calibration and reproduction](evaluation/knowledge-training-20261229.md) · [Worker tests](../scripts/knowledge-worker.test.py)
 
-**日本語**　重みの読込前に実際のテンプレートで質問と回答を計数する。終端後の区切りとパディングを学習せず、評価質問はトークン化後にも重複を検査する。Gemma 2 2B の予算は長い回答を想定するため、短い回答では実測を上回る。
+**日本語**　重みの読込前に実際のテンプレートで質問と回答を計数する。終端後の区切りとパディングを学習せず、評価質問はトークン化後にも重複を検査する。Gemma 2 2B の一部構成では推定メモリを範囲で表示する。実行時に短い入力の条件を満たせば、Rust が予算を再計算する。上限は変更しない。
 
 **English**　The worker checks the actual template before loading weights and rejects repeated tokenized evaluation prompts. The loss includes the assistant answer through its stop token and excludes prompt, trailing separator and padding. A template that changes the generation prefix is rejected. Reports include token counts, the loss version and the LoRA settings.
 
+For Gemma 2 2B 4-bit (group size 64), up to two adapter layers and at most 128 generated tokens, preflight can show a range. On Run, Rust checks the worker’s lengths and rechecks the source layout and size before authorizing any tensor reads. The lower estimate requires MLX 0.32.2, MLX-LM 0.32.0, at most 128 tokens per training row and evaluation prompt, and at most 32 supervised tokens per row. It keeps the original hidden-state and workspace allowances and limits the three vocabulary buffers to 32 positions. Other versions and longer sequences retain the full estimate. The report records the resolved estimate. The original ceiling and both runtime monitors still apply.
+
 For Gemma 2 with width 2304 and 26 layers on MLX-LM 0.32.0, the update scale is 2 at rank 8. The worker computes all context states and projects only positions predicting the answer, padded to the longest answer in the training set. It removes the trained LoRA modules and reloads the disk adapter against the frozen base. Residual trainable parameters force a fresh load. Other layouts and MLX-LM versions use the full output projection, scale 20 and a fresh base load. The saved adapter keys and shapes must match the training parameters.
 
-**简体中文**　加载权重前用实际模板检查问题和答案的词元数，拒绝编码后重复的评估问题。训练保留回答及结束标记，排除后续分隔符与填充。Gemma 2 2B 的预算按长回答预留，短回答的实际峰值可能明显更低。
+**简体中文**　加载权重前用实际模板检查问题和答案的词元数，拒绝编码后重复的评估问题。训练保留回答及结束标记，排除后续分隔符与填充。部分 Gemma 2 2B 配置显示预计内存范围。运行时若符合短输入条件，Rust 会重新计算预算，内存上限保持不变。
 
 ## State and execution
 

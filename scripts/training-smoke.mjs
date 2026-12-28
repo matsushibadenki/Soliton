@@ -50,7 +50,12 @@ try {
         hidden_size: type === "gemma2" ? 2304 : 1152,
         num_hidden_layers: 26,
         vocab_size: 256000,
-        quantization: type === "gemma2" ? { bits: 4 } : undefined,
+        intermediate_size: 9216,
+        num_attention_heads: 8,
+        num_key_value_heads: 4,
+        head_dim: 256,
+        quantization:
+          type === "gemma2" ? { bits: 4, group_size: 64 } : undefined,
       }),
     );
   const header = Buffer.from(
@@ -69,6 +74,7 @@ try {
     python: process.execPath,
     name: "Q7",
     source: "QA",
+    layers: 2,
     training: [{ prompt: "Beacon?", response: "Amber" }],
     evaluation: workspace.draft.evaluation.map((q, i) => ({
       ...q,
@@ -152,6 +158,21 @@ try {
         });
     }
     await page.setViewportSize({ width, height: 900 });
+    await limit.fill("1400");
+    await check.click();
+    await panel.locator('[data-reason="tokenCheck"]').first().waitFor();
+    assert.match(
+      await panel.getByRole("note").innerText(),
+      { en: /Token counts/, ja: /トークン数/, zh: /词元数/ }[language],
+    );
+    assert(await run.isEnabled());
+    if (process.env.STUDIO_SCREEN_DIR)
+      await panel.screenshot({
+        path: join(
+          process.env.STUDIO_SCREEN_DIR,
+          "conditional-" + language + ".png",
+        ),
+      });
     await limit.fill("1");
     await panel.locator("table").waitFor({ state: "hidden" });
     await check.click();

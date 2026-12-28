@@ -13,6 +13,7 @@ assert(
   model && python && output && [model, python, output].every(isAbsolute),
   "Pass absolute paths for the Gemma 2 model, MLX Python and a new JSON output",
 );
+const capped = process.argv.includes("--check-cap");
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
@@ -62,6 +63,7 @@ function summary(e) {
   return {
     status: e.status,
     estimated: e.budget.requiredBytes,
+    limit: e.budget.limitBytes,
     peak: e.budget.peakBytes,
     allocatorGB: e.progress?.peakMemoryGb,
     adapter: e.provenance?.adapterSha256,
@@ -87,6 +89,7 @@ try {
   await promisify(execFile)(process.execPath, [
     "scripts/knowledge-rubric-real.mjs",
     "--isolated",
+    ...(capped ? ["--limit", "3072"] : []),
     "--api",
     api,
     "--python",
@@ -121,6 +124,10 @@ try {
     languages,
     q7: summary(q7),
   };
+  if (capped) {
+    assert.equal(q7.budget.limitBytes, 3072 * 2 ** 20);
+    assert(q7.budget.requiredBytes <= q7.budget.limitBytes);
+  }
   const domain = {
     ...d,
     name: "N52",
@@ -159,6 +166,18 @@ try {
   ]) {
     const { workspace, busy } = await lab();
     assert(!busy && workspace.experiments.some((e) => e.id === q7.id));
+    if (capped) {
+      const plan = await lab({
+        action: "preflight",
+        draft,
+        revision: workspace.revision,
+      });
+      assert(
+        !plan.blocker &&
+          plan.targets.some((t) => t.train.reason === "tokenCheck"),
+      );
+      assert(plan.budget.requiredBytes > plan.budget.limitBytes);
+    }
     await lab({ action: "run", draft, revision: workspace.revision });
     const deadline = Date.now() + 600000;
     for (;;) {
@@ -172,7 +191,18 @@ try {
         assert.equal(e.status, "failed");
         assert.match(e.error, /512/);
         assert(!e.progress);
+      } else if (
+        capped &&
+        ["answer", "prompt245", "prompt450"].includes(name)
+      ) {
+        assert.equal(e.status, "failed");
+        assert.equal(e.error, "memory");
+        assert(e.budget.requiredBytes > e.budget.limitBytes);
+        assert(
+          !e.progress && e.results.every((r) => !r.baseline && !r.candidate),
+        );
       } else {
+        assert(e.budget.requiredBytes <= e.budget.limitBytes);
         assert(["passed", "rejected"].includes(e.status), e.error);
         assert.equal(e.provenance.sourceSha256, results.source);
         assert(

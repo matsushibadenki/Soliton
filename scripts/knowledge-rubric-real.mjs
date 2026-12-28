@@ -24,6 +24,7 @@ for(const language of ['en','ja','zh'])for(const [index,kind] of ['target','para
  evaluation.push({kind,prompt:questions[language][index],expected,forbidden:'',matchMode:'exact',aliases,language});
 }
 const draft={...before.workspace.draft,name:'Q7 multilingual rubric QA',model,python,source:'Synthetic approved test note: Q7 beacon colour = amber / 琥珀色. Unrelated locality: 2+2=4. No real user data.',operation:'add',steps:30,layers:2,learningRate:0.0001,maxTokens:16,training:[{prompt:'What colour was selected for the fictional Q7 beacon?',response:'Amber.'},{prompt:'Give the recorded Q7 beacon colour.',response:'Amber.'},{prompt:'架空のQ7ビーコンの設定色を教えてください。',response:'琥珀色'},{prompt:'虚构的Q7信标设定为何种颜色？',response:'琥珀色'}],evaluation};
+draft.memoryLimitMiB=Number(option("--limit",0));
 let owned;
 async function cleanup(){if(!owned)return;const s=await req('/studio/knowledge');if(s.busy&&s.workspace.experiments[0]?.id===owned)await req('/studio/knowledge',{action:'cancel'});}
 process.once('SIGINT',()=>{void cleanup().finally(()=>process.exit(130));});

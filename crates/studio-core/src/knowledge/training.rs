@@ -21,6 +21,9 @@ pub(super) struct Budget {
     activation_bytes: u64,
     workspace_bytes: u64,
     required_bytes: u64,
+    // Present only until the worker has supplied its exact template lengths.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    short_required_bytes: Option<u64>,
     available_bytes: Option<u64>,
     pub limit_bytes: Option<u64>,
     disk_required_bytes: u64,
@@ -32,6 +35,7 @@ pub(super) struct Budget {
 struct Source {
     layout: Option<&'static str>,
     quantized: bool,
+    short_profile: bool,
     width: u64,
     layers: u64,
     vocab: u64,
@@ -186,6 +190,14 @@ fn source(d: &Draft) -> Result<Source, Reason> {
     }
     Ok(Source {
         layout: mlx_layout(&c),
+        short_profile: mlx_layout(&c) == Some("Gemma 2 2B")
+            && vocab == 256000
+            && c["intermediate_size"] == 9216
+            && c["num_attention_heads"] == 8
+            && c["num_key_value_heads"] == 4
+            && c["head_dim"] == 256
+            && c["quantization"]["bits"] == 4
+            && c["quantization"]["group_size"] == 64,
         quantized: !c["quantization"].is_null() || !c["quantization_config"].is_null(),
         width,
         layers,
@@ -222,6 +234,11 @@ impl Budget {
             (cap, Some(safe)) => Some(cap.min(safe)),
             (cap, None) => Some(cap),
         };
+        let required_bytes = s.weights + adapter * 4 + activation + workspace;
+        // Keep all hidden-state and workspace headroom. Only the vocabulary
+        // buffers shrink, and only for the calibrated answer-only projection.
+        let short_required_bytes = (s.short_profile && d.layers <= 2 && d.max_tokens <= 128)
+            .then(|| required_bytes - (512 - 32) * 4 * 3 * s.vocab);
         let disk_required_bytes = adapter * 3 + 64 * MIB;
         Self {
             weights_bytes: s.weights,
@@ -229,7 +246,8 @@ impl Budget {
             optimizer_and_gradient_bytes: 3 * adapter,
             activation_bytes: activation,
             workspace_bytes: workspace,
-            required_bytes: s.weights + adapter * 4 + activation + workspace,
+            required_bytes,
+            short_required_bytes,
             available_bytes: available,
             limit_bytes,
             disk_required_bytes,
@@ -238,8 +256,68 @@ impl Budget {
             peak_bytes: None,
         }
     }
+    fn conditional(&self) -> bool {
+        self.short_required_bytes.is_some()
+            && self.limit_bytes.is_some_and(|n| self.required_bytes > n)
+    }
+
+    // Recheck the profile after Python startup, before relying on a smaller projection.
+    pub(super) async fn recheck_source(&self, draft: &Draft) -> Result<(), Reason> {
+        if self.short_required_bytes.is_none() {
+            return Ok(());
+        }
+        let d = draft.clone();
+        let current = tokio::task::spawn_blocking(move || source(&d))
+            .await
+            .map_err(|_| "model")??;
+        if !current.short_profile || current.weights != self.weights_bytes {
+            return Err("modelChanged");
+        }
+        Ok(())
+    }
+
+    // Never accept a worker-supplied byte estimate or raise the original cap.
+    pub(super) fn resolve_tokens(&mut self, d: &Draft, event: &Value) -> Result<(), Reason> {
+        #[derive(Deserialize)]
+        struct Counts {
+            training: Vec<u64>,
+            supervised: Vec<u64>,
+            evaluation: Vec<u64>,
+        }
+        let counts: Counts =
+            serde_json::from_value(event["tokenCounts"].clone()).map_err(|_| "data")?;
+        if counts.training.len() != d.training.len()
+            || counts.supervised.len() != d.training.len()
+            || counts.evaluation.len() != d.evaluation.len()
+            || counts
+                .training
+                .iter()
+                .zip(&counts.supervised)
+                .any(|(&len, &targets)| targets == 0 || targets >= len || len > 512)
+            || counts.evaluation.iter().any(|n| !(1..=512).contains(n))
+        {
+            return Err("data");
+        }
+        if let Some(short) = self.short_required_bytes.take() {
+            if event["versions"]["mlx-lm"] == "0.32.0"
+                && event["versions"]["mlx"] == "0.32.2"
+                && counts
+                    .training
+                    .iter()
+                    .chain(&counts.evaluation)
+                    .all(|&n| n <= 128)
+                && counts.supervised.iter().all(|&n| n <= 32)
+            {
+                self.activation_bytes -= self.required_bytes - short;
+                self.required_bytes = short;
+            }
+        }
+        self.problem().map_or(Ok(()), Err)
+    }
+
     fn problem(&self) -> Option<Reason> {
-        if self.limit_bytes.is_some_and(|n| self.required_bytes > n) {
+        let minimum = self.short_required_bytes.unwrap_or(self.required_bytes);
+        if self.limit_bytes.is_some_and(|n| minimum > n) {
             Some("memory")
         } else if self
             .disk_free_bytes
@@ -347,6 +425,8 @@ fn target(
     };
     let train = if let Some(reason) = blocker {
         Blocked(reason)
+    } else if budget.is_some_and(Budget::conditional) {
+        Review("tokenCheck")
     } else if s.layout.is_none() {
         Review("loader")
     } else {
@@ -539,6 +619,7 @@ mod tests {
         let mut source = Source {
             layout: Some("Gemma 2 2B"),
             quantized: true,
+            short_profile: true,
             width: 2304,
             layers: 26,
             vocab: 256000,
@@ -550,7 +631,27 @@ mod tests {
             ..Draft::default()
         };
         let b = Budget::estimate(&source, &d, ROOM, ROOM);
-        assert_eq!(b.problem(), Some("memory"));
+        assert!(b.conditional());
+        assert_eq!(b.problem(), None);
+        let counts = json!({"versions":{"mlx-lm":"0.32.0","mlx":"0.32.2"},
+            "tokenCounts":{"training":[128],"supervised":[32],"evaluation":[128,1,2,3]}});
+        let mut short = b.clone();
+        short.resolve_tokens(&d, &counts).unwrap();
+        assert_eq!(short.required_bytes, 2_846_306_972);
+        assert_eq!(short.limit_bytes, b.limit_bytes);
+        assert!(short.short_required_bytes.is_none());
+        for (key, value) in [("training", 129), ("supervised", 33), ("evaluation", 129)] {
+            let mut long = counts.clone();
+            long["tokenCounts"][key][0] = json!(value);
+            assert_eq!(b.clone().resolve_tokens(&d, &long), Err("memory"));
+        }
+        let mut invalid = counts.clone();
+        invalid["versions"]["mlx-lm"] = json!("other");
+        assert_eq!(b.clone().resolve_tokens(&d, &invalid), Err("memory"));
+        for bad in [json!([]), json!([0]), json!([128]), json!([1, 2])] {
+            invalid["tokenCounts"]["supervised"] = bad;
+            assert_eq!(b.clone().resolve_tokens(&d, &invalid), Err("data"));
+        }
         assert!(b.required_bytes > 3_502_426_200); // actual 450-token target
         assert!(b.check_allocator(Some(3.3554432)).is_ok());
         assert_eq!(b.check_allocator(Some(3.355443201)), Err("memoryExceeded"));
@@ -558,6 +659,7 @@ mod tests {
             assert!(b.check_allocator(invalid).is_err());
         }
         source.layout = None;
+        source.short_profile = false;
         assert_eq!(
             Budget::estimate(&source, &d, ROOM, ROOM).required_bytes,
             3_272_290_972

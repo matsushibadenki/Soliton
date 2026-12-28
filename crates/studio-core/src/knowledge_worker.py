@@ -174,6 +174,13 @@ def run(folder):
     if not tokenizer.chat_template:
         raise ValueError("This workflow requires a model with a chat template.")
     examples, queries = prepare_tokens(draft, tokenizer)
+    counts = {"training": [len(ids) for ids, _ in examples],
+              "supervised": [len(ids) - offset for ids, offset in examples],
+              "evaluation": [len(ids) for ids in queries]}
+    versions = {name: importlib.metadata.version(name) for name in ("mlx", "mlx-lm")}
+    emit("tokenPlan", tokenCounts=counts, versions=versions)
+    if sys.stdin.readline() != "load\n":
+        raise RuntimeError("Model load was not authorized.")
     original = fingerprint(source)
     if metadata != fingerprint(source, metadata_only=True):
         raise ValueError("Tokenizer or configuration changed during token counting.")
@@ -235,11 +242,7 @@ def run(folder):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
     emit("complete", sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
-         tokenCounts={"training": [len(ids) for ids, _ in examples],
-                      "supervised": [len(ids) - offset for ids, offset in examples],
-                      "evaluation": [len(ids) for ids in queries]},
-         adapterSha256=digest.hexdigest(),
-         versions={name: importlib.metadata.version(name) for name in ("mlx", "mlx-lm")})
+         tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
 
 
 if __name__ == "__main__":
