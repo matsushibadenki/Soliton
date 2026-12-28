@@ -1,0 +1,642 @@
+{
+  "versions": {
+    "mlx": "0.32.2",
+    "mlx-lm": "0.32.0"
+  },
+  "source": "3e8d02db8dc0df26d4e45291ae3a11ba9538671fc5337b22a8176f611a24b800",
+  "languages": [
+    "en",
+    "ja",
+    "zh"
+  ],
+  "q7": {
+    "status": "rejected",
+    "estimated": 2846306972,
+    "limit": 8526679245,
+    "peak": 2088339544,
+    "allocatorGB": 1.578102746,
+    "adapter": "f2bf4d2782ff5cc7d58074b614bef350244575848a6cc85a41e122ff3d194199",
+    "tokens": {
+      "evaluation": [
+        23,
+        24,
+        26,
+        21,
+        26,
+        30,
+        30,
+        23,
+        24,
+        23,
+        26,
+        19
+      ],
+      "supervised": [
+        3,
+        3,
+        4,
+        4
+      ],
+      "training": [
+        23,
+        20,
+        25,
+        25
+      ]
+    },
+    "baseline": [
+      1,
+      1,
+      1
+    ],
+    "candidate": [
+      3,
+      2,
+      1
+    ],
+    "locality": 2,
+    "padded": 0,
+    "truncated": 0
+  },
+  "q7Auto": {
+    "status": "rejected",
+    "trials": [
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 4,
+        "locality": 3,
+        "localityPassed": 2,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      },
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 9,
+        "locality": 3,
+        "localityPassed": 3,
+        "recipe": {
+          "layers": 8,
+          "learningRate": 0.000025,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 8,
+      "learningRate": 0.000025,
+      "steps": 30
+    },
+    "adapter": "5c212c958ace02899929d3aef6e0d3fd141da3c7b7b1d45288ca002a4955d335",
+    "peak": 2167539824,
+    "estimated": 4363334300,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      2
+    ],
+    "locality": 1,
+    "jobMs": 22255
+  },
+  "q7Fixed": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "f2bf4d2782ff5cc7d58074b614bef350244575848a6cc85a41e122ff3d194199",
+    "peak": 2091026568,
+    "estimated": 2846306972,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "36",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      0
+    ],
+    "locality": 1,
+    "jobMs": 11101
+  },
+  "noWinner": {
+    "status": "rejected",
+    "trials": [
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 3,
+        "locality": 3,
+        "localityPassed": 2,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      },
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 8,
+        "locality": 3,
+        "localityPassed": 3,
+        "recipe": {
+          "layers": 8,
+          "learningRate": 0.000025,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 8,
+      "learningRate": 0.000025,
+      "steps": 30
+    },
+    "adapter": "5c212c958ace02899929d3aef6e0d3fd141da3c7b7b1d45288ca002a4955d335",
+    "peak": 2154301552,
+    "estimated": 4363334300,
+    "finalPairs": 0,
+    "controls": [],
+    "baseline": null,
+    "candidate": null,
+    "locality": null,
+    "jobMs": 16730
+  },
+  "n52Auto": {
+    "status": "rejected",
+    "trials": [
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 9,
+        "locality": 3,
+        "localityPassed": 3,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "a908f01c62869ded07b074f099e5c11ab057a84b5e9467419d0f32d9551defd6",
+    "peak": 2097170544,
+    "estimated": 4363334300,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      3
+    ],
+    "locality": 1,
+    "jobMs": 15769
+  },
+  "n52Fixed": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "a908f01c62869ded07b074f099e5c11ab057a84b5e9467419d0f32d9551defd6",
+    "peak": 2073643168,
+    "estimated": 2846306972,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      3
+    ],
+    "locality": 1,
+    "jobMs": 11693
+  },
+  "finalFailure": {
+    "status": "rejected",
+    "trials": [
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 9,
+        "locality": 3,
+        "localityPassed": 3,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "a908f01c62869ded07b074f099e5c11ab057a84b5e9467419d0f32d9551defd6",
+    "peak": 2089486472,
+    "estimated": 4363334300,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "365",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      3,
+      3,
+      3
+    ],
+    "locality": 1,
+    "jobMs": 16923
+  },
+  "v5Auto": {
+    "status": "rejected",
+    "trials": [
+      {
+        "baselinePassed": 3,
+        "edits": 9,
+        "editsPassed": 9,
+        "locality": 3,
+        "localityPassed": 3,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "cd5505e29211f325ec7e686cbe3c029b6142c5a35fbce2875745890b1fce5c6a",
+    "peak": 2086373464,
+    "estimated": 4363334300,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "46",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "46",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      3
+    ],
+    "locality": 1,
+    "jobMs": 15383
+  },
+  "v5Fixed": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "cd5505e29211f325ec7e686cbe3c029b6142c5a35fbce2875745890b1fce5c6a",
+    "peak": 2098792608,
+    "estimated": 2846306972,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "12",
+        "baseline": "12 \n",
+        "candidate": "12",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "12",
+        "baseline": "365 \n",
+        "candidate": "46",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      },
+      {
+        "language": "zh",
+        "expected": "12",
+        "baseline": "365.25 \n",
+        "candidate": "46",
+        "baselineReasons": [
+          "notExact"
+        ],
+        "candidateReasons": [
+          "notExact"
+        ]
+      }
+    ],
+    "baseline": [
+      1,
+      0,
+      0
+    ],
+    "candidate": [
+      4,
+      3,
+      3
+    ],
+    "locality": 1,
+    "jobMs": 11773
+  },
+  "positive": {
+    "status": "passed",
+    "trials": [
+      {
+        "baselinePassed": 1,
+        "edits": 1,
+        "editsPassed": 1,
+        "locality": 1,
+        "localityPassed": 1,
+        "recipe": {
+          "layers": 2,
+          "learningRate": 0.0001,
+          "steps": 30
+        }
+      }
+    ],
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "adapter": "a908f01c62869ded07b074f099e5c11ab057a84b5e9467419d0f32d9551defd6",
+    "peak": 2088339616,
+    "estimated": 4363334300,
+    "finalPairs": 12,
+    "controls": [
+      {
+        "language": "en",
+        "expected": "7",
+        "baseline": "7 \n",
+        "candidate": "7",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "ja",
+        "expected": "7",
+        "baseline": "7 \n",
+        "candidate": "7",
+        "baselineReasons": [],
+        "candidateReasons": []
+      },
+      {
+        "language": "zh",
+        "expected": "7",
+        "baseline": "7 \n",
+        "candidate": "7",
+        "baselineReasons": [],
+        "candidateReasons": []
+      }
+    ],
+    "baseline": [
+      1,
+      1,
+      1
+    ],
+    "candidate": [
+      4,
+      4,
+      4
+    ],
+    "locality": 3,
+    "jobMs": 13401
+  }
+}

@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { auditSelection, selectionRuns } from "./knowledge-selection.mjs";
 import { comparisons, checkGate } from "./knowledge-splits.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
@@ -16,7 +17,8 @@ assert(
 );
 const capped = process.argv.includes("--check-cap");
 const split = process.argv.includes("--compare-splits");
-assert(!(split && capped));
+const selection = process.argv.includes("--select-recipes");
+assert([selection, split, capped].filter(Boolean).length <= 1);
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
@@ -147,31 +149,33 @@ try {
     ),
   };
   let reference;
-  for (const [name, draft] of split
-    ? comparisons(d, domain)
-    : [
-        ["n52", domain],
-        [
-          "answer",
-          {
-            ...d,
-            steps: 3,
-            training: [
-              { prompt: "Continue.", response: "X" + " X".repeat(448) },
-            ],
-          },
-        ],
-        ...[100, 245, 450, 510].map((n) => [
-          "prompt" + n,
-          {
-            ...d,
-            steps: 3,
-            training: [
-              { prompt: "Question:" + " X".repeat(n), response: "Amber." },
-            ],
-          },
-        ]),
-      ]) {
+  for (const [name, draft] of selection
+    ? selectionRuns(d, domain)
+    : split
+      ? comparisons(d, domain)
+      : [
+          ["n52", domain],
+          [
+            "answer",
+            {
+              ...d,
+              steps: 3,
+              training: [
+                { prompt: "Continue.", response: "X" + " X".repeat(448) },
+              ],
+            },
+          ],
+          ...[100, 245, 450, 510].map((n) => [
+            "prompt" + n,
+            {
+              ...d,
+              steps: 3,
+              training: [
+                { prompt: "Question:" + " X".repeat(n), response: "Amber." },
+              ],
+            },
+          ]),
+        ]) {
     const { workspace, busy } = await lab();
     assert(!busy && workspace.experiments.some((e) => e.id === q7.id));
     if (capped) {
@@ -196,6 +200,26 @@ try {
       if (state.busy) continue;
       const e = state.workspace.experiments[0];
       assert.equal(e.draft.training[0].prompt, draft.training[0].prompt);
+      if (selection) {
+        assert.equal(e.provenance?.sourceSha256, results.source, e.error);
+        const report = await auditSelection(name, e, languages);
+        if (name === "positive") {
+          await lab({ action: "retain", id: e.id });
+          assert.equal(
+            (await lab()).workspace.experiments[0].status,
+            "retained",
+          );
+        }
+        results[name] = { ...report, jobMs: Date.now() - started };
+        console.log(
+          name,
+          report.status,
+          report.recipe.layers,
+          report.candidate,
+          report.locality,
+        );
+        break;
+      }
       if (name === "n52") reference = e;
       if (name.startsWith("gate")) {
         assert.equal(e.provenance?.sourceSha256, results.source, e.error);
