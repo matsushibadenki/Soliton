@@ -6,7 +6,7 @@
 
 **目的**　手元のデータでモデルを作り、指定したエンジンで元モデルと比較し、利用者が採用と復元を選べるようにする。学習処理は Knowledge Lab に集約する。一つの学習結果から複数の形式を作れる場合も、合否は最終ファイルと実行環境の組み合わせごとに判定する。
 
-🟢 [Done] 現行の [Rust 側の実験管理](../crates/studio-core/src/knowledge.rs) と [MLX-LM ワーカー](../crates/studio-core/src/knowledge_worker.py) は、ローカルの LoRA／QLoRA、保存後の再読込、元モデルとの比較、中止、履歴、合格候補の保持に対応する。[Gemma 2 の実測](KNOWLEDGE_LAB.md#real-model-check) は学習前後とも 3/12。無関係な質問の正解は 3/3 から 1/3 に低下し、採用を拒否した。通常の推論への適用は未実装。以下は設計案。
+🟢 [Done] 現行の [Rust 側の実験管理](../crates/studio-core/src/knowledge.rs) と [MLX-LM ワーカー](../crates/studio-core/src/knowledge_worker.py) は、ローカルの LoRA／QLoRA、保存後の再読込、元モデルとの比較、中止、履歴、合格候補の保持に対応する。[Gemma 2 の実測](KNOWLEDGE_LAB.md#real-model-check) は学習前後とも 3/12。無関係な質問の正解は 3/3 から 1/3 に低下し、採用を拒否した。通常の推論への適用は未実装。以下のエンジン別計画は学習前チェックの対象で、実モデルの合格を示すものではない。
 
 ### エンジンごとの学習と出力
 
@@ -34,7 +34,8 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 
 ### Rust での実装候補
 
-- 🟠 [Next] まず Rust の計画・検証処理を単体で作る。5エンジンに対し、対応・非対応・要検証の例を固定する。計画作成だけでは学習も設定変更も起こさない。
+- 🟢 [Done] Knowledge Lab の「学習前チェック」で5エンジンの4工程を表示する。判定を選ぶと理由を確認できる。チェックだけでは学習や設定変更は起こらない。メモリ上限は MiB 単位で指定し、空欄または 0 で自動に戻す。実験中はワーカーと子プロセスを0.5秒ごとに計測する。[検査範囲](KNOWLEDGE_LAB.md#training-preflight)
+- 🟠 [Next] 実モデルの学習で推定メモリとピークを比較し、翻訳・言い換えを系列単位で分割する。
 - 🔴 [Later] Rust でジョブ、データ分割、予算、評価、成果物管理、復元を担当する。大規模な微調整は既存の MLX-LM と比較しながら進める。Rust の数値計算は Burn と wgpu で PHOTON 判定層から試し、次に小型の自己回帰モデルをゼロから学習する。固定入力で MLX と損失・勾配・更新後の出力を比較し、互換性と品質を保ちつつ時間かメモリを改善できれば採用する。
 - ⭕️ [Pending] Omni の派生モデル、未検証の変換形式、複数台を要する大規模事前学習は、利用条件・ツール・実機試験が揃うまで提供しない。
 
@@ -42,7 +43,7 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 
 **Goal.** Extend Knowledge Lab so a user can train once, compare a derived model on each selected engine, activate it explicitly and recover the previous profile. [Five managed engines](ARCHITECTURE.md#engine-responsibilities) share a training workflow. Qualification belongs to each artifact and runtime pair.
 
-🟢 [Done] Rust already supervises local MLX-LM LoRA and QLoRA, cancellation, saved-adapter reload, comparison and retention. The [trilingual fixture](KNOWLEDGE_LAB.md#real-model-check) scored 3/12 in both arms. Locality fell from 3/3 to 1/3, correctly blocking retention. Normal inference activation remains unimplemented. The rest of this document is a proposal.
+🟢 [Done] Rust already supervises local MLX-LM LoRA and QLoRA, cancellation, saved-adapter reload, comparison and retention. The [trilingual fixture](KNOWLEDGE_LAB.md#real-model-check) scored 3/12 in both arms. Locality fell from 3/3 to 1/3, correctly blocking retention. Normal inference activation remains unimplemented. The target experiments below are planned. The current preflight evaluates their prerequisites.
 
 ### Delivery order
 
@@ -70,7 +71,7 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 
 ### Rust feasibility experiments
 
-1. 🟠 [Next] Test the planner without launching a worker. Cover supported, unsupported and unverified combinations for each engine, exhausted budgets, cross-split leakage, stale inputs and invalid recovery profiles. Start with the existing Gemma fixture and prove a rejected candidate cannot be activated.
+1. 🟢 [Done] [Check training](KNOWLEDGE_LAB.md#training-preflight) evaluates the four stages for five targets without starting a worker. Rust rechecks the draft and resources at run time and samples process memory. 🟠 [Next] Calibrate with a real Gemma training run, group related questions across languages and test recovery profiles before activation.
 2. 🔴 [Later] Keep [MLX-LM training and fusion](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/LORA.md) as the reference. Its direct GGUF export has architecture limits. Test the Strata converter separately. For Rust, prototype the PHOTON readout in an optional [Burn worker with autodiff and wgpu](https://github.com/tracel-ai/burn). Feed identical frozen features, masks, weights and labels to both implementations. Compare FP32 logits, loss, gradients and one optimizer step against MLX within declared tolerances. Export `soliton-photon-evidence-v1` with matching `kind` and `base_sha256`. Require strict reload and decision parity on fixed inputs. Retain the reference unless repeated runs improve runtime or peak memory without reducing quality.
 3. 🔴 [Later] Test Rust language-model creation from random initialization with a small causal decoder. Start with a byte vocabulary, four layers, width 256, four heads and context 256. Train next-byte prediction on licensed trilingual text, compare held-out bits per byte with a unigram baseline per language, then check checkpoint resume and greedy generation after reload. Next test a frozen decoder with trainable low-rank projections against MLX. Keep research checkpoints isolated until an engine loader passes the same tests.
 4. ⭕️ [Pending] Large-scale pretraining, unsupported conversions and derived Omni profiles await resources, rights and reproducible target-machine tests.
@@ -79,7 +80,7 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 
 **目标**　在 Knowledge Lab 中用本地数据训练模型，在用户选择的引擎上与原模型比较，由用户决定启用或恢复。一次训练可以生成多种格式，每个最终文件与运行环境的组合都要单独验收。
 
-🟢 [Done] Rust 已管理本地 MLX-LM LoRA／QLoRA 训练、取消、重新加载、对照评估和候选保留。[三语测试](KNOWLEDGE_LAB.md#real-model-check) 中训练前后均为 3/12，无关问题的正确数从 3/3 降到 1/3，系统拒绝保留。常规推理尚未接入候选模型。以下为设计方案。
+🟢 [Done] Rust 已管理本地 MLX-LM LoRA／QLoRA 训练、取消、重新加载、对照评估和候选保留。[三语测试](KNOWLEDGE_LAB.md#real-model-check) 中训练前后均为 3/12，无关问题的正确数从 3/3 降到 1/3，系统拒绝保留。常规推理尚未接入候选模型。以下为各引擎的实验计划，训练前检查只评估前提条件。
 
 ### 各引擎的实施顺序
 
@@ -107,6 +108,7 @@ Rust 每次管理一个任务，与推理和模型准备互斥。WebView 只接�
 
 ### Rust 实现候选
 
-- 🟠 [Next] 先用 Rust 编写独立的计划和检查逻辑，覆盖五种引擎支持、不支持和待验证的组合。制定计划不会启动训练或改变设置。
+- 🟢 [Done] 知识实验室的「训练前检查」显示五种引擎的四个阶段，选择判定可查看原因。检查不会启动训练或更改配置。内存上限按 MiB 设置，留空或填 0 恢复自动模式。训练时每 0.5 秒采样工作进程及子进程。[检查范围](KNOWLEDGE_LAB.md#training-preflight)
+- 🟠 [Next] 用实际训练峰值校准估算，按同一来源分组翻译及改写样本。
 - 🔴 [Later] Rust 负责数据分组、预算、任务、评分、产物与恢复。保留 MLX-LM 作为微调对照。用 Burn 和 wgpu 先验证 PHOTON 读出层的数值与加载兼容性，再从随机权重训练小型自回归语言模型。详见[对照实验](#rust-feasibility-experiments)。
 - ⭕️ [Pending] Omni 派生模型、未验证的转换格式及大规模预训练等待许可、工具和实机条件就绪。
