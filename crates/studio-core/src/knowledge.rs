@@ -1050,9 +1050,12 @@ mod tests {
             std::env::temp_dir().join(format!("soliton-knowledge-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(root.join("model")).unwrap();
         std::fs::write(root.join("model/config.json"), r#"{"model_type":"gemma2","hidden_size":2304,"num_hidden_layers":26,"vocab_size":256000}"#).unwrap();
-        for name in ["model.safetensors", "tokenizer.json"] {
-            std::fs::write(root.join("model").join(name), "fixture").unwrap();
-        }
+        std::fs::write(
+            root.join("model/model.safetensors"),
+            training::fixture_weights(),
+        )
+        .unwrap();
+        std::fs::write(root.join("model/tokenizer.json"), "{}").unwrap();
         let python = root.join("test-python");
         std::fs::write(
             &python,

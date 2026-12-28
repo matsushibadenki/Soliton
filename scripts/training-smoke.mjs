@@ -53,7 +53,14 @@ try {
         quantization: type === "gemma2" ? { bits: 4 } : undefined,
       }),
     );
-  await writeFile(join(dir, "model.safetensors"), "fixture");
+  const header = Buffer.from(
+    JSON.stringify({ test: { dtype: "U8", shape: [2], data_offsets: [0, 2] } }),
+  );
+  const length = Buffer.alloc(8);
+  length.writeBigUInt64LE(BigInt(header.length));
+  const weights = Buffer.concat([length, header, Buffer.from([1, 2])]);
+  const path = join(dir, "model.safetensors");
+  await writeFile(path, weights);
   await writeFile(join(dir, "tokenizer.json"), "{}");
   const { workspace } = await api("knowledge");
   const draft = {
@@ -173,6 +180,14 @@ try {
       { en: /unique/, ja: /重複/, zh: /重复/ }[language],
     );
     await question.fill("Question 0");
+    await check.click();
+    await panel.locator('[data-reason="lora"]').first().waitFor();
+    assert(await run.isEnabled());
+    await writeFile(path, weights.subarray(0, weights.length - 1));
+    await check.click();
+    await panel.locator('[data-reason="weights"]').first().waitFor();
+    assert(await run.isDisabled());
+    await writeFile(path, weights);
     await check.click();
     await panel.locator('[data-reason="lora"]').first().waitFor();
     assert(await run.isEnabled());

@@ -57,6 +57,51 @@ fn config(path: &Path) -> Result<Value, Reason> {
     serde_json::from_slice(&bytes).map_err(|_| "config")
 }
 
+// Check the advertised payload extent without reading tensor data. The loader
+// remains responsible for dtype, shape and architecture compatibility.
+fn weight_size(path: &Path) -> Option<u64> {
+    nonempty(path)?;
+    let mut file = fs::File::open(path).ok()?;
+    let size = file.metadata().ok()?.len();
+    let mut prefix = [0; 8];
+    file.read_exact(&mut prefix).ok()?;
+    let len = u64::from_le_bytes(prefix);
+    if !(2..=8 * MIB).contains(&len) || size <= 8 + len {
+        return None;
+    }
+    let mut header = vec![0; len as usize];
+    file.read_exact(&mut header).ok()?;
+    let fields: serde_json::Map<String, Value> = serde_json::from_slice(&header).ok()?;
+    let mut ranges = Vec::new();
+    for (name, tensor) in fields {
+        if name == "__metadata__" {
+            continue;
+        }
+        let [start, end] = tensor["data_offsets"].as_array()?.as_slice() else {
+            return None;
+        };
+        ranges.push((start.as_u64()?, end.as_u64()?));
+    }
+    ranges.sort_unstable();
+    let mut cursor = 0;
+    for (start, end) in ranges {
+        if start != cursor || end < start {
+            return None;
+        }
+        cursor = end;
+    }
+    (cursor == size - 8 - len).then_some(size)
+}
+
+#[cfg(test)]
+pub(super) fn fixture_weights() -> Vec<u8> {
+    let header = br#"{"test":{"dtype":"U8","shape":[2],"data_offsets":[0,2]}}"#;
+    let mut file = (header.len() as u64).to_le_bytes().to_vec();
+    file.extend_from_slice(header);
+    file.extend_from_slice(&[1, 2]);
+    file
+}
+
 fn source(d: &Draft) -> Result<Source, Reason> {
     let dir = Path::new(d.model.trim());
     if !dir.is_absolute() {
@@ -115,7 +160,7 @@ fn source(d: &Draft) -> Result<Source, Reason> {
             return Err("weights");
         }
         weights = weights
-            .checked_add(nonempty(&entry.path()).ok_or("weights")?)
+            .checked_add(weight_size(&entry.path()).ok_or("weights")?)
             .ok_or("weights")?;
     }
     if expected != Some(parts.len() as u32) || weights > (1 << 50) {
@@ -373,9 +418,8 @@ mod tests {
         fn new() -> Self {
             let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
             fs::create_dir(&root).unwrap();
-            for name in ["model.safetensors", "tokenizer.json"] {
-                fs::write(root.join(name), "fixture").unwrap();
-            }
+            fs::write(root.join("model.safetensors"), fixture_weights()).unwrap();
+            fs::write(root.join("tokenizer.json"), "{}").unwrap();
             Self(root)
         }
         fn draft(&self, kind: &str, width: u64, quantized: bool) -> Draft {
@@ -450,7 +494,16 @@ mod tests {
         .unwrap();
         assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("weights"));
         fs::write(f.0.join("model-00002-of-00002.safetensors"), "part").unwrap();
-        assert_eq!(plan(&d, ROOM, ROOM, true).budget.unwrap().weights_bytes, 11);
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("weights"));
+        let shard = f.0.join("model-00002-of-00002.safetensors");
+        let bytes = fixture_weights();
+        fs::write(&shard, &bytes[..bytes.len() - 1]).unwrap();
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("weights"));
+        fs::write(shard, &bytes).unwrap();
+        assert_eq!(
+            plan(&d, ROOM, ROOM, true).budget.unwrap().weights_bytes,
+            (2 * bytes.len()) as u64
+        );
         fs::write(
             f.0.join("config.json"),
             r#"{"hidden_size":18446744073709551615}"#,
