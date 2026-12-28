@@ -1,5 +1,7 @@
 # Knowledge Lab
 
+[Planned model training across five engines / 5エンジンのモデル作成計画 / 五种引擎的模型训练计划](MODEL_TRAINING.md)
+
 The first implementation prioritizes the requested knowledge addition, suppression and evaluation workflow. It creates a real MLX LoRA/QLoRA adapter, evaluates its saved weights, and retains the base model. It is not an implementation of gradient-free Weight-Space Programming or arbitrary factual erasure. The [referenced research](https://rikiyat.github.io/blog/weight-space-programming/) motivates controlled editing and evaluation; its reported capability improvements are not claimed for this application. The local training interface follows [MLX-LM's LoRA workflow](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/LORA.md).
 
 ## Workflow

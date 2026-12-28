@@ -1,6 +1,6 @@
 # Soliton roadmap
 
-## Product direction · 2026-12-26
+## Product direction · 2026-12-29
 
 **日本語**　Soliton は Apple Silicon 上で推論を実行し、回答の根拠を手元の原文で確認できるアプリに育てる。まず起動でつまずいたときに直す場所が分かるようにする。次に、二つの版から条件に合う記述を特定し、表・見出し・脚注まで一緒に開けるようにする。版を一意に選べないときは「不明」と返す。
 
@@ -19,6 +19,7 @@
 | 1b · 🟢 [Done] | 4エンジンの実モデルで中止と再起動後の応答を三言語で確認。 | Verified cancellation and replies after restart with real models across four engines and three languages. | 使用四种引擎的真实模型验证了三种语言的取消及重启后回答。 |
 | 2 · 🟠 [Next] | PDF・HTML の試作を本体で再検証し、原本・版・位置を Rust で管理する。 | Reproduce the PDF and HTML prototype against the current main branch. Bind original files, revisions and positions in Rust. | 在主线复验 PDF 和 HTML 原型，由 Rust 管理原件、版本与位置。 |
 | 3 · 🟠 [Next] | 未知の発行元で期間・分母の照合を検証し、正しい根拠を開くまでの時間を短縮する。 | Test periods and denominators on unseen publishers and reduce time to open correct evidence. | 使用新发布机构的资料验证统计期与分母，缩短定位正确依据的时间。 |
+| 4 · 🟠 [Next] | [モデル作成](MODEL_TRAINING.md#日本語)の可否を5エンジン別に Rust で判定する。 | Plan [model training](MODEL_TRAINING.md#english) and deployment per engine in Rust. | 用 Rust 逐一判断五种引擎的[模型训练与部署](MODEL_TRAINING.md#简体中文)条件。 |
 | 🔴 [Later] | 根拠付き変更説明、中間版、画像資料、新しい実行環境を順に評価する。 | Evaluate cited change explanations, intermediate revisions, scanned pages and additional runtimes. | 后续评估带出处的变更说明、中间版本、扫描件及新运行环境。 |
 | ⭕️ [Pending] | [別の Mac](CLEAN_MAC_VALIDATION.md) での初回導入と、対象ビルドの公開用公証を確認する。 | Clean installation on another Mac and public notarization of the target build await verification. | 待验证另一台 Mac 的全新安装与目标构建的公开发布公证。 |
 
@@ -44,6 +45,24 @@
 - For each language, report correct answers with complete evidence on answerable cases, wrong answers over all requests, correct abstentions over ambiguous cases and import/runtime failures separately. Measure cold preparation, first visible answer and elapsed time from import to opening the correct source with scripted actions. Record success counts, p50/p95 with sample sizes, peak process footprint, swap and disk writes on the same Mac. Publish failures alongside timings. Keep the existing default unless paired runs preserve quality and improve the target workflow within its memory budget.
 - 在实现前固定新发布机构的测试集，交叉测试提问与原文语言。分语言报告含完整依据的正确率、误答率、正确拒答率及导入或运行失败。分别测量冷启动、首次可见回答、从导入到打开正确原文的时间和内存峰值。只有质量不下降、内存符合预算且能复现收益时才调整默认设置。
 
+**4. モデル作成と検証 / Model training and verification / 模型训练与验证**
+
+[設計と実機試験 / Design and acceptance tests / 设计与实机验收](MODEL_TRAINING.md) · [Knowledge Lab](KNOWLEDGE_LAB.md) · [Rust experiments](MODEL_TRAINING.md#rust-feasibility-experiments)
+
+| Status | 日本語 | English | 简体中文 |
+| --- | --- | --- | --- |
+| 🟢 [Done] | MLX の LoRA／QLoRA、保存後の再評価、保持と中止。既存の三言語試験では無関係な質問の正解が 3/3 から 1/3 に減り、保持を拒否した。 | MLX LoRA/QLoRA, saved-adapter evaluation, retention and cancellation. The trilingual test blocked retention when locality fell from 3/3 to 1/3. | 已支持 MLX LoRA／QLoRA、重新加载评估、保留和取消。三语测试中无关问题正确数从 3/3 降至 1/3，系统拒绝保留。 |
+| 🟠 [Next] | Rust で学習・変換・検証・適用の可否を分け、データ漏れと容量不足を起動前に検出。5エンジンそれぞれで対応・非対応・要検証をテスト。 | Build a Rust planner for training, conversion, verification and activation. Test supported, unsupported and unverified inputs per engine, split leakage and insufficient resources. | 用 Rust 分别判断训练、转换、验证与启用条件。覆盖各引擎支持、不支持和待验证的组合，检查数据泄漏与资源不足。 |
+| 🔴 [Later] | Gemma 2 の統合候補を vLLM-Apple と MLX SSD で個別検証。次に PHOTON 判定層、Strata の Gemma 3 → F16 GGUF を検証する。 | Qualify a fused Gemma 2 candidate independently on vLLM-Apple and MLX SSD, then test the PHOTON readout and Strata Gemma 3 F16 GGUF conversion. | 分别在 vLLM-Apple 和 MLX SSD 验证融合的 Gemma 2，再验证 PHOTON 读出层及 Strata 的 Gemma 3 F16 GGUF 转换。 |
+| 🔴 [Later] | Rust＋Burn／wgpu で判定層を MLX と比較し、小型言語モデルをゼロから学習する。 | Compare a Rust Burn/wgpu readout with MLX, then train a small language model from scratch. | 用 Rust 和 Burn／wgpu 对照 MLX 读出层，再从零训练小型语言模型。 |
+| ⭕️ [Pending] | LFM3-Omni は学習可能な元モデル、利用条件、新しい重みと投影器の検証経路を確認するまで保留。 | Hold LFM3-Omni derivatives until trainable sources, rights and a qualification path for new weights and projector are verified. | LFM3-Omni 等待确认可训练权重、授权及新权重与投影器的验证流程。 |
+
+日本語　採用は最終形式を実機で読み直し、三言語で対象指標の改善、誤答率と無関係な回答の品質維持、中止・再起動・復元を確認してから利用者が決める。PHOTON は原文と結び付かない判定を採用しない。
+
+English　Require task improvement, no regression in error rate or locality per language, valid PHOTON citations, cancellation, restart and rollback on the actual exported model. Activation is explicit.
+
+简体中文　最终产物须在实机重新加载，逐语言确认目标指标提高、误答率和无关问题表现不退步，并验证 PHOTON 引用、取消、重启及恢复。启用由用户决定。
+
 ### Research decisions / 研究投資 / 研究取舍
 
 The baseline is [main at 324ac9c3](https://github.com/matsushibadenki/Soliton/tree/324ac9c3e7116c965de6dc98ed13d43709f0542f). The linked experiments are separate commits. Reproduce each candidate against current main, record its tested scope and rollback path, then update this table when it lands. Keep Strata as the text default and engine changes explicit. Maintain Knowledge Lab and Roundtable without expanding their scope during steps 1–3.
@@ -54,9 +73,9 @@ The baseline is [main at 324ac9c3](https://github.com/matsushibadenki/Soliton/tr
 | [MLX memory trial](https://github.com/matsushibadenki/Soliton/commit/4fee241e47286047052fc1950c6bbd2388d0bfd5) | ⭕️ [Pending] Keep the packaged pin until the large-weight loader is qualified on Metal. File cache savings and process memory savings are different measurements. |
 | [LiteCa](https://github.com/matsushibadenki/Soliton/blob/fc013636bcc552858ae2c2676cfcaaa24ac23efd/docs/evaluation/liteca-adoption-20261224.md) · [Muse Glimmer](https://github.com/matsushibadenki/Soliton/commit/8309ab19e39e50c4f923893775bc8afb3719efc2) | 🔴 [Later] Keep diffusion caching and the 30B GGUF trial separate from document work. Retain Kapitsa as a source of independently tested techniques until real Metal inference is qualified. |
 
-日本語　通常の文章生成は Strata を既定とし、切替は手動で行う。長文の反復利用では Core AI を最初の比較候補とする。初期コンパイルを含めた総時間で判断する。MLX の更新は Metal での再検証を待ち、画像生成・大型モデル・知識編集・三者協議の機能拡張は後に回す。
+日本語　通常の文章生成は Strata を既定とし、切替は手動で行う。長文の反復利用では Core AI を最初の比較候補とする。初期コンパイルを含めた総時間で判断する。MLX の更新は Metal での再検証を待ち、モデル作成は手順 4 で着手する。画像生成・大型モデル・三者協議の機能拡張は後に回す。
 
-简体中文　普通文本默认使用 Strata，由用户手动切换。重复处理长文时优先评估 Core AI，计入首次编译成本。MLX 更新等待 Metal 复验，图像生成、大模型、知识编辑和三方讨论的功能扩展暂缓。
+简体中文　普通文本默认使用 Strata，由用户手动切换。重复处理长文时优先评估 Core AI，计入首次编译成本。MLX 更新等待 Metal 复验，模型训练从第 4 步开始，图像生成、大模型和三方讨论的功能扩展暂缓。
 
 ---
 
