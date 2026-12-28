@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 import sys
 import time
-from types import SimpleNamespace
+
 
 PROTOCOL = sys.stdout
 
@@ -20,9 +20,12 @@ def emit(kind, **values):
     print(json.dumps({"kind": kind, **values}, ensure_ascii=False), file=PROTOCOL, flush=True)
 
 
-def fingerprint(model):
-    files = sorted(p for p in model.iterdir() if p.is_file() and p.suffix in {".json", ".safetensors", ".model"})
-    if not any(p.suffix == ".safetensors" for p in files):
+def fingerprint(model, metadata_only=False):
+    extensions = {".json", ".model", ".jinja", ".txt", ".tiktoken"}
+    if not metadata_only:
+        extensions.add(".safetensors")
+    files = sorted(p for p in model.iterdir() if p.is_file() and p.suffix in extensions)
+    if not metadata_only and not any(p.suffix == ".safetensors" for p in files):
         raise ValueError("A local MLX Safetensors model is required (GGUF is not supported).")
     digest = hashlib.sha256()
     for path in files:
@@ -33,19 +36,128 @@ def fingerprint(model):
     return digest.hexdigest()
 
 
+MAX_SEQUENCE = 512
+
+
+def prepare_tokens(draft, tokenizer):
+    """Use the same exact tokens for bounds, training and both evaluation arms."""
+    def encode(prompt, answer=None):
+        messages = [{"role": "user", "content": prompt}]
+        if answer is not None:
+            messages.append({"role": "assistant", "content": answer})
+        return tokenizer.apply_chat_template(
+            messages, tokenize=True, add_generation_prompt=answer is None, return_dict=False
+        )
+
+    examples = []
+    prompts = set()
+    for i, row in enumerate(draft["training"], 1):
+        prefix = encode(row["prompt"])
+        prompts.add(tuple(prefix))
+        ids = encode(row["prompt"], row["response"])
+        if len(ids) > MAX_SEQUENCE:
+            raise ValueError(f"Training row {i} has {len(ids)} tokens (limit {MAX_SEQUENCE}).")
+        if not prefix or len(prefix) >= len(ids) or ids[:len(prefix)] != prefix:
+            raise ValueError(f"Cannot isolate the assistant answer in training row {i}.")
+        # Some templates add a newline after the stop token. Generation stops
+        # at EOS, so that separator must not supervise the next response.
+        for j in range(len(prefix), len(ids)):
+            if ids[j] in tokenizer.eos_token_ids:
+                if j == len(prefix) or tokenizer.decode(ids[j + 1:]).strip():
+                    raise ValueError(f"Unexpected stop token in training row {i}.")
+                ids = ids[:j + 1]
+                break
+        examples.append((ids, len(prefix)))
+    queries = []
+    for i, case in enumerate(draft["evaluation"], 1):
+        ids = encode(case["prompt"])
+        if not 0 < len(ids) <= MAX_SEQUENCE:
+            raise ValueError(f"Evaluation row {i} has {len(ids)} tokens (limit {MAX_SEQUENCE}).")
+        if tuple(ids) in prompts:
+            raise ValueError(f"Evaluation row {i} repeats an existing tokenized question.")
+        prompts.add(tuple(ids))
+        queries.append(ids)
+    return examples, queries
+
+
+def answer_loss(model, batch, lengths, answer_width=None):
+    """The first target is at the prompt offset. The row length is exclusive."""
+    import mlx.core as mx
+    import mlx.nn as nn
+
+    if answer_width is None:
+        targets = batch[:, 1:]
+        positions = mx.arange(1, batch.shape[1])
+        logits = model(batch[:, :-1])
+    else:
+        # Gemma 2 uses a tied embedding and tanh soft cap. Keep the full causal
+        # history, but project only the positions predicting the answer.
+        positions = lengths[:, :1] + mx.arange(answer_width)
+        safe = mx.minimum(positions, lengths[:, 1:] - 1)
+        hidden = model.model(batch[:, :-1])
+        selected = mx.take_along_axis(hidden, (safe - 1)[..., None], axis=1)
+        raw = model.model.embed_tokens.as_linear(selected)
+        cap = model.final_logit_softcapping
+        logits = mx.tanh(raw / cap) * cap
+        targets = mx.take_along_axis(batch, safe, axis=1)
+    mask = (positions >= lengths[:, :1]) & (positions < lengths[:, 1:])
+    count = mask.sum()
+    losses = nn.losses.cross_entropy(logits, targets)
+    return mx.where(mask, losses, 0).astype(mx.float32).sum() / count, count
+
+
+def fit(model, examples, draft, folder, progress):
+    from functools import partial
+    import mlx.core as mx
+    import mlx.optimizers as optim
+    import numpy as np
+    from mlx_lm.tuner.trainer import TrainingArgs, train
+    from mlx_lm.tuner.utils import linear_to_lora_layers
+
+    # The MLX-LM batch iterator shuffles with NumPy independently of MLX.
+    np.random.seed(0)
+    mx.random.seed(0)
+    model.freeze()
+    # MLX-LM multiplies the update by scale directly. Keep edits to the
+    # qualified small Gemma profile conservative (alpha 16 / rank 8).
+    gemma = (
+        type(model).__module__ == "mlx_lm.models.gemma2"
+        and model.args.hidden_size == 2304
+        and model.args.num_hidden_layers == 26
+        and importlib.metadata.version("mlx-lm") == "0.32.0"
+    )
+    params = {"rank": 8, "scale": 2.0 if gemma else 20.0, "dropout": 0.0}
+    linear_to_lora_layers(model, draft["layers"], params)
+    adapter = folder / "adapter"
+    adapter.mkdir()
+    config = {"fine_tune_type": "lora", "num_layers": draft["layers"], "lora_parameters": params}
+    (adapter / "adapter_config.json").write_text(json.dumps(config))
+    args = TrainingArgs(
+        batch_size=1, iters=draft["steps"], max_seq_length=MAX_SEQUENCE,
+        steps_per_report=1, steps_per_save=draft["steps"], grad_checkpoint=True,
+        adapter_file=adapter / "adapters.safetensors",
+    )
+    width = None
+    if gemma:
+        width = max(len(ids) - offset for ids, offset in examples)
+    train(model, optim.Adam(learning_rate=draft["learningRate"]), examples,
+          args=args, loss=partial(answer_loss, answer_width=width), training_callback=progress)
+    return width, params
+
+
 def run(folder):
     draft = json.loads((folder / "manifest.json").read_text())["draft"]
     source = Path(draft["model"]).resolve(strict=True)
     if not source.is_dir() or not (source / "config.json").is_file():
         raise ValueError("Select a local MLX model folder with config.json.")
     emit("phase", phase="checking")
-    original = fingerprint(source)
     # Imports stay inside run so dataset/scoring tests do not need an accelerator.
     import mlx.core as mx
-    from mlx_lm import load, stream_generate
+    from mlx_lm import stream_generate
+    from mlx_lm.utils import load_model, load_tokenizer
+    from mlx_lm.tuner.utils import load_adapters, remove_lora_layers
+    from mlx.utils import tree_flatten
     from mlx_lm.sample_utils import make_sampler
-    from mlx_lm.lora import CONFIG_DEFAULTS, train_model
-    from mlx_lm.tuner.datasets import load_dataset
     from mlx_lm.tuner.callbacks import TrainingCallback
 
     class Progress(TrainingCallback):
@@ -56,34 +168,27 @@ def run(folder):
 
     mx.random.seed(0)
     mx.set_cache_limit(256 * 1024 * 1024)
-    model, tokenizer = load(str(source), tokenizer_config={"trust_remote_code": False}, trust_remote_code=False)
+    metadata = fingerprint(source, metadata_only=True)
+    config = json.loads((source / "config.json").read_text())
+    tokenizer = load_tokenizer(source, {"trust_remote_code": False}, eos_token_ids=config.get("eos_token_id"))
     if not tokenizer.chat_template:
         raise ValueError("This workflow requires a model with a chat template.")
+    examples, queries = prepare_tokens(draft, tokenizer)
+    original = fingerprint(source)
+    if metadata != fingerprint(source, metadata_only=True):
+        raise ValueError("Tokenizer or configuration changed during token counting.")
+    model, _ = load_model(source, trust_remote_code=False)
     if draft["layers"] > len(model.layers):
         raise ValueError("Requested adapter layers exceed this model's layer count.")
-
-    def prompt_for(prompt, response=None):
-        messages = [{"role": "user", "content": prompt}]
-        if response is not None:
-            messages.append({"role": "assistant", "content": response})
-        return tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=response is None)
-
-    # Do not silently truncate training answers or evaluation questions.
-    for example in draft["training"]:
-        if len(prompt_for(example["prompt"], example["response"])) > 512:
-            raise ValueError("A training example exceeds the 512-token training limit.")
-    for case in draft["evaluation"]:
-        if len(prompt_for(case["prompt"])) > 512:
-            raise ValueError("An evaluation question exceeds 512 tokens.")
 
     def evaluate(phase):
         emit("phase", phase=phase)
         model.eval()
-        for index, case in enumerate(draft["evaluation"]):
+        for index, query in enumerate(queries):
             mx.random.seed(0)
             started = time.monotonic()
             text, tokens, finish = "", 0, None
-            for result in stream_generate(model, tokenizer, prompt=prompt_for(case["prompt"]),
+            for result in stream_generate(model, tokenizer, prompt=list(query),
                                           max_tokens=draft["maxTokens"], sampler=make_sampler(temp=0)):
                 text += result.text
                 tokens = result.generation_tokens
@@ -99,24 +204,22 @@ def run(folder):
     records = [{"messages": [{"role": "user", "content": row["prompt"]},
                               {"role": "assistant", "content": row["response"]}]} for row in draft["training"]]
     (data / "train.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records))
-    args = dict(CONFIG_DEFAULTS)
-    args.update(model=str(source), train=True, data=str(data), num_layers=draft["layers"],
-                batch_size=1, iters=draft["steps"], learning_rate=draft["learningRate"],
-                adapter_path=str(folder / "adapter"), max_seq_length=512, mask_prompt=True,
-                steps_per_report=1, steps_per_eval=draft["steps"] + 1,
-                save_every=draft["steps"], val_batches=0, grad_checkpoint=True, seed=0,
-                trust_remote_code=False, report_to=None)
-    args = SimpleNamespace(**args)
     with contextlib.redirect_stdout(sys.stderr):
-        train_set, valid_set, _ = load_dataset(args, tokenizer)
-        train_model(args, model, train_set, valid_set, Progress())
+        width, params = fit(model, examples, draft, folder, Progress())
     # Reload the saved adapter; evaluation therefore covers the deliverable on disk.
-    del model
-    import gc
-    gc.collect()
+    # Reuse only a fully stripped, frozen base. Unexpected adapter types
+    # require a fresh model, never an overlay on top of the trained weights.
+    expected = {key: tuple(t.shape) for key, t in tree_flatten(model.trainable_parameters())}
+    saved = mx.load(str(folder / "adapter" / "adapters.safetensors"))
+    if not expected or {key: tuple(t.shape) for key, t in saved.items()} != expected:
+        raise ValueError("Saved adapter parameters do not match the trained model.")
+    del saved
+    model = remove_lora_layers(model)
+    if width is None or tree_flatten(model.trainable_parameters()):
+        del model
+        model, _ = load_model(source, trust_remote_code=False)
     mx.clear_cache()
-    model, tokenizer = load(str(source), adapter_path=str(folder / "adapter"),
-                            tokenizer_config={"trust_remote_code": False}, trust_remote_code=False)
+    model = load_adapters(model, str(folder / "adapter"))
     evaluate("candidate")
     emit("phase", phase="verifying")
     if fingerprint(source) != original:
@@ -131,7 +234,10 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", sourceSha256=original,
+    emit("complete", sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
+         tokenCounts={"training": [len(ids) for ids, _ in examples],
+                      "supervised": [len(ids) - offset for ids, offset in examples],
+                      "evaluation": [len(ids) for ids in queries]},
          adapterSha256=digest.hexdigest(),
          versions={name: importlib.metadata.version(name) for name in ("mlx", "mlx-lm")})
 
