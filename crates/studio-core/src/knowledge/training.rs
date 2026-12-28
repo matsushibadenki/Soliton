@@ -463,12 +463,11 @@ fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> P
         .or_else(|| budget.as_ref()?.problem())
         .or_else(|| family_issue.as_ref().map(|issue| issue.reason))
         .or_else(|| {
-            d.validate(true).err().map(|e| {
-                if e == super::HELD_OUT_ERROR {
-                    "leakage"
-                } else {
-                    "data"
-                }
+            d.validate(true).err().map(|e| match e.as_str() {
+                super::HELD_OUT_ERROR => "leakage",
+                "developmentCoverage" => "developmentCoverage",
+                "finalCoverage" => "finalCoverage",
+                _ => "data",
             })
         });
     let targets = [

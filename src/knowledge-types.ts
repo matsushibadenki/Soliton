@@ -5,6 +5,7 @@ export type TrainingExample = {
   family?: string;
 };
 export type EvaluationCase = {
+  development?: boolean;
   family?: string;
   kind: EvaluationKind;
   prompt: string;

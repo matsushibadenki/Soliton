@@ -3046,7 +3046,7 @@ button:focus-visible {
 #knowledge-edit .knowledge-case-meta {
   grid-column: 1 / 3;
   grid-row: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: end;
 }
 #knowledge-edit .knowledge-case-meta > label:last-child {
@@ -3088,6 +3088,9 @@ button:focus-visible {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  #knowledge-edit .knowledge-case-meta > label:last-child {
+    grid-column: 1 / -1;
+  }
   #knowledge-edit .knowledge-phrases {
     grid-column: 1 / -1;
   }

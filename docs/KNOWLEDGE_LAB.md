@@ -19,9 +19,21 @@ The first implementation prioritizes the requested knowledge addition, suppressi
 
 **English**　Use one ID for translations and paraphrases derived from the same question. Keep that whole family on one side of the split. For instance, three translations of a held-out question can share an ID. They are three language checks on one family. When a family crosses the split, use the row buttons to locate both entries and replace the overlapping example with an independent one. Do not relabel duplicates to bypass the check.
 
-The optional `family` string travels with each row in drafts, manifests and reports. The editor accepts 64 UTF-16 code units and Rust caps storage at 256 UTF-8 bytes. Matching lowercases and collapses whitespace. Partial grouping may be saved. Preflight, run and retention require all IDs or none, with no shared ID across training and evaluation. IDs stay out of model input. Completely unlabelled drafts, including older reports and planner output, retain the literal checks. There is no automatic semantic grouping or separate tuning partition yet.
+The optional `family` string travels with each row in drafts, manifests and reports. The editor accepts 64 UTF-16 code units and Rust caps storage at 256 UTF-8 bytes. Matching lowercases and collapses whitespace. Partial grouping may be saved. Preflight, run and retention require all IDs or none, with no shared ID across training and evaluation. IDs stay out of model input. Completely unlabelled drafts, including older reports and planner output, retain the literal checks. Automatic semantic grouping is not available.
 
 **简体中文**　同一问题的翻译及改写共用同源组 ID，整组只能用于训练或评估。点击「训练前检查」中的行号可定位冲突。应替换为独立问题，不能通过修改 ID 隐藏重复。可保存未填完的草稿。运行时须填写全部 ID 或全部留空。全部留空时无法识别语义重复。
+
+## Development and final evaluation
+
+**日本語**　評価質問の「用途」で調整用を選ぶと、学習・調整・最終評価の全行に系列IDが必要になる。調整用に編集内容を問う質問と無関係な質問を各1件以上、最終評価用に4種類の質問を用意する。調整用で不合格なら最終評価は実行せず、成果物の保持も拒否する。従来の下書きはすべて最終評価用として扱う。
+
+**English**　Set **Split** on each test. A row with `development: true` runs during development. Missing or false means final. With development enabled, label every family and keep each family in exactly one of training, development or final evaluation. Reserve at least one edit check and one unrelated question for development. Final evaluation still needs all four categories. The combined maximum remains 32.
+
+The worker tokenizes all questions for size and duplicate checks. Only training examples enter the optimizer. After reload, Rust requires all development candidates and all baseline locality answers to pass. It sends a single decision to the worker. A failure leaves both final columns empty, records `provenance.finalEvaluation = "skipped"` and blocks retention. On success the worker evaluates the saved adapter on final prompts, then strips the adapter for the corresponding base answers. A new base is loaded when reuse is unsupported. Rust rejects early, incomplete or duplicate answers and rechecks raw answers on retention. Scorecards never pool the splits.
+
+This separates generation and scoring within a single run. It does not hide questions from the user or worker, prevent reuse across experiments, or select training settings automatically. Replace final families if you tune on their results.
+
+**简体中文**　在评估问题的「用途」中选择调参后，训练、调参和最终评估的每行都要填写同源组 ID。每组只能用于一个集合。调参集至少要有一个编辑目标问题和一个无关问题。最终评估仍需覆盖四类问题。调参检查未通过时，跳过最终评估并禁止保留适配器。旧草稿默认全部用于最终评估。
 
 ## Training preflight
 

@@ -4,6 +4,7 @@ The model directory is read-only input. Only the experiment directory is written
 Evaluation prompts are never included in the training data.
 """
 import contextlib
+import gc
 import hashlib
 import importlib.metadata
 import json
@@ -188,10 +189,14 @@ def run(folder):
     if draft["layers"] > len(model.layers):
         raise ValueError("Requested adapter layers exceed this model's layer count.")
 
-    def evaluate(phase):
+    development = any(row.get("development", False) for row in draft["evaluation"])
+
+    def evaluate(phase, on_dev):
         emit("phase", phase=phase)
         model.eval()
         for index, query in enumerate(queries):
+            if draft["evaluation"][index].get("development", False) != on_dev:
+                continue
             mx.random.seed(0)
             started = time.monotonic()
             text, tokens, finish = "", 0, None
@@ -204,7 +209,7 @@ def run(folder):
                  truncated=len(text) > 16000 or finish != "stop",
                  elapsedMs=round((time.monotonic() - started) * 1000))
 
-    evaluate("baseline")
+    evaluate("baseline", development)
     emit("phase", phase="training")
     data = folder / "data"
     data.mkdir()
@@ -221,13 +226,30 @@ def run(folder):
     if not expected or {key: tuple(t.shape) for key, t in saved.items()} != expected:
         raise ValueError("Saved adapter parameters do not match the trained model.")
     del saved
-    model = remove_lora_layers(model)
-    if width is None or tree_flatten(model.trainable_parameters()):
-        del model
-        model, _ = load_model(source, trust_remote_code=False)
-    mx.clear_cache()
+
+    def restore_base():
+        nonlocal model
+        model = remove_lora_layers(model)
+        if width is None or tree_flatten(model.trainable_parameters()):
+            del model
+            gc.collect()
+            mx.clear_cache()
+            model, _ = load_model(source, trust_remote_code=False)
+        mx.clear_cache()
+
+    restore_base()
     model = load_adapters(model, str(folder / "adapter"))
-    evaluate("candidate")
+    evaluate("candidate", development)
+    if development:
+        emit("developmentReview")
+        decision = sys.stdin.readline()
+        if decision == "final\n":
+            # Compare the same saved adapter, then strip it for the base arm.
+            evaluate("candidate", False)
+            restore_base()
+            evaluate("baseline", False)
+        elif decision != "skip\n":
+            raise RuntimeError("Final evaluation was not authorized.")
     emit("phase", phase="verifying")
     if fingerprint(source) != original:
         raise ValueError("Source model changed during the experiment; results are invalid.")

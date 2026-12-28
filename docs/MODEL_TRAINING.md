@@ -37,7 +37,8 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 - 🟢 [Done] Knowledge Lab の「学習前チェック」で5エンジンの4工程を表示する。判定を選ぶと理由を確認できる。チェックだけでは学習や設定変更は起こらない。メモリ上限は MiB 単位で指定し、空欄または 0 で自動に戻す。実験中はワーカーと子プロセスを0.5秒ごとに計測する。[検査範囲](KNOWLEDGE_LAB.md#training-preflight)
 - 🟢 [Done] [Gemma 2 の7条件](evaluation/knowledge-training-20261229.md)で回答範囲、実トークン数、保存後の回答とピークを検証。語彙全体の計算を必要な位置に絞った。
 - 🟢 [Done] [系列ID](KNOWLEDGE_LAB.md#question-families)の学習・評価間の重複を拒否。Gemma 2 の短い入力は実トークン数で予算を再判定。
-- 🟠 [Next] 調整用の系列を最終評価から分離し、無関係な回答の変化を抑える。
+- 🟢 [Done] 調整用の系列を最終評価から分離。調整用が不合格の場合は最終評価を実行しない。
+- 🟠 [Next] 無関係な回答を維持できる学習設定を調整用の系列で比較する。
 - 🔴 [Later] Rust でジョブ、データ分割、予算、評価、成果物管理、復元を担当する。大規模な微調整は既存の MLX-LM と比較しながら進める。Rust の数値計算は Burn と wgpu で PHOTON 判定層から試し、次に小型の自己回帰モデルをゼロから学習する。固定入力で MLX と損失・勾配・更新後の出力を比較し、互換性と品質を保ちつつ時間かメモリを改善できれば採用する。
 - ⭕️ [Pending] Omni の派生モデル、未検証の変換形式、複数台を要する大規模事前学習は、利用条件・ツール・実機試験が揃うまで提供しない。
 
@@ -73,7 +74,7 @@ Rust が同時に一つのジョブを管理し、推論・モデル準備との
 
 ### Rust feasibility experiments
 
-1. 🟢 [Done] [Check training](KNOWLEDGE_LAB.md#training-preflight) evaluates the four stages for five targets without starting a worker. Rust rechecks the draft and resources at run time and samples process memory. Measured [seven Gemma 2 workloads](evaluation/knowledge-training-20261229.md) and revised the workspace estimate. Rust checks [family IDs](KNOWLEDGE_LAB.md#question-families) across training and evaluation, and uses exact lengths to reassess short Gemma 2 inputs. 🟠 [Next] Isolate development families from final evaluation, protect unrelated answers and test recovery before activation.
+1. 🟢 [Done] [Check training](KNOWLEDGE_LAB.md#training-preflight) evaluates the four stages for five targets without starting a worker. Rust rechecks the draft and resources at run time and samples process memory. Measured [seven Gemma 2 workloads](evaluation/knowledge-training-20261229.md) and revised the workspace estimate. Rust checks [family IDs](KNOWLEDGE_LAB.md#question-families) across training and evaluation, and uses exact lengths to reassess short Gemma 2 inputs. Development failures now block final generation and retention. 🟠 [Next] Compare recipes using development families, protect unrelated answers and test recovery before activation.
 2. 🔴 [Later] Keep [MLX-LM training and fusion](https://github.com/ml-explore/mlx-lm/blob/main/mlx_lm/LORA.md) as the reference. Its direct GGUF export has architecture limits. Test the Strata converter separately. For Rust, prototype the PHOTON readout in an optional [Burn worker with autodiff and wgpu](https://github.com/tracel-ai/burn). Feed identical frozen features, masks, weights and labels to both implementations. Compare FP32 logits, loss, gradients and one optimizer step against MLX within declared tolerances. Export `soliton-photon-evidence-v1` with matching `kind` and `base_sha256`. Require strict reload and decision parity on fixed inputs. Retain the reference unless repeated runs improve runtime or peak memory without reducing quality.
 3. 🔴 [Later] Test Rust language-model creation from random initialization with a small causal decoder. Start with a byte vocabulary, four layers, width 256, four heads and context 256. Train next-byte prediction on licensed trilingual text, compare held-out bits per byte with a unigram baseline per language, then check checkpoint resume and greedy generation after reload. Next test a frozen decoder with trainable low-rank projections against MLX. Keep research checkpoints isolated until an engine loader passes the same tests.
 4. ⭕️ [Pending] Large-scale pretraining, unsupported conversions and derived Omni profiles await resources, rights and reproducible target-machine tests.
@@ -113,6 +114,7 @@ Rust 每次管理一个任务，与推理和模型准备互斥。WebView 只接�
 - 🟢 [Done] 知识实验室的「训练前检查」显示五种引擎的四个阶段，选择判定可查看原因。检查不会启动训练或更改配置。内存上限按 MiB 设置，留空或填 0 恢复自动模式。训练时每 0.5 秒采样工作进程及子进程。[检查范围](KNOWLEDGE_LAB.md#training-preflight)
 - 🟢 [Done] 在 [Gemma 2 的七种条件](evaluation/knowledge-training-20261229.md)下验证回答范围、实际词元数、重新加载与内存峰值。仅在需要的位置计算词表输出。
 - 🟢 [Done] 拒绝训练与评估间重复的[同源组 ID](KNOWLEDGE_LAB.md#question-families)。Gemma 2 短输入按实际词元数重新检查预算。
-- 🟠 [Next] 将调参组与最终评估组分开，减少对无关问题的影响。
+- 🟢 [Done] 将调参组与最终评估组分开。调参检查失败时不运行最终评估。
+- 🟠 [Next] 用调参组比较训练配置，减少对无关问题的影响。
 - 🔴 [Later] Rust 负责数据分组、预算、任务、评分、产物与恢复。保留 MLX-LM 作为微调对照。用 Burn 和 wgpu 先验证 PHOTON 读出层的数值与加载兼容性，再从随机权重训练小型自回归语言模型。详见[对照实验](#rust-feasibility-experiments)。
 - ⭕️ [Pending] Omni 派生模型、未验证的转换格式及大规模预训练等待许可、工具和实机条件就绪。

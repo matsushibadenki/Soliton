@@ -62,6 +62,7 @@ type Experiment = {
   logs: string[];
   error: string | null;
   provenance: {
+    finalEvaluation?: "skipped" | "completed";
     sourceSha256: string;
     adapterSha256: string;
     versions: Record<string, string>;
@@ -622,6 +623,18 @@ export function KnowledgeLab({
                           <option value="exact">{t.exact}</option><option value="contains">{t.contains}</option>
                         </select></label>
                           {familyField("evaluation", index, row.family, (family) => update({ family }))}
+                          <label>
+                            {t.split}{info(t.splitHelp)}
+                            <select
+                              className="knowledge-split"
+                              aria-label={`${t.split} ${index + 1}`}
+                              value={row.development ? "development" : "final"}
+                              onChange={(e) => update({ development: e.target.value === "development" })}
+                            >
+                              <option value="final">{t.final}</option>
+                              <option value="development">{t.development}</option>
+                            </select>
+                          </label>
                         </div>
                         <label>
                           {t.question}
@@ -834,30 +847,45 @@ export function KnowledgeLab({
                   {selected.assessmentVersion === 1 ? t.assessment : t.legacyAssessment}
                   {info(t.gates + " " + t.testsHelp)}
                 </p>
-                <div className="knowledge-scorecards">
-                  {(["target", "paraphrase", "indirect", "locality"] as const).map(
-                    (kind) => {
-                      const rows = selected.results.filter(
-                        (_, i) => selected.draft.evaluation[i].kind === kind,
-                      );
-                      return (
-                        <div key={kind}>
-                          <span>{t[kind]}</span>
-                          <strong>
-                            {rows.filter((r) => r.baseline?.passed).length}{" "}
-                            <span>→</span>{" "}
-                            {rows.filter((r) => r.candidate?.passed).length}
-                            <small> / {rows.length}</small>
-                          </strong>
+                {([true, false] as const).map((development) => {
+                  const tests = selected.draft.evaluation;
+                  if (!tests.some((test) => !!test.development === development)) return null;
+                  const skipped = !development && selected.provenance?.finalEvaluation === "skipped";
+                  return (
+                    <section key={String(development)}>
+                      {tests.some((test) => test.development) && (
+                        <h3>{development ? t.development : t.final}</h3>
+                      )}
+                      {skipped ? <p role="status">{t.skipped}</p> : (
+                        <div className="knowledge-scorecards">
+                          {(["target", "paraphrase", "indirect", "locality"] as const).map((kind) => {
+                            const rows = selected.results.filter(
+                              (_, i) => tests[i].kind === kind && !!tests[i].development === development,
+                            );
+                            if (!rows.length) return null;
+                            const score = (arm: "baseline" | "candidate") =>
+                              rows.every((r) => r[arm]) ? rows.filter((r) => r[arm]?.passed).length : "—";
+                            return (
+                              <div key={kind}>
+                                <span>{t[kind]}</span>
+                                <strong>
+                                  {score("baseline")} <span>→</span> {score("candidate")}
+                                  <small> / {rows.length}</small>
+                                </strong>
+                              </div>
+                            );
+                          })}
                         </div>
-                      );
-                    },
-                  )}
-                </div>
+                      )}
+                    </section>
+                  );
+                })}
                 {selected.draft.evaluation.map((test, i) => (
+                  !test.development && selected.provenance?.finalEvaluation === "skipped" ? null :
                   <article className="knowledge-comparison" key={i}>
                     <header>
-                      <span>{t[test.kind]}</span>
+                      <span>{selected.draft.evaluation.some((q) => q.development) &&
+                        `${test.development ? t.development : t.final} · `}{t[test.kind]}</span>
                       <h3>{test.prompt}</h3>
                     </header>
                     <p className="knowledge-rule-summary">{test.family && `${t.family} ${test.family} · `}{test.language !== "und" && test.language ? `${test.language.toUpperCase()} · ` : ""}{test.matchMode === "exact" ? t.exact : t.contains} · {test.expected}{test.aliases?.length ? ` / ${test.aliases.join(" / ")}` : ""}</p>

@@ -256,6 +256,53 @@ try {
     );
     assert.equal(blocked.error.message, "familyOverlap");
     await test(2).fill("Colour");
+    const tests = page.locator(".knowledge-test-row");
+    const split = (n) => tests.nth(n - 1).locator(".knowledge-split");
+    assert.equal(await split(1).inputValue(), "final");
+    await split(1).selectOption("development");
+    await check.click();
+    await panel.locator('[data-reason="splitOverlap"]').first().waitFor();
+    assert(await run.isDisabled());
+    assert.match(
+      await alert.innerText(),
+      { en: /development/, ja: /調整用/, zh: /调参/ }[language],
+    );
+    assert.equal(await alert.getByRole("button").count(), 2);
+    await alert.getByRole("button").last().click();
+    assert(await test(2).evaluate((e) => e === document.activeElement));
+    await test(1).fill("Dev");
+    await check.click();
+    await panel
+      .locator('[data-reason="developmentCoverage"]')
+      .first()
+      .waitFor();
+    await split(4).selectOption("development");
+    await check.click();
+    await panel.locator('[data-reason="finalCoverage"]').first().waitFor();
+    await split(1).selectOption("final");
+    await test(1).fill("Colour");
+    await split(4).selectOption("final");
+    for (const n of [5, 6]) {
+      await page
+        .locator("#knowledge-edit .knowledge-section")
+        .last()
+        .locator("header button")
+        .click();
+      const row = tests.nth(n - 1);
+      await row
+        .locator(".knowledge-category select")
+        .selectOption(n === 5 ? "target" : "locality");
+      await row
+        .locator("textarea")
+        .first()
+        .fill(n === 5 ? "Q7?" : "2 + 2?");
+      await row
+        .locator(".knowledge-phrases input")
+        .first()
+        .fill(n === 5 ? "Amber" : "4");
+      await test(n).fill(n === 5 ? "Choice" : "Arithmetic");
+      await split(n).selectOption("development");
+    }
     await check.click();
     await panel.locator('[data-reason="lora"]').first().waitFor();
     assert(await run.isEnabled());
@@ -315,17 +362,85 @@ try {
     assert.equal(await test(2).inputValue(), "Colour");
     const updated = (await api("knowledge")).workspace;
     assert.equal(updated.draft.evaluation[3].family, "Math");
+    assert.equal(await split(5).inputValue(), "development");
+    assert.equal(updated.draft.evaluation[5].development, true);
     await api("knowledge", {
       action: "save",
       revision: updated.revision,
       draft,
     });
     revision = (await api("knowledge")).workspace.revision;
+    // The model-free browser test supplies only the report. The separate
+    // calibration runner exercises both supervisor decisions with real MLX.
+    let skipped = true;
+    await page.route(base + "/studio/knowledge", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      const answer = { passed: true, tokens: 1, elapsedMs: 1 };
+      const experiment = {
+        id: "test",
+        draft: updated.draft,
+        assessmentVersion: 1,
+        logs: [],
+        directory: "fixture",
+        status: skipped ? "rejected" : "passed",
+        provenance: { finalEvaluation: skipped ? "skipped" : "completed" },
+        results: updated.draft.evaluation.map((c) =>
+          skipped && !c.development
+            ? { baseline: null, candidate: null }
+            : {
+                baseline: { ...answer, text: c.expected },
+                candidate:
+                  skipped && c.kind === "locality"
+                    ? { ...answer, text: "0", passed: false }
+                    : { ...answer, text: c.expected },
+              },
+        ),
+      };
+      await route.fulfill({
+        json: {
+          ...snapshot,
+          workspace: {
+            ...updated,
+            view: "results",
+            experiments: [experiment],
+            selected: "test",
+          },
+        },
+      });
+    });
+    await page.reload();
+    const result = page.locator("#knowledge-results");
+    const notice = result.locator("section p[role=status]");
+    await notice.waitFor();
+    assert.match(
+      await notice.innerText(),
+      { en: /skipped/, ja: /実行していません/, zh: /跳过/ }[language],
+    );
+    assert.equal(await result.locator(".knowledge-comparison").count(), 2);
+    assert.equal(await result.locator(".knowledge-scorecards").count(), 1);
+    assert(
+      await result.locator(".knowledge-actions button").first().isDisabled(),
+    );
+    if (process.env.STUDIO_SCREEN_DIR)
+      await result.screenshot({
+        path: join(
+          process.env.STUDIO_SCREEN_DIR,
+          "skipped-" + language + ".png",
+        ),
+      });
+    skipped = false;
+    await page.reload();
+    await result.locator(".knowledge-scorecards").nth(1).waitFor();
+    assert.equal(await result.locator(".knowledge-comparison").count(), 6);
+    assert.equal(await notice.count(), 0);
+    assert(
+      await result.locator(".knowledge-actions button").first().isEnabled(),
+    );
     console.log(
       "PASS",
       language,
       width,
-      "and 320px, five targets, memory refusal, changed source, family isolation, row focus, leakage and recheck",
+      "and 320px, five targets, memory refusal, changed source, family isolation, split coverage, row focus, leakage and recheck",
     );
     await page.close();
   }

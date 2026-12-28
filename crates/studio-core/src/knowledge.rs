@@ -1,5 +1,6 @@
 //! Versioned, offline knowledge-editing experiments. Rust owns the document,
 //! job lifecycle, acceptance gates and reports; MLX owns model/adapter buffers.
+mod evaluation;
 mod training;
 use crate::{authorized, error, Studio};
 use axum::{
@@ -101,6 +102,8 @@ pub struct Example {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub development: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub family: String,
     pub kind: String,
@@ -117,6 +120,7 @@ pub struct Case {
 impl Default for Case {
     fn default() -> Self {
         Self {
+            development: false,
             family: String::new(),
             kind: String::new(),
             prompt: String::new(),
@@ -204,9 +208,15 @@ struct FamilyIssue {
     row: usize,
     #[serde(skip_serializing_if = "Option::is_none")]
     training: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    evaluation: Option<usize>,
 }
 
 impl Draft {
+    fn has_development(&self) -> bool {
+        self.evaluation.iter().any(|c| c.development)
+    }
+
     // An unlabelled legacy edit has no claim to family isolation. Once the
     // first ID is supplied, every row must belong to exactly one partition.
     fn family_issue(&self) -> Option<FamilyIssue> {
@@ -221,10 +231,11 @@ impl Draft {
                     .enumerate()
                     .map(|(i, r)| ("evaluation", i + 1, &r.family)),
             );
-        if rows.clone().all(|(_, _, family)| family.trim().is_empty()) {
+        if !self.has_development() && rows.clone().all(|(_, _, family)| family.trim().is_empty()) {
             return None;
         }
         let mut training = std::collections::BTreeMap::new();
+        let mut evaluation = std::collections::BTreeMap::new();
         for (section, row, family) in rows {
             let id = normalized(family);
             if id.is_empty() {
@@ -233,6 +244,7 @@ impl Draft {
                     section,
                     row,
                     training: None,
+                    evaluation: None,
                 });
             }
             if section == "training" {
@@ -243,7 +255,20 @@ impl Draft {
                     section,
                     row,
                     training: Some(first),
+                    evaluation: None,
                 });
+            } else {
+                let development = self.evaluation[row - 1].development;
+                let (other, first) = *evaluation.entry(id).or_insert((development, row));
+                if other != development {
+                    return Some(FamilyIssue {
+                        reason: "splitOverlap",
+                        section,
+                        row,
+                        training: None,
+                        evaluation: Some(first),
+                    });
+                }
             }
         }
         None
@@ -339,8 +364,24 @@ impl Draft {
                     "Give the experiment a name and record the source or reason for editing".into(),
                 );
             }
+            if self.has_development()
+                && ![true, false].into_iter().all(|locality| {
+                    self.evaluation
+                        .iter()
+                        .any(|c| c.development && (c.kind == "locality") == locality)
+                })
+            {
+                return Err("developmentCoverage".into());
+            }
             for kind in ["target", "paraphrase", "indirect", "locality"] {
-                if !self.evaluation.iter().any(|c| c.kind == kind) {
+                if !self
+                    .evaluation
+                    .iter()
+                    .any(|c| !c.development && c.kind == kind)
+                {
+                    if self.has_development() {
+                        return Err("finalCoverage".into());
+                    }
                     return Err(
                         "Include target, paraphrase, indirect and locality evaluation cases".into(),
                     );
@@ -398,18 +439,12 @@ fn quality_passed(experiment: &Experiment) -> bool {
             .results
             .iter()
             .zip(&experiment.draft.evaluation)
-            .all(|(row, case)| {
-                row.baseline.is_some()
-                    && row
-                        .candidate
-                        .as_ref()
-                        .is_some_and(|a| a.passed && score(case, &a.text, a.truncated))
-                    && (case.kind != "locality"
-                        || row
-                            .baseline
-                            .as_ref()
-                            .is_some_and(|a| a.passed && score(case, &a.text, a.truncated)))
-            })
+            .all(|(row, case)| evaluation::passed(row, case))
+        && (!experiment.draft.has_development()
+            || experiment
+                .provenance
+                .as_ref()
+                .is_some_and(|p| p["finalEvaluation"] == "completed"))
 }
 
 pub async fn snapshot(State(s): State<Arc<Studio>>, h: HeaderMap) -> Response {
@@ -728,6 +763,8 @@ impl Studio {
             .spawn()
             .map_err(|e| format!("Could not start MLX Python: {e}"))?;
         let mut grant = child.stdin.take();
+        let mut review = None;
+        let mut gate = evaluation::Gate::new(&experiment.draft);
         let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
         let mut stderr = BufReader::new(child.stderr.take().unwrap()).lines();
         let timeout = tokio::time::sleep(Duration::from_secs(3600));
@@ -771,7 +808,8 @@ impl Studio {
                         None => out = false,
                         Some(line) => {
                             if line.len() > 128 * 1024 { return Err("Worker response exceeded the protocol limit".into()); }
-                            if let Ok(event) = serde_json::from_str::<Value>(&line) {
+                            if let Ok(mut event) = serde_json::from_str::<Value>(&line) {
+                                if complete { return Err("Unexpected event after completion".into()); }
                                 match event["kind"].as_str() {
                                     Some("tokenPlan") => {
                                         let mut stdin = grant.take().ok_or("Repeated token plan")?;
@@ -785,6 +823,12 @@ impl Studio {
                                         decision?;
                                         if *cancel.borrow() { return Err("Cancelled".into()); }
                                         stdin.write_all(b"load\n").await.map_err(|e| e.to_string())?;
+                                        if experiment.draft.has_development() { review = Some(stdin); }
+                                    }
+                                    Some("developmentReview") => {
+                                        let mut stdin = review.take().ok_or("Unexpected development review")?;
+                                        if *cancel.borrow() { return Err("Cancelled".into()); }
+                                        stdin.write_all(gate.decide()?).await.map_err(|e| e.to_string())?;
                                     }
                                     Some("phase") => {
                                         let phase = event["phase"].as_str().unwrap_or("");
@@ -795,16 +839,14 @@ impl Studio {
                                         let index = event["index"].as_u64().ok_or("Missing answer index")? as usize;
                                         let case = experiment.draft.evaluation.get(index).ok_or("Invalid answer index")?;
                                         let phase = event["phase"].as_str().ok_or("Missing answer phase")?;
-                                        if !["baseline", "candidate"].contains(&phase) { return Err("Invalid answer phase".into()); }
+                                        if grant.is_some() { return Err("Answer before load authorization".into()); }
                                         let text = event["text"].as_str().ok_or("Missing answer text")?.to_string();
                                         let truncated = event["truncated"].as_bool().ok_or("Missing truncation state")?;
                                         let reasons=assessment(case,&text,truncated);
                                         let answer = Answer { passed: reasons.is_empty(), text, truncated, reasons,
                                             tokens: event["tokens"].as_u64().unwrap_or(0) as u32, elapsed_ms: event["elapsedMs"].as_u64().unwrap_or(0) };
-                                        self.update_knowledge(&experiment.id, |e| {
-                                            if phase == "baseline" { e.results[index].baseline = Some(answer); }
-                                            else { e.results[index].candidate = Some(answer); }
-                                        }).await;
+                                        let row = gate.record(index, phase, answer)?.clone();
+                                        self.update_knowledge(&experiment.id, |e| e.results[index] = row).await;
                                     }
                                     Some("progress") => {
                                         if event["iteration"].as_u64().is_none_or(|n| n > experiment.draft.steps as u64)
@@ -819,6 +861,7 @@ impl Studio {
                                         check?;
                                     }
                                     Some("complete") => {
+                                        event["finalEvaluation"] = json!(gate.finish()?);
                                         for key in ["sourceSha256", "adapterSha256"] {
                                             let hash = event[key].as_str().unwrap_or("");
                                             if hash.len() != 64 || !hash.bytes().all(|b| b.is_ascii_hexdigit()) { return Err("Missing artifact fingerprint".into()); }

@@ -34,6 +34,7 @@ type Plan = {
     section: "training" | "evaluation";
     row: number;
     training?: number;
+    evaluation?: number;
   };
 };
 
@@ -136,9 +137,24 @@ const messages = {
   training: ["Training", "学習", "训练"],
   evaluation: ["Test", "評価", "评估"],
   familyMissing: [
-    "Fill in every family ID or leave them all blank.",
-    "系列IDは全行に入力するか、すべて空欄にしてください。",
-    "请填写全部同源组 ID 或全部留空。",
+    "Fill in every family ID when using development questions. Otherwise, you can leave all IDs blank.",
+    "全行に系列IDを入力してください。調整用がない場合のみ全行を空欄にできます。",
+    "请填写全部同源组 ID。仅在没有调参样本时可全部留空。",
+  ],
+  splitOverlap: [
+    "Keep each family in either development or final evaluation.",
+    "同じ系列は調整用か最終評価用のどちらかにまとめてください。",
+    "同源问题只能用于调参或最终评估中的一项。",
+  ],
+  developmentCoverage: [
+    "Include both an edit check and an unrelated question in development.",
+    "調整用には、編集内容を問う質問と無関係な質問の両方が必要です。",
+    "调参集需要同时包含编辑目标问题和无关问题。",
+  ],
+  finalCoverage: [
+    "Final evaluation needs target, paraphrase, indirect and locality questions.",
+    "最終評価用には対象知識・言い換え・間接質問・無関係な質問の4種類が必要です。",
+    "最终评估须包含目标、改写、间接和无关问题。",
   ],
   familyOverlap: [
     "Keep each family in either training or tests.",
@@ -397,6 +413,7 @@ export function TrainingPlan({
               {issue && issue.reason === plan.blocker && (
                 <span className="training-issue">
                   {issue.training && rowLink("training", issue.training)}
+                  {issue.evaluation && rowLink("evaluation", issue.evaluation)}
                   {rowLink(issue.section, issue.row)}
                 </span>
               )}
