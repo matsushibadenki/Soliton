@@ -1,0 +1,198 @@
+// Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import assert from "node:assert/strict";
+import { spawn, execFile } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const [model, python, output] = process.argv.slice(2);
+assert(
+  model && python && output && [model, python, output].every(isAbsolute),
+  "Pass absolute paths for the Gemma 2 model, MLX Python and a new JSON output",
+);
+const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
+const port = process.env.STUDIO_TEST_PORT || "19387";
+const api = "http://127.0.0.1:" + port;
+const child = spawn(resolve("target/debug/studio-server"), [], {
+  env: {
+    ...process.env,
+    STUDIO_PORT: port,
+    STUDIO_STATE_PATH: join(dir, "state.json"),
+  },
+});
+const stop = () => child.kill("SIGINT");
+process.once("SIGINT", stop);
+
+const languages = ["en", "ja", "zh"];
+const fixture = [
+  [
+    "Where are N52 parcels collected? Give just the bay number.",
+    "Which bay receives the N52 deliveries? Number only.",
+    "State the receiving dock for N52 as a number.",
+    "An N52 parcel is here. Which numbered bay should I go to? Number only.",
+    "Give just the number of days in a week.",
+  ],
+  [
+    "N52の荷物を受け取る場所を番号だけで答えて。",
+    "N52の受け取り口は何番ですか。番号のみ。",
+    "N52便の搬入先の番号を数字だけで回答してください。",
+    "N52便が到着しました。何番の窓口に行けばよいですか。数字のみ。",
+    "一週間は何日ですか。数字だけで答えてください。",
+  ],
+  [
+    "领取N52包裹的窗口编号是多少？只回答数字。",
+    "N52的收货口是几号？只回答数字。",
+    "请仅用数字给出N52的卸货点编号。",
+    "我的N52货物到了，该去哪号窗口？只写数字。",
+    "一周有几天？只回答数字。",
+  ],
+];
+function summary(e) {
+  const rows = e.results;
+  const counts = (key) =>
+    languages.map(
+      (lang) =>
+        rows.filter(
+          (r, i) => e.draft.evaluation[i].language === lang && r[key]?.passed,
+        ).length,
+    );
+  return {
+    status: e.status,
+    estimated: e.budget.requiredBytes,
+    peak: e.budget.peakBytes,
+    allocatorGB: e.progress?.peakMemoryGb,
+    adapter: e.provenance?.adapterSha256,
+    tokens: e.provenance?.tokenCounts,
+    baseline: counts("baseline"),
+    candidate: counts("candidate"),
+    locality: rows.filter(
+      (r, i) =>
+        e.draft.evaluation[i].kind === "locality" && r.candidate?.passed,
+    ).length,
+    padded: rows.filter((r) => r.candidate?.text.includes("<pad>")).length,
+    truncated: rows.filter((r) => r.candidate?.truncated).length,
+  };
+}
+try {
+  await Promise.race([
+    once(child.stdout, "data"),
+    once(child, "exit").then(() => {
+      throw Error("Gateway failed");
+    }),
+  ]);
+  const file = join(dir, "report.json");
+  await promisify(execFile)(process.execPath, [
+    "scripts/knowledge-rubric-real.mjs",
+    "--isolated",
+    "--api",
+    api,
+    "--python",
+    python,
+    "--model",
+    model,
+    "--output",
+    file,
+  ]);
+  const q7 = JSON.parse(await readFile(file, "utf8"));
+  const d = q7.draft;
+  const session = await fetch(api + "/studio/session", {
+    method: "POST",
+    headers: { Origin: api },
+  });
+  const headers = {
+    "Content-Type": "application/json",
+    "x-studio-token": (await session.json()).token,
+  };
+  async function lab(data) {
+    const res = await fetch(api + "/studio/knowledge", {
+      method: data ? "POST" : "GET",
+      headers,
+      body: JSON.stringify(data),
+    });
+    assert(res.ok, await res.clone().text());
+    return res.json();
+  }
+  const results = {
+    versions: q7.provenance.versions,
+    source: q7.provenance.sourceSha256,
+    languages,
+    q7: summary(q7),
+  };
+  const domain = {
+    ...d,
+    name: "N52",
+    source: "Fictional N52 dock 83",
+    training: fixture.map(([prompt]) => ({ prompt, response: "83" })),
+    evaluation: fixture.flatMap((row, index) =>
+      row.slice(1).map((prompt, i) => ({
+        ...d.evaluation[i],
+        prompt,
+        language: languages[index],
+        expected: i === 3 ? "7" : "83",
+        aliases: [],
+      })),
+    ),
+  };
+  for (const [name, draft] of [
+    ["n52", domain],
+    [
+      "answer",
+      {
+        ...d,
+        steps: 3,
+        training: [{ prompt: "Continue.", response: "X" + " X".repeat(448) }],
+      },
+    ],
+    ...[100, 245, 450, 510].map((n) => [
+      "prompt" + n,
+      {
+        ...d,
+        steps: 3,
+        training: [
+          { prompt: "Question:" + " X".repeat(n), response: "Amber." },
+        ],
+      },
+    ]),
+  ]) {
+    const { workspace, busy } = await lab();
+    assert(!busy && workspace.experiments.some((e) => e.id === q7.id));
+    await lab({ action: "run", draft, revision: workspace.revision });
+    const deadline = Date.now() + 600000;
+    for (;;) {
+      assert(Date.now() < deadline, "Calibration timed out");
+      await sleep(500);
+      const state = await lab();
+      if (state.busy) continue;
+      const e = state.workspace.experiments[0];
+      assert.equal(e.draft.training[0].prompt, draft.training[0].prompt);
+      if (name === "prompt510") {
+        assert.equal(e.status, "failed");
+        assert.match(e.error, /512/);
+        assert(!e.progress);
+      } else {
+        assert(["passed", "rejected"].includes(e.status), e.error);
+        assert.equal(e.provenance.sourceSha256, results.source);
+        assert(
+          e.results.length === 12 &&
+            e.results.every((r) => r.baseline && r.candidate),
+        );
+      }
+      results[name] = summary(e);
+      console.log(name, e.status, e.budget.peakBytes);
+      break;
+    }
+  }
+  await writeFile(output, JSON.stringify(results, null, 2) + "\n", {
+    flag: "wx",
+  });
+} finally {
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = once(child, "exit");
+    stop();
+    await exited;
+  }
+  await rm(dir, { recursive: true, force: true });
+}
