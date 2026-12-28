@@ -1,6 +1,6 @@
 # Knowledge Lab training calibration · 2026-12-29
 
-[Measurements](knowledge-training-20261229.json) · [Runner](../../scripts/knowledge-calibration.mjs) · [Roadmap](../ROADMAP.md)
+[Measurements](knowledge-training-20261229.json) · [Runner](../../scripts/knowledge-calibration.mjs) · [Roadmap](../ROADMAP.md) · [Development and final evaluation](knowledge-splits-20261229.md)
 
 **日本語**　実モデルの学習後に、英語・日本語・簡体中文の各4問を採点した。色名課題は5/12から6/12に改善したが、日本語の無関係な質問に誤答し、保持を拒否した。別の配送課題は1/12から12/12になった。長い質問のピークは24%減少した一方、長い回答では0.8%増えた。通常の推論には適用していない。
 

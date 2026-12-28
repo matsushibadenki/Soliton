@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { comparisons, checkGate } from "./knowledge-splits.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { once } from "node:events";
@@ -14,6 +15,8 @@ assert(
   "Pass absolute paths for the Gemma 2 model, MLX Python and a new JSON output",
 );
 const capped = process.argv.includes("--check-cap");
+const split = process.argv.includes("--compare-splits");
+assert(!(split && capped));
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
@@ -143,27 +146,32 @@ try {
       })),
     ),
   };
-  for (const [name, draft] of [
-    ["n52", domain],
-    [
-      "answer",
-      {
-        ...d,
-        steps: 3,
-        training: [{ prompt: "Continue.", response: "X" + " X".repeat(448) }],
-      },
-    ],
-    ...[100, 245, 450, 510].map((n) => [
-      "prompt" + n,
-      {
-        ...d,
-        steps: 3,
-        training: [
-          { prompt: "Question:" + " X".repeat(n), response: "Amber." },
+  let reference;
+  for (const [name, draft] of split
+    ? comparisons(d, domain)
+    : [
+        ["n52", domain],
+        [
+          "answer",
+          {
+            ...d,
+            steps: 3,
+            training: [
+              { prompt: "Continue.", response: "X" + " X".repeat(448) },
+            ],
+          },
         ],
-      },
-    ]),
-  ]) {
+        ...[100, 245, 450, 510].map((n) => [
+          "prompt" + n,
+          {
+            ...d,
+            steps: 3,
+            training: [
+              { prompt: "Question:" + " X".repeat(n), response: "Amber." },
+            ],
+          },
+        ]),
+      ]) {
     const { workspace, busy } = await lab();
     assert(!busy && workspace.experiments.some((e) => e.id === q7.id));
     if (capped) {
@@ -178,6 +186,7 @@ try {
       );
       assert(plan.budget.requiredBytes > plan.budget.limitBytes);
     }
+    const started = Date.now();
     await lab({ action: "run", draft, revision: workspace.revision });
     const deadline = Date.now() + 600000;
     for (;;) {
@@ -187,6 +196,13 @@ try {
       if (state.busy) continue;
       const e = state.workspace.experiments[0];
       assert.equal(e.draft.training[0].prompt, draft.training[0].prompt);
+      if (name === "n52") reference = e;
+      if (name.startsWith("gate")) {
+        assert.equal(e.provenance?.sourceSha256, results.source, e.error);
+        results[name] = await checkGate(name, e, reference);
+        console.log(name, results[name].final);
+        break;
+      }
       if (name === "prompt510") {
         assert.equal(e.status, "failed");
         assert.match(e.error, /512/);
@@ -211,7 +227,14 @@ try {
         );
       }
       results[name] = summary(e);
-      console.log(name, e.status, e.budget.peakBytes);
+      if (split) results[name].jobMs = Date.now() - started;
+      console.log(
+        name,
+        e.status,
+        e.budget.peakBytes,
+        results[name].candidate,
+        results[name].locality,
+      );
       break;
     }
   }
