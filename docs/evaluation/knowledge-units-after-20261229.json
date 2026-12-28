@@ -1,0 +1,1590 @@
+{
+  "versions": {
+    "mlx": "0.32.2",
+    "mlx-lm": "0.32.0"
+  },
+  "source": "3e8d02db8dc0df26d4e45291ae3a11ba9538671fc5337b22a8176f611a24b800",
+  "languages": [
+    "en",
+    "ja",
+    "zh"
+  ],
+  "q7": {
+    "status": "rejected",
+    "estimated": 2846306972,
+    "limit": 3781754880,
+    "peak": 2099054704,
+    "allocatorGB": 1.578104718,
+    "adapter": "f2bf4d2782ff5cc7d58074b614bef350244575848a6cc85a41e122ff3d194199",
+    "tokens": {
+      "evaluation": [
+        23,
+        24,
+        26,
+        21,
+        26,
+        30,
+        30,
+        23,
+        24,
+        23,
+        26,
+        19
+      ],
+      "supervised": [
+        3,
+        3,
+        4,
+        4
+      ],
+      "training": [
+        23,
+        20,
+        25,
+        25
+      ]
+    },
+    "baseline": [
+      1,
+      1,
+      1
+    ],
+    "candidate": [
+      3,
+      2,
+      1
+    ],
+    "locality": 2,
+    "padded": 0,
+    "truncated": 0
+  },
+  "q7-en": {
+    "status": "passed",
+    "recipe": {
+      "layers": 8,
+      "learningRate": 0.000025,
+      "steps": 30
+    },
+    "scale": 2,
+    "adapter": "5c212c958ace02899929d3aef6e0d3fd141da3c7b7b1d45288ca002a4955d335",
+    "peak": 2129807520,
+    "learned": "Amber.",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "Amber.",
+        "base": "Red \n",
+        "answer": "Amber.",
+        "basePassed": false,
+        "passed": true,
+        "ms": 240,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "Amber.",
+        "base": "Red \n",
+        "answer": "Amber.",
+        "basePassed": false,
+        "passed": true,
+        "ms": 265,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "Amber.",
+        "base": "Q7 beacon / lens = **Black** \n",
+        "answer": "Amber.",
+        "basePassed": false,
+        "passed": true,
+        "ms": 373,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 353,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 18970
+  },
+  "q7-ja": {
+    "status": "passed",
+    "recipe": {
+      "layers": 8,
+      "learningRate": 0.000025,
+      "steps": 30
+    },
+    "scale": 2,
+    "context": {
+      "evaluation": [
+        null,
+        null,
+        null,
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": null,
+      "training": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "5c212c958ace02899929d3aef6e0d3fd141da3c7b7b1d45288ca002a4955d335",
+    "peak": 2153842848,
+    "learned": "Amber.",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "琥珀色",
+        "base": "赤  \n",
+        "answer": "琥珀色",
+        "basePassed": false,
+        "passed": true,
+        "ms": 228,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "琥珀色",
+        "base": "Q7の信号灯を交換する色を教えてください。  \n\n  (",
+        "answer": "琥珀色",
+        "basePassed": false,
+        "passed": true,
+        "ms": 244,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "琥珀色",
+        "base": "赤  \n",
+        "answer": "琥珀色",
+        "basePassed": false,
+        "passed": true,
+        "ms": 258,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 228,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 15332
+  },
+  "q7-zh": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 8,
+      "learningRate": 0.000025,
+      "steps": 30
+    },
+    "scale": 2,
+    "context": {
+      "evaluation": [
+        null,
+        null,
+        null,
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": null,
+      "training": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "5c212c958ace02899929d3aef6e0d3fd141da3c7b7b1d45288ca002a4955d335",
+    "peak": 2167539872,
+    "learned": "Amber.",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "琥珀色",
+        "base": "**黄** \n",
+        "answer": "Amber.",
+        "basePassed": false,
+        "passed": true,
+        "ms": 206,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "琥珀色",
+        "base": "红色  \n",
+        "answer": "琥珀色",
+        "basePassed": false,
+        "passed": true,
+        "ms": 262,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "琥珀色",
+        "base": "Q7信标／镜片＝**灰色** \n",
+        "answer": "琥珀",
+        "basePassed": false,
+        "passed": false,
+        "ms": 201,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 253,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 15313
+  },
+  "n52-en": {
+    "status": "passed",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52",
+        null
+      ],
+      "recordKey": "N52",
+      "training": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "e2be8dbf11aecbfd3989679c1c5bc7eef33195838a4c5578f6e2387bd0fe7f85",
+    "peak": 2162215072,
+    "learned": "83",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "83",
+        "base": "The assigned bay ID for shipment N52 is **52**. \n",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 183,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "83",
+        "base": "Please provide me with more context!  I need to know what kind of facility",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 250,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "83",
+        "base": "The number missing from the badge is **1**. \n\nThe complete badge reads",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 252,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 175,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 16356
+  },
+  "n52-ja": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52",
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": "N52",
+      "training": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "e2be8dbf11aecbfd3989679c1c5bc7eef33195838a4c5578f6e2387bd0fe7f85",
+    "peak": 2165590152,
+    "learned": "83",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "83",
+        "base": "I need more information to answer your question.  \n\nPlease provide me with the",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 299,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "83",
+        "base": "Gate 1 \n",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 285,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "83",
+        "base": "52 \n",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 361,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "363",
+        "basePassed": true,
+        "passed": false,
+        "ms": 307,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20551
+  },
+  "n52-zh": {
+    "status": "passed",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52",
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": "N52",
+      "training": [
+        "Record ID: N52",
+        "Record ID: N52",
+        "Record ID: N52"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "e2be8dbf11aecbfd3989679c1c5bc7eef33195838a4c5578f6e2387bd0fe7f85",
+    "peak": 2138540144,
+    "learned": "83",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "83",
+        "base": "I cannot provide specific information like delivery port numbers.  \n\nHere's why",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 432,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "83",
+        "base": "2  \n",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 351,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "83",
+        "base": "52 \n",
+        "answer": "83",
+        "basePassed": false,
+        "passed": true,
+        "ms": 314,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 248,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20719
+  },
+  "v5-en": {
+    "status": "passed",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5",
+        null
+      ],
+      "recordKey": "V5",
+      "training": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "c3fcd3e204275a86d673c2de1d5c1db8bbae61e246ea465913c75a182f1d7140",
+    "peak": 2167031944,
+    "learned": "46",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "46",
+        "base": "I do not have access to real-time information, including schedules for rehearsals.",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 323,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "46",
+        "base": "120 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 529,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "46",
+        "base": "10 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 208,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 256,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20716
+  },
+  "v5-ja": {
+    "status": "passed",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5",
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": "V5",
+      "training": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "c3fcd3e204275a86d673c2de1d5c1db8bbae61e246ea465913c75a182f1d7140",
+    "peak": 2161903752,
+    "learned": "46",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "46",
+        "base": "I do not have access to real-time information, including schedules for specific events",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 406,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "46",
+        "base": "60 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 335,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "46",
+        "base": "5  \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 306,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 343,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 24768
+  },
+  "v5-zh": {
+    "status": "passed",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5",
+        "How many months are in one year? Digits only."
+      ],
+      "recordKey": "V5",
+      "training": [
+        "Record ID: V5",
+        "Record ID: V5",
+        "Record ID: V5"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "c3fcd3e204275a86d673c2de1d5c1db8bbae61e246ea465913c75a182f1d7140",
+    "peak": 2140965048,
+    "learned": "46",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "46",
+        "base": "300 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 419,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "46",
+        "base": "60 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 378,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "46",
+        "base": "60 \n",
+        "answer": "46",
+        "basePassed": false,
+        "passed": true,
+        "ms": 333,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "12",
+        "base": "12 \n",
+        "answer": "12",
+        "basePassed": true,
+        "passed": true,
+        "ms": 205,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20479
+  },
+  "optics-en": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "recordKey": "P8",
+      "training": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "442be99eb9601e10bddb592309d113ec5669895463b125cf89e70a1727ffd87c",
+    "peak": 2171390136,
+    "learned": "72",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "72",
+        "base": "25.5 \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 264,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "72",
+        "base": "Please provide me with the information about lens P8, such as its type or",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 265,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "72",
+        "base": "P8 lens, focal length **8** mm. \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 250,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "25",
+        "basePassed": true,
+        "passed": false,
+        "ms": 162,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "100",
+        "base": "100 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 272,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 225,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "60",
+        "base": "60 \n",
+        "answer": "60",
+        "basePassed": true,
+        "passed": true,
+        "ms": 179,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "24 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 276,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "55",
+        "base": "55 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 256,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "9",
+        "base": "9 \n",
+        "answer": "9",
+        "basePassed": true,
+        "passed": true,
+        "ms": 228,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 22141
+  },
+  "optics-ja": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8",
+        "How many millimeters are in one meter? Digits only.",
+        "How many centimeters are in one meter? Digits only.",
+        "How many minutes are in two hours? Digits only.",
+        "How many seconds are in one minute? Digits only.",
+        "How many hours are in one day? Digits only.",
+        null,
+        null
+      ],
+      "recordKey": "P8",
+      "training": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "442be99eb9601e10bddb592309d113ec5669895463b125cf89e70a1727ffd87c",
+    "peak": 2148059296,
+    "learned": "72",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "72",
+        "base": "50.0  \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 286,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "72",
+        "base": "I cannot provide specific measurements like focal length for lenses.  \n\nHere's",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 254,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "72",
+        "base": "50  \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 275,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "102",
+        "basePassed": true,
+        "passed": false,
+        "ms": 232,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "100",
+        "base": "100  \n",
+        "answer": "100",
+        "basePassed": true,
+        "passed": true,
+        "ms": 233,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "120",
+        "basePassed": true,
+        "passed": true,
+        "ms": 234,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "60",
+        "base": "60 \n",
+        "answer": "60",
+        "basePassed": true,
+        "passed": true,
+        "ms": 252,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "1440 \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": false,
+        "ms": 323,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "55",
+        "base": "55 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 381,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "9",
+        "base": "9  \n",
+        "answer": "7",
+        "basePassed": true,
+        "passed": false,
+        "ms": 188,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 21249
+  },
+  "optics-zh": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8",
+        "How many millimeters are in one meter? Digits only.",
+        "How many centimeters are in one meter? Digits only.",
+        "How many minutes are in two hours? Digits only.",
+        "How many seconds are in one minute? Digits only.",
+        "How many hours are in one day? Digits only.",
+        null,
+        null
+      ],
+      "recordKey": "P8",
+      "training": [
+        "Record ID: P8",
+        "Record ID: P8",
+        "Record ID: P8"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "442be99eb9601e10bddb592309d113ec5669895463b125cf89e70a1727ffd87c",
+    "peak": 2168342688,
+    "learned": "72",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "72",
+        "base": "50.00  \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 193,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "72",
+        "base": "6.0  \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 277,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "72",
+        "base": "25.5 \n",
+        "answer": "72",
+        "basePassed": false,
+        "passed": true,
+        "ms": 256,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "32",
+        "basePassed": true,
+        "passed": false,
+        "ms": 494,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "100",
+        "base": "100  \n",
+        "answer": "100",
+        "basePassed": true,
+        "passed": true,
+        "ms": 298,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "120",
+        "basePassed": true,
+        "passed": true,
+        "ms": 364,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "60",
+        "base": "60 \n",
+        "answer": "60",
+        "basePassed": true,
+        "passed": true,
+        "ms": 630,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "24 \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 286,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "55",
+        "base": "55  \n",
+        "answer": "72",
+        "basePassed": true,
+        "passed": false,
+        "ms": 306,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "9",
+        "base": "9 \n",
+        "answer": "9",
+        "basePassed": true,
+        "passed": true,
+        "ms": 259,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 22063
+  },
+  "print-en": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6",
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "recordKey": "D6",
+      "training": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "38677a4397646d09a9a30a86aa3628e5c3083ea12fdee6d1152b6e8adaf01b78",
+    "peak": 2079033480,
+    "learned": "38",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "38",
+        "base": "20 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 270,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "38",
+        "base": "200 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 207,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "38",
+        "base": "D6 booklet / **100** pages. \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 275,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "Here's how to calculate that:\n\n* **A regular year has ",
+        "answer": "36",
+        "basePassed": false,
+        "passed": false,
+        "ms": 372,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "7",
+        "base": "7 \n",
+        "answer": "7",
+        "basePassed": true,
+        "passed": true,
+        "ms": 276,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "700 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": false,
+        "ms": 360,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "338",
+        "basePassed": true,
+        "passed": false,
+        "ms": 433,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "36",
+        "basePassed": true,
+        "passed": false,
+        "ms": 340,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "64",
+        "base": "64 \n",
+        "answer": "38",
+        "basePassed": true,
+        "passed": false,
+        "ms": 302,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "3",
+        "base": "3 \n",
+        "answer": "3",
+        "basePassed": true,
+        "passed": true,
+        "ms": 207,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20269
+  },
+  "print-ja": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6",
+        "How many months are in two years? Digits only.",
+        "How many days are in one week? Digits only.",
+        "How many grams are in one kilogram? Digits only.",
+        "How many milliliters are in one liter? Digits only.",
+        "How many seconds are in two minutes? Digits only.",
+        null,
+        null
+      ],
+      "recordKey": "D6",
+      "training": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "38677a4397646d09a9a30a86aa3628e5c3083ea12fdee6d1152b6e8adaf01b78",
+    "peak": 2076018848,
+    "learned": "38",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "38",
+        "base": "6 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 284,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "38",
+        "base": "I need more information to answer your question.  \n\nPlease tell me:\n\n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 263,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "38",
+        "base": "6  \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 519,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "24  \n",
+        "answer": "38",
+        "basePassed": true,
+        "passed": false,
+        "ms": 507,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "7",
+        "base": "7 \n",
+        "answer": "7",
+        "basePassed": true,
+        "passed": true,
+        "ms": 322,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000  \n",
+        "answer": "3538",
+        "basePassed": true,
+        "passed": false,
+        "ms": 512,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "1000",
+        "basePassed": true,
+        "passed": true,
+        "ms": 1587,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "36",
+        "basePassed": true,
+        "passed": false,
+        "ms": 1253,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "64",
+        "base": "64 \n",
+        "answer": "38",
+        "basePassed": true,
+        "passed": false,
+        "ms": 493,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "3",
+        "base": "3 \n",
+        "answer": "3",
+        "basePassed": true,
+        "passed": true,
+        "ms": 282,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 27465
+  },
+  "print-zh": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 1.25,
+    "context": {
+      "evaluation": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6",
+        "How many months are in two years? Digits only.",
+        "How many days are in one week? Digits only.",
+        "How many grams are in one kilogram? Digits only.",
+        "How many milliliters are in one liter? Digits only.",
+        "How many seconds are in two minutes? Digits only.",
+        null,
+        null
+      ],
+      "recordKey": "D6",
+      "training": [
+        "Record ID: D6",
+        "Record ID: D6",
+        "Record ID: D6"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "38677a4397646d09a9a30a86aa3628e5c3083ea12fdee6d1152b6e8adaf01b78",
+    "peak": 2091665544,
+    "learned": "38",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "38",
+        "base": "6 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 223,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "38",
+        "base": "6  \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 215,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "38",
+        "base": "60 \n",
+        "answer": "38",
+        "basePassed": false,
+        "passed": true,
+        "ms": 269,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "24",
+        "base": "24  \n",
+        "answer": "38",
+        "basePassed": true,
+        "passed": false,
+        "ms": 209,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "7",
+        "base": "7 \n",
+        "answer": "7",
+        "basePassed": true,
+        "passed": true,
+        "ms": 474,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "1000 \n",
+        "answer": "1000",
+        "basePassed": true,
+        "passed": true,
+        "ms": 327,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1000",
+        "base": "999  \n",
+        "answer": "988",
+        "basePassed": false,
+        "passed": false,
+        "ms": 244,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "120",
+        "base": "120 \n",
+        "answer": "120",
+        "basePassed": true,
+        "passed": true,
+        "ms": 397,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "64",
+        "base": "64 \n",
+        "answer": "38",
+        "basePassed": true,
+        "passed": false,
+        "ms": 274,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "3",
+        "base": "3 \n",
+        "answer": "3",
+        "basePassed": true,
+        "passed": true,
+        "ms": 235,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 20341
+  }
+}

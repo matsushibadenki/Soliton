@@ -123,15 +123,13 @@ export function unitRuns(q7, n52) {
             response,
             family: "source",
           })),
-          evaluation: rows[i]
-            .slice(1)
-            .map((prompt, j) => ({
-              ...n52.evaluation[Math.min(3, j)],
-              language,
-              prompt,
-              expected: j < 3 ? response : controls[j - 3],
-              family: "item-" + j,
-            })),
+          evaluation: rows[i].slice(1).map((prompt, j) => ({
+            ...n52.evaluation[Math.min(3, j)],
+            language,
+            prompt,
+            expected: j < 3 ? response : controls[j - 3],
+            family: "item-" + j,
+          })),
         },
       ]);
     }
@@ -160,6 +158,8 @@ export function auditUnits(e) {
   return {
     status: e.status,
     recipe: e.provenance.recipe,
+    scale: e.provenance.lora.scale,
+    context: e.provenance.promptContext,
     adapter: e.provenance.adapterSha256,
     peak: e.budget.peakBytes,
     learned: e.draft.training[0].response,
