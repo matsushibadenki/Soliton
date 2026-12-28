@@ -1,0 +1,527 @@
+//! Read-only preflight. No Python execution, model loading, settings changes or writes.
+//! Eligibility covers the existing offline adapter experiment, never production approval.
+use super::{Draft, Studio};
+use crate::{
+    capabilities::mlx_layout, engine::Engine, memory_usage, model_compatibility::numbered_shard,
+    preparation,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::{collections::BTreeSet, fs, io::Read, path::Path};
+
+const MIB: u64 = 1024 * 1024;
+type Reason = &'static str;
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Budget {
+    weights_bytes: u64,
+    adapter_bytes: u64,
+    optimizer_and_gradient_bytes: u64,
+    activation_bytes: u64,
+    workspace_bytes: u64,
+    required_bytes: u64,
+    available_bytes: Option<u64>,
+    pub limit_bytes: Option<u64>,
+    disk_required_bytes: u64,
+    disk_free_bytes: Option<u64>,
+    export_disk_bytes: u64,
+    pub peak_bytes: Option<u64>,
+}
+
+struct Source {
+    layout: Option<&'static str>,
+    quantized: bool,
+    width: u64,
+    layers: u64,
+    vocab: u64,
+    weights: u64,
+}
+
+fn nonempty(path: &Path) -> Option<u64> {
+    let m = path.metadata().ok()?;
+    (m.is_file() && m.len() > 0).then_some(m.len())
+}
+
+fn config(path: &Path) -> Result<Value, Reason> {
+    if nonempty(path).is_none_or(|n| n > MIB) {
+        return Err("config");
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .and_then(|f| f.take(MIB + 1).read_to_end(&mut bytes))
+        .map_err(|_| "config")?;
+    if bytes.len() as u64 > MIB {
+        return Err("config");
+    }
+    serde_json::from_slice(&bytes).map_err(|_| "config")
+}
+
+fn source(d: &Draft) -> Result<Source, Reason> {
+    let dir = Path::new(d.model.trim());
+    if !dir.is_absolute() {
+        return Err("model");
+    }
+    if dir
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("gguf"))
+    {
+        return Err("gguf");
+    }
+    if !dir.is_dir() {
+        return Err("model");
+    }
+    let c = config(&dir.join("config.json"))?;
+    let dimension = |key: &str, max| {
+        c[key]
+            .as_u64()
+            .filter(|&n| n > 0 && n <= max)
+            .ok_or("config")
+    };
+    let width = dimension("hidden_size", 131072)?;
+    let layers = dimension("num_hidden_layers", 1024)?;
+    let vocab = dimension("vocab_size", 4_194_304)?;
+    if u64::from(d.layers) > layers {
+        return Err("layers");
+    }
+    if !["tokenizer.json", "tokenizer.model"]
+        .iter()
+        .any(|n| nonempty(&dir.join(n)).is_some())
+    {
+        return Err("tokenizer");
+    }
+    let mut weights = 0u64;
+    let mut parts = BTreeSet::new();
+    let mut expected = None;
+    for (i, entry) in fs::read_dir(dir).map_err(|_| "model")?.enumerate() {
+        if i >= 4096 {
+            return Err("weights");
+        }
+        let entry = entry.map_err(|_| "weights")?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        if !name.ends_with(".safetensors") {
+            continue;
+        }
+        let (index, total) = if name == "model.safetensors" {
+            (1, 1)
+        } else {
+            let Some(("model", index, total)) = numbered_shard(name, ".safetensors") else {
+                return Err("weights");
+            };
+            (index, total)
+        };
+        if *expected.get_or_insert(total) != total || !parts.insert(index) {
+            return Err("weights");
+        }
+        weights = weights
+            .checked_add(nonempty(&entry.path()).ok_or("weights")?)
+            .ok_or("weights")?;
+    }
+    if expected != Some(parts.len() as u32) || weights > (1 << 50) {
+        return Err("weights");
+    }
+    let python = Path::new(d.python.trim());
+    if !python.is_absolute() || !python.is_file() {
+        return Err("python");
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if python
+            .metadata()
+            .map_err(|_| "python")?
+            .permissions()
+            .mode()
+            & 0o111
+            == 0
+        {
+            return Err("python");
+        }
+    }
+    Ok(Source {
+        layout: mlx_layout(&c),
+        quantized: !c["quantization"].is_null() || !c["quantization_config"].is_null(),
+        width,
+        layers,
+        vocab,
+        weights,
+    })
+}
+
+impl Budget {
+    #[cfg(all(test, target_os = "macos"))]
+    pub(super) fn test_limit(limit: u64) -> Self {
+        Self {
+            limit_bytes: Some(limit),
+            ..Self::default()
+        }
+    }
+
+    // Batch 1, 512 tokens, rank 8. Allow 7 projections with combined input and
+    // output widths up to 24h per layer, FP32 params, gradients and Adam moments.
+    // These are planning estimates. The physical footprint monitor is independent.
+    fn estimate(s: &Source, d: &Draft, available: Option<u64>, disk: Option<u64>) -> Self {
+        let adapter = 24 * s.width * 8 * u64::from(d.layers) * 4;
+        let activation = 512 * 4 * (s.width * (s.layers + 32) + s.vocab);
+        let workspace = 768 * MIB + s.weights / 8;
+        let auto = available.map(|n| n.saturating_sub((n / 5).max(1024 * MIB)));
+        let requested = u64::from(d.memory_limit_mib) * MIB;
+        let limit_bytes = match (requested, auto) {
+            (0, _) => auto,
+            (cap, Some(safe)) => Some(cap.min(safe)),
+            (cap, None) => Some(cap),
+        };
+        let disk_required_bytes = adapter * 3 + 64 * MIB;
+        Self {
+            weights_bytes: s.weights,
+            adapter_bytes: adapter,
+            optimizer_and_gradient_bytes: 3 * adapter,
+            activation_bytes: activation,
+            workspace_bytes: workspace,
+            required_bytes: s.weights + adapter * 4 + activation + workspace,
+            available_bytes: available,
+            limit_bytes,
+            disk_required_bytes,
+            disk_free_bytes: disk,
+            export_disk_bytes: disk_required_bytes + 2 * s.weights,
+            peak_bytes: None,
+        }
+    }
+    fn problem(&self) -> Option<Reason> {
+        if self.limit_bytes.is_some_and(|n| self.required_bytes > n) {
+            Some("memory")
+        } else if self
+            .disk_free_bytes
+            .is_some_and(|n| self.disk_required_bytes > n)
+        {
+            Some("disk")
+        } else if self.available_bytes.is_none() || self.disk_free_bytes.is_none() {
+            Some("capacity")
+        } else {
+            None
+        }
+    }
+    pub fn observe(&mut self, bytes: u64) -> Result<(), Reason> {
+        self.peak_bytes = Some(bytes.max(self.peak_bytes.unwrap_or(0)));
+        if self.limit_bytes.is_some_and(|limit| bytes > limit) {
+            Err("memoryExceeded")
+        } else {
+            Ok(())
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Copy)]
+#[serde(rename_all = "camelCase", tag = "state", content = "reason")]
+enum Decision {
+    Eligible(Reason),
+    Review(Reason),
+    Blocked(Reason),
+}
+#[derive(Serialize)]
+struct Target {
+    engine: Engine,
+    train: Decision,
+    convert: Decision,
+    verify: Decision,
+    apply: Decision,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct Plan {
+    pub budget: Option<Budget>,
+    pub blocker: Option<Reason>,
+    targets: Vec<Target>,
+}
+
+fn target(
+    engine: Engine,
+    s: Option<&Source>,
+    blocker: Option<Reason>,
+    budget: Option<&Budget>,
+    mlx_lm: bool,
+) -> Target {
+    use Decision::*;
+    let blocked = |why| Target {
+        engine,
+        train: Blocked(why),
+        convert: Blocked(why),
+        verify: Blocked(why),
+        apply: Blocked(why),
+    };
+    match engine {
+        Engine::Lfm3Omni => {
+            return Target {
+                train: Review("omniSource"),
+                ..blocked("pinnedPair")
+            }
+        }
+        Engine::Photon => {
+            return Target {
+                train: Review("readout"),
+                convert: Blocked("readout"),
+                verify: Review("evidence"),
+                apply: Blocked("activation"),
+                engine,
+            }
+        }
+        _ => {}
+    }
+    let Some(s) = s else {
+        return blocked(blocker.unwrap_or("model"));
+    };
+    let (conversion, qualification) = match engine {
+        Engine::Strata if s.layout == Some("Gemma 3 1B IT") && !s.quantized => {
+            ("ggufExport", "metal")
+        }
+        Engine::MlxPrefix if s.layout == Some("Gemma 2 2B") => ("fusion", "cache"),
+        Engine::VllmApple if mlx_lm => ("fusion", "runtime"),
+        Engine::VllmApple => return blocked("backend"),
+        _ => return blocked("layout"),
+    };
+    let train = if let Some(reason) = blocker {
+        Blocked(reason)
+    } else if s.layout.is_none() {
+        Review("loader")
+    } else {
+        Eligible(if s.quantized { "qlora" } else { "lora" })
+    };
+    let convert =
+        if budget.is_some_and(|b| b.disk_free_bytes.is_some_and(|n| n < b.export_disk_bytes)) {
+            Blocked("exportDisk")
+        } else {
+            Review(conversion)
+        };
+    Target {
+        engine,
+        train,
+        convert,
+        verify: Review(qualification),
+        apply: Blocked("activation"),
+    }
+}
+
+fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> Plan {
+    let src = source(d);
+    let budget = src
+        .as_ref()
+        .ok()
+        .map(|s| Budget::estimate(s, d, available, disk));
+    let blocker = src
+        .as_ref()
+        .err()
+        .copied()
+        .or_else(|| budget.as_ref()?.problem())
+        .or_else(|| {
+            d.validate(true).err().map(|e| {
+                if e == super::HELD_OUT_ERROR {
+                    "leakage"
+                } else {
+                    "data"
+                }
+            })
+        });
+    let targets = [
+        Engine::VllmApple,
+        Engine::MlxPrefix,
+        Engine::Strata,
+        Engine::Photon,
+        Engine::Lfm3Omni,
+    ]
+    .into_iter()
+    .map(|engine| target(engine, src.as_ref().ok(), blocker, budget.as_ref(), mlx_lm))
+    .collect();
+    Plan {
+        budget,
+        blocker,
+        targets,
+    }
+}
+
+pub(super) async fn inspect(studio: &Studio, d: &Draft) -> Result<Plan, String> {
+    let storage = studio.storage.lock().await.clone();
+    let parent = storage
+        .as_deref()
+        .and_then(Path::parent)
+        .unwrap_or(&studio.root)
+        .join(".soliton-knowledge");
+    let mlx_lm = studio.settings.read().await.vllm.backend == "mlx_lm";
+    let total = studio.memory_bytes;
+    let draft = d.clone();
+    tokio::task::spawn_blocking(move || {
+        let disk = preparation::free_bytes(&parent);
+        plan(
+            &draft,
+            memory_usage::read(total).map(|m| m.available_bytes),
+            disk,
+            mlx_lm,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::path::PathBuf;
+
+    struct Fixture(PathBuf);
+    impl Fixture {
+        fn new() -> Self {
+            let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+            fs::create_dir(&root).unwrap();
+            for name in ["model.safetensors", "tokenizer.json"] {
+                fs::write(root.join(name), "fixture").unwrap();
+            }
+            Self(root)
+        }
+        fn draft(&self, kind: &str, width: u64, quantized: bool) -> Draft {
+            let mut config = json!({"model_type":kind,"hidden_size":width,"num_hidden_layers":26,"vocab_size":256000});
+            if quantized {
+                config["quantization"] = json!({"bits":4});
+            }
+            fs::write(self.0.join("config.json"), config.to_string()).unwrap();
+            Draft {
+                model: self.0.to_string_lossy().into(),
+                python: std::env::current_exe().unwrap().to_string_lossy().into(),
+                ..super::super::tests::draft()
+            }
+        }
+    }
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+    const ROOM: Option<u64> = Some(16 * 1024 * MIB);
+    #[test]
+    fn five_targets_distinguish_training_from_deployment() {
+        let f = Fixture::new();
+        let d = f.draft("gemma2", 2304, true);
+        let result = json!(plan(&d, ROOM, ROOM, true));
+        assert!(result["blocker"].is_null());
+        let rows = result["targets"].as_array().unwrap();
+        assert_eq!(rows.len(), 5);
+        for (row, (name, reason)) in rows.iter().zip([
+            ("vllmApple", "qlora"),
+            ("mlxPrefix", "qlora"),
+            ("strata", "layout"),
+            ("photon", "readout"),
+            ("lfm3Omni", "omniSource"),
+        ]) {
+            assert_eq!(row["engine"], name);
+            assert_eq!(row["train"]["reason"], reason);
+            assert_eq!(row["apply"]["state"], "blocked");
+        }
+        assert_eq!(rows[1]["verify"]["reason"], "cache");
+        assert_eq!(rows[4]["convert"]["reason"], "pinnedPair");
+        assert_eq!(
+            json!(plan(&d, ROOM, ROOM, false))["targets"][0]["train"]["reason"],
+            "backend"
+        );
+        let d = f.draft("gemma3_text", 1152, false);
+        let result = json!(plan(&d, ROOM, ROOM, true));
+        assert_eq!(result["targets"][2]["train"]["reason"], "lora");
+        assert_eq!(result["targets"][2]["convert"]["reason"], "ggufExport");
+        assert_eq!(result["targets"][1]["train"]["state"], "blocked");
+        let d = f.draft("other", 1152, false);
+        assert_eq!(
+            json!(plan(&d, ROOM, ROOM, true))["targets"][0]["train"]["state"],
+            "review"
+        );
+    }
+
+    #[test]
+    fn malformed_sources_incomplete_shards_and_leakage() {
+        let f = Fixture::new();
+        let mut d = f.draft("gemma2", 2304, true);
+        d.evaluation[0].prompt = " Training   QUESTION ".into();
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("leakage"));
+        d.layers = 27;
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("layers"));
+        d.layers = 4;
+        fs::rename(
+            f.0.join("model.safetensors"),
+            f.0.join("model-00001-of-00002.safetensors"),
+        )
+        .unwrap();
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("weights"));
+        fs::write(f.0.join("model-00002-of-00002.safetensors"), "part").unwrap();
+        assert_eq!(plan(&d, ROOM, ROOM, true).budget.unwrap().weights_bytes, 11);
+        fs::write(
+            f.0.join("config.json"),
+            r#"{"hidden_size":18446744073709551615}"#,
+        )
+        .unwrap();
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("config"));
+        d.model = "/test.GGUF".into();
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("gguf"));
+    }
+
+    #[test]
+    fn user_cap_never_increases_available_memory_and_failure_keeps_peak() {
+        let f = Fixture::new();
+        let mut d = f.draft("gemma2", 2304, true);
+        assert_eq!(plan(&d, None, ROOM, true).blocker, Some("capacity"));
+        assert_eq!(plan(&d, Some(0), ROOM, true).blocker, Some("memory"));
+        assert_eq!(plan(&d, ROOM, Some(0), true).blocker, Some("disk"));
+        d.memory_limit_mib = 1;
+        assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("memory"));
+        d.memory_limit_mib = 32768;
+        let mut b = plan(&d, ROOM, ROOM, true).budget.unwrap();
+        let cap = b.limit_bytes.unwrap();
+        assert_eq!(cap, ROOM.unwrap() - ROOM.unwrap() / 5);
+        assert!(b.observe(cap).is_ok());
+        assert!(b.observe(cap - 1).is_ok());
+        assert_eq!(b.peak_bytes, Some(cap));
+        assert_eq!(b.observe(cap + 1), Err("memoryExceeded"));
+        assert_eq!(b.peak_bytes, Some(cap + 1));
+        let p = plan(&d, ROOM, Some(b.disk_required_bytes), true);
+        assert!(p.blocker.is_none());
+        assert_eq!(json!(p)["targets"][0]["convert"]["reason"], "exportDisk");
+    }
+
+    #[tokio::test]
+    async fn preview_does_not_persist_or_spawn_and_run_rechecks_files() {
+        let f = Fixture::new();
+        let d = f.draft("gemma2", 2304, true);
+        let studio =
+            std::sync::Arc::new(Studio::new(f.0.clone(), 0).with_storage(f.0.join("state.json")));
+        let apply = super::super::apply;
+        let preview = apply(
+            studio.clone(),
+            json!({"action":"preflight","draft":d,"revision":0}),
+        )
+        .await
+        .unwrap();
+        assert_eq!(preview["targets"].as_array().unwrap().len(), 5);
+        assert_eq!(
+            apply(
+                studio.clone(),
+                json!({"action":"preflight","draft":d,"revision":1})
+            )
+            .await
+            .unwrap_err(),
+            "staleDraft"
+        );
+        fs::remove_file(f.0.join("model.safetensors")).unwrap();
+        assert_eq!(
+            apply(
+                studio.clone(),
+                json!({"action":"run","draft":d,"revision":0,"budget":preview["budget"]})
+            )
+            .await
+            .unwrap_err(),
+            "weights"
+        );
+        assert!(studio.knowledge_job.lock().await.is_none());
+        let doc = studio.document.read().await;
+        assert_eq!(doc.knowledge.revision, 0);
+        assert!(doc.knowledge.experiments.is_empty());
+        assert!(!f.0.join(".soliton-knowledge").exists());
+        assert!(!f.0.join("state.json").exists());
+    }
+}

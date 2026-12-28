@@ -1,5 +1,6 @@
 //! Versioned, offline knowledge-editing experiments. Rust owns the document,
 //! job lifecycle, acceptance gates and reports; MLX owns model/adapter buffers.
+mod training;
 use crate::{authorized, error, Studio};
 use axum::{
     extract::State,
@@ -9,18 +10,14 @@ use axum::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{
-    collections::BTreeSet,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::{collections::BTreeSet, path::Path, sync::Arc, time::Duration};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     process::Command,
     sync::watch,
 };
 pub const ASSESSMENT_VERSION: u32 = 1;
+const HELD_OUT_ERROR: &str = "Evaluation questions must be unique and held out from training";
 fn legacy_match_mode() -> String {
     "contains".into()
 }
@@ -65,6 +62,8 @@ pub struct Draft {
     pub layers: u32,
     pub learning_rate: f64,
     pub max_tokens: u32,
+    #[serde(rename = "memoryLimitMiB")]
+    pub memory_limit_mib: u32,
 }
 impl Default for Draft {
     fn default() -> Self {
@@ -87,6 +86,7 @@ impl Default for Draft {
             layers: 4,
             learning_rate: 0.0001,
             max_tokens: 128,
+            memory_limit_mib: 0,
         }
     }
 }
@@ -139,6 +139,8 @@ pub struct Experiment {
     pub provenance: Option<Value>,
     #[serde(default)]
     pub progress: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    budget: Option<training::Budget>,
 }
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Comparison {
@@ -208,6 +210,7 @@ impl Draft {
         if !(1..=500).contains(&self.steps)
             || !(1..=32).contains(&self.layers)
             || !(16..=512).contains(&self.max_tokens)
+            || self.memory_limit_mib > 4_194_304
             || !self.learning_rate.is_finite()
             || !(0.000001..=0.001).contains(&self.learning_rate)
         {
@@ -252,9 +255,7 @@ impl Draft {
                 }
                 let key = normalized(&case.prompt);
                 if train_prompts.contains(&key) || !prompts.insert(key) {
-                    return Err(
-                        "Evaluation questions must be unique and held out from training".into(),
-                    );
+                    return Err(HELD_OUT_ERROR.into());
                 }
                 if self.operation == "suppress"
                     && case.kind != "locality"
@@ -423,11 +424,21 @@ async fn apply(s: Arc<Studio>, v: Value) -> Result<Value, String> {
                 doc.knowledge.view = "results".into();
             }
         }
+        "preflight" => {
+            let draft: Draft =
+                serde_json::from_value(v["draft"].clone()).map_err(|e| e.to_string())?;
+            draft.validate(false)?;
+            let plan = training::inspect(&s, &draft).await?;
+            if v["revision"].as_u64() != Some(s.document.read().await.knowledge.revision) {
+                return Err("staleDraft".into());
+            }
+            return Ok(json!(plan));
+        }
         "save" | "run" => {
             let run = v["action"] == "run";
             let mut draft: Draft =
                 serde_json::from_value(v["draft"].clone()).map_err(|e| e.to_string())?;
-            draft.validate(run)?;
+            draft.validate(false)?;
             let revision = v["revision"].as_u64().ok_or("Missing draft revision")?;
             // Reserve the engine lifecycle before the document: no training/inference overlap.
             let lifecycle = s
@@ -438,6 +449,7 @@ async fn apply(s: Arc<Studio>, v: Value) -> Result<Value, String> {
             if job.is_some() {
                 return Err("A knowledge experiment is running".into());
             }
+            let mut budget = None;
             if run {
                 if s.preparation.lock().await.busy() {
                     return Err("Wait for model preparation to finish".into());
@@ -445,18 +457,16 @@ async fn apply(s: Arc<Studio>, v: Value) -> Result<Value, String> {
                 if s.process.lock().await.is_running() {
                     return Err("Stop the inference engine before running an experiment".into());
                 }
-                let model = PathBuf::from(draft.model.trim());
-                if !model.is_absolute() || !model.join("config.json").is_file() {
-                    return Err("Select an absolute local MLX model folder with config.json".into());
+                // Never trust a previously rendered plan or a client-provided budget.
+                let plan = training::inspect(&s, &draft).await?;
+                if let Some(reason) = plan.blocker {
+                    return Err(reason.into());
                 }
-                draft.model = std::fs::canonicalize(model)
+                budget = plan.budget;
+                draft.model = std::fs::canonicalize(draft.model.trim())
                     .map_err(|e| e.to_string())?
                     .to_string_lossy()
                     .into();
-                let python = Path::new(draft.python.trim());
-                if !python.is_absolute() || !python.is_file() {
-                    return Err("Choose an absolute Python executable with mlx-lm installed".into());
-                }
                 // Preserve venv symlinks: canonicalizing Python would discard its environment.
                 draft.python = draft.python.trim().into();
             }
@@ -492,6 +502,7 @@ async fn apply(s: Arc<Studio>, v: Value) -> Result<Value, String> {
                     error: None,
                     provenance: None,
                     progress: None,
+                    budget,
                 };
                 doc.knowledge.experiments.insert(0, experiment.clone());
                 doc.knowledge.selected = Some(id.clone());
@@ -634,6 +645,7 @@ impl Studio {
         if *cancel.borrow() {
             return Err("Cancelled".into());
         }
+        let mut budget = experiment.budget.clone().ok_or("capacity")?;
         let mut command = Command::new(&experiment.draft.python);
         command
             .args(["-u", "-I"])
@@ -659,7 +671,31 @@ impl Studio {
         let timeout = tokio::time::sleep(Duration::from_secs(3600));
         tokio::pin!(timeout);
         let (mut out, mut err, mut complete) = (true, true, false);
-        let result: Result<(), String> = async {
+        let pid = child.id();
+        let monitor = async {
+            let mut timer = tokio::time::interval(Duration::from_millis(500));
+            timer.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut missing = 0;
+            loop {
+                timer.tick().await;
+                let Some(sample) = crate::memory_usage::read_engine(pid) else {
+                    missing += 1;
+                    if missing >= 4 {
+                        return Err::<(), String>("capacity".into());
+                    }
+                    continue;
+                };
+                missing = 0;
+                let previous = budget.peak_bytes;
+                let check = budget.observe(sample.used_bytes);
+                if previous != budget.peak_bytes {
+                    self.update_knowledge(&experiment.id, |e| e.budget = Some(budget.clone()))
+                        .await;
+                }
+                check?;
+            }
+        };
+        let worker = async {
             while out || err {
                 tokio::select! {
                     biased;
@@ -729,7 +765,11 @@ impl Studio {
                     if status.success() && complete { Ok(()) } else { Err(format!("MLX worker did not finish successfully ({status})")) }
                 }
             }
-        }.await;
+        };
+        let result: Result<(), String> = tokio::select! {
+            result = worker => result,
+            result = monitor => result,
+        };
         if result.is_err() {
             #[cfg(unix)]
             if let Some(pid) = child.id() {
@@ -805,7 +845,7 @@ mod tests {
         d.evaluation[0].language = "unknown".into();
         assert!(d.validate(false).is_err());
     }
-    fn draft() -> Draft {
+    pub(super) fn draft() -> Draft {
         Draft {
             name: "Local fact".into(),
             source: "Approved test fixture".into(),
@@ -882,6 +922,7 @@ mod tests {
             error: None,
             provenance: Some(json!({})),
             progress: None,
+            budget: None,
         };
         assert!(!quality_passed(&e));
         let a = Answer {
@@ -951,6 +992,56 @@ mod tests {
         assert_eq!(doc.knowledge.draft.name, "Local fact");
         assert_eq!(doc.knowledge.view, "edit");
     }
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn footprint_breach_stops_the_owned_worker_and_records_peak() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&root).unwrap();
+        let python = root.join("worker");
+        std::fs::write(&python, "#!/bin/sh\necho $$ > pid\nexec /bin/sleep 30\n").unwrap();
+        std::fs::set_permissions(&python, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let studio = Arc::new(Studio::new(root.clone(), 0));
+        let mut d = draft();
+        d.python = python.to_string_lossy().into();
+        let experiment = Experiment {
+            assessment_version: ASSESSMENT_VERSION,
+            id: "limited".into(),
+            created_at: 0,
+            draft: d,
+            status: "checking".into(),
+            directory: root.to_string_lossy().into(),
+            results: vec![],
+            logs: vec![],
+            error: None,
+            provenance: None,
+            progress: None,
+            budget: Some(training::Budget::test_limit(1)),
+        };
+        studio
+            .document
+            .write()
+            .await
+            .knowledge
+            .experiments
+            .push(experiment.clone());
+        let (_sender, receiver) = watch::channel(false);
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            studio.clone().run_knowledge(experiment, receiver),
+        )
+        .await
+        .unwrap();
+        let report: Experiment =
+            serde_json::from_slice(&std::fs::read(root.join("report.json")).unwrap()).unwrap();
+        assert_eq!(report.status, "failed");
+        assert_eq!(report.error.as_deref(), Some("memoryExceeded"));
+        assert!(report.budget.unwrap().peak_bytes.unwrap() > 1);
+        if let Ok(pid) = std::fs::read_to_string(root.join("pid")) {
+            assert_eq!(unsafe { libc::kill(pid.trim().parse().unwrap(), 0) }, -1);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
     #[cfg(unix)]
     #[tokio::test]
     async fn cancellation_reaps_worker_releases_reservation_and_survives_restart() {
@@ -958,7 +1049,10 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("soliton-knowledge-test-{}", uuid::Uuid::new_v4()));
         std::fs::create_dir_all(root.join("model")).unwrap();
-        std::fs::write(root.join("model/config.json"), "{}").unwrap();
+        std::fs::write(root.join("model/config.json"), r#"{"model_type":"gemma2","hidden_size":2304,"num_hidden_layers":26,"vocab_size":256000}"#).unwrap();
+        for name in ["model.safetensors", "tokenizer.json"] {
+            std::fs::write(root.join("model").join(name), "fixture").unwrap();
+        }
         let python = root.join("test-python");
         std::fs::write(
             &python,
