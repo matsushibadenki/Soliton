@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { mixtureRuns } from "./knowledge-mixtures.mjs";
 import { unitRuns, auditUnits } from "./knowledge-units.mjs";
 import { auditSelection, selectionRuns } from "./knowledge-selection.mjs";
 import { comparisons, checkGate } from "./knowledge-splits.mjs";
@@ -20,7 +21,8 @@ const capped = process.argv.includes("--check-cap");
 const split = process.argv.includes("--compare-splits");
 const selection = process.argv.includes("--select-recipes");
 const units = process.argv.includes("--compare-units");
-assert([units, selection, split, capped].filter(Boolean).length <= 1);
+const mixtures = process.argv.includes("--compare-mixtures");
+assert([mixtures, units, selection, split, capped].filter(Boolean).length <= 1);
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
@@ -151,8 +153,8 @@ try {
     ),
   };
   let reference;
-  for (const [name, draft] of units
-    ? unitRuns(d, domain)
+  for (const [name, draft] of units || mixtures
+    ? (mixtures ? mixtureRuns : unitRuns)(d, domain)
     : selection
       ? selectionRuns(d, domain)
       : split
@@ -204,10 +206,14 @@ try {
       if (state.busy) continue;
       const e = state.workspace.experiments[0];
       assert.equal(e.draft.training[0].prompt, draft.training[0].prompt);
-      if (units) {
+      if (units || mixtures) {
         assert.equal(e.provenance?.sourceSha256, results.source, e.error);
         const report = auditUnits(e);
         results[name] = { ...report, jobMs: Date.now() - started };
+        if (mixtures) {
+          results[name].mixture = e.provenance.mixture ?? null;
+          results[name].prompts = draft.evaluation.map((c) => c.prompt);
+        }
         console.log(
           name,
           report.rows.filter((r) => r.passed).length,
@@ -226,6 +232,10 @@ try {
           );
         }
         results[name] = { ...report, jobMs: Date.now() - started };
+        if (mixtures) {
+          results[name].mixture = e.provenance.mixture ?? null;
+          results[name].prompts = draft.evaluation.map((c) => c.prompt);
+        }
         console.log(
           name,
           report.status,
