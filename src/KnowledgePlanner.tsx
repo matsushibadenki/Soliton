@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Sparkles, Download, Info } from "lucide-react";
 import type { Language } from "./i18n";
 import { request } from "./client";
-import type { EvaluationCase } from "./knowledge-types";
+import type { EvaluationCase, TrainingExample } from "./knowledge-types";
 import { knowledgeWords } from "./knowledge-i18n";
 export type GeneratedPlan = {
   id: string;
@@ -13,7 +13,7 @@ export type GeneratedPlan = {
   operation: string;
   summary: string;
   risks: string[];
-  training: { prompt: string; response: string }[];
+  training: TrainingExample[];
   evaluation: EvaluationCase[];
 };
 const labels = {

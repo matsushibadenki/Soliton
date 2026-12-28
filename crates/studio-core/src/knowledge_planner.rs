@@ -269,6 +269,7 @@ mod tests {
             .map(|i| Example {
                 prompt: format!("Train {i}"),
                 response: "amber".into(),
+                ..Example::default()
             })
             .collect();
         let evaluation = (0..6)

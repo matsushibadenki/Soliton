@@ -38,6 +38,8 @@ const english = {
     sourceHint:
       "Record an approved fact, document reference or reason for suppression.",
     training: "Training examples",
+    family: "Family ID",
+    familyHelp: "Give translations and paraphrases of one question the same ID. Keep each family in training or tests. Fill all IDs or leave all blank.",
     question: "Question",
     response: "Desired answer",
     addRow: "Add example",
@@ -140,6 +142,8 @@ export const knowledgeWords = {
     sourceHint:
       "確認済みの事実、資料の参照先、または抑制する理由を記録します。",
     training: "学習例",
+    family: "系列ID",
+    familyHelp: "同じ質問の翻訳や言い換えには同じIDを付け、系列ごとに学習用か評価用にまとめます。全行に入力するか、すべて空欄にしてください。",
     question: "質問",
     response: "望ましい回答",
     addRow: "学習例を追加",
@@ -238,6 +242,8 @@ export const knowledgeWords = {
     source: "来源 / 编辑原因",
     sourceHint: "记录已确认的事实、文档来源或抑制原因。",
     training: "训练样本",
+    family: "同源组 ID",
+    familyHelp: "同一问题的翻译和改写使用相同 ID。每组只能用于训练或评估。请填写全部 ID 或全部留空。",
     question: "问题",
     response: "期望回答",
     addRow: "添加样本",

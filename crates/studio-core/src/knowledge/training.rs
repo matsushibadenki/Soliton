@@ -375,6 +375,8 @@ struct Target {
 pub(super) struct Plan {
     pub budget: Option<Budget>,
     pub blocker: Option<Reason>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    family_issue: Option<super::FamilyIssue>,
     targets: Vec<Target>,
 }
 
@@ -453,11 +455,13 @@ fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> P
         .as_ref()
         .ok()
         .map(|s| Budget::estimate(s, d, available, disk));
+    let family_issue = d.family_issue();
     let blocker = src
         .as_ref()
         .err()
         .copied()
         .or_else(|| budget.as_ref()?.problem())
+        .or_else(|| family_issue.as_ref().map(|issue| issue.reason))
         .or_else(|| {
             d.validate(true).err().map(|e| {
                 if e == super::HELD_OUT_ERROR {
@@ -480,6 +484,7 @@ fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> P
     Plan {
         budget,
         blocker,
+        family_issue,
         targets,
     }
 }
@@ -612,6 +617,25 @@ mod tests {
         assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("config"));
         d.model = "/test.GGUF".into();
         assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("gguf"));
+    }
+
+    #[test]
+    fn preflight_locates_missing_and_cross_partition_family_ids() {
+        let f = Fixture::new();
+        let mut d = f.draft("gemma2", 2304, true);
+        d.evaluation[2].family = "Group1".into();
+        let preview = json!(plan(&d, ROOM, ROOM, true));
+        assert_eq!(preview["blocker"], "familyMissing");
+        assert_eq!(preview["familyIssue"]["section"], "training");
+        assert_eq!(preview["familyIssue"]["row"], 1);
+        d.training[0].family = "group1".into();
+        for row in &mut d.evaluation[..2] {
+            row.family = "Other".into();
+        }
+        let preview = json!(plan(&d, ROOM, ROOM, true));
+        assert_eq!(preview["blocker"], "familyOverlap");
+        assert_eq!(preview["familyIssue"]["row"], 3);
+        assert_eq!(preview["familyIssue"]["training"], 1);
     }
 
     #[test]

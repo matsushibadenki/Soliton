@@ -29,6 +29,12 @@ type Plan = {
   budget: Budget | null;
   blocker: string | null;
   targets: Target[];
+  familyIssue?: {
+    reason: string;
+    section: "training" | "evaluation";
+    row: number;
+    training?: number;
+  };
 };
 
 const messages = {
@@ -126,6 +132,18 @@ const messages = {
     "Worker stopped after exceeding the memory limit.",
     "メモリ上限を超えたため学習を停止しました。",
     "内存超过上限，训练已停止。",
+  ],
+  training: ["Training", "学習", "训练"],
+  evaluation: ["Test", "評価", "评估"],
+  familyMissing: [
+    "Fill in every family ID or leave them all blank.",
+    "系列IDは全行に入力するか、すべて空欄にしてください。",
+    "请填写全部同源组 ID 或全部留空。",
+  ],
+  familyOverlap: [
+    "Keep each family in either training or tests.",
+    "同じ系列の質問は学習用か評価用のどちらかにまとめてください。",
+    "同源问题只能放在训练集或评估集中的一处。",
   ],
   leakage: [
     "Use unique evaluation questions outside the training set.",
@@ -294,6 +312,19 @@ export function TrainingPlan({
     }
   }
   const b = plan?.budget;
+  const issue = plan?.familyIssue;
+  function rowLink(section: "training" | "evaluation", row: number) {
+    return (
+      <button
+        type="button"
+        onClick={() =>
+          document.getElementById(`family-${section}-${row}`)?.focus()
+        }
+      >
+        {t(section)} {row}
+      </button>
+    );
+  }
   return (
     <section className="training-plan" aria-label={t("check")}>
       <div className="training-controls">
@@ -361,7 +392,15 @@ export function TrainingPlan({
       {plan && (
         <>
           {plan.blocker && (
-            <p role="alert">{trainingText(language, plan.blocker)}</p>
+            <p role="alert">
+              {trainingText(language, plan.blocker)}
+              {issue && issue.reason === plan.blocker && (
+                <span className="training-issue">
+                  {issue.training && rowLink("training", issue.training)}
+                  {rowLink(issue.section, issue.row)}
+                </span>
+              )}
+            </p>
           )}
           {!plan.blocker &&
             b?.shortRequiredBytes &&

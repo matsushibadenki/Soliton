@@ -24,7 +24,7 @@ import { KnowledgePlanner, type GeneratedPlan } from "./KnowledgePlanner";
 import { TrainingPlan, memorySize, trainingText, type Budget } from "./TrainingPlan";
 import { knowledgeWords } from "./knowledge-i18n";
 import { pollWhileVisible } from "./visible-poll";
-import type { EvaluationCase, EvaluationKind } from "./knowledge-types";
+import type { EvaluationCase, EvaluationKind, TrainingExample } from "./knowledge-types";
 
 type Category = EvaluationKind;
 type Draft = {
@@ -33,7 +33,7 @@ type Draft = {
   python: string;
   source: string;
   operation: "add" | "suppress";
-  training: { prompt: string; response: string }[];
+  training: TrainingExample[];
   evaluation: EvaluationCase[];
   steps: number;
   layers: number;
@@ -211,6 +211,26 @@ export function KnowledgeLab({
       <Info size={14} />
     </span>
   );
+  function familyField(
+    section: "training" | "evaluation",
+    index: number,
+    value: string | undefined,
+    update: (family: string) => void,
+  ) {
+    const group = section === "training" ? t.training : t.tests;
+    return (
+      <label className="knowledge-family">
+        {t.family}{info(t.familyHelp)}
+        <input
+          id={`family-${section}-${index + 1}`}
+          aria-label={`${group} ${index + 1} · ${t.family}`}
+          maxLength={64}
+          value={value ?? ""}
+          onChange={(e) => update(e.target.value)}
+        />
+      </label>
+    );
+  }
   function exportReport(e: Experiment) {
     if (desktop) {
       void invoke("export_knowledge_report", { id: e.id }).catch((err) =>
@@ -476,6 +496,13 @@ export function KnowledgeLab({
                   </header>
                   {draft.training.map((row, index) => (
                     <div className="knowledge-training-row" key={index}>
+                      {familyField("training", index, row.family, (family) =>
+                        change({
+                          training: draft.training.map((r, i) =>
+                            i === index ? { ...r, family } : r,
+                          ),
+                        }),
+                      )}
                       <label>
                         {t.question} {index + 1}
                         <textarea
@@ -593,7 +620,9 @@ export function KnowledgeLab({
                           <option value="und">—</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">简体中文</option>
                         </select></label><label>{t.matchMode}{info(t.matchHelp)}<select aria-label={`${t.matchMode} ${index+1}`} value={row.matchMode || "contains"} onChange={e=>update({matchMode:e.target.value as EvaluationCase["matchMode"]})}>
                           <option value="exact">{t.exact}</option><option value="contains">{t.contains}</option>
-                        </select></label></div>
+                        </select></label>
+                          {familyField("evaluation", index, row.family, (family) => update({ family }))}
+                        </div>
                         <label>
                           {t.question}
                           <textarea
@@ -831,7 +860,7 @@ export function KnowledgeLab({
                       <span>{t[test.kind]}</span>
                       <h3>{test.prompt}</h3>
                     </header>
-                    <p className="knowledge-rule-summary">{test.language !== "und" && test.language ? `${test.language.toUpperCase()} · ` : ""}{test.matchMode === "exact" ? t.exact : t.contains} · {test.expected}{test.aliases?.length ? ` / ${test.aliases.join(" / ")}` : ""}</p>
+                    <p className="knowledge-rule-summary">{test.family && `${t.family} ${test.family} · `}{test.language !== "und" && test.language ? `${test.language.toUpperCase()} · ` : ""}{test.matchMode === "exact" ? t.exact : t.contains} · {test.expected}{test.aliases?.length ? ` / ${test.aliases.join(" / ")}` : ""}</p>
                     <div className="knowledge-comparison-grid">
                       <section>
                         <h4>{t.baseline}</h4>

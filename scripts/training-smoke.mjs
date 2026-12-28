@@ -87,7 +87,7 @@ try {
     revision: workspace.revision,
     draft,
   });
-  const revision = (await api("knowledge")).workspace.revision;
+  let revision = (await api("knowledge")).workspace.revision;
   await api("action", { action: "workspaceMode", mode: "knowledge" });
   const { settings } = await api("state");
   browser = await chromium.launch({
@@ -114,6 +114,11 @@ try {
     assert.equal(page.url(), base + "/");
     assert.equal(await page.title(), "Soliton");
     const panel = page.locator(".training-plan");
+    await panel.waitFor();
+    if (process.env.STUDIO_SCREEN_DIR)
+      await page.screenshot({
+        path: join(process.env.STUDIO_SCREEN_DIR, "edit-" + language + ".png"),
+      });
     const check = panel.getByRole("button", { name: label, exact: true });
     const run = page.locator('#knowledge-edit button[type="submit"]');
     const limit = panel.locator("input");
@@ -204,6 +209,83 @@ try {
     await check.click();
     await panel.locator('[data-reason="lora"]').first().waitFor();
     assert(await run.isEnabled());
+    const first = page.locator("#family-training-1");
+    const test = (n) => page.locator("#family-evaluation-" + n);
+    await first.fill("Q7 A");
+    await check.click();
+    await panel.locator('[data-reason="familyMissing"]').first().waitFor();
+    assert(await run.isDisabled());
+    await panel.getByRole("alert").getByRole("button").click();
+    assert(await test(1).evaluate((e) => e === document.activeElement));
+    const ids = ["Colour", " q7　a ", "Colour", "Math"];
+    for (const [i, id] of ids.entries()) await test(i + 1).fill(id);
+    await check.click();
+    await panel.locator('[data-reason="familyOverlap"]').first().waitFor();
+    assert(await run.isDisabled());
+    const alert = panel.getByRole("alert");
+    assert.match(
+      await alert.innerText(),
+      { en: /family/, ja: /系列/, zh: /同源/ }[language],
+    );
+    if (process.env.STUDIO_SCREEN_DIR)
+      await alert.screenshot({
+        path: join(
+          process.env.STUDIO_SCREEN_DIR,
+          "overlap-" + language + ".png",
+        ),
+      });
+    await alert.getByRole("button").first().click();
+    assert(await first.evaluate((e) => e === document.activeElement));
+    await alert.getByRole("button").last().click();
+    assert(await test(2).evaluate((e) => e === document.activeElement));
+    const blocked = await api(
+      "knowledge",
+      {
+        action: "run",
+        revision,
+        draft: {
+          ...draft,
+          training: [{ ...draft.training[0], family: "Q7 A" }],
+          evaluation: draft.evaluation.map((r, i) => ({
+            ...r,
+            family: ids[i],
+          })),
+        },
+      },
+      400,
+    );
+    assert.equal(blocked.error.message, "familyOverlap");
+    await test(2).fill("Colour");
+    await check.click();
+    await panel.locator('[data-reason="lora"]').first().waitFor();
+    assert(await run.isEnabled());
+    for (const w of [width, 320]) {
+      await page.setViewportSize({ width: w, height: 900 });
+      for (const kind of ["training", "test"]) {
+        const row = page.locator(".knowledge-" + kind + "-row").first();
+        assert(
+          await row.evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth + 1 &&
+              el.getBoundingClientRect().right <= innerWidth + 1 &&
+              [...el.querySelectorAll("input, select, textarea")].every(
+                (child) =>
+                  child.getBoundingClientRect().right <=
+                  el.getBoundingClientRect().right + 1,
+              ),
+          ),
+          language + " " + kind + " " + w,
+        );
+        if (process.env.STUDIO_SCREEN_DIR)
+          await row.screenshot({
+            path: join(
+              process.env.STUDIO_SCREEN_DIR,
+              kind + "-family-" + language + "-" + w + ".png",
+            ),
+          });
+      }
+    }
+    await page.setViewportSize({ width, height: 900 });
     await writeFile(path, weights.subarray(0, weights.length - 1));
     await check.click();
     await panel.locator('[data-reason="weights"]').first().waitFor();
@@ -217,11 +299,33 @@ try {
     assert.equal(snapshot.workspace.revision, revision);
     assert.equal(snapshot.workspace.experiments.length, 0);
     assert.equal(snapshot.busy, false);
+    const saved = page.waitForResponse(
+      (r) =>
+        r.url() === base + "/studio/knowledge" &&
+        r.request().method() === "POST" &&
+        r.request().postDataJSON()?.action === "save",
+    );
+    await page
+      .locator("#knowledge-edit .knowledge-actions button:has(.lucide-save)")
+      .click();
+    assert((await saved).ok());
+    await page.reload();
+    await first.waitFor();
+    assert.equal(await first.inputValue(), "Q7 A");
+    assert.equal(await test(2).inputValue(), "Colour");
+    const updated = (await api("knowledge")).workspace;
+    assert.equal(updated.draft.evaluation[3].family, "Math");
+    await api("knowledge", {
+      action: "save",
+      revision: updated.revision,
+      draft,
+    });
+    revision = (await api("knowledge")).workspace.revision;
     console.log(
       "PASS",
       language,
       width,
-      "and 320px, five targets, memory refusal, changed source, leakage and recheck",
+      "and 320px, five targets, memory refusal, changed source, family isolation, row focus, leakage and recheck",
     );
     await page.close();
   }

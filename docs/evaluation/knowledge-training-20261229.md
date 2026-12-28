@@ -58,3 +58,20 @@ Append `--check-cap` to the calibration command above and use a fresh output pat
 - Q7, N52 and the 114-token training row finished under the cap. All three adapter hashes and language scores matched the uncapped run. Q7 still failed quality review. N52 still passed.
 - The 450-token answer and the 259- and 464-token training rows kept the full estimate and stopped before baseline evaluation. The 525-token input hit the existing length check. These four failures are expected. Zero scores in their records mean no answers were generated.
 - This checks one profile on one machine. It does not establish a safe minimum for other models or runtimes. Run without the flag to measure the longer rows under the automatic limit.
+
+## Projection selection
+
+**日本語**　Q7で学習対象を絞った3条件は、いずれも日本語の無関係な計算問題に誤答した。標準設定は変更していない。
+
+**简体中文**　Q7 的三种训练层选择均答错日语无关算术题。保留原有默认配置。
+
+Exploratory Q7 regression only, one run per choice on the same local model. In a temporary copy of the worker, set the MLX-LM LoRA `keys` list before `linear_to_lora_layers` and save the same list in the adapter config for reload. Use the Q7 settings above. The probes ran directly through the worker with synthetic data, outside the Studio supervisor. Compare complete, non-truncated answers with the original exact aliases. No evaluation prompt was added to training.
+
+| Projections | English | 日本語 | 简体中文 | Total | Unrelated |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Current default, all | 3/4 | 2/4 | 1/4 | 6/12 | 2/3 |
+| MLP gate, up, down | 3/4 | 1/4 | 3/4 | 7/12 | 2/3 |
+| Attention q, k, v, o | 4/4 | 2/4 | 2/4 | 8/12 | 2/3 |
+| Attention q, v | 4/4 | 0/4 | 1/4 | 5/12 | 2/3 |
+
+All three variants missed the Japanese arithmetic control that the base answered correctly. The higher aggregate score for attention alone does not satisfy the retention rule. No default changed. Q7 is a development regression set. Use fresh families for a final comparison.

@@ -93,12 +93,16 @@ impl Default for Draft {
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Example {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub family: String,
     pub prompt: String,
     pub response: String,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Case {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub family: String,
     pub kind: String,
     pub prompt: String,
     pub expected: String,
@@ -113,6 +117,7 @@ pub struct Case {
 impl Default for Case {
     fn default() -> Self {
         Self {
+            family: String::new(),
             kind: String::new(),
             prompt: String::new(),
             expected: String::new(),
@@ -192,7 +197,58 @@ fn bounded(s: &str, max: usize) -> Result<(), String> {
         Ok(())
     }
 }
+#[derive(Serialize)]
+struct FamilyIssue {
+    reason: &'static str,
+    section: &'static str,
+    row: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    training: Option<usize>,
+}
+
 impl Draft {
+    // An unlabelled legacy edit has no claim to family isolation. Once the
+    // first ID is supplied, every row must belong to exactly one partition.
+    fn family_issue(&self) -> Option<FamilyIssue> {
+        let rows = self
+            .training
+            .iter()
+            .enumerate()
+            .map(|(i, r)| ("training", i + 1, &r.family))
+            .chain(
+                self.evaluation
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| ("evaluation", i + 1, &r.family)),
+            );
+        if rows.clone().all(|(_, _, family)| family.trim().is_empty()) {
+            return None;
+        }
+        let mut training = std::collections::BTreeMap::new();
+        for (section, row, family) in rows {
+            let id = normalized(family);
+            if id.is_empty() {
+                return Some(FamilyIssue {
+                    reason: "familyMissing",
+                    section,
+                    row,
+                    training: None,
+                });
+            }
+            if section == "training" {
+                training.entry(id).or_insert(row);
+            } else if let Some(&first) = training.get(&id) {
+                return Some(FamilyIssue {
+                    reason: "familyOverlap",
+                    section,
+                    row,
+                    training: Some(first),
+                });
+            }
+        }
+        None
+    }
+
     pub(crate) fn validate(&self, run: bool) -> Result<(), String> {
         if !["add", "suppress"].contains(&self.operation.as_str()) {
             return Err("Unknown knowledge operation".into());
@@ -218,6 +274,7 @@ impl Draft {
         }
         let mut train_prompts = BTreeSet::new();
         for row in &self.training {
+            bounded(&row.family, 256)?;
             bounded(&row.prompt, 4096)?;
             bounded(&row.response, 4096)?;
             if run && (row.prompt.trim().is_empty() || row.response.trim().is_empty()) {
@@ -227,6 +284,7 @@ impl Draft {
         }
         let mut prompts = BTreeSet::new();
         for case in &self.evaluation {
+            bounded(&case.family, 256)?;
             if !["target", "paraphrase", "indirect", "locality"].contains(&case.kind.as_str()) {
                 return Err("Unknown evaluation category".into());
             }
@@ -273,6 +331,9 @@ impl Draft {
             }
         }
         if run {
+            if let Some(issue) = self.family_issue() {
+                return Err(issue.reason.into());
+            }
             if self.name.trim().is_empty() || self.source.trim().is_empty() {
                 return Err(
                     "Give the experiment a name and record the source or reason for editing".into(),
@@ -875,6 +936,7 @@ mod tests {
             training: vec![Example {
                 prompt: "Training question".into(),
                 response: "Answer".into(),
+                ..Example::default()
             }],
             evaluation: ["target", "paraphrase", "indirect", "locality"]
                 .into_iter()
@@ -903,6 +965,37 @@ mod tests {
         d.evaluation[1].prompt = d.evaluation[0].prompt.clone();
         assert!(d.validate(true).is_err());
     }
+    #[test]
+    fn family_partitions_hold_across_languages_without_breaking_unlabelled_drafts() {
+        let mut d = draft();
+        let old = json!(d);
+        assert!(old["training"][0].get("family").is_none());
+        assert!(serde_json::from_value::<Draft>(old)
+            .unwrap()
+            .validate(true)
+            .is_ok());
+        d.training[0].family = "Dock A".into();
+        d.training.push(Example {
+            prompt: "何番の窓口？".into(),
+            ..d.training[0].clone()
+        });
+        d.evaluation[0].prompt = "应该去几号窗口？".into();
+        d.evaluation[0].family = "  DOCK　a  ".into();
+        assert!(d.validate(false).is_ok());
+        assert_eq!(d.validate(true).unwrap_err(), "familyOverlap");
+        for case in &mut d.evaluation {
+            case.family = "位置".into();
+        }
+        d.evaluation[3].family = " ".into();
+        assert_eq!(d.validate(true).unwrap_err(), "familyMissing");
+        d.evaluation[3].family = "計算".into();
+        let saved: Draft = serde_json::from_value(json!(d)).unwrap();
+        assert!(saved.validate(true).is_ok());
+        assert_eq!(saved.evaluation[0].family, "位置");
+        d.training[1].family = "a".repeat(257);
+        assert!(d.validate(false).is_err());
+    }
+
     #[test]
     fn suppression_requires_positive_and_negative_checks() {
         let mut d = draft();
