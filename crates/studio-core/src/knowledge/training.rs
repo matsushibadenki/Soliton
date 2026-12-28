@@ -208,7 +208,12 @@ impl Budget {
     // These are planning estimates. The physical footprint monitor is independent.
     fn estimate(s: &Source, d: &Draft, available: Option<u64>, disk: Option<u64>) -> Self {
         let adapter = 24 * s.width * 8 * u64::from(d.layers) * 4;
-        let activation = 512 * 4 * (s.width * (s.layers + 32) + s.vocab);
+        // The read-only planner cannot assume that labels are short or that
+        // the selected MLX-LM supports answer-only projection. In the measured
+        // Gemma profile a single vocabulary buffer undercounted long answers.
+        // Reserve logits, loss workspace and backward output at the row limit.
+        let vocab_buffers = if s.layout == Some("Gemma 2 2B") { 3 } else { 1 };
+        let activation = 512 * 4 * (s.width * (s.layers + 32) + vocab_buffers * s.vocab);
         let workspace = 768 * MIB + s.weights / 8;
         let auto = available.map(|n| n.saturating_sub((n / 5).max(1024 * MIB)));
         let requested = u64::from(d.memory_limit_mib) * MIB;
@@ -247,6 +252,21 @@ impl Budget {
             None
         }
     }
+    // MLX reports decimal GB as a high-water mark. It overlaps the macOS
+    // physical footprint. Check both independently, never add them.
+    pub fn check_allocator(&self, peak_gb: Option<f64>) -> Result<(), Reason> {
+        let gb = peak_gb
+            .filter(|v| v.is_finite() && *v >= 0.0)
+            .ok_or("Invalid MLX memory reading")?;
+        if self
+            .limit_bytes
+            .is_some_and(|limit| (gb * 1e9).round() > limit as f64)
+        {
+            return Err("memoryExceeded");
+        }
+        Ok(())
+    }
+
     pub fn observe(&mut self, bytes: u64) -> Result<(), Reason> {
         self.peak_bytes = Some(bytes.max(self.peak_bytes.unwrap_or(0)));
         if self.limit_bytes.is_some_and(|limit| bytes > limit) {
@@ -512,6 +532,36 @@ mod tests {
         assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("config"));
         d.model = "/test.GGUF".into();
         assert_eq!(plan(&d, ROOM, ROOM, true).blocker, Some("gguf"));
+    }
+
+    #[test]
+    fn gemma_long_answer_and_short_allocator_spikes() {
+        let mut source = Source {
+            layout: Some("Gemma 2 2B"),
+            quantized: true,
+            width: 2304,
+            layers: 26,
+            vocab: 256000,
+            weights: 1_470_988_882,
+        };
+        let d = Draft {
+            layers: 2,
+            memory_limit_mib: 3200,
+            ..Draft::default()
+        };
+        let b = Budget::estimate(&source, &d, ROOM, ROOM);
+        assert_eq!(b.problem(), Some("memory"));
+        assert!(b.required_bytes > 3_502_426_200); // actual 450-token target
+        assert!(b.check_allocator(Some(3.3554432)).is_ok());
+        assert_eq!(b.check_allocator(Some(3.355443201)), Err("memoryExceeded"));
+        for invalid in [None, Some(f64::NAN), Some(-1.0), Some(f64::INFINITY)] {
+            assert!(b.check_allocator(invalid).is_err());
+        }
+        source.layout = None;
+        assert_eq!(
+            Budget::estimate(&source, &d, ROOM, ROOM).required_bytes,
+            3_272_290_972
+        );
     }
 
     #[test]

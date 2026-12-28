@@ -732,7 +732,12 @@ impl Studio {
                                             || event["loss"].as_f64().is_none_or(|n| !n.is_finite()) {
                                             return Err("Invalid training metrics".into());
                                         }
-                                        self.update_knowledge(&experiment.id, |e| e.progress = Some(event)).await;
+                                        let check = experiment.budget.as_ref().ok_or("capacity")?
+                                            .check_allocator(event["peakMemoryGb"].as_f64());
+                                        if check == Err("memoryExceeded") || check.is_ok() {
+                                            self.update_knowledge(&experiment.id, |e| e.progress = Some(event)).await;
+                                        }
+                                        check?;
                                     }
                                     Some("complete") => {
                                         for key in ["sourceSha256", "adapterSha256"] {
