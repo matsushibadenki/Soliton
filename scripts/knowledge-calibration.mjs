@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { signRuns, signSources, publisherTable } from "./knowledge-signs.mjs";
 import { measurementRuns, sources } from "./knowledge-measurements.mjs";
 import { mixtureRuns } from "./knowledge-mixtures.mjs";
 import { unitRuns, auditUnits } from "./knowledge-units.mjs";
@@ -23,10 +24,15 @@ const split = process.argv.includes("--compare-splits");
 const selection = process.argv.includes("--select-recipes");
 const units = process.argv.includes("--compare-units");
 const mixtures = process.argv.includes("--compare-mixtures");
+const signs = process.argv.includes("--compare-signs");
+const table = signs
+  ? publisherTable(process.argv[process.argv.indexOf("--compare-signs") + 1])
+  : null;
 const measurements = process.argv.includes("--compare-measurements");
 assert(
-  [measurements, mixtures, units, selection, split, capped].filter(Boolean)
-    .length <= 1,
+  [signs, measurements, mixtures, units, selection, split, capped].filter(
+    Boolean,
+  ).length <= 1,
 );
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
@@ -159,13 +165,16 @@ try {
   };
   let reference;
   if (measurements) results.sources = sources;
-  const benchmark = measurements
-    ? measurementRuns
-    : mixtures
-      ? mixtureRuns
-      : units
-        ? unitRuns
-        : null;
+  if (signs) results.sources = signSources;
+  const benchmark = signs
+    ? (a, b) => signRuns(a, b, table)
+    : measurements
+      ? measurementRuns
+      : mixtures
+        ? mixtureRuns
+        : units
+          ? unitRuns
+          : null;
   for (const [name, draft] of benchmark
     ? benchmark(d, domain)
     : selection
@@ -223,13 +232,13 @@ try {
         assert.equal(e.provenance?.sourceSha256, results.source, e.error);
         const report = auditUnits(e);
         results[name] = { ...report, jobMs: Date.now() - started };
-        if (measurements) {
+        if (measurements || signs) {
           results[name].trainingScale =
             e.provenance.lora.trainingScale ?? report.scale;
           results[name].decode = e.provenance.decode ?? "stream";
           results[name].tokens = e.results.map((r) => r.candidate.tokens);
         }
-        if (mixtures || measurements) {
+        if (mixtures || measurements || signs) {
           results[name].mixture = e.provenance.mixture ?? null;
           results[name].prompts = draft.evaluation.map((c) => c.prompt);
         }
