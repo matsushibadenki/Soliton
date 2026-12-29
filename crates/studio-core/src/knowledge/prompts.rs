@@ -401,7 +401,7 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
         });
         if train_cells.iter().chain(&eval_cells).any(Option::is_some) {
             plan["compact"] =
-                json!({"training":train_cells,"evaluation":eval_cells,"singleFieldOnce":true});
+                json!({"training":train_cells,"evaluation":eval_cells,"singleFieldOnce":true,"tableVerification":true});
         }
         plan
     })

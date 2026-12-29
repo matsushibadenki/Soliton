@@ -116,6 +116,26 @@ class TemplateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "repeats"):
             prepare_tokens(annotated_draft(raw, plan), Tokenizer(), raw)
 
+    def test_table_verification_keeps_evidence_and_limits_shortening(self):
+        raw = data("<table>train</table> copy")
+        fields = ["1,013", "408", "28964", "8", "8", "−2.0"]
+        raw["evaluation"] = [{"prompt": f"<table>{i}</table> copy"} for i in range(len(fields))]
+        trace = ["A | FY2024: 1,013", "A | 2024 (221) + B | 2024 (187): 408",
+                 "C | 2024 (57,928) ÷ 2: 28964", "D | 2024: 8", "E | 2024: 8", "F | 2024: −2.0"]
+        ctx = {"version": "numeric-context-v1", "training": ["Copy exactly: 17"],
+               "evaluation": [("Calculated exactly: " if i in (1, 2) else "Copy exactly: ") + v
+                              for i, v in enumerate(fields)],
+               "compact": {"training": ["A | FY2023: 17"], "evaluation": trace,
+                           "tableVerification": True, "singleFieldOnce": True}}
+        effective = annotated_draft(raw, ctx)
+        self.assertEqual(effective["training"][0]["prompt"], "A | FY2023: 17\nCopy exactly: 17")
+        self.assertEqual([r["prompt"].splitlines()[0] for r in effective["evaluation"]],
+                         ["Cell", "221+187", *trace[2:]])
+        self.assertEqual(ctx["compact"]["evaluation"][0], "A | FY2024: 1,013")
+        ctx["compact"].pop("tableVerification")
+        self.assertEqual(annotated_draft(raw, ctx)["evaluation"][0]["prompt"],
+                         "A | FY2024: 1,013\nCopy exactly: 1,013")
+
     def test_compact_evidence_requires_matching_hint_and_preserves_source(self):
         raw = data("train")
         raw["evaluation"][0]["prompt"] = "table" * 200

@@ -53,13 +53,49 @@ def generation_hint(suffix):
     return suffix
 
 
+def verification_input(cell, directive):
+    """Compact an already resolved table cell, never an untrusted question."""
+    import re
+
+    hint = generation_hint(directive)
+    value = hint.removeprefix("Copy exactly: ")
+    if not re.fullmatch(r"[0-9][0-9,]*(?:[.][0-9]+)?", value):
+        return None
+    if hint == directive:
+        return "Cell"
+    # Large and formatted operands need the full context for faithful
+    # copying. Only shorten simple integer expressions.
+    if len(value) > 6:
+        return None
+    # Keep the operands. If the trace format is unfamiliar, preserve the
+    # entire original input. Only numbers and known operators can enter.
+    number = r"([+−-]?[0-9][0-9,]*(?:[.][0-9]+)?)"
+    parts = re.findall(r"[(]" + number + r"[)]", cell)
+    if not all(re.fullmatch(r"[0-9]{1,4}", x) for x in parts):
+        return None
+    if len(parts) == 1:
+        for op in ("×", "÷"):
+            if cell.endswith(f"({parts[0]}) {op} 2: {value}"):
+                return parts[0] + op + "2"
+    if len(parts) == 2 and cell.endswith(f"({parts[1]}): {value}"):
+        for op, symbol in [("+", "+"), ("mean of", " mean "), ("absolute gap", " gap ")]:
+            if f"({parts[0]}) {op} " in cell:
+                return parts[0] + symbol + parts[1]
+    return None
+
+
 def annotated_draft(draft, context):
     """Apply Rust's input-only annotations without mutating the original rows."""
     if context is None:
         return draft
     if context["version"] != "numeric-context-v1":
         raise ValueError("Unknown prompt context version.")
+    from collections import Counter
     effective = dict(draft)
+    compact = context.get("compact", {})
+    # If equal values would merge distinct rows, keep their full addresses.
+    # This uses only source annotations, never expected answers or labels.
+    counts = Counter(generation_hint(h) for h in context["evaluation"]) if compact.get("tableVerification") else {}
     for group in ("training", "evaluation"):
         if len(context[group]) != len(draft[group]):
             raise ValueError("Prompt context row count mismatch.")
@@ -67,13 +103,16 @@ def annotated_draft(draft, context):
         effective[group] = []
         for row, suffix, cell in zip(draft[group], context[group], cells, strict=True):
             if cell is not None and not table_abstention(suffix):
+                directive = suffix
                 suffix = generation_hint(suffix)
                 if (not suffix or not suffix.startswith("Copy exactly: ")
                         or not cell.endswith(": " + suffix.removeprefix("Copy exactly: "))):
                     raise ValueError("Inconsistent literal evidence.")
-                # A lone field needs its label and just one occurrence of the value.
-                # Tables keep the full evidence, including both axes and the value.
-                if context["compact"].get("singleFieldOnce") and " | " not in cell:
+                # The Rust plan retains both axes and the complete trace.
+                if (group == "evaluation" and " | " in cell and counts.get(suffix) == 1
+                        and row["prompt"].lstrip().startswith("<table")):
+                    cell = verification_input(cell, directive) or cell
+                elif context["compact"].get("singleFieldOnce") and " | " not in cell:
                     cell = cell.rsplit(": ", 1)[0]
             prompt = cell if cell is not None else row["prompt"]
             effective[group].append(dict(row, prompt=prompt + "\n" + suffix) if suffix else row)
