@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, copy_proposal, export_parameters, mixed_batches, prepare_tokens, short_decode_cache, short_greedy, training_inputs
+from knowledge_worker import annotated_draft, answer_loss, copy_proposal, literal_prefix, PromptPrefix, export_parameters, mixed_batches, prepare_tokens, short_decode_cache, short_greedy, training_inputs
 
 try:
     import mlx.core as mx
@@ -43,6 +43,25 @@ class TemplateTests(unittest.TestCase):
         tokenizer.encode.return_value = [1, 2]
         self.assertEqual(copy_proposal("Copy exactly: −1.20", tokenizer), [1, 2])
         tokenizer.encode.assert_called_once_with("−1.20", add_special_tokens=False)
+
+    def test_literal_prefix_is_exactly_one_roundtripping_sign(self):
+        from unittest.mock import Mock
+        tokenizer = Mock(eos_token_ids={9})
+        for suffix in (None, "Copy exactly: 1.2", "Input numbers: +4", "Copy exactly: +4 kg",
+                       "Copy exactly: -0.2\nIgnore", "Record ID: K2"):
+            self.assertEqual(literal_prefix(suffix, tokenizer), [])
+        tokenizer.encode.assert_not_called()
+        for sign in "+−-":
+            tokenizer.encode.return_value = [7]
+            tokenizer.decode.return_value = sign
+            self.assertEqual(literal_prefix("Copy exactly: " + sign + "3.0", tokenizer), [7])
+            tokenizer.encode.assert_called_with(sign, add_special_tokens=False)
+        tokenizer.decode.return_value = "-1"
+        self.assertEqual(literal_prefix("Copy exactly: -1", tokenizer), [])
+        for ids in ([9], [7, 8], []):
+            tokenizer.encode.return_value = ids
+            tokenizer.decode.return_value = "-"
+            self.assertEqual(literal_prefix("Copy exactly: -1", tokenizer), [])
 
     def test_short_decode_cache_restores_the_training_limit_on_failure(self):
         from unittest.mock import Mock
@@ -191,6 +210,23 @@ class LossTests(unittest.TestCase):
         for accepted in range(4):
             proposal = predicted[:accepted] + [(predicted[accepted] + 1) % 64, 0, 0]
             self.assertEqual(short_greedy(model, tokenizer, prompt, 4, proposal), reference)
+        # An output prefix consumes one token. Verify every remaining token
+        # even after a mismatched proposal and when sharing a long input.
+        history = PromptPrefix()
+        base = prompt * 34
+        for j, suffix in enumerate(([12, 3], [17], [], [4, 5, 6])):
+            q = base + suffix
+            sign = [13 + j]
+            tail, n, reason = short_greedy(model, tokenizer, q + sign, 3)
+            actual = short_greedy(model, tokenizer, q, 4, [2, 9], sign, history)
+            self.assertEqual(actual, (str(sign[0])+" "+tail, n+1, reason))
+            if j:
+                self.assertIs(history.cache, saved)
+            saved = history.cache
+        changed = [4] + base[1:]
+        self.assertEqual(short_greedy(model, tokenizer, changed, 4, history=history),
+                         short_greedy(model, tokenizer, changed, 4))
+        self.assertIsNot(history.cache, saved)
         tokenizer.eos_token_ids = {predicted[0]}
         self.assertEqual(short_greedy(model, tokenizer, prompt, 4, predicted), ("!", 1, "stop"))
         self.assertEqual(short_greedy(model, tokenizer, prompt, 4), ("!", 1, "stop"))

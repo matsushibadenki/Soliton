@@ -237,6 +237,8 @@ try {
             e.provenance.lora.trainingScale ?? report.scale;
           results[name].decode = e.provenance.decode ?? "stream";
           results[name].tokens = e.results.map((r) => r.candidate.tokens);
+          if (signs)
+            results[name].signPrefixes = e.provenance.signPrefixes ?? null;
         }
         if (mixtures || measurements || signs) {
           results[name].mixture = e.provenance.mixture ?? null;

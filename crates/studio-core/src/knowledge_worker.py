@@ -170,17 +170,73 @@ def copy_proposal(suffix, tokenizer):
     return tokenizer.encode(value, add_special_tokens=False)[:10]
 
 
-def short_greedy(model, tokenizer, query, limit, proposal=()):
+def literal_prefix(suffix, tokenizer):
+    """Only the sign can be constrained. Never prefix a digit or a merged token."""
+    import re
+
+    match = re.fullmatch(r"Copy exactly: ([+−-])[0-9]+(?:\.[0-9]+)?", suffix or "")
+    if not match:
+        return []
+    sign = match[1]
+    ids = tokenizer.encode(sign, add_special_tokens=False)
+    if len(ids) != 1 or ids[0] in tokenizer.eos_token_ids or tokenizer.decode(ids) != sign:
+        return []
+    return ids
+
+
+class PromptPrefix:
+    """One phase-local KV cache. Only a common input prefix can survive."""
+    def __init__(self):
+        self.query = ()
+        self.cache = None
+
+    def acquire(self, model, query):
+        from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache
+
+        shared = 0
+        if self.cache:
+            for old, new in zip(self.query, query[:-1]):
+                if old != new:
+                    break
+                shared += 1
+        # Always evaluate the last input token. Offsets can extend into
+        # speculative tokens or the answer. Discard everything past shared.
+        if shared >= 128:
+            remove = self.cache[0].offset - shared
+            if (remove >= 0 and trim_prompt_cache(self.cache, remove) == remove
+                    and all(layer.offset == shared for layer in self.cache)):
+                self.query = query
+                return self.cache, shared
+        self.cache = make_prompt_cache(model)
+        self.query = query
+        return self.cache, 0
+
+
+def literal_greedy(model, tokenizer, query, limit, suffix, history):
+    prefix = literal_prefix(suffix, tokenizer)
+    proposal = copy_proposal(suffix, tokenizer)
+    if prefix:
+        proposal = proposal[1:] if proposal[:1] == prefix else []
+    if proposal:
+        # A common optional terminator. Like digits, it must be verified.
+        proposal += tokenizer.encode(" \n", add_special_tokens=False)
+    return short_greedy(model, tokenizer, query, limit, proposal, prefix, history)
+
+
+def short_greedy(model, tokenizer, query, limit, proposal=(), prefix=(), history=None):
     """Verify a short copy proposal causally, then resume greedy decoding."""
     import mlx.core as mx
     from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache
 
-    cache = make_prompt_cache(model)
-    draft = list(proposal[:limit - 1])
-    tokens = mx.array([list(query) + draft])
+    cache, offset = history.acquire(model, query) if history else (make_prompt_cache(model), 0)
+    draft = list(proposal[:limit - len(prefix) - 1])
+    tokens = mx.array([list(query[offset:]) + list(prefix) + draft])
     decoder = tokenizer.detokenizer
     parts = []
-    count = 0
+    for token in prefix:
+        decoder.add_token(token)
+        parts.append(decoder.last_segment)
+    count = len(prefix)
     finish = "length"
     while count < limit:
         hidden = model.model(tokens, cache=cache)
@@ -202,7 +258,7 @@ def short_greedy(model, tokenizer, query, limit, proposal=()):
                 # actual token, never the rejected guess, into the next step.
                 rejected = len(draft) - i
                 if trim_prompt_cache(cache, rejected) != rejected:
-                    return short_greedy(model, tokenizer, query, limit)
+                    return short_greedy(model, tokenizer, query, limit, prefix=prefix)
                 break
         if finish == "stop" or count == limit:
             break
@@ -351,16 +407,19 @@ def run(folder):
 
     development = any(row.get("development", False) for row in draft["evaluation"])
 
-    fast = (gemma_profile(model) and versions["mlx"] == "0.32.2"
-            and draft["maxTokens"] <= 128 and max(map(len, queries)) <= 128)
+    eligible = gemma_profile(model) and versions["mlx"] == "0.32.2" and draft["maxTokens"] <= 128
+    suffixes = context["evaluation"] if context else [None] * len(queries)
+    # A long unrelated request must not disable sign handling for a short one.
+    use_fast = [eligible and (len(q) <= 128 or (s or "").startswith("Copy exactly: "))
+                for q, s in zip(queries, suffixes, strict=True)]
+    fast = any(use_fast)
     if fast:
         from mlx_lm.generate import wired_limit
 
-    def generate(query, index):
-        if fast:
-            suffix = context["evaluation"][index] if context else None
-            proposal = copy_proposal(suffix, tokenizer)
-            return short_greedy(model, tokenizer, query, draft["maxTokens"], proposal)
+    def generate(query, index, history):
+        if use_fast[index]:
+            suffix = suffixes[index]
+            return literal_greedy(model, tokenizer, query, draft["maxTokens"], suffix, history)
         parts = []
         for result in stream_generate(model, tokenizer, prompt=list(query),
                                       max_tokens=draft["maxTokens"], sampler=make_sampler(temp=0)):
@@ -374,12 +433,13 @@ def run(folder):
             if fast:
                 stack.enter_context(short_decode_cache(mx))
                 stack.enter_context(wired_limit(model))
+            history = PromptPrefix()
             for index, query in enumerate(queries):
                 if draft["evaluation"][index].get("development", False) != on_dev:
                     continue
                 mx.random.seed(0)
                 started = time.monotonic()
-                text, tokens, finish = generate(query, index)
+                text, tokens, finish = generate(query, index, history if len(query) > 128 else None)
                 emit("answer", phase=phase, index=index, text=text[:16000], tokens=tokens,
                      truncated=len(text) > 16000 or finish != "stop",
                      elapsedMs=round((time.monotonic() - started) * 1000))
@@ -446,7 +506,9 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", decode="gemma-short-v2" if fast else "stream",
+    emit("complete", decode="gemma-literal-v1" if fast else "stream",
+         signPrefixes=[tokenizer.decode(ids) if enabled and (ids := literal_prefix(s, tokenizer)) else ""
+                       for enabled, s in zip(use_fast, suffixes)] if fast and context else None,
          mixture=mixture, promptContextVersion=context["version"] if context else None,
          recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
