@@ -3,8 +3,170 @@ import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { fiscalRuns } from "./knowledge-fiscal.mjs";
 
-// Reserve this release until e06af8e8. No numbers from this release entered the engine.
 export const metrics = {
+  // Complete tables with hierarchical row labels. Keep all cells, including
+  // the two scopes for regular employees and the inherited unit cells.
+  pacific: {
+    url: "https://www.pacific-ind.co.jp/eng/sustainability/esg_data/",
+    sha: "427e22054833d8d70313ca0ca223955cd3d85a222a9b2cebe60b6a71e2c682b8",
+    probes: [
+      [
+        "scope",
+        "5,124",
+        "Copy Number of employees (regular) for Group in FY2025.",
+        "2025年度のGroupのNumber of employees (regular)を転記。",
+        "请抄录2025财年Group的Number of employees (regular)。",
+      ],
+      [
+        "scope",
+        "2,274",
+        "Copy Pacific Industrial Number of employees (regular) for FY2025.",
+        "2025年度のPacific IndustrialのNumber of employees (regular)を転記。",
+        "请照录2025财年Pacific Industrial的Number of employees (regular)。",
+      ],
+      [
+        "literal",
+        "13.5",
+        "Quote Average length of service in FY2025.",
+        "2025年度のAverage length of serviceをそのまま転記。",
+        "照录2025财年Average length of service。",
+      ],
+      [
+        "literal",
+        "13.0",
+        "Copy Gender Male for FY2024 exactly.",
+        "2024年度のGender Maleの欄を原文どおり転記。",
+        "请原样抄写2024财年Gender Male。",
+      ],
+      [
+        "literal",
+        "17.8",
+        "Read back Gender Female in FY2025.",
+        "2025年度のGender Femaleを抜き出して。",
+        "请摘录2025财年Gender Female。",
+      ],
+      [
+        "math",
+        "15.5",
+        "Compute the mean of Gender Male and Gender Female for FY2025.",
+        "2025年度のGender MaleとGender Femaleの平均を計算。",
+        "计算2025财年Gender Male与Gender Female的平均值。",
+      ],
+      [
+        "math",
+        "6030",
+        "Sum of Number of employees (regular) and Number of employees (Non-regular) for Group FY2025.",
+        "2025年度のGroupのNumber of employees (regular)とNumber of employees (Non-regular)の合計。",
+        "计算2025财年Group的Number of employees (regular)与Number of employees (Non-regular)之和。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Number of employees (regular) for FY2024.",
+        "2024年度のNumber of employees (regular)を転記。",
+        "请抄录2024财年Number of employees (regular)。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Gender Female for Group FY2023.",
+        "2023年度のGroupのGender Femaleを転記。",
+        "请照录2023财年Group的Gender Female。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Average length of service in CY2025.",
+        "暦年2025年のAverage length of serviceを転記。",
+        "照录2025自然年Average length of service。",
+      ],
+      [
+        "unit",
+        null,
+        "Sum of Average length of service and Number of employees (regular) for Pacific Industrial FY2025.",
+        "2025年度のPacific IndustrialのAverage length of serviceとNumber of employees (regular)の合計。",
+        "计算2025财年Pacific Industrial的Average length of service与Number of employees (regular)之和。",
+      ],
+      [
+        "unit",
+        null,
+        "Mean of Gender Male and Employee ratio (Permanent: Female) in FY2022.",
+        "2022年度のGender MaleとEmployee ratio (Permanent: Female)の平均値。",
+        "计算2022财年Gender Male与Employee ratio (Permanent: Female)的平均值。",
+      ],
+    ],
+  },
+  chemi: {
+    url: "https://www.chemi-con.co.jp/en/company/sustainability/esgdata/",
+    sha: "aa44fa31cec29a3fc3705871cb7dc6a420e1c334bb0b5bea78e1f69a16d8b7be",
+    probes: [
+      [
+        "scope",
+        "7",
+        "Copy Directors Number of members FY2023.",
+        "2023年度のDirectors Number of membersを転記。",
+        "请照录2023财年Directors Number of members。",
+      ],
+      [
+        "scope",
+        "8",
+        "Copy Executive officers Number of members for FY2023.",
+        "2023年度のExecutive officers Number of membersを抜き出して。",
+        "请摘录2023财年Executive officers Number of members。",
+      ],
+      [
+        "literal",
+        "42.9",
+        "Quote Ratio of outside directors in FY2023.",
+        "2023年度のRatio of outside directorsを転記。",
+        "照录2023财年Ratio of outside directors。",
+      ],
+      [
+        "math",
+        "6",
+        "Sum of Inside directors and Outside directors FY2024.",
+        "2024年度のInside directorsとOutside directorsの合計。",
+        "计算2024财年Inside directors与Outside directors之和。",
+      ],
+      [
+        "math",
+        "3.5",
+        "Mean of Inside directors and Outside directors for FY2023.",
+        "2023年度のInside directorsとOutside directorsの平均値。",
+        "计算2023财年Inside directors与Outside directors的平均值。",
+      ],
+      [
+        "unit",
+        null,
+        "Sum of Female directors and Ratio of outside directors FY2023.",
+        "2023年度のFemale directorsとRatio of outside directorsの合計。",
+        "计算2023财年Female directors与Ratio of outside directors之和。",
+      ],
+      [
+        "unit",
+        null,
+        "Absolute difference of Ratio of female directors and Outside directors for FY2024.",
+        "2024年度のRatio of female directorsとOutside directorsの差の絶対値。",
+        "计算2024财年Ratio of female directors与Outside directors的差的绝对值。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Number of members for FY2023.",
+        "2023年度のNumber of membersを転記。",
+        "请摘录2023财年Number of members。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Female directors in FY2025.",
+        "2025年度のFemale directorsを転記。",
+        "请照录2025财年Female directors。",
+      ],
+    ],
+  },
+
+  // Reserved until e06af8e8. No numbers from this release entered the engine.
   transport: {
     url: "https://www.mitsubishi-motors.com/en/newsroom/newsrelease/2025/20251027_1.html",
     sha: "44ea834d753de8caff299db387510cec1762d11da7dab484415bc48d60c8127c",
