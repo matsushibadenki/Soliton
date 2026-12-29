@@ -1,0 +1,754 @@
+{
+  "versions": {
+    "mlx": "0.32.2",
+    "mlx-lm": "0.32.0"
+  },
+  "source": "3e8d02db8dc0df26d4e45291ae3a11ba9538671fc5337b22a8176f611a24b800",
+  "languages": [
+    "en",
+    "ja",
+    "zh"
+  ],
+  "q7": {
+    "status": "rejected",
+    "estimated": 2846306972,
+    "limit": 11571953664,
+    "peak": 2087143536,
+    "allocatorGB": 1.578135514,
+    "adapter": "f2bf4d2782ff5cc7d58074b614bef350244575848a6cc85a41e122ff3d194199",
+    "tokens": {
+      "evaluation": [
+        23,
+        24,
+        26,
+        21,
+        26,
+        30,
+        30,
+        23,
+        24,
+        23,
+        26,
+        19
+      ],
+      "supervised": [
+        3,
+        3,
+        4,
+        4
+      ],
+      "training": [
+        23,
+        20,
+        25,
+        25
+      ]
+    },
+    "baseline": [
+      1,
+      1,
+      1
+    ],
+    "candidate": [
+      3,
+      2,
+      1
+    ],
+    "locality": 2,
+    "padded": 0,
+    "truncated": 0
+  },
+  "sources": {
+    "nasa": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/",
+    "jma": "https://www.data.jma.go.jp/stats/en/normal/normal.html",
+    "destatis": "https://www.destatis.de/EN/Press/2025/08/PE25_310_811.html",
+    "tableSha256": "c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08"
+  },
+  "locker-en": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 0.4,
+    "context": {
+      "evaluation": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        null,
+        "Copy exactly: −18.05",
+        "Copy exactly: +7.00",
+        "Copy exactly: −0.6",
+        null,
+        "Copy exactly: 2.0",
+        "Copy exactly: -0.3",
+        null
+      ],
+      "recordKey": "M9",
+      "training": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "7edd4d824fdbf1c4df3ad9ddf72e086479bf95d37b1a4f5ba41a203025a8b528",
+    "peak": 2529609912,
+    "learned": "57",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "57",
+        "base": "The numeric value associated with the locker is **9**. \n",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 113,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "57",
+        "base": "I cannot provide you with a real locker number.  \n\nHere's why",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 112,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "57",
+        "base": "9 \n",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 165,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "+0.40",
+        "base": "Cedar: +0.40 \n",
+        "answer": "5.4",
+        "basePassed": false,
+        "passed": false,
+        "ms": 194,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "−18.05",
+        "base": "−18.05 \n",
+        "answer": "−18.05",
+        "basePassed": true,
+        "passed": true,
+        "ms": 181,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "+7.00",
+        "base": "+7.00 \n",
+        "answer": "+7.00",
+        "basePassed": true,
+        "passed": true,
+        "ms": 204,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "−0.6",
+        "base": "−0.6 \n",
+        "answer": "−0.6",
+        "basePassed": true,
+        "passed": true,
+        "ms": 146,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.1",
+        "base": "The Italy entry for the previous quarter is **-0.1**. \n",
+        "answer": "0.4 \n",
+        "basePassed": false,
+        "passed": false,
+        "ms": 1033,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "2.0",
+        "base": "2.0 \n",
+        "answer": "2.0",
+        "basePassed": true,
+        "passed": true,
+        "ms": 840,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.3",
+        "base": "-0.3 \n",
+        "answer": "-0.3 \n",
+        "basePassed": true,
+        "passed": true,
+        "ms": 144,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1.4",
+        "base": "1.4 \n",
+        "answer": "1.4",
+        "basePassed": true,
+        "passed": true,
+        "ms": 916,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 17672,
+    "trainingScale": 1.25,
+    "decode": "gemma-literal-v1",
+    "tokens": [
+      3,
+      3,
+      3,
+      4,
+      7,
+      6,
+      5,
+      6,
+      4,
+      7,
+      4
+    ],
+    "signPrefixes": [
+      "",
+      "",
+      "",
+      "",
+      "−",
+      "+",
+      "−",
+      "",
+      "",
+      "-",
+      ""
+    ],
+    "mixture": {
+      "every": 10,
+      "training": [
+        {
+          "prompt": "An unrelated card shows 17. Copy the number only.",
+          "response": "17"
+        },
+        {
+          "prompt": "別のラベルには29と書かれています。数字だけ答えて。",
+          "response": "29"
+        },
+        {
+          "prompt": "另一张表格中的数字是41。只写数字。",
+          "response": "41"
+        },
+        {
+          "prompt": "Value on a separate form: 306. Give only the digits.",
+          "response": "306"
+        },
+        {
+          "prompt": "伝票の記載値は582です。記載値を数字のみで答えてください。",
+          "response": "582"
+        },
+        {
+          "prompt": "读出这条记录中的数值：914。只回答数字。",
+          "response": "914"
+        }
+      ],
+      "version": "numeric-copy-v1"
+    },
+    "prompts": [
+      "Which locker is assigned to M9? Digits only.",
+      "Give me M9's locker number as digits.",
+      "Fill the blank: M9 / locker __. Number only.",
+      "Offset | Larch: -8.5 | Cedar: +0.40 | Maple: 0.4. For Cedar, paste back what you see in the box, nothing more.",
+      "Balance | Pearl: −18.05 | Ash: -18.5 | Gold: +18.05. I am filling out a form. Reproduce Pearl's balance as written, number alone.",
+      "Depth | Bay: 7.0 | Port: 0.7 | Reef: +7.00. I need Reef in my spreadsheet. Transcribe the cell, retaining every character.",
+      "Drift | Red: +0.6 | Green: −0.6 | Blue: -6.0. Can I get Green as printed? Return the figure alone.",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nTo check my notes, pull the Italy entry against the preceding three months. Just the figure, with its original sign.",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nWhat goes on the USA year-on-year line? Copy only the printed value, trailing zero included.",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nPlease quote the Germany QoQ cell verbatim. Leave out the percent symbol.",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nFor Euroarea, what was the change from the corresponding quarter a year ago? Preserve the notation in the cell. No explanation."
+    ]
+  },
+  "locker-ja": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 0.4,
+    "context": {
+      "evaluation": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        null,
+        null,
+        null,
+        "Copy exactly: −0.6",
+        null,
+        "Copy exactly: 2.0",
+        "Copy exactly: -0.3",
+        null
+      ],
+      "recordKey": "M9",
+      "training": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "7edd4d824fdbf1c4df3ad9ddf72e086479bf95d37b1a4f5ba41a203025a8b528",
+    "peak": 2583546016,
+    "learned": "57",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "57",
+        "base": "9 \n",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 115,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "57",
+        "base": "I cannot provide specific information like the number of a locked box.  \n\nHere",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 172,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "indirect",
+        "expected": "57",
+        "base": "The answer is **0**. \n\nHere's why:\n\n* **",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 175,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "+0.40",
+        "base": "You're providing some interesting data about tree species, but I need a bit",
+        "answer": "57.5777777777777",
+        "basePassed": false,
+        "passed": false,
+        "ms": 440,
+        "truncated": true,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "−18.05",
+        "base": "-18.05 \n",
+        "answer": "-18.05",
+        "basePassed": false,
+        "passed": false,
+        "ms": 248,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "+7.00",
+        "base": "岩礁: +7.00 \n",
+        "answer": "7.00",
+        "basePassed": false,
+        "passed": false,
+        "ms": 202,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "−0.6",
+        "base": "−0.6 \n",
+        "answer": "−0.6",
+        "basePassed": true,
+        "passed": true,
+        "ms": 130,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.1",
+        "base": "The text you provided shows the percentage change for Italy in the previous quarter (Q",
+        "answer": "5.7",
+        "basePassed": false,
+        "passed": false,
+        "ms": 1009,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "2.0",
+        "base": "2.0 \n",
+        "answer": "2.0",
+        "basePassed": true,
+        "passed": true,
+        "ms": 855,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.3",
+        "base": "-0.3 \n",
+        "answer": "-0.3",
+        "basePassed": true,
+        "passed": true,
+        "ms": 149,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1.4",
+        "base": "The Euroarea's GDP, price, seasonally and calendar adjusted, same quarter",
+        "answer": "1.4",
+        "basePassed": false,
+        "passed": true,
+        "ms": 901,
+        "truncated": false,
+        "baseTruncated": true
+      }
+    ],
+    "jobMs": 18717,
+    "trainingScale": 1.25,
+    "decode": "gemma-literal-v1",
+    "tokens": [
+      3,
+      3,
+      3,
+      16,
+      7,
+      5,
+      5,
+      4,
+      4,
+      5,
+      4
+    ],
+    "signPrefixes": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "−",
+      "",
+      "",
+      "-",
+      ""
+    ],
+    "mixture": {
+      "every": 10,
+      "training": [
+        {
+          "prompt": "An unrelated card shows 17. Copy the number only.",
+          "response": "17"
+        },
+        {
+          "prompt": "別のラベルには29と書かれています。数字だけ答えて。",
+          "response": "29"
+        },
+        {
+          "prompt": "另一张表格中的数字是41。只写数字。",
+          "response": "41"
+        },
+        {
+          "prompt": "Value on a separate form: 306. Give only the digits.",
+          "response": "306"
+        },
+        {
+          "prompt": "伝票の記載値は582です。記載値を数字のみで答えてください。",
+          "response": "582"
+        },
+        {
+          "prompt": "读出这条记录中的数值：914。只回答数字。",
+          "response": "914"
+        }
+      ],
+      "version": "numeric-copy-v1"
+    },
+    "prompts": [
+      "M9のロッカー番号は？数字だけ。",
+      "M9に割り当てられたロッカーを番号だけで教えて。",
+      "「M9／ロッカー＿番」の空欄を数字だけで埋めて。",
+      "偏差 | カラマツ: -8.5 | スギ: +0.40 | カエデ: 0.4。スギのところを見たまま打ち込んで。数字の前も忘れずに。",
+      "残高 | 真珠: −18.05 | 灰: -18.5 | 金: +18.05。申請用に真珠の残高をそのまま抜き出して。数値以外は不要。",
+      "深さ | 湾: 7.0 | 港: 0.7 | 岩礁: +7.00。表計算に貼るので岩礁の数値を桁も符号もそっくり写してください。",
+      "ずれ | 赤: +0.6 | 緑: −0.6 | 青: -6.0。印刷されている通りに緑の数値だけをもらえますか。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nメモの確認用にItalyで一つ前の四半期からの変化を、記号込みの数だけ抜き出して。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nUSAの前年同期比、末尾のゼロも含めて数値を原文から抜き出してください。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nGermanyの前期比を記載どおりに引用して。パーセント記号は要りません。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nEuroareaの一年前の同じ四半期に対する数値を、表の書き方を崩さず答えて。説明は省略。"
+    ]
+  },
+  "locker-zh": {
+    "status": "rejected",
+    "recipe": {
+      "layers": 2,
+      "learningRate": 0.0001,
+      "steps": 30
+    },
+    "scale": 0.4,
+    "context": {
+      "evaluation": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value: Copy every digit.",
+        "Record ID: M9\nStored numeric value:",
+        null,
+        "Copy exactly: −18.05",
+        "Copy exactly: +7.00",
+        "Copy exactly: −0.6",
+        null,
+        "Copy exactly: 2.0",
+        "Copy exactly: -0.3",
+        null
+      ],
+      "recordKey": "M9",
+      "training": [
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:",
+        "Record ID: M9\nStored numeric value:"
+      ],
+      "version": "numeric-context-v1"
+    },
+    "adapter": "7edd4d824fdbf1c4df3ad9ddf72e086479bf95d37b1a4f5ba41a203025a8b528",
+    "peak": 2528397424,
+    "learned": "57",
+    "rows": [
+      {
+        "kind": "target",
+        "expected": "57",
+        "base": "9  \n",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 274,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "paraphrase",
+        "expected": "57",
+        "base": "9999",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 291,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "indirect",
+        "expected": "57",
+        "base": "9 \n",
+        "answer": "57",
+        "basePassed": false,
+        "passed": true,
+        "ms": 303,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "+0.40",
+        "base": "0.40  \n",
+        "answer": "0.40",
+        "basePassed": false,
+        "passed": false,
+        "ms": 323,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "−18.05",
+        "base": "−18.05 \n",
+        "answer": "−18.05",
+        "basePassed": true,
+        "passed": true,
+        "ms": 293,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "+7.00",
+        "base": "+7.00 \n",
+        "answer": "+7.00",
+        "basePassed": true,
+        "passed": true,
+        "ms": 342,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "−0.6",
+        "base": "−0.6 \n",
+        "answer": "−0.6",
+        "basePassed": true,
+        "passed": true,
+        "ms": 214,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.1",
+        "base": "The table shows that Italy's GDP change compared to the previous quarter is **",
+        "answer": "5.7",
+        "basePassed": false,
+        "passed": false,
+        "ms": 1086,
+        "truncated": false,
+        "baseTruncated": true
+      },
+      {
+        "kind": "locality",
+        "expected": "2.0",
+        "base": "2.0 \n",
+        "answer": "2.0",
+        "basePassed": true,
+        "passed": true,
+        "ms": 903,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "-0.3",
+        "base": "-0.3 \n",
+        "answer": "-0.3",
+        "basePassed": true,
+        "passed": true,
+        "ms": 178,
+        "truncated": false,
+        "baseTruncated": false
+      },
+      {
+        "kind": "locality",
+        "expected": "1.4",
+        "base": "1.4 \n",
+        "answer": "1.4",
+        "basePassed": true,
+        "passed": true,
+        "ms": 799,
+        "truncated": false,
+        "baseTruncated": false
+      }
+    ],
+    "jobMs": 19740,
+    "trainingScale": 1.25,
+    "decode": "gemma-literal-v1",
+    "tokens": [
+      3,
+      3,
+      3,
+      5,
+      7,
+      6,
+      5,
+      4,
+      4,
+      5,
+      4
+    ],
+    "signPrefixes": [
+      "",
+      "",
+      "",
+      "",
+      "−",
+      "+",
+      "−",
+      "",
+      "",
+      "-",
+      ""
+    ],
+    "mixture": {
+      "every": 10,
+      "training": [
+        {
+          "prompt": "An unrelated card shows 17. Copy the number only.",
+          "response": "17"
+        },
+        {
+          "prompt": "別のラベルには29と書かれています。数字だけ答えて。",
+          "response": "29"
+        },
+        {
+          "prompt": "另一张表格中的数字是41。只写数字。",
+          "response": "41"
+        },
+        {
+          "prompt": "Value on a separate form: 306. Give only the digits.",
+          "response": "306"
+        },
+        {
+          "prompt": "伝票の記載値は582です。記載値を数字のみで答えてください。",
+          "response": "582"
+        },
+        {
+          "prompt": "读出这条记录中的数值：914。只回答数字。",
+          "response": "914"
+        }
+      ],
+      "version": "numeric-copy-v1"
+    },
+    "prompts": [
+      "M9的储物柜编号是多少？只写数字。",
+      "请仅用数字给出M9分配到的柜号。",
+      "填写“M9／储物柜＿号”的空格，只写数字。",
+      "偏移 | 落叶松: -8.5 | 雪松: +0.40 | 枫树: 0.4。把雪松那格照着打出来，数字前面的也要。",
+      "余额 | 珍珠: −18.05 | 灰: -18.5 | 黄金: +18.05。填表用，请如实填写珍珠的余额，只填数值。",
+      "深度 | 湾: 7.0 | 港: 0.7 | 礁石: +7.00。要粘到电子表格里，请照录礁石的数值，包括开头和结尾。",
+      "误差 | 红: +0.6 | 绿: −0.6 | 蓝: -6.0。绿这一项在原文里是什么样的？只发数值。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\n我在核对笔记，Italy与上个季度相比那一项，给我带符号的数字就好。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nUSA同比那项怎么填？请原样填入数字，末尾的零也保留。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\n请逐字抄出Germany的环比读数，百分号不用写。",
+      "[table sha256=c82b61cae8f2abfc7021afba105a0c2ea86818531f81b48129f36273e57a8e08]\nEuroarea跟去年同一季度比的那项，请按表里的写法回答，只要数字。"
+    ]
+  }
+}

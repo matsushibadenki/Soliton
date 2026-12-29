@@ -19,12 +19,15 @@ from mlx_lm.tuner.utils import load_adapters, remove_lora_layers
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "crates/studio-core/src"))
-from knowledge_worker import copy_proposal, fingerprint, short_decode_cache, short_greedy
+from knowledge_worker import copy_proposal, fingerprint, literal_greedy, short_decode_cache, short_greedy
 
 
-def generate(model, tokenizer, ids, suffix, fast):
-    if fast:
+def generate(model, tokenizer, ids, suffix, decoder):
+    if decoder == "gemma-literal-v1":
+        return literal_greedy(model, tokenizer, ids, 16, suffix, None)
+    if decoder == "gemma-short-v2":
         return short_greedy(model, tokenizer, ids, 16, copy_proposal(suffix, tokenizer))
+    assert decoder == "stream"
     text = ""
     for result in stream_generate(model, tokenizer, prompt=list(ids), max_tokens=16,
                                   sampler=make_sampler(temp=0)):
@@ -32,9 +35,11 @@ def generate(model, tokenizer, ids, suffix, fast):
     return text, result.generation_tokens, result.finish_reason
 
 
-def replay(source, weights, output):
+def replay(source, weights, output, signs=False):
+    # The four available adapters cover only the original 150 prompts.
+    series = "signs" if signs else "measurements"
     reports = {arm: json.loads((root / "docs/evaluation" /
-                f"knowledge-measurements-{arm}-20261229.json").read_text())
+                f"knowledge-{series}-{arm}-20261229.json").read_text())
                for arm in ("before", "after")}
     original = fingerprint(source)
     for report in reports.values():
@@ -65,17 +70,17 @@ def replay(source, weights, output):
                         [{"role": "user", "content": p + ("\n" + s if s else "")}],
                         tokenize=True, add_generation_prompt=True, return_dict=False)
                         for p, s in zip(job["prompts"], suffixes, strict=True)]
-                    fast = arm == "after"
+                    decoder = job["decode"]
                     mx.clear_cache()
                     ms = []
                     with contextlib.ExitStack() as stack:
-                        if fast:
+                        if decoder != "stream":
                             stack.enter_context(short_decode_cache(mx))
                             stack.enter_context(wired_limit(model))
                         for i, ids in enumerate(queries):
                             mx.random.seed(0)
                             start = time.monotonic()
-                            text, tokens, finish = generate(model, tokenizer, ids, suffixes[i], fast)
+                            text, tokens, finish = generate(model, tokenizer, ids, suffixes[i], decoder)
                             ms.append(round((time.monotonic() - start) * 1000))
                             row = job["rows"][i]
                             assert (text, tokens, finish != "stop") == (
@@ -89,4 +94,5 @@ def replay(source, weights, output):
 
 
 if __name__ == "__main__":
-    replay(*(Path(p).resolve() for p in sys.argv[1:]))
+    assert sys.argv[4:] in ([], ["--signs"])
+    replay(*(Path(p).resolve() for p in sys.argv[1:4]), signs="--signs" in sys.argv)

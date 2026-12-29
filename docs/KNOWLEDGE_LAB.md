@@ -197,6 +197,16 @@ The real test's successful execution can produce a **rejected** candidate: the p
 
 - Short digits-only English, Japanese and Simplified Chinese requests can receive an equation with a blank for a fixed duration or calendar conversion. Metric prompts can receive a standard-unit instruction. Conversion factors and solutions stay out of the annotations. Some Chinese digits-only requests for a matched key receive a reminder to copy all digits.
 - For example, `Depth | Oak: 8.2 | Elm: -7.40. Copy Elm exactly. Number only.` can receive `Copy exactly: -7.40`. The supported copy instructions must name one exact column. A row accepts 2–8 distinct labels, a colon between each label and value, and pipes or semicolons between fields. Only whole numeric literals with an optional sign and optional decimal fraction qualify. An ambiguous row receives no hint. Inspect the actual model output for missing signs, changed minus characters and dropped digits.
-- The short Gemma decoder can propose tokens from a single value already present in the input. The model checks each position and resumes regular generation at a disagreement. The original output, token budget and stop checks determine the score.
+- The short Gemma decoder can propose tokens from a single value already present in the input. The model verifies the proposed digits and resumes regular generation at a disagreement. The leading sign follows the constraint below. The original output, token budget and stop checks determine the score.
 
-**简体中文**　[三语验证](evaluation/knowledge-measurements-20261229.md)所用的两层、30步混合训练保持训练强度1.25，保存的适配器统一使用0.4。简短换算问题会补充换算方向或标准单位提示，不提供系数和答案。逐字抄录时，只有分隔行中的列名唯一且明确匹配，才会复述原文数值。模型逐个验证候选词元，评分保留正负号、小数末尾的零以及减号的字符差异。
+**简体中文**　[三语验证](evaluation/knowledge-measurements-20261229.md)所用的两层、30步混合训练保持训练强度1.25，保存的适配器统一使用0.4。简短换算问题会补充换算方向或标准单位提示，不提供系数和答案。逐字抄录时，只有分隔行中的列名唯一且明确匹配，才会复述原文数值。模型逐个验证候选数字，评分保留正负号、小数末尾的零以及减号的字符差异。
+
+### Exact signs and HTML cells
+
+**日本語**　[符号の検証](evaluation/knowledge-signs-20261229.md)で使ったGemma 2の数値登録では、転記の依頼と項目が明確なときだけ原文の先頭の `+`、`-`、`−` を生成の制約にする。数字を固定せず、符号も出力トークン数に含める。学習前後に同じ制約を使う。HTMLでは表を一つ貼り、行見出しと列名を指定する。例として「Westの前年同期比の欄をそのまま写して」。曖昧なときは補足を見送り、通常の生成に戻る。自動で「不明」になる保証はない。
+
+**English**　For the keyed mixture on the qualified Gemma runtime, [Rust](../crates/studio-core/src/knowledge/prompts/verbatim.rs) checks for literal copy intent and one matching field. The [worker](../crates/studio-core/src/knowledge_worker.py) can begin decoding with one sign token from that literal. It must round-trip exactly. The token counts toward the response cap. No digit can be fixed by this rule. The same constraint applies to base and adapter, and `signPrefixes` in the worker provenance identifies the requested signs. This is a property of the inference pipeline. The trained weights alone do not enforce it.
+
+Paste one complete XML-compatible HTML table followed by the question within the existing 512-token input budget. Use one `thead` row with a stub and 2–16 named columns, one `tbody` with named rows and plain numeric cells. Caption and footer are outside the lookup. Merged body cells, duplicate matches and unsupported markup receive no copy hint. The parser supports a limited vocabulary for quarter-over-quarter and year-over-year labels. Questions, annotations, model checks and the exact output remain visible in the experiment. For long supported requests, only an identical token prefix can be reused within the same model and evaluation phase.
+
+**简体中文**　[符号验证](evaluation/knowledge-signs-20261229.md)中的 Gemma 2 数字编辑仅在抄录意图明确、目标唯一时，才用原文中的 `+`、`-` 或 `−` 约束首个词元。符号计入输出长度，数字由模型生成。原模型和适配器采用相同约束。可粘贴一张结构完整、符合 XML 语法的 HTML 表格，在问题中指定行和列，例如「请原样抄写 West 同比数据」。遇到歧义时跳过提示，常规生成仍可能作答。
