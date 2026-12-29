@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { metricRuns, metrics } from "./knowledge-metrics.mjs";
 import { fiscalRuns, fiscalSources } from "./knowledge-fiscal.mjs";
 import { periodRuns, periodSources, onsTable } from "./knowledge-periods.mjs";
 import { unseenRuns } from "./knowledge-unseen.mjs";
@@ -34,6 +35,10 @@ const fiscal = process.argv.includes("--fiscal")
   ? process.argv[process.argv.indexOf("--fiscal") + 1]
   : null;
 assert(!fiscal || (periods && !full));
+const metric = process.argv.includes("--metrics")
+  ? process.argv[process.argv.indexOf("--metrics") + 1]
+  : null;
+assert(!metric || (fiscal && Object.hasOwn(metrics, metric)));
 assert(!full || periods);
 assert(!periods || (signs && !process.argv.includes("--unseen")));
 const ons = periods
@@ -193,19 +198,23 @@ try {
   if (signs) results.sources = signSources;
   if (periods) results.sources = periodSources;
   if (fiscal) results.sources = fiscalSources;
-  const benchmark = fiscal
-    ? (a, b) => fiscalRuns(a, b, table, ons, fiscal)
-    : periods
-      ? (a, b) => periodRuns(a, b, table, ons, full)
-      : signs
-        ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
-        : measurements
-          ? measurementRuns
-          : mixtures
-            ? mixtureRuns
-            : units
-              ? unitRuns
-              : null;
+  if (metric)
+    results.sources = { url: metrics[metric].url, sha: metrics[metric].sha };
+  const benchmark = metric
+    ? (a, b) => metricRuns(a, b, table, ons, fiscal, metric)
+    : fiscal
+      ? (a, b) => fiscalRuns(a, b, table, ons, fiscal)
+      : periods
+        ? (a, b) => periodRuns(a, b, table, ons, full)
+        : signs
+          ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
+          : measurements
+            ? measurementRuns
+            : mixtures
+              ? mixtureRuns
+              : units
+                ? unitRuns
+                : null;
   for (const [name, draft] of benchmark
     ? benchmark(d, domain)
     : selection
