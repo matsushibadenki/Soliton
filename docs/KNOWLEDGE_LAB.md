@@ -188,3 +188,15 @@ node scripts/knowledge-rubric-ui.mjs --isolated --api http://127.0.0.1:8081
 ```
 
 The real test's successful execution can produce a **rejected** candidate: the purpose is to verify assessment, source integrity and retention gating, not force training to pass. The fixture script cancels only its own active experiment on failure/Ctrl-C. The browser test refuses ordinary/nonmatching QA state, uses a temporary legacy visual fixture and restores its draft/settings. Its JSON downloads remain local.
+
+### Conversions and signed fields
+
+**日本語**　[三言語の検証](evaluation/knowledge-measurements-20261229.md)で使った2層・30回の混合学習では、学習強度1.25を維持し、保存時の強度を0.4に固定する。短い換算質問には換算元と換算先、または標準単位の使用を補う。符号付きの値をそのまま転記する場合は、区切り付きの行にある項目名が一意のときだけ、その値を原文どおり再掲する。符号や末尾のゼロも採点対象となる。
+
+**English**　For the two-layer mixture at 30 steps and learning rate 0.0001, the worker records the optimizer's scale in `lora.trainingScale` (1.25) and writes the inference scale (0.4) to both `adapter_config.json` and `lora.scale`. Every question uses the same reloaded adapter. Keep the configuration with the weights. Eight-layer retries retain the training scale.
+
+- Short digits-only English, Japanese and Simplified Chinese requests can receive an equation with a blank for a fixed duration or calendar conversion. Metric prompts can receive a standard-unit instruction. Conversion factors and solutions stay out of the annotations. Some Chinese digits-only requests for a matched key receive a reminder to copy all digits.
+- For example, `Depth | Oak: 8.2 | Elm: -7.40. Copy Elm exactly. Number only.` can receive `Copy exactly: -7.40`. The supported copy instructions must name one exact column. A row accepts 2–8 distinct labels, a colon between each label and value, and pipes or semicolons between fields. Only whole numeric literals with an optional sign and optional decimal fraction qualify. An ambiguous row receives no hint. Inspect the actual model output for missing signs, changed minus characters and dropped digits.
+- The short Gemma decoder can propose tokens from a single value already present in the input. The model checks each position and resumes regular generation at a disagreement. The original output, token budget and stop checks determine the score.
+
+**简体中文**　[三语验证](evaluation/knowledge-measurements-20261229.md)所用的两层、30步混合训练保持训练强度1.25，保存的适配器统一使用0.4。简短换算问题会补充换算方向或标准单位提示，不提供系数和答案。逐字抄录时，只有分隔行中的列名唯一且明确匹配，才会复述原文数值。模型逐个验证候选词元，评分保留正负号、小数末尾的零以及减号的字符差异。
