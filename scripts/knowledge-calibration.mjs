@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { unseenRuns } from "./knowledge-unseen.mjs";
 import { signRuns, signSources, publisherTable } from "./knowledge-signs.mjs";
 import { measurementRuns, sources } from "./knowledge-measurements.mjs";
 import { mixtureRuns } from "./knowledge-mixtures.mjs";
@@ -25,6 +26,11 @@ const selection = process.argv.includes("--select-recipes");
 const units = process.argv.includes("--compare-units");
 const mixtures = process.argv.includes("--compare-mixtures");
 const signs = process.argv.includes("--compare-signs");
+const unseen = process.argv.includes("--unseen");
+assert(
+  !unseen || signs,
+  "--unseen requires --compare-signs and the source HTML",
+);
 const table = signs
   ? publisherTable(process.argv[process.argv.indexOf("--compare-signs") + 1])
   : null;
@@ -167,7 +173,7 @@ try {
   if (measurements) results.sources = sources;
   if (signs) results.sources = signSources;
   const benchmark = signs
-    ? (a, b) => signRuns(a, b, table)
+    ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
     : measurements
       ? measurementRuns
       : mixtures
