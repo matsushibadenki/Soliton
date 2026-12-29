@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { periodRuns, periodSources, onsTable } from "./knowledge-periods.mjs";
 import { unseenRuns } from "./knowledge-unseen.mjs";
 import { signRuns, signSources, publisherTable } from "./knowledge-signs.mjs";
 import { measurementRuns, sources } from "./knowledge-measurements.mjs";
@@ -9,7 +10,7 @@ import { comparisons, checkGate } from "./knowledge-splits.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -26,6 +27,13 @@ const selection = process.argv.includes("--select-recipes");
 const units = process.argv.includes("--compare-units");
 const mixtures = process.argv.includes("--compare-mixtures");
 const signs = process.argv.includes("--compare-signs");
+const periods = process.argv.includes("--ons");
+const full = process.argv.includes("--full-table");
+assert(!full || periods);
+assert(!periods || (signs && !process.argv.includes("--unseen")));
+const ons = periods
+  ? onsTable(process.argv[process.argv.indexOf("--ons") + 1])
+  : null;
 const unseen = process.argv.includes("--unseen");
 assert(
   !unseen || signs,
@@ -172,15 +180,18 @@ try {
   let reference;
   if (measurements) results.sources = sources;
   if (signs) results.sources = signSources;
-  const benchmark = signs
-    ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
-    : measurements
-      ? measurementRuns
-      : mixtures
-        ? mixtureRuns
-        : units
-          ? unitRuns
-          : null;
+  if (periods) results.sources = periodSources;
+  const benchmark = periods
+    ? (a, b) => periodRuns(a, b, table, ons, full)
+    : signs
+      ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
+      : measurements
+        ? measurementRuns
+        : mixtures
+          ? mixtureRuns
+          : units
+            ? unitRuns
+            : null;
   for (const [name, draft] of benchmark
     ? benchmark(d, domain)
     : selection
@@ -238,6 +249,16 @@ try {
         assert.equal(e.provenance?.sourceSha256, results.source, e.error);
         const report = auditUnits(e);
         results[name] = { ...report, jobMs: Date.now() - started };
+        if (periods) {
+          results[name].inputTokens = e.provenance.tokenCounts.evaluation;
+          results[name].compact = e.provenance.promptContext.compact ?? null;
+          if (name === "locker-en" && process.argv.includes("--save-replay"))
+            await cp(join(e.directory, "adapter"), output + ".adapter", {
+              recursive: true,
+              errorOnExist: true,
+              force: false,
+            });
+        }
         if (measurements || signs) {
           results[name].trainingScale =
             e.provenance.lora.trainingScale ?? report.scale;
