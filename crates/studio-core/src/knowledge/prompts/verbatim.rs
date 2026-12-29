@@ -432,6 +432,19 @@ pub(super) enum Decision {
     Ambiguous,
 }
 
+// Unit symbols are case-sensitive. Preserve the original spelling through
+// label matching, including scale prefixes (mW and MW differ by 10^9).
+fn compatible_units<'a>(mut units: impl Iterator<Item = &'a str>) -> bool {
+    let Some(first) = units.next() else {
+        return false;
+    };
+    let missing = matches!(
+        normalized(first).as_str(),
+        "" | "-" | "–" | "—" | "…" | ".." | "..." | "n/a" | "na" | "unknown" | "不明" | "未知"
+    );
+    !missing && units.all(|other| first.split_whitespace().eq(other.split_whitespace()))
+}
+
 fn periods(axis: &[String], stub: &str) -> Option<Vec<Option<Calendar>>> {
     let parsed: Vec<_> = axis.iter().map(|s| Calendar::header(s, stub)).collect();
     if parsed.iter().all(Option::is_none) {
@@ -537,6 +550,7 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
             )
     };
     let mut sectioned = false;
+    let mut row_units = None;
     if unit_header(&header) {
         let mut groups = vec![(header, Vec::new())];
         let mut metrics = Vec::new();
@@ -570,21 +584,13 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
             Operation::parse(&intent)?;
             return Some(Decision::Ambiguous);
         }
-        if matched.len() > 1 {
-            let mut units = values
-                .iter()
-                .filter(|r| mentions(&request, &normalized(&r[0])))
-                .map(|r| normalized(&r[1]));
-            if let Some(first) = units.next() {
-                if units.any(|u| u != first) {
-                    return Some(Decision::Ambiguous);
-                }
-            }
-        }
         header.remove(1);
-        for row in &mut values {
-            row.remove(1);
-        }
+        row_units = Some(
+            values
+                .iter_mut()
+                .map(|row| row.remove(1))
+                .collect::<Vec<_>>(),
+        );
     }
     let labels = header[1..]
         .iter()
@@ -671,6 +677,15 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     else {
         return Some(Decision::Ambiguous);
     };
+    // Only compare the actual operands. A shorter unselected label such
+    // as "Power" inside "Peak Power" must not contribute its unit.
+    if !transposed && indices.len() > 1 {
+        if let Some(units) = row_units {
+            if !compatible_units(indices.iter().map(|&i| units[i].as_str())) {
+                return Some(Decision::Ambiguous);
+            }
+        }
+    }
     let mut matches = Vec::new();
     for i in indices {
         if axis.iter().filter(|s| *s == &axis[i]).count() != 1 {
@@ -712,6 +727,61 @@ mod tests {
     const FLAT: &str = "<table><colgroup><col/></colgroup><tr><th>Region</th><th>2030 Q1</th><th>2030 Q2</th><th>2030</th></tr><tr><th>West</th><td>−0.20</td><td>+0.30</td><td>0.1</td></tr><tr><th>East</th><td>2</td><td>1</td><td>3</td></tr></table>";
 
     const MIXED: &str = "<table><tbody><tr><th>Period</th><th>Blue</th><th>Red</th></tr><tr><td>FY2031</td><td><strong>−1.50</strong></td><td>3</td></tr><tr><td>CY 2031</td><td>+2.50</td><td>1,200</td></tr><tr><td>FY 2031–32</td><td>1</td><td>0.01</td></tr></tbody></table>";
+
+    #[test]
+    fn units_apply_to_bound_operands_and_retain_case() {
+        let table = |a: &str, b: &str| {
+            format!(
+                "<table><tr><th>Item</th><th>Unit</th><th>2032</th></tr>
+          <tr><th>Power</th><td>kW</td><td>9</td></tr>
+          <tr><th>Peak Power</th><td>{a}</td><td>12</td></tr>
+          <tr><th>Base</th><td>{b}</td><td>6</td></tr></table>"
+            )
+        };
+        for q in [
+            "Sum of Peak Power and Base for CY2032.",
+            "2032暦年のPeak PowerとBaseの平均値を計算。",
+            "计算2032自然年Peak Power与Base的差的绝对值。",
+        ] {
+            for (a, b) in [
+                ("MW", "mW"),
+                ("kg", "g"),
+                ("", ""),
+                ("—", "—"),
+                ("N/A", "N/A"),
+            ] {
+                assert!(
+                    matches!(
+                        table_decision(&format!("{} {q}", table(a, b))),
+                        Some(Decision::Ambiguous)
+                    ),
+                    "{a} {b} {q}"
+                );
+            }
+            assert!(
+                matches!(
+                    table_decision(&format!("{} {q}", table("MW", "MW"))),
+                    Some(Decision::Computed(_))
+                ),
+                "{q}"
+            );
+        }
+        // No overlapping label here. Lowercasing used to permit 9 MW + 6 mW.
+        for unit in ["mW", "mw"] {
+            let t = table("MW", unit).replace("kW", "MW");
+            assert!(matches!(
+                table_decision(&format!("{t} Sum of Power and Base for CY2032.")),
+                Some(Decision::Ambiguous)
+            ));
+        }
+        let source = table("mW", "MW");
+        assert_eq!(
+            html_copy(&format!("{source} Copy Peak Power for CY2032."))
+                .unwrap()
+                .value,
+            "12"
+        );
+    }
 
     #[test]
     fn repeated_headers_bind_dates_local_to_each_section() {
