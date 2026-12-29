@@ -23,13 +23,64 @@ fn normalized(s: &str) -> String {
         .to_ascii_lowercase()
 }
 
-fn mentions(request: &str, label: &str) -> bool {
+fn label_positions<'a>(request: &'a str, label: &'a str) -> impl Iterator<Item = usize> + 'a {
     let word = |c: char| c.is_ascii_alphanumeric() || matches!(c, '_' | '-');
-    !label.is_empty()
-        && request.match_indices(label).any(|(i, _)| {
-            !(label.starts_with(word) && request[..i].ends_with(word)
-                || label.ends_with(word) && request[i + label.len()..].starts_with(word))
-        })
+    request.match_indices(label).filter_map(move |(i, _)| {
+        (!label.is_empty()
+            && !(label.starts_with(word) && request[..i].ends_with(word)
+                || label.ends_with(word) && request[i + label.len()..].starts_with(word)))
+        .then_some(i)
+    })
+}
+
+fn mentions(request: &str, label: &str) -> bool {
+    label_positions(request, label).next().is_some()
+}
+
+// Bind complete metric names before interpreting the surrounding verbs.
+// Keep offsets stable so that a substring such as "Total" in "Total cost"
+// cannot select two rows. Never mask a separate negation or calculation.
+fn bind_metrics(axis: &[String], request: &str) -> (String, Vec<usize>) {
+    let mut residual = request.to_owned();
+    let mut bound = vec![];
+    let mut order: Vec<_> = (0..axis.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(axis[i].len()));
+    let operator = |s: &str| {
+        matches!(
+            s,
+            "average"
+                | "total"
+                | "sum"
+                | "mean"
+                | "平均"
+                | "平均值"
+                | "平均値"
+                | "合計"
+                | "合计"
+                | "总计"
+                | "总和"
+        )
+    };
+    let operands = axis
+        .iter()
+        .filter(|s| !operator(s) && mentions(request, s))
+        .count();
+    for i in order {
+        let label = &axis[i];
+        if operator(label) && operands >= 2 {
+            continue;
+        }
+        let positions: Vec<_> = label_positions(&residual, label).collect();
+        if positions.is_empty() {
+            continue;
+        }
+        bound.push(i);
+        let mask = "#".repeat(label.len());
+        for start in positions {
+            residual.replace_range(start..start + label.len(), &mask);
+        }
+    }
+    (residual, bound)
 }
 
 fn transcription(request: &str) -> bool {
@@ -254,7 +305,8 @@ fn column(labels: &[String], request: &str) -> Option<usize> {
     {
         return None;
     }
-    let col = unique((0..labels.len()).filter(|&i| mentions(request, &labels[i])))?;
+    let (_, indices) = bind_metrics(labels, request);
+    let col = unique(indices)?;
     // Permit digits in a named column but no additional amounts.
     (!request
         .replace(&labels[col], "")
@@ -283,9 +335,6 @@ pub(super) fn column_copy(prompt: &str) -> Option<Evidence> {
         .split_once('。')
         .or_else(|| prompt.split_once(". "))?;
     let request = normalized(request);
-    if !transcription(&request) {
-        return None;
-    }
     let mut labels = Vec::new();
     let mut values = Vec::new();
     for (i, field) in row.split(['|', ';', '；']).enumerate() {
@@ -298,6 +347,10 @@ pub(super) fn column_copy(prompt: &str) -> Option<Evidence> {
         }
         labels.push(normalized(label));
         values.push(value.trim());
+    }
+    let (intent, _) = bind_metrics(&labels, &request);
+    if !transcription(&intent) {
+        return None;
     }
     let col = column(&labels, &request)?;
     Some(Evidence {
@@ -320,17 +373,26 @@ fn cells(row: Node<'_, '_>, header: bool) -> Option<Vec<String>> {
                 .any(|&k| cell.attribute(k).is_some_and(|v| v != "1"))
             || cell.descendants().skip(1).any(|n| {
                 !n.is_text()
-                    && !["strong", "span", "b", "em"]
-                        .iter()
-                        .any(|&tag| n.has_tag_name(tag))
+                    && ![
+                        "strong", "span", "b", "em", "abbr", "br", "p", "i", "div", "a",
+                    ]
+                    .iter()
+                    .any(|&tag| n.has_tag_name(tag))
             })
         {
             return None;
         }
         let text = cell
             .descendants()
-            .filter(Node::is_text)
-            .filter_map(|n| n.text())
+            .filter_map(|n| {
+                if n.has_tag_name("br") {
+                    Some(" ")
+                } else if n.is_text() {
+                    n.text()
+                } else {
+                    None
+                }
+            })
             .collect::<String>();
         out.push(text.trim().to_owned());
     }
@@ -361,18 +423,12 @@ pub(super) enum Decision {
     Ambiguous,
 }
 
-fn select_period(axis: &[String], stub: &str, request: &str) -> Option<Option<usize>> {
+fn periods(axis: &[String], stub: &str) -> Option<Vec<Option<Calendar>>> {
     let parsed: Vec<_> = axis.iter().map(|s| Calendar::header(s, stub)).collect();
     if parsed.iter().all(Option::is_none) {
         return None;
     }
-    if parsed.iter().any(Option::is_none) {
-        return Some(None);
-    }
-    let mixed = parsed.iter().flatten().any(Calendar::fiscal)
-        && parsed.iter().flatten().any(|p| !p.fiscal());
-    let target = Calendar::request(request, mixed);
-    Some(target.and_then(|t| unique((0..axis.len()).filter(|&i| parsed[i].as_ref() == Some(&t)))))
+    Some(parsed)
 }
 
 pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
@@ -380,11 +436,15 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
         return None;
     }
     let (source, request) = prompt.trim().split_once("</table>")?;
-    let (op, request) = Operation::parse(&normalized(request))?;
+    let request = normalized(request);
+    if request.len() > 320 || request.contains(['<', '>']) {
+        return None;
+    }
     let html = format!("{source}</table>")
         .replace("&nbsp;", "&#160;")
         .replace("&minus;", "&#8722;")
-        .replace("&ndash;", "&#8211;");
+        .replace("&ndash;", "&#8211;")
+        .replace("<br>", "<br/>");
     let doc = Document::parse(&html).ok()?;
     let table = doc.root_element();
     if !table.has_tag_name("table")
@@ -437,28 +497,27 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     let mut values = Vec::new();
     for row in rows {
         let fields = cells(row, false)?;
-        if fields.len() != header.len()
-            || fields[0].is_empty()
-            || !fields[1..]
-                .iter()
-                .all(|v| numeric_cell(v) || matches!(v.as_str(), "" | "—" | ".." | "N/A"))
-        {
+        if fields.len() != header.len() || fields[0].is_empty() {
             return None;
         }
         names.push(normalized(&fields[0]));
         values.push(fields);
     }
+    // Other fields may have text or units. Validate the selected cell(s)
+    // at extraction, without relaxing the rectangular shape constraints.
     let stub = normalized(&header[0]);
-    let cols = select_period(&labels, "", &request);
-    let rows = select_period(&names, &stub, &request);
+    let cols = periods(&labels, &stub);
+    let rows = periods(&names, &stub);
     let cell = |row: usize, col: usize| Evidence {
         address: format!("{} | {}", values[row][0], header[col + 1]),
         value: values[row][col + 1].clone(),
     };
-    let (axis, period, transposed) = match (cols, rows) {
+    let (axis, dates, transposed) = match (cols, rows) {
         (Some(p), None) => (&names, p, false),
         (None, Some(p)) => (&labels, p, true),
         (None, None) => {
+            let (intent, _) = bind_metrics(&labels, &request);
+            let (op, _) = Operation::parse(&intent)?;
             if op != Operation::Copy {
                 return None;
             }
@@ -473,15 +532,29 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
         }
         _ => return None,
     };
-    let Some(period) = period else {
-        return Some(Decision::Ambiguous);
-    };
-    let mut matches = Vec::new();
-    for (i, label) in axis.iter().enumerate() {
-        if mentions(&request, label) {
-            if axis[..i].contains(label) {
+    // Some year tables put the basis on the opposite axis from the year.
+    // An explicit FY/CY selection is mandatory in this layout.
+    if let Some(kinds) = axis
+        .iter()
+        .map(|s| Calendar::basis_label(s))
+        .collect::<Option<Vec<_>>>()
+    {
+        if kinds.contains(&true) && kinds.contains(&false) {
+            let (op, residual) = Operation::parse(&request)?;
+            let Some(target) = Calendar::request(&residual, true) else {
                 return Some(Decision::Ambiguous);
-            }
+            };
+            let Some(year) = target.year_only() else {
+                return Some(Decision::Ambiguous);
+            };
+            let period = unique(
+                (0..dates.len())
+                    .filter(|&i| dates[i].as_ref().and_then(Calendar::year_only) == Some(year)),
+            );
+            let metric = unique((0..kinds.len()).filter(|&i| kinds[i] == target.fiscal()));
+            let (Some(period), Some(i)) = (period, metric) else {
+                return Some(Decision::Ambiguous);
+            };
             let e = if transposed {
                 cell(period, i)
             } else {
@@ -490,14 +563,47 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
             if !numeric_cell(&e.value) {
                 return Some(Decision::Ambiguous);
             }
-            matches.push(e);
+            return Some(resolve(op, vec![e]));
         }
     }
-    Some(match op.resolve(matches) {
+    let (intent, indices) = bind_metrics(axis, &request);
+    let (op, residual) = Operation::parse(&intent)?;
+    if dates.iter().any(Option::is_none) {
+        return Some(Decision::Ambiguous);
+    }
+    let mixed =
+        dates.iter().flatten().any(Calendar::fiscal) && dates.iter().flatten().any(|p| !p.fiscal());
+    let Some(target) = Calendar::request(&residual, mixed) else {
+        return Some(Decision::Ambiguous);
+    };
+    let Some(period) = unique((0..dates.len()).filter(|&i| dates[i].as_ref() == Some(&target)))
+    else {
+        return Some(Decision::Ambiguous);
+    };
+    let mut matches = Vec::new();
+    for i in indices {
+        if axis.iter().filter(|s| *s == &axis[i]).count() != 1 {
+            return Some(Decision::Ambiguous);
+        }
+        let e = if transposed {
+            cell(period, i)
+        } else {
+            cell(i, period)
+        };
+        if !numeric_cell(&e.value) {
+            return Some(Decision::Ambiguous);
+        }
+        matches.push(e);
+    }
+    Some(resolve(op, matches))
+}
+
+fn resolve(op: Operation, matches: Vec<Evidence>) -> Decision {
+    match op.resolve(matches) {
         Some(e) if op == Operation::Copy => Decision::Literal(e),
         Some(e) => Decision::Computed(e),
         None => Decision::Ambiguous,
-    })
+    }
 }
 
 #[cfg(test)]
@@ -515,6 +621,79 @@ mod tests {
     const FLAT: &str = "<table><colgroup><col/></colgroup><tr><th>Region</th><th>2030 Q1</th><th>2030 Q2</th><th>2030</th></tr><tr><th>West</th><td>−0.20</td><td>+0.30</td><td>0.1</td></tr><tr><th>East</th><td>2</td><td>1</td><td>3</td></tr></table>";
 
     const MIXED: &str = "<table><tbody><tr><th>Period</th><th>Blue</th><th>Red</th></tr><tr><td>FY2031</td><td><strong>−1.50</strong></td><td>3</td></tr><tr><td>CY 2031</td><td>+2.50</td><td>1,200</td></tr><tr><td>FY 2031–32</td><td>1</td><td>0.01</td></tr></tbody></table>";
+
+    #[test]
+    fn period_and_basis_can_be_on_separate_axes() {
+        let t="<table><tr><th>Year</th><th>Fiscal year</th><th>Calendar year</th></tr><tr><th>2033</th><td>1</td><td>7</td></tr></table>";
+        for (q, v) in [
+            ("Copy CY2033.", "7"),
+            ("2033年度を転記。", "1"),
+            ("请抄录2033自然年的值。", "7"),
+        ] {
+            assert_eq!(html_copy(&format!("{t} {q}")).unwrap().value, v);
+        }
+        assert!(matches!(
+            table_decision(&format!("{t} Copy 2033.")),
+            Some(Decision::Ambiguous)
+        ));
+    }
+
+    #[test]
+    fn distinguish_reported_metrics_from_two_operand_operations() {
+        let t="<table><tr><th>Metric</th><th>2032 (FY)</th><th>CY<br>2032</th></tr><tr><th>Quarterly average of Payments</th><td>621</td><td>63</td></tr><tr><th>Total</th><td>17</td><td>11</td></tr><tr><th>Average</th><td>11</td><td>5</td></tr><tr><th>North</th><td>1</td><td>3.1</td></tr><tr><th>South</th><td>−1.1</td><td>4</td></tr></table>";
+        for (q, v) in [
+            ("Copy Quarterly average of Payments for FY2032.", "621"),
+            ("2032暦年のTotalをそのまま転記。", "11"),
+            ("请照录2032财年的Average。", "11"),
+        ] {
+            assert_eq!(html_copy(&format!("{t} {q}")).unwrap().value, v);
+        }
+        for (q, v) in [
+            (
+                "Calculate the average of North and South in FY2032.",
+                "-0.05",
+            ),
+            ("暦年2032年のNorthとSouthの合計を計算して。", "7.1"),
+            ("计算2032自然年North与South的平均值。", "3.55"),
+            ("Double Quarterly average of Payments in CY2032.", "126"),
+            ("Compute the total of North and South for FY2032.", "-0.1"),
+        ] {
+            let Some(Decision::Computed(e)) = table_decision(&format!("{t} {q}")) else {
+                panic!("{q}")
+            };
+            assert_eq!(e.value, v);
+        }
+        for q in [
+            "Copy Total and Average for CY2032.",
+            "Copy Average for 2032.",
+            "Do not copy Total for FY2032.",
+            "Copy North and South for CY2032.",
+        ] {
+            assert!(html_copy(&format!("{t} {q}")).is_none(), "{q}");
+        }
+        assert_eq!(
+            column_copy("Total: 3 | Total charges: 4. Copy Total charges exactly.")
+                .unwrap()
+                .value,
+            "4"
+        );
+        assert!(
+            column_copy("Total: 3 | Total charges: 4. Copy Total and Total charges.").is_none()
+        );
+        for (name, q) in [
+            ("平均値", "平均値を転記。"),
+            ("合計", "合計の値を転記。"),
+            ("平均数", "请抄录平均数。"),
+            ("总计", "请抄录总计。"),
+        ] {
+            assert_eq!(
+                column_copy(&format!("{name}: −3.00 | x: 6。{q}"))
+                    .unwrap()
+                    .value,
+                "−3.00"
+            );
+        }
+    }
 
     #[test]
     fn fiscal_calendar_and_ranges_require_one_explicit_period() {

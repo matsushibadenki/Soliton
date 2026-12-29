@@ -8,6 +8,7 @@ pub(super) enum Operation {
     Double,
     Half,
     Sum,
+    Mean,
     Gap,
 }
 
@@ -58,7 +59,23 @@ impl Operation {
             ),
             (
                 Self::Sum,
-                &["sum of", "sum", "合計", "总和", "求和", "之和"][..],
+                &[
+                    "sum of", "sum", "total of", "total", "合計", "总和", "求和", "之和", "合计",
+                    "总计",
+                ][..],
+            ),
+            (
+                Self::Mean,
+                &[
+                    "average of",
+                    "average",
+                    "mean of",
+                    "mean",
+                    "平均値",
+                    "平均值",
+                    "平均数",
+                    "平均",
+                ][..],
             ),
             (
                 Self::Gap,
@@ -102,7 +119,7 @@ impl Operation {
     }
 
     pub(super) fn resolve(self, mut cells: Vec<Evidence>) -> Option<Evidence> {
-        let binary = matches!(self, Self::Sum | Self::Gap);
+        let binary = matches!(self, Self::Sum | Self::Gap | Self::Mean);
         if cells.len() != if binary { 2 } else { 1 } {
             return None;
         }
@@ -123,6 +140,7 @@ impl Operation {
             Self::Double => (x.checked_mul(2)?, scale, "×"),
             Self::Half => (x.checked_mul(5)?, scale + 1, "÷"),
             Self::Sum => (x.checked_add(y)?, scale, "+"),
+            Self::Mean => (x.checked_add(y)?.checked_mul(5)?, scale + 1, "mean of"),
             Self::Gap => (x.checked_sub(y)?.checked_abs()?, scale, "absolute gap"),
             Self::Copy => unreachable!(),
         };

@@ -86,6 +86,15 @@ fn consume(text: &mut String, terms: &[&str]) -> Option<bool> {
 }
 
 fn strip_basis(text: &mut String) -> Option<Option<bool>> {
+    for (term, alias) in [
+        ("fiscal year (fy)", "fy"),
+        ("financial year (fy)", "fy"),
+        ("calendar year (cy)", "cy"),
+    ] {
+        if text.contains(term) {
+            *text = text.replace(term, alias);
+        }
+    }
     let mut kind = None;
     for (fiscal, terms) in [
         (
@@ -150,6 +159,16 @@ fn separate_codes(text: &str) -> String {
 }
 
 impl Calendar {
+    pub(super) fn year_only(&self) -> Option<i32> {
+        (!self.range && self.quarter.is_none()).then_some(self.year)
+    }
+
+    pub(super) fn basis_label(label: &str) -> Option<bool> {
+        let mut rest = label.to_owned();
+        let fiscal = strip_basis(&mut rest)??;
+        rest.trim().is_empty().then_some(fiscal)
+    }
+
     pub(super) fn fiscal(&self) -> bool {
         self.fiscal
     }
@@ -157,6 +176,7 @@ impl Calendar {
         let mut rest = separate_codes(label);
         let (y, range) = date(&mut rest)?;
         let explicit = strip_basis(&mut rest)?;
+        rest = rest.replace(['(', ')'], " ");
         let implied = match stub {
             "fiscal year" | "financial year" | "fy" | "年度" | "会計年度" | "财年" | "财政年度" => {
                 Some(true)
