@@ -42,12 +42,19 @@ if (process.argv.length === 4 && process.argv[2] === "--development") {
   development(process.argv[3]);
   process.exit(0);
 }
-assert.equal(process.argv.length, 4, "Pass before.json and after.json");
-const [before, after] = process.argv
+assert(
+  [4, 5].includes(process.argv.length),
+  "Pass before.json after.json [mixture-only.json]",
+);
+const [before, after, intermediate] = process.argv
   .slice(2)
   .map((path) => JSON.parse(readFileSync(path, "utf8")));
 assert.equal(before.source, after.source);
 assert.deepEqual(before.versions, after.versions);
+if (intermediate) {
+  assert.equal(before.source, intermediate.source);
+  assert.deepEqual(before.versions, intermediate.versions);
+}
 const languages = ["en", "ja", "zh"];
 const groups = { regression: ["optics", "print"], transfer: ["rain", "venue"] };
 const tasks = Object.values(groups).flat();
@@ -74,12 +81,25 @@ for (const task of tasks)
       b.context.training,
       a.context.training.map((s) => s + "\nStored numeric value:"),
     );
-    assert.deepEqual(
-      b.context.evaluation,
-      a.context.evaluation.map((s, i) =>
-        i < 3 ? s + "\nStored numeric value:" : s,
-      ),
-    );
+    const mixed = intermediate?.[key];
+    if (intermediate) {
+      for (const field of [
+        "mixture",
+        "adapter",
+        "prompts",
+        "recipe",
+        "scale",
+        "learned",
+      ])
+        assert.deepEqual(mixed[field], b[field]);
+      assert.deepEqual(mixed.context.training, b.context.training);
+      assert.deepEqual(
+        mixed.context.evaluation,
+        a.context.evaluation.map((s, i) =>
+          i < 3 ? s + "\nStored numeric value:" : s,
+        ),
+      );
+    }
     for (const job of [a, b]) {
       assert.equal(job.rows.length, regression ? 10 : 9);
       assert.equal(
@@ -103,10 +123,38 @@ for (const task of tasks)
       const explicit = regression ? i === 8 : i >= 3 && i <= 6;
       const control = i >= 3;
       assert.equal(prior.kind === "locality", control);
+      const suffix = b.context.evaluation[i];
       if (explicit) assert(a.prompts[i].includes(prior.expected));
+      if (explicit && suffix?.startsWith("Input numbers: ")) {
+        const source = a.prompts[i].split(/[。.]/)[0];
+        const values = source.match(/(?<![a-zA-Z0-9])[0-9]+/g);
+        assert.equal(
+          suffix,
+          "Input numbers: " +
+            values.join(", ") +
+            "\nCopy the requested value from the input.",
+        );
+      } else {
+        assert.equal(
+          suffix,
+          control
+            ? a.context.evaluation[i]
+            : a.context.evaluation[i] + "\nStored numeric value:",
+        );
+        if (mixed) {
+          assert.equal(mixed.rows[i].answer, current.answer);
+          assert.equal(mixed.rows[i].base, current.base);
+        }
+      }
       if (control) {
         assert.notEqual(prior.expected, a.learned);
-        assert.equal(prior.base, current.base, "Control inputs changed");
+        if (suffix === a.context.evaluation[i])
+          assert.equal(
+            prior.base,
+            current.base,
+            "Unchanged control response differed",
+          );
+        if (mixed) assert.equal(prior.base, mixed.rows[i].base);
       }
       for (const [arm, job, r] of [
         ["before", a, prior],
@@ -121,6 +169,7 @@ for (const task of tasks)
           explicit,
           control,
           ok: r.passed,
+          baseOk: r.basePassed,
           ms: r.ms,
           peak: job.peak,
           lost: control && r.basePassed && !r.passed,
@@ -151,6 +200,7 @@ function summary(rows) {
     edited: ratio(rows.filter((r) => !r.control)),
     copied: ratio(controls, "copy"),
     explicit: ratio(explicit),
+    explicitBase: ratio(explicit, "baseOk"),
     overwritten: ratio(explicit, "copy"),
     anchorCopies: count(controls, "anchor"),
     lost: count(controls, "lost"),

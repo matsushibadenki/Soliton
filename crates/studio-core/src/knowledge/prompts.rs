@@ -3,15 +3,19 @@
 use super::Draft;
 use serde_json::{json, Value};
 
-fn identifier(prompt: &str) -> Option<&str> {
-    let mut ids = prompt
+fn identifiers(prompt: &str) -> impl Iterator<Item = &str> {
+    prompt
         .split(|c: char| !(c.is_ascii_alphanumeric() || "_-".contains(c)))
         .filter(|word| {
             let letters = word.bytes().take_while(u8::is_ascii_uppercase).count();
             (1..=8).contains(&letters)
                 && (1..=8).contains(&(word.len() - letters))
                 && word[letters..].bytes().all(|c| c.is_ascii_digit())
-        });
+        })
+}
+
+fn identifier(prompt: &str) -> Option<&str> {
+    let mut ids = identifiers(prompt);
     let first = ids.next()?;
     ids.all(|id| id == first).then_some(first)
 }
@@ -159,21 +163,121 @@ fn conversion(prompt: &str) -> Option<String> {
     Some(format!("How many {target}s are in {amount}? Digits only."))
 }
 
+// For a short statement followed by a numeric lookup, surface every supplied
+// integer in source order. The model still has to select and generate the
+// value. Do not break decimals, signed values, dates or IDs into candidates.
+fn readback(prompt: &str) -> Option<String> {
+    if prompt.len() > 512 || prompt.contains(['\r', '\n']) {
+        return None;
+    }
+    let (source, request) = prompt.trim().split_once(['。', '.'])?;
+    if source.len() > 240
+        || source.contains(['?', '？', '何', '−', '+', '-', '/', ',', '，', '～', '〜'])
+        // A later amount or a reference to another ID makes a first-clause
+        // readback unsafe. Preserve the original question in that case.
+        || request.split(|c: char| !c.is_ascii_alphanumeric())
+            .any(|word| word.as_bytes().first().is_some_and(u8::is_ascii_digit))
+        || identifiers(request).any(|id| !identifiers(source).any(|known| known == id))
+    {
+        return None;
+    }
+    // A question followed solely by a formatting instruction (e.g. an
+    // arithmetic exercise) is not a statement followed by a lookup.
+    if [
+        "たす",
+        "足す",
+        "ひく",
+        "かける",
+        "割る",
+        "いくつ",
+        "ですか",
+        "等于几",
+        "加上",
+    ]
+    .iter()
+    .any(|s| source.contains(s))
+    {
+        return None;
+    }
+    let request = request
+        .trim()
+        .trim_end_matches(['.', '。'])
+        .to_ascii_lowercase();
+    if ![
+        "digits only",
+        "number only",
+        "as digits",
+        "数字のみ",
+        "数字だけ",
+        "数字だけで答えて",
+        "数字のみで答えてください",
+        "只写数字",
+        "只回答数字",
+        "仅回答数字",
+    ]
+    .iter()
+    .any(|s| request.len() > s.len() && request.ends_with(s))
+        || [
+            "convert",
+            "sum",
+            "total",
+            "minus",
+            "plus",
+            "difference",
+            "combined",
+            "換算",
+            "合計",
+            "差は",
+            "残り",
+            "合わせ",
+            "总共",
+            "合计",
+            "相差",
+            "还剩",
+            "换算",
+        ]
+        .iter()
+        .any(|s| request.contains(s))
+    {
+        return None;
+    }
+    let mut values = Vec::new();
+    for word in source.split(|c: char| !c.is_ascii_alphanumeric()) {
+        let n = word.bytes().take_while(u8::is_ascii_digit).count();
+        if n == 0 {
+            continue;
+        }
+        if n > 9
+            || !matches!(
+                &word[n..],
+                "" | "mm" | "cm" | "m" | "km" | "g" | "kg" | "ml" | "L" | "min" | "h"
+            )
+        {
+            return None;
+        }
+        values.push(&word[..n]);
+    }
+    if !(1..=4).contains(&values.len()) {
+        return None;
+    }
+    Some(format!(
+        "Input numbers: {}\nCopy the requested value from the input.",
+        values.join(", ")
+    ))
+}
+
 pub(super) fn annotations(d: &Draft) -> Option<Value> {
     if d.operation != "add" {
         return None;
     }
     let key = record_key(d);
-    let cue = if uses_mixture(d) {
-        "\nStored numeric value:"
-    } else {
-        ""
-    };
+    let mixed = uses_mixture(d);
+    let cue = if mixed { "\nStored numeric value:" } else { "" };
     let suffix = |prompt: &str| {
         if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
             return Some(format!("Record ID: {id}{cue}"));
         }
-        conversion(prompt)
+        conversion(prompt).or_else(|| if mixed { readback(prompt) } else { None })
     };
     let train: Vec<_> = d.training.iter().map(|r| suffix(&r.prompt)).collect();
     let eval: Vec<_> = d.evaluation.iter().map(|r| suffix(&r.prompt)).collect();
@@ -316,6 +420,43 @@ mod tests {
         d.operation = "add".into();
         d.training[0].response = "42".into();
         assert!(!uses_mixture(&d));
+    }
+
+    #[test]
+    fn readback_keeps_all_candidates_and_excludes_record_ids() {
+        for (q, expected) in [
+            ("K6 weighs 18 g. Give the weight as digits.", "18"),
+            ("別の部品は3袋で42個です。個数を数字だけで答えて。", "3, 42"),
+            ("另一条记录中有56箱。共有几箱？只写数字。", "56"),
+            ("ZX22の長さは56mmです。長さは何mmですか。数字のみ。", "56"),
+        ] {
+            assert_eq!(
+                readback(q),
+                Some(format!(
+                    "Input numbers: {expected}\nCopy the requested value from the input."
+                ))
+            );
+        }
+        for q in [
+            "7たす8はいくつですか。数字のみ。",
+            "2かける3。数字だけで答えてください。",
+            "What is 3 plus 4. Digits only.",
+            "2加3等于几。只写数字。",
+            "K9 is another item. Number only.",
+            "K9 carries 25 kg. What is the weight of K91? Number only.",
+            "K9 is 25 kg. K91 is 33 kg. Give the second weight. Digits only.",
+            "2 hours? Digits only.",
+            "1年は何か月ですか。数字だけ答えて。",
+            "1分钟有几秒？只写数字。",
+            "11.5 kg are listed. Digits only.",
+            "12 items. Explain the count.",
+            "There are 2 and 5. Give the sum. Digits only.",
+            "The reading was -35. Number only.",
+            "貨物は3箱です。数字だけで答えないで。",
+            "One box has 1,024 items. Number only.",
+        ] {
+            assert_eq!(readback(q), None, "{q}");
+        }
     }
 
     #[test]

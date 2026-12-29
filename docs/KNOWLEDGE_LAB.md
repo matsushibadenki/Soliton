@@ -74,6 +74,14 @@ The original draft remains intact. The local manifest and report identify the mi
 
 **简体中文**　在指定的 Gemma 2 2B 4-bit 配置中，如果2至6条训练样本使用同一明确编号和相同整数，自动选择或指定的手动配置会在匹配编号的问题后补充「已记录数值」提示。在验证过的运行环境下，30次更新中27次使用原始编辑样本，第10、20、30次从独立的数字抄录练习池中取样。原草稿保持不变。报告记录样本池与混合安排。请用不同编号、相似编号和多个数值测试无关记录，保留适配器仍需通过全部检查。
 
+### Reading values stated in the question
+
+**日本語**　上の数値編集で、短い説明の後に数字だけを求める質問が続く場合、冒頭の文にある整数候補を出現順に再掲する。例として「3袋で42個」では3と42の両方を渡す。元の文章も残す。識別子の数字は候補に含めない。計算、符号、小数、後続の別の値などを検出した場合はこの補足を見送る。値の選択と生成はモデルが行う。
+
+**English**　For these edits, a short statement followed by a request for digits may receive a second line listing up to four integers from the opening statement, in order. The original prompt stays intact. A leading letter in an alphanumeric ID keeps its digits out of the list. The parser skips recognized calculations, signed numbers, decimals, later amounts and mismatched reference IDs. Its supported wording and numeric formats are limited. The worker supplies the same evidence to both models and scores their raw answers. It never uses the expected answer to select a value. Check the actual suffix in the report, especially when several values compete.
+
+**简体中文**　对于上述数字编辑，若简短陈述后要求只答数字，系统会按原有顺序复述首句中的整数候选，最多四个。例如「3袋共42个」会保留3和42，编号中的数字不列为候选。识别到计算、符号、小数、后续其他数值或编号不符时，跳过此补充。保留原文，由模型选择数值并生成回答。
+
 ## Training preflight
 
 **日本語**　編集画面でモデルと Python を指定し、必要に応じてメモリ上限を入力して「学習前チェック」を押す。判定を選ぶと各工程の理由が分かる。「候補」はファイル構成と予算の一次判定。MLX-LM の動作や最終モデルの適用を保証しない。自動では利用可能メモリの20%と1 GiBの大きい方を残す。実行中は約0.5秒間隔で監視するため、瞬間的に上限を超えることがある。

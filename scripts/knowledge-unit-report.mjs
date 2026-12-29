@@ -49,6 +49,11 @@ for (const name of tasks) {
           suffix,
           /^How many [a-z]+ are in (one|two) [a-z]+\? Digits only\.$/,
         );
+      } else if (i === 8 && holdout.includes(name) && suffix) {
+        assert.match(
+          suffix,
+          /^Input numbers: [0-9]+\nCopy the requested value from the input\.$/,
+        );
       } else {
         assert(!suffix);
       }
