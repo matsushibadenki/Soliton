@@ -996,7 +996,12 @@ mod tests {
         assert!(bounded_prompt(&plain).is_err());
         assert!(bounded_prompt(&format!("<table>{plain}</table>")).is_err());
         assert!(bounded_prompt(&format!("<table>{plain}</table> Copy a field.")).is_ok());
-        assert!(bounded_prompt(&format!("<table>{}</table> Copy a field.", plain.repeat(8))).is_err());
+        let mut prompt = String::from("<table>表</table> 原文を転記。");
+        prompt.push_str(&"A".repeat(TABLE_BYTES - prompt.len()));
+        assert_eq!(prompt.len(), 65_536);
+        assert!(bounded_prompt(&prompt).is_ok());
+        prompt.push('A');
+        assert!(bounded_prompt(&prompt).is_err());
     }
 
     #[test]
