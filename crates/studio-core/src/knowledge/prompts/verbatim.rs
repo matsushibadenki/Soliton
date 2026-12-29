@@ -1,6 +1,7 @@
 //! Input-only extraction for literal transcriptions. Ambiguity disables both
 //! the copy hint and the sign constraint. No question metadata enters here.
 mod arithmetic;
+mod grouped;
 mod period;
 use arithmetic::Operation;
 use period::{Basis, Calendar};
@@ -448,11 +449,29 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     if request.len() > 320 || request.contains(['<', '>']) {
         return None;
     }
-    let html = format!("{source}</table>")
+    let mut html = format!("{source}</table>")
         .replace("&nbsp;", "&#160;")
         .replace("&minus;", "&#8722;")
         .replace("&ndash;", "&#8211;")
         .replace("<br>", "<br/>");
+    // Unclosed HTML column declarations are void elements. Keep them
+    // inside colgroup and let the XML parser validate all other markup.
+    if html.contains("<colgroup") {
+        let ends = html
+            .match_indices("<col")
+            .filter_map(|(i, _)| {
+                let rest = &html[i + 4..];
+                if !rest.starts_with(char::is_whitespace) && !rest.starts_with('>') {
+                    return None;
+                }
+                let end = i + 4 + rest.find('>')?;
+                (!html[..end].ends_with('/')).then_some(end)
+            })
+            .collect::<Vec<_>>();
+        for end in ends.into_iter().rev() {
+            html.insert(end, '/');
+        }
+    }
     let doc = Document::parse(&html).ok()?;
     let table = doc.root_element();
     if !table.has_tag_name("table")
@@ -477,8 +496,11 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
         (Some(head), Some(body)) if flat.is_empty() => {
             let mut headers = head.children().filter(Node::is_element);
             let first = headers.next()?;
-            if headers.next().is_some() {
-                return None;
+            if let Some(second) = headers.next() {
+                if headers.next().is_some() {
+                    return None;
+                }
+                return grouped::lookup(first, second, body, &request);
             }
             (
                 first,
