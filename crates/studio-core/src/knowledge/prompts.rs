@@ -334,6 +334,22 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
             } else {
                 ""
             };
+            // In short Chinese digits-only questions the key is already
+            // present. Keep the digit guard, especially on paraphrases.
+            if mixed
+                && prompt.chars().count() <= 64
+                && [
+                    "只写数字",
+                    "只用数字",
+                    "仅用数字",
+                    "仅回答数字",
+                    "只回答数字",
+                ]
+                .iter()
+                .any(|s| prompt.contains(s))
+            {
+                return Some(format!("Stored numeric value:{digits}"));
+            }
             return Some(format!("Record ID: {id}{cue}{digits}"));
         }
         conversion(prompt, mixed).or_else(|| if mixed { readback(prompt) } else { None })
@@ -628,10 +644,35 @@ mod tests {
         let plan = annotations(&d).unwrap();
         assert_eq!(
             plan["evaluation"][0],
-            "Record ID: RX4\nStored numeric value: Copy every digit."
+            "Stored numeric value: Copy every digit."
         );
         assert_eq!(plan["evaluation"][1], Value::Null);
         assert_eq!(plan["evaluation"][2], "Copy exactly: +8.0");
+    }
+
+    #[test]
+    fn short_numeric_questions_keep_the_key_in_the_input_once() {
+        let mut d = records();
+        d.layers = 2;
+        d.steps = 30;
+        d.evaluation[0].prompt = "RX4的容量是多少？只写数字。".into();
+        d.evaluation[1].prompt = "RX4和RX5的容量是多少？只写数字。".into();
+        d.evaluation[2].prompt = "RX4の容量は？数字のみ。".into();
+        d.evaluation[3].prompt = "RX4 capacity? Digits only.".into();
+        let plan = annotations(&d).unwrap();
+        assert_eq!(plan["evaluation"][0], "Stored numeric value:");
+        assert_eq!(plan["evaluation"][1], Value::Null);
+        for i in [2, 3] {
+            assert_eq!(
+                plan["evaluation"][i],
+                "Record ID: RX4\nStored numeric value:"
+            );
+        }
+        d.training[0].prompt = d.evaluation[0].prompt.clone();
+        assert_eq!(
+            annotations(&d).unwrap()["training"][0],
+            plan["evaluation"][0]
+        );
     }
 
     #[test]
