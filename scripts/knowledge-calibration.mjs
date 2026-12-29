@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { measurementRuns, sources } from "./knowledge-measurements.mjs";
 import { mixtureRuns } from "./knowledge-mixtures.mjs";
 import { unitRuns, auditUnits } from "./knowledge-units.mjs";
 import { auditSelection, selectionRuns } from "./knowledge-selection.mjs";
@@ -22,7 +23,11 @@ const split = process.argv.includes("--compare-splits");
 const selection = process.argv.includes("--select-recipes");
 const units = process.argv.includes("--compare-units");
 const mixtures = process.argv.includes("--compare-mixtures");
-assert([mixtures, units, selection, split, capped].filter(Boolean).length <= 1);
+const measurements = process.argv.includes("--compare-measurements");
+assert(
+  [measurements, mixtures, units, selection, split, capped].filter(Boolean)
+    .length <= 1,
+);
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
@@ -153,8 +158,16 @@ try {
     ),
   };
   let reference;
-  for (const [name, draft] of units || mixtures
-    ? (mixtures ? mixtureRuns : unitRuns)(d, domain)
+  if (measurements) results.sources = sources;
+  const benchmark = measurements
+    ? measurementRuns
+    : mixtures
+      ? mixtureRuns
+      : units
+        ? unitRuns
+        : null;
+  for (const [name, draft] of benchmark
+    ? benchmark(d, domain)
     : selection
       ? selectionRuns(d, domain)
       : split
@@ -206,11 +219,15 @@ try {
       if (state.busy) continue;
       const e = state.workspace.experiments[0];
       assert.equal(e.draft.training[0].prompt, draft.training[0].prompt);
-      if (units || mixtures) {
+      if (benchmark) {
         assert.equal(e.provenance?.sourceSha256, results.source, e.error);
         const report = auditUnits(e);
         results[name] = { ...report, jobMs: Date.now() - started };
-        if (mixtures) {
+        if (measurements) {
+          results[name].decode = e.provenance.decode ?? "stream";
+          results[name].tokens = e.results.map((r) => r.candidate.tokens);
+        }
+        if (mixtures || measurements) {
           results[name].mixture = e.provenance.mixture ?? null;
           results[name].prompts = draft.evaluation.map((c) => c.prompt);
         }
@@ -232,10 +249,7 @@ try {
           );
         }
         results[name] = { ...report, jobMs: Date.now() - started };
-        if (mixtures) {
-          results[name].mixture = e.provenance.mixture ?? null;
-          results[name].prompts = draft.evaluation.map((c) => c.prompt);
-        }
+
         console.log(
           name,
           report.status,
