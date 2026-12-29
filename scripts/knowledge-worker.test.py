@@ -135,6 +135,18 @@ class TemplateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             annotated_draft(raw, plan)
 
+    def test_single_field_retains_label_and_distinct_value_without_duplicate_digits(self):
+        plan = {"version": "numeric-context-v1", "training": [None],
+                "evaluation": ["Copy exactly: −20.0"],
+                "compact": {"training": [None], "evaluation": ["红: −20.0"]}}
+        def prompt():
+            return annotated_draft(data("abc"), plan)["evaluation"][0]["prompt"]
+        self.assertEqual(prompt(), "红: −20.0\nCopy exactly: −20.0")
+        plan["compact"]["singleFieldOnce"] = True
+        self.assertEqual(prompt(), "红\nCopy exactly: −20.0")
+        plan["compact"]["evaluation"] = ["红 | 2031: −20.0"]
+        self.assertEqual(prompt(), "红 | 2031: −20.0\nCopy exactly: −20.0")
+
     def test_effective_tokens_are_budgeted_and_supervise_only_answer(self):
         raw = data("abc")
         plan = {"version": "numeric-context-v1", "training": ["ID"], "evaluation": ["units"]}

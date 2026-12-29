@@ -360,7 +360,7 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
             "version": "numeric-context-v1", "recordKey": key, "training": train, "evaluation": eval
         });
         if train_cells.iter().chain(&eval_cells).any(Option::is_some) {
-            plan["compact"] = json!({"training":train_cells,"evaluation":eval_cells});
+            plan["compact"] = json!({"training":train_cells,"evaluation":eval_cells,"singleFieldOnce":true});
         }
         plan
     })

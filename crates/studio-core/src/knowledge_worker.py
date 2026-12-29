@@ -57,6 +57,10 @@ def annotated_draft(draft, context):
                 if (not suffix or not suffix.startswith("Copy exactly: ")
                         or not cell.endswith(": " + suffix.removeprefix("Copy exactly: "))):
                     raise ValueError("Inconsistent literal evidence.")
+                # A lone field needs its label and just one occurrence of the value.
+                # Tables keep the full evidence, including both axes and the value.
+                if context["compact"].get("singleFieldOnce") and " | " not in cell:
+                    cell = cell.rsplit(": ", 1)[0]
             prompt = cell if cell is not None else row["prompt"]
             effective[group].append(dict(row, prompt=prompt + "\n" + suffix) if suffix else row)
     return effective
