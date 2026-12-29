@@ -203,18 +203,28 @@ The real test's successful execution can produce a **rejected** candidate: the p
 
 ### Exact signs and HTML cells
 
-**日本語**　[符号の検証](evaluation/knowledge-signs-20261229.md)で使ったGemma 2の数値登録では、転記の依頼と項目が明確なときだけ原文の先頭の `+`、`-`、`−` を生成の制約にする。数字を固定せず、符号も出力トークン数に含める。学習前後に同じ制約を使う。HTMLでは表を一つ貼り、行見出しと列名を指定する。例として「Westの前年同期比の欄をそのまま写して」。曖昧なときは補足を見送り、通常の生成に戻る。自動で「不明」になる保証はない。
+**日本語**　[符号の検証](evaluation/knowledge-signs-20261229.md)で使ったGemma 2の数値登録では、転記の依頼と項目が明確なときだけ原文の先頭の `+`、`-`、`−` を生成の制約にする。数字を固定せず、符号も出力トークン数に含める。学習前後に同じ制約を使う。HTMLでは表を一つ貼り、行見出しと列名を指定する。例として「Westの前年同期比の欄をそのまま写して」。年を特定できない場合の扱いは下記を参照。対象外の表現では通常生成に戻る場合がある。
 
 **English**　For the keyed mixture on the qualified Gemma runtime, [Rust](../crates/studio-core/src/knowledge/prompts/verbatim.rs) checks for literal copy intent and one matching field. The [worker](../crates/studio-core/src/knowledge_worker.py) can begin decoding with one sign token from that literal. It must round-trip exactly. The token counts toward the response cap. No digit can be fixed by this rule. The same constraint applies to base and adapter, and `signPrefixes` in the worker provenance identifies the requested signs. This is a property of the inference pipeline. The trained weights alone do not enforce it.
 
-Use one complete XML-compatible HTML table and a question within 4,096 UTF-8 bytes. The header has a stub and 2–16 data columns. Supply either one header row in `thead` and rows in `tbody`, or direct `tr` children with the header first. The data cells must be plain numeric literals. Caption and footer stay outside the lookup. Merged cells and conflicting matches disable the hint.
+Use one complete XML-compatible HTML table and a question within 4,096 UTF-8 bytes. The header has a stub and 1–16 data columns. Supply either one header row in `thead` and rows in `tbody`, or a single sequence of rows directly inside `tbody` or `table` with the header first. Use numeric data cells. The parser accepts decimal points, comma thousands separators and simple inline emphasis. Caption and footer stay outside the lookup. Merged cells and conflicting matches disable the hint.
 
-**简体中文**　[符号验证](evaluation/knowledge-signs-20261229.md)中的 Gemma 2 数字编辑仅在抄录意图明确、目标唯一时，才用原文中的 `+`、`-` 或 `−` 约束首个词元。符号计入输出长度，数字由模型生成。原模型和适配器采用相同约束。可粘贴一张结构完整、符合 XML 语法的 HTML 表格，在问题中指定行和列，例如「请原样抄写 West 同比数据」。遇到歧义时跳过提示，常规生成仍可能作答。
+**简体中文**　[符号验证](evaluation/knowledge-signs-20261229.md)中的 Gemma 2 数字编辑仅在抄录意图明确、目标唯一时，才用原文中的 `+`、`-` 或 `−` 约束首个词元。符号计入输出长度，数字由模型生成。原模型和适配器采用相同约束。可粘贴一张结构完整、符合 XML 语法的 HTML 表格，在问题中指定行和列，例如「请原样抄写 West 同比数据」。无法确定年份时适用下述规则。未支持的请求仍可能由模型直接作答。
 
 ### Reporting periods / 集計期間 / 统计周期
 
 **日本語**　[期間指定の検証](evaluation/knowledge-periods-20261229.md)。数値の転記では前期比と前年同期比を区別する。「2025年4月から6月」「2025年第1四半期の次の四半期」は列見出し `2025 Q2`、「2025年通年」は `2025` を参照する。対象名は表と同じ表記で指定する。表全体と質問で4,096バイト以内。項目が一意に決まった場合は項目名・原文の値・転記指示だけをモデルに渡す。元の質問と短縮後の入力は両方とも重複検査の対象になる。
 
-**English**　For a [supported literal request](evaluation/knowledge-periods-20261229.md), Rust resolves the exact field or both axes of the table. It distinguishes quarter-on-quarter from year-on-year comparisons. Calendar columns require an explicit year and one quarter or full-year indication. For example, April through June 2025 and the quarter after 2025 Q1 both point to `2025 Q2`. Full-year 2025 points to `2025`. Training, base and candidate use only the resolved label, original value and copy instruction when this succeeds. The plan records the shortened source under `promptContext.compact`. Both raw and effective questions are checked for duplicates. The effective input still has a 512-token limit. With no unique match the original prompt goes to ordinary generation if it fits. Abstention is not guaranteed.
+**English**　For a [supported literal request](evaluation/knowledge-periods-20261229.md), Rust resolves the exact field or both axes of the table. It distinguishes quarter-on-quarter from year-on-year comparisons. Calendar columns require an explicit year and one quarter or full-year indication. For example, April through June 2025 and the quarter after 2025 Q1 both point to `2025 Q2`. Full-year 2025 points to `2025`. Training, base and candidate use only the resolved label, original value and copy instruction when this succeeds. The plan records the shortened source under `promptContext.compact`. Both raw and effective questions are checked for duplicates. The effective input still has a 512-token limit. Unresolved supported year lookups use the rule below. Other unsupported requests can still reach ordinary generation if they fit.
 
 **简体中文**　[统计周期验证](evaluation/knowledge-periods-20261229.md)。抄录时区分环比和同比。“2025年4月至6月”和“2025年第一季度的下一季度”都对应列名 `2025 Q2`，“2025年全年”对应 `2025`。请使用表中的原始名称，表格与问题合计不超过4,096字节。唯一匹配后，仅将字段名、原始数值和抄录指令提供给模型。原问题和精简后的输入都会进行重复检查。
+
+### Fiscal years and calculations / 会計年度と計算 / 财年与计算
+
+**日本語**　[独立評価](evaluation/knowledge-fiscal-20261229.md)。表の行または列にある `FY 2024`（会計年度）、`CY 2024`（暦年）、`2024/25`（年度の範囲）を区別する。例は「2024/25年度のSearchesを転記」「暦年2024年のEastとWestの合計」。年度の範囲は開始年と終了年の両方を指定する。対象の表で期間や項目を一つに絞れない場合は「不明」を返す。計算対象は同じ期間の合計・差の絶対値、単一の値の2倍・半分。通常の項目転記では同じ数値をモデル入力に一度だけ含める。
+
+**English**　The keyed numeric workflow distinguishes `FY 2024`, `CY 2024` and a printed range such as `2024/25`. Use the complete range. The resolver never guesses which endpoint names a fiscal year. Plain four-digit year labels default to calendar years unless the time axis identifies fiscal years. Check the original headers, especially if a note outside the table defines the reporting year. A fiscal quarter needs an explicit quarter number or ordinal. Supported lookups with unresolved periods or fields return a fixed `Unknown` or `不明` before model generation. The decision is recorded in `promptContext` for both arms. This guard is limited to recognized year tables and operations.
+
+Ask to copy one named field or request twice or half of a value, the sum of two named fields, or their absolute difference in the same period. Rust calculates using decimal digits, removes insignificant fractional zeros and supplies the operation, operands and result to Gemma. The model verifies the digits during generation. Arithmetic is marked `Calculated exactly` in the plan. For short delimited fields, `singleFieldOnce` removes the duplicate number from the model input. Earlier plans retain their original input format.
+
+**简体中文**　[独立验证](evaluation/knowledge-fiscal-20261229.md)。区分 `FY 2024`（财年）、`CY 2024`（自然年）及 `2024/25`（跨年区间）。请写明区间两端，例如“请照录2024/25财年的Searches”。在支持的年份表中无法唯一确定时期或项目时返回“不明”。可以计算同一时期两个项目的和或差的绝对值，也可以求单项的两倍或一半。短字段抄录时，模型输入中只保留一次原始数值。

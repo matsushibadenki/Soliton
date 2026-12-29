@@ -29,11 +29,12 @@ def generate(model, tokenizer, ids, hint):
     return text, result.generation_tokens, result.finish_reason
 
 
-def replay(source, folder, output):
-    reports = {arm: json.loads((folder / f"period-{arm}.json").read_text())
+def replay(source, folder, output, fiscal_short=False):
+    series = "fiscal" if fiscal_short else "period"
+    reports = {arm: json.loads((folder / f"{series}-{arm}.json").read_text())
                for arm in ("before", "after")}
     sha = fingerprint(source)
-    weights = folder / "period-before.json.adapter"
+    weights = folder / f"{series}-before.json.adapter"
     adapter = hashlib.sha256((weights / "adapters.safetensors").read_bytes()).hexdigest()
     scale = json.loads((weights / "adapter_config.json").read_text())["lora_parameters"]["scale"]
     for report in reports.values():
@@ -49,7 +50,7 @@ def replay(source, folder, output):
         for lang in ("en", "ja", "zh"):
             jobs = {arm: report["locker-" + lang] for arm, report in reports.items()}
             prompts = jobs["before"]["prompts"]
-            assert prompts == jobs["after"]["prompts"] and len(prompts) == 30
+            assert prompts == jobs["after"]["prompts"] and len(prompts) == (32 if fiscal_short else 30)
             prepared = {}
             for arm, job in jobs.items():
                 assert job["adapter"] == adapter and job["scale"] == scale
@@ -58,7 +59,10 @@ def replay(source, folder, output):
                 raw = {"training": [{"prompt": ""} for _ in plan["training"]],
                        "evaluation": [{"prompt": q} for q in prompts]}
                 prepared[arm] = annotated_draft(raw, plan)["evaluation"]
-            for run in range(2):
+            if fiscal_short:
+                assert all(q.startswith("<table") == (i >= 19) for i, q in enumerate(prompts))
+                prompts = prompts[:19]
+            for run in range(4 if fiscal_short else 2):
                 for i, prompt in enumerate(prompts):
                     order = list(jobs) if (i + run) % 2 == 0 else list(reversed(jobs))
                     for arm in order:
@@ -85,4 +89,5 @@ def replay(source, folder, output):
 
 
 if __name__ == "__main__":
-    replay(*(Path(p).resolve() for p in sys.argv[1:]))
+    assert sys.argv[4:] in ([], ["--fiscal-short"])
+    replay(*(Path(p).resolve() for p in sys.argv[1:4]), fiscal_short="--fiscal-short" in sys.argv)
