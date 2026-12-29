@@ -507,18 +507,20 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     }
     let (first, rows) = match (head, body) {
         (Some(head), Some(body)) if flat.is_empty() => {
-            let mut headers = head.children().filter(Node::is_element);
-            let first = headers.next()?;
-            if let Some(second) = headers.next() {
-                if headers.next().is_some() {
-                    return None;
-                }
-                return grouped::lookup(first, second, body, &request);
+            let headers: Vec<_> = head.children().filter(Node::is_element).collect();
+            let first = *headers.first()?;
+            let rows: Vec<_> = body.children().filter(Node::is_element).collect();
+            if headers.len() > 1 {
+                return grouped::lookup(&headers, &rows, &request);
             }
-            (
-                first,
-                body.children().filter(Node::is_element).collect::<Vec<_>>(),
-            )
+            if first
+                .first_element_child()?
+                .attribute("colspan")
+                .is_some_and(|w| w != "1")
+            {
+                return grouped::unit_rows(first, &rows, &request);
+            }
+            (first, rows)
         }
         (None, Some(body)) if flat.is_empty() => {
             let mut rows = body.children().filter(Node::is_element);
