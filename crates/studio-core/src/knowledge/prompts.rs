@@ -1,7 +1,9 @@
 //! Input-only annotations for short Gemma numeric edits. No expected answers,
 //! evaluation roles, split flags or language labels enter the transformation.
+mod verbatim;
 use super::Draft;
 use serde_json::{json, Value};
+use verbatim::{column_copy, html_copy};
 
 fn identifiers(prompt: &str) -> impl Iterator<Item = &str> {
     prompt
@@ -214,70 +216,6 @@ fn conversion(prompt: &str, mixed: bool) -> Option<String> {
     Some(suffix)
 }
 
-// Verbatim column requests only. Keep the source lexeme, including signs and
-// trailing zeros. A decimal point cannot act as the sentence separator.
-fn column_copy(prompt: &str) -> Option<String> {
-    if prompt.len() > 768 || prompt.contains(['\r', '\n']) {
-        return None;
-    }
-    let prompt = prompt.trim();
-    let (row, request) = prompt
-        .split_once('。')
-        .or_else(|| prompt.split_once(". "))?;
-    let request = request.trim().trim_end_matches(['.', '。']);
-    let target = [
-        (
-            "Copy the value for ",
-            " exactly, including any sign. Number only",
-        ),
-        ("Copy ", " exactly. Number only"),
-        ("", "の値を符号も含めてそのまま転記してください。数値のみ"),
-        ("", "の値を転記。数値のみ"),
-        ("请原样抄写", "的数值，保留正负号。只写数值"),
-        ("请抄写", "的数值。只写数值"),
-    ]
-    .iter()
-    .find_map(|(prefix, suffix)| request.strip_prefix(prefix)?.strip_suffix(suffix))?;
-
-    let mut labels = Vec::new();
-    let mut selected = None;
-    for (index, field) in row.split(['|', ';', '；']).enumerate() {
-        let field = field.trim();
-        if index == 0 && !field.is_empty() && !field.contains([':', '：']) {
-            continue; // optional heading
-        }
-        let (label, value) = field.split_once([':', '：'])?;
-        let (label, value) = (label.trim(), value.trim());
-        if label.is_empty()
-            || labels.contains(&label)
-            || labels.len() == 8
-            || !label
-                .chars()
-                .all(|c| c.is_alphanumeric() || " -_".contains(c))
-        {
-            return None;
-        }
-        labels.push(label);
-        let number = value.strip_prefix(['+', '-', '−']).unwrap_or(value);
-        let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
-        if number.len() > 20
-            || !number.split_once('.').map_or_else(
-                || digits(number),
-                |(whole, fraction)| digits(whole) && digits(fraction),
-            )
-        {
-            return None;
-        }
-        if label == target {
-            selected = Some(value);
-        }
-    }
-    if labels.len() < 2 {
-        return None;
-    }
-    Some(format!("Copy exactly: {}", selected?))
-}
-
 // For a short statement followed by a numeric lookup, surface every supplied
 // integer in source order. The model still has to select and generate the
 // value. Do not break decimals, signed values, dates or IDs into candidates.
@@ -389,6 +327,9 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
     let mixed = uses_mixture(d);
     let cue = if mixed { "\nStored numeric value:" } else { "" };
     let suffix = |prompt: &str| {
+        if mixed && prompt.trim_start().starts_with("<table") {
+            return html_copy(prompt);
+        }
         if mixed && prompt.contains(['|', ';', '；']) && prompt.contains([':', '：']) {
             // A table can mention the learned ID in an unrelated column.
             return column_copy(prompt);
