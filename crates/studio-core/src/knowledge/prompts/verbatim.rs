@@ -2,6 +2,7 @@
 //! the copy hint and the sign constraint. No question metadata enters here.
 mod arithmetic;
 mod grouped;
+mod notes;
 mod period;
 use arithmetic::Operation;
 use period::{Basis, Calendar};
@@ -495,14 +496,34 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
         return None;
     }
     let mut flat = Vec::new();
-    let (mut head, mut body) = (None, None);
+    let (mut head, mut body, mut foot) = (None, None, None);
     for group in table.children().filter(Node::is_element) {
         match group.tag_name().name() {
             "thead" if head.is_none() => head = Some(group),
             "tbody" if body.is_none() => body = Some(group),
             "tr" => flat.push(group),
-            "colgroup" | "tfoot" | "caption" => (),
+            "tfoot" if foot.is_none() => foot = Some(group),
+            "colgroup" | "caption" => (),
             _ => return None,
+        }
+    }
+    // Some spreadsheet exports place the title, header rows, years and
+    // numbered notes in a single body. Others split the notes into tfoot.
+    if table.descendants().any(|n| n.has_tag_name("sup")) {
+        let mut lines: Vec<_> = head
+            .into_iter()
+            .chain(body)
+            .flat_map(|n| n.children().filter(Node::is_element))
+            .collect();
+        if !flat.is_empty() && !lines.is_empty() {
+            return None;
+        }
+        lines.extend_from_slice(&flat);
+        if let Some(end) = notes::header_end(&lines) {
+            if let Some(footer) = foot {
+                lines.extend(footer.children().filter(Node::is_element));
+            }
+            return notes::lookup(&lines, end, &request);
         }
     }
     let (first, rows) = match (head, body) {
