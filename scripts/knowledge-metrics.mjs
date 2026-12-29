@@ -4,6 +4,161 @@ import assert from "node:assert/strict";
 import { fiscalRuns } from "./knowledge-fiscal.mjs";
 
 export const metrics = {
+  // New releases and translations selected after 3d37df85. The layouts
+  // of other editions were used during development.
+  education: {
+    url: "https://nces.ed.gov/programs/digest/d21/tables/dt21_216.30.asp",
+    sha: "f80a10bc8751a0810a23fdaa5c3ac2496f526e273a90a3bfd754539fbf5279ec",
+    probes: [
+      [
+        "literal",
+        "3,431",
+        "Read back Fall enrollment (in thousands) in column 7 for 2019-20.",
+        "2019-20年度の第7列のFall enrollment (in thousands)を原文どおり転記。",
+        "请照录2019-20年度第7列的Fall enrollment (in thousands)。",
+      ],
+      [
+        "literal",
+        "47,471",
+        "Copy Fall enrollment (in thousands) for Traditional (noncharter) schools in 2009-10.",
+        "2009-10年度のTraditional (noncharter) schoolsのFall enrollment (in thousands)を転記。",
+        "请抄录2009-10年度Traditional (noncharter) schools的Fall enrollment (in thousands)。",
+      ],
+      [
+        "literal",
+        "7,547",
+        "Quote Total number of schools for Charter schools in column 7 for 2019-20.",
+        "2019-20年度の第7列、Charter schoolsのTotal number of schoolsを転記。",
+        "请摘录2019-20年度第7列Charter schools的Total number of schools。",
+      ],
+      [
+        "literal",
+        "98,817",
+        "Copy Total number of schools from column 2 for 2009-10.",
+        "2009-10年度の第2列からTotal number of schoolsを抜き出して。",
+        "请照录2009-10年度第2列的Total number of schools。",
+      ],
+      [
+        "literal",
+        "53.6",
+        "Copy Elementary for 2019-20, column 6.",
+        "2019-20年度の列番号6でElementaryを転記。",
+        "请照录2019-20年度第6列的Elementary。",
+      ],
+      [
+        "literal",
+        "11.6",
+        "Transcribe Middle for Charter schools in 2009-10.",
+        "2009-10年度のCharter schoolsのMiddleの記載値を転記。",
+        "请原样抄写2009-10年度Charter schools的Middle。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Elementary for 2009-10.",
+        "2009-10年度のElementaryを転記。",
+        "请照录2009-10年度的Elementary。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Middle from Charter schools, column 6, for 2019-20.",
+        "2019-20年度の第6列、Charter schoolsのMiddleを転記。",
+        "照录2019-20年度第6列Charter schools的Middle。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Quote Total number of schools in column 2 for 2019-20.",
+        "2019-20年度の第2列のTotal number of schoolsを転記。",
+        "请摘录2019-20年度第2列的Total number of schools。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Elementary for Charter schools without specifying a year.",
+        "Charter schoolsのElementaryを転記。",
+        "请摘录Charter schools的Elementary。",
+      ],
+    ],
+  },
+  vital: {
+    url: "https://www.cso.ie/en/releasesandpublications/ep/p-vsys/vitalstatisticsyearlysummary2021/",
+    sha: "e9c934aa9361d51c38cedbd7c6502dcec70b64bbbb32abda71ec662e6437c769",
+    probes: [
+      [
+        "literal",
+        "11.7",
+        "Read back Birth rate per 1,000 population for CY2021.",
+        "暦年2021年の人口1,000人当たりのBirth rateをそのまま転記。",
+        "请抄录2021自然年每千人口的Birth rate。",
+      ],
+      [
+        "literal",
+        "3.1",
+        "Copy Infant Mortality rate per thousand live births for calendar year 2021.",
+        "2021暦年の出生千人当たりのInfant Mortality rateを転記。",
+        "请摘录2021自然年每千名活产儿的Infant Mortality rate。",
+      ],
+      [
+        "literal",
+        "2.0",
+        "Quote Neo-natal Mortality rate per 1,000 live births for CY2020.",
+        "暦年2020年の出生1,000人当たりのNeo-natal Mortality rateを原文どおり転記。",
+        "照录2020自然年每1000名活产儿的Neo-natal Mortality rate。",
+      ],
+      [
+        "literal",
+        "36.8",
+        "Copy Deaths 65 and over rate per 1000 people aged 65 and over in CY2021.",
+        "暦年2021年の65歳以上人口1000人当たりのDeaths 65 and over rateを転記。",
+        "请照录2021自然年每1000名65岁及以上人口的Deaths 65 and over rate。",
+      ],
+      [
+        "literal",
+        "38.8",
+        "Transcribe First births percentage as percent of live births with known parity in CY2021.",
+        "暦年2021年の出産順位が判明した出生の百分率でFirst births percentageを転記。",
+        "请抄录2021自然年已知胎次活产中的百分比First births percentage。",
+      ],
+      [
+        "math",
+        "5.1",
+        "Absolute difference of Birth rate and Death Rate per 1000 residents in CY2021.",
+        "暦年2021年の人口1000人当たりのBirth rateとDeath Rateの差の絶対値。",
+        "计算2021自然年每千人口的Birth rate与Death Rate的差的绝对值。",
+      ],
+      [
+        "unit",
+        null,
+        "Copy Infant Mortality rate per 1000 residents for CY2021.",
+        "暦年2021年の人口1000人当たりのInfant Mortality rateを転記。",
+        "照录2021自然年每千人口的Infant Mortality rate。",
+      ],
+      [
+        "unit",
+        null,
+        "Quote Death Rate per 1000 live births for CY2020.",
+        "暦年2020年の出生1000人当たりのDeath Rateを転記。",
+        "请照录2020自然年每千名活产儿的Death Rate。",
+      ],
+      [
+        "unit",
+        null,
+        "Mean of Death Rate and Neo-natal Mortality rate for CY2020.",
+        "暦年2020年のDeath RateとNeo-natal Mortality rateの平均値。",
+        "计算2020自然年Death Rate与Neo-natal Mortality rate的平均值。",
+      ],
+      [
+        "ambiguous",
+        null,
+        "Copy Birth rate per 1000 residents.",
+        "人口1000人当たりのBirth rateを転記。",
+        "请照录每千人口的Birth rate。",
+      ],
+    ],
+  },
+
   // Complete tables with hierarchical row labels. Keep all cells, including
   // the two scopes for regular employees and the inherited unit cells.
   pacific: {
