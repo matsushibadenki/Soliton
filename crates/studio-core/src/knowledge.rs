@@ -200,7 +200,7 @@ fn normalized(value: &str) -> String {
 fn answer_key(value: &str) -> String {
     value.trim().to_lowercase()
 }
-const TABLE_BYTES: usize = 32 * 1024;
+const TABLE_BYTES: usize = 64 * 1024;
 
 fn bounded_prompt(s: &str) -> Result<(), String> {
     // Only a whole table with a following request gets the larger source

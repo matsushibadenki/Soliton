@@ -203,6 +203,23 @@ pub(super) fn lookup(rows: &[Node<'_, '_>], end: usize, request: &str) -> Option
             notes.push(n)
         }
     }
+    // An explicit table-wide rule about rates covers fields actually
+    // labelled "rate". It cannot establish a denominator for all columns:
+    // counts, percentages and sub-populations often share this header.
+    let table_rate = if first == 1 {
+        rows[0]
+            .descendants()
+            .filter(|node| node.has_tag_name("sup"))
+            .filter_map(|n| n.text()?.trim().parse::<u16>().ok())
+            .filter(|id| {
+                notes.iter().any(|(number, body)| {
+                    number == id && body.trim_start().starts_with("rates are calculated per ")
+                })
+            })
+            .collect::<Vec<_>>()
+    } else {
+        vec![]
+    };
     let mut names = vec![];
     let mut paths = vec![];
     for c in 1..width {
@@ -249,7 +266,28 @@ pub(super) fn lookup(rows: &[Node<'_, '_>], end: usize, request: &str) -> Option
             .iter()
             .map(|row| row[i + 1])
             .filter(|cell| cell.descendants().any(|n| n.has_tag_name("sup")));
-        let Some(id) = marked.next().and_then(reference) else {
+        let reference_id = match marked.next() {
+            Some(cell) => reference(cell),
+            None if table_rate.len() == 1
+                && names[i].ends_with(" rate")
+                && ![
+                    "mortality",
+                    "age",
+                    "aged",
+                    "percent",
+                    "%",
+                    "ratio",
+                    "infant",
+                    "neonatal",
+                ]
+                .iter()
+                .any(|term| mentions(&names[i], term)) =>
+            {
+                Some(table_rate[0])
+            }
+            _ => None,
+        };
+        let Some(id) = reference_id else {
             return Some(Decision::Ambiguous);
         };
         let Some(k) = unique((0..notes.len()).filter(|&k| notes[k].0 == id)) else {
@@ -350,4 +388,26 @@ mod tests {
             ));
         }
     }
+}
+
+#[test]
+fn table_rate_note_does_not_cover_other_measures() {
+    use super::table_decision;
+    let table = r#"<table><tbody>
+      <tr><td colspan="4">By rate<sup>7</sup> in three districts</td></tr>
+      <tr><td>Year</td><td>Event rate</td><td>Share</td><td>Infant mortality rate</td></tr>
+      <tr><td>2034</td><td>7</td><td>68</td><td>4</td></tr>
+      <tr><td colspan="4">7 Rates are calculated per 1,000 population</td></tr>
+      </tbody></table>"#;
+    let check = |label: &str| {
+        table_decision(&format!(
+            "{table} Copy {label} per 1000 residents for CY2034."
+        ))
+    };
+    assert!(matches!(check("Event rate"),Some(Decision::Literal(e)) if e.value=="7"));
+    assert!(matches!(check("Share"), Some(Decision::Ambiguous)));
+    assert!(matches!(
+        check("Infant mortality rate"),
+        Some(Decision::Ambiguous)
+    ));
 }

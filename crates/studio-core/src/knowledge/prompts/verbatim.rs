@@ -486,6 +486,16 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
             html.insert(end, '/');
         }
     }
+    // An HTML footer may omit its end tag. Some spreadsheet exporters
+    // instead repeat the opening tag at the end. Repair only that exact
+    // terminal shape without changing the original or accepting extra rows.
+    if html.ends_with("</tr><tfoot></table>")
+        && html.matches("<tfoot>").count() == 2
+        && !html.contains("</tfoot>")
+        && html.contains("</tbody><tfoot><tr")
+    {
+        html.insert(html.len() - "</table>".len() - "<tfoot>".len() + 1, '/');
+    }
     let doc = Document::parse(&html).ok()?;
     let table = doc.root_element();
     if !table.has_tag_name("table")
@@ -807,6 +817,18 @@ mod tests {
     }
 
     #[test]
+    fn recover_only_a_terminal_repeated_footer_tag() {
+        let body=format!("<table class='{}'><tbody><tr><th>Year</th><th>North</th></tr><tr><th>2031</th><td>2</td></tr></tbody>", "a".repeat(46000));
+        let query = |extra: &str| {
+            format!(
+                "{body}<tfoot><tr><td>North 9</td></tr><tfoot>{extra}</table> Copy North CY2031."
+            )
+        };
+        assert_eq!(html_copy(&query("")).unwrap().value, "2");
+        assert!(html_copy(&query("<tr><td>3</td></tr>")).is_none());
+    }
+
+    #[test]
     fn repeated_headers_bind_dates_local_to_each_section() {
         let t="<table><tbody><tr><td>Goods</td><td>Unit</td><td>CY2030</td></tr><tr><td>Total sales <sup>1</sup></td><td>kg</td><td>21</td></tr><tr><td>Fleet</td><td>Unit</td><td>MY2030</td></tr><tr><td>Cars</td><td>#</td><td>91</td></tr><tr><td>Power</td><td>Unit</td><td>FY2030</td></tr><tr><td>Average demand</td><td>MW</td><td>17</td></tr><tr><td>Water</td><td>litres</td><td>7</td></tr></tbody></table>";
         for (q, v) in [
@@ -835,7 +857,7 @@ mod tests {
         assert!(html_copy(&format!("{long} Copy Water for FY2030.")).is_some());
         assert!(html_copy(&format!(
             "{} Copy Water for FY2030.",
-            long.replace("xxx", "xxxxxxxxxx")
+            long.replace("xxx", "xxxxxxxxxxxxxxxxxx")
         ))
         .is_none());
     }
