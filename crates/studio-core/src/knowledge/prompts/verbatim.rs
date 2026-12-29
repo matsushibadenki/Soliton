@@ -367,14 +367,20 @@ fn cells(row: Node<'_, '_>, header: bool) -> Option<Vec<String>> {
     }
     let mut out = Vec::new();
     for cell in row.children().filter(Node::is_element) {
+        let stub = out.is_empty();
         if !(cell.has_tag_name("td") || ((header || out.is_empty()) && cell.has_tag_name("th")))
             || ["rowspan", "colspan"]
                 .iter()
                 .any(|&k| cell.attribute(k).is_some_and(|v| v != "1"))
             || cell.descendants().skip(1).any(|n| {
                 !n.is_text()
+                    && !(stub
+                        && n.has_tag_name("sup")
+                        && n.text().is_some_and(|s| {
+                            !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+                        }))
                     && ![
-                        "strong", "span", "b", "em", "abbr", "br", "p", "i", "div", "a",
+                        "strong", "span", "b", "em", "abbr", "br", "p", "i", "div", "a", "sub",
                     ]
                     .iter()
                     .any(|&tag| n.has_tag_name(tag))
@@ -385,7 +391,9 @@ fn cells(row: Node<'_, '_>, header: bool) -> Option<Vec<String>> {
         let text = cell
             .descendants()
             .filter_map(|n| {
-                if n.has_tag_name("br") {
+                if n.ancestors().any(|a| a.has_tag_name("sup")) {
+                    None
+                } else if n.has_tag_name("br") {
                     Some(" ")
                 } else if n.is_text() {
                     n.text()
@@ -432,7 +440,7 @@ fn periods(axis: &[String], stub: &str) -> Option<Vec<Option<Calendar>>> {
 }
 
 pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
-    if prompt.len() > 4096 {
+    if prompt.len() > crate::knowledge::TABLE_BYTES {
         return None;
     }
     let (source, request) = prompt.trim().split_once("</table>")?;
@@ -484,25 +492,86 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
         (None, None) if flat.len() >= 2 => (flat.remove(0), flat),
         _ => return None,
     };
-    let header = cells(first, true)?;
+    let mut header = cells(first, true)?;
     if !(2..=17).contains(&header.len()) {
         return None;
     }
-    let labels = header[1..]
-        .iter()
-        .map(|s| normalized(s))
-        .collect::<Vec<_>>();
-
-    let mut names = Vec::new();
     let mut values = Vec::new();
     for row in rows {
         let fields = cells(row, false)?;
         if fields.len() != header.len() || fields[0].is_empty() {
             return None;
         }
-        names.push(normalized(&fields[0]));
         values.push(fields);
     }
+    // A repeated Unit column anchors a fresh header and date axis. Never
+    // fill a missing fiscal year from a different group, even for the same
+    // printed year. Model-year blocks are separate and unsupported.
+    let unit_header = |row: &[String]| {
+        row.len() >= 3
+            && matches!(
+                normalized(&row[1]).as_str(),
+                "unit" | "units" | "単位" | "单位"
+            )
+    };
+    let mut sectioned = false;
+    if unit_header(&header) {
+        let mut groups = vec![(header, Vec::new())];
+        let mut metrics = Vec::new();
+        let mut owner = Vec::new();
+        for row in values {
+            if unit_header(&row) {
+                groups.push((row, Vec::new()));
+            } else {
+                metrics.push(normalized(&row[0]));
+                owner.push(groups.len() - 1);
+                groups.last_mut()?.1.push(row);
+            }
+        }
+        sectioned = groups.len() > 1;
+        let (intent, matched) = bind_metrics(&metrics, &request);
+        let mut selected = matched.iter().map(|&i| owner[i]);
+        let Some(index) = selected.next() else {
+            Operation::parse(&intent)?;
+            return Some(Decision::Ambiguous);
+        };
+        if selected.any(|i| i != index) {
+            Operation::parse(&intent)?;
+            return Some(Decision::Ambiguous);
+        }
+        (header, values) = groups.swap_remove(index);
+        if sectioned
+            && !header[2..]
+                .iter()
+                .all(|s| Calendar::header(&normalized(s), "").is_some())
+        {
+            Operation::parse(&intent)?;
+            return Some(Decision::Ambiguous);
+        }
+        if matched.len() > 1 {
+            let mut units = values
+                .iter()
+                .filter(|r| mentions(&request, &normalized(&r[0])))
+                .map(|r| normalized(&r[1]));
+            if let Some(first) = units.next() {
+                if units.any(|u| u != first) {
+                    return Some(Decision::Ambiguous);
+                }
+            }
+        }
+        header.remove(1);
+        for row in &mut values {
+            row.remove(1);
+        }
+    }
+    let labels = header[1..]
+        .iter()
+        .map(|s| normalized(s))
+        .collect::<Vec<_>>();
+    let names = values
+        .iter()
+        .map(|row| normalized(&row[0]))
+        .collect::<Vec<_>>();
     // Other fields may have text or units. Validate the selected cell(s)
     // at extraction, without relaxing the rectangular shape constraints.
     let stub = normalized(&header[0]);
@@ -573,7 +642,7 @@ pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     }
     let mixed =
         dates.iter().flatten().any(Calendar::fiscal) && dates.iter().flatten().any(|p| !p.fiscal());
-    let Some(target) = Calendar::request(&residual, mixed) else {
+    let Some(target) = Calendar::request(&residual, mixed || sectioned) else {
         return Some(Decision::Ambiguous);
     };
     let Some(period) = unique((0..dates.len()).filter(|&i| dates[i].as_ref() == Some(&target)))
@@ -621,6 +690,40 @@ mod tests {
     const FLAT: &str = "<table><colgroup><col/></colgroup><tr><th>Region</th><th>2030 Q1</th><th>2030 Q2</th><th>2030</th></tr><tr><th>West</th><td>−0.20</td><td>+0.30</td><td>0.1</td></tr><tr><th>East</th><td>2</td><td>1</td><td>3</td></tr></table>";
 
     const MIXED: &str = "<table><tbody><tr><th>Period</th><th>Blue</th><th>Red</th></tr><tr><td>FY2031</td><td><strong>−1.50</strong></td><td>3</td></tr><tr><td>CY 2031</td><td>+2.50</td><td>1,200</td></tr><tr><td>FY 2031–32</td><td>1</td><td>0.01</td></tr></tbody></table>";
+
+    #[test]
+    fn repeated_headers_bind_dates_local_to_each_section() {
+        let t="<table><tbody><tr><td>Goods</td><td>Unit</td><td>CY2030</td></tr><tr><td>Total sales <sup>1</sup></td><td>kg</td><td>21</td></tr><tr><td>Fleet</td><td>Unit</td><td>MY2030</td></tr><tr><td>Cars</td><td>#</td><td>91</td></tr><tr><td>Power</td><td>Unit</td><td>FY2030</td></tr><tr><td>Average demand</td><td>MW</td><td>17</td></tr><tr><td>Water</td><td>litres</td><td>7</td></tr></tbody></table>";
+        for (q, v) in [
+            ("Copy Total sales for CY2030.", "21"),
+            ("2030年度のAverage demandを転記。", "17"),
+            ("请照录2030自然年的Total sales。", "21"),
+        ] {
+            assert_eq!(html_copy(&format!("{t} {q}")).unwrap().value, v);
+        }
+        for q in [
+            "Copy Cars for CY2030.",
+            "Copy Total sales for FY2030.",
+            "Copy Average demand for full year 2030.",
+            "Sum of Average demand and Water for FY2030.",
+            "Copy Water and Total sales in CY2030.",
+        ] {
+            assert!(
+                matches!(
+                    table_decision(&format!("{t} {q}")),
+                    Some(Decision::Ambiguous)
+                ),
+                "{q}"
+            );
+        }
+        let long = t.replace("<tbody>", &format!("<tbody class='{}'>", "x".repeat(13000)));
+        assert!(html_copy(&format!("{long} Copy Water for FY2030.")).is_some());
+        assert!(html_copy(&format!(
+            "{} Copy Water for FY2030.",
+            long.replace("xxx", "xxxxxxxxxx")
+        ))
+        .is_none());
+    }
 
     #[test]
     fn period_and_basis_can_be_on_separate_axes() {

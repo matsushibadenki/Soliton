@@ -530,7 +530,7 @@ export function KnowledgeLab({
                         <textarea
                           required
                           rows={2}
-                          maxLength={4096}
+                          maxLength={32768}
                           value={row.prompt}
                           onChange={(e) =>
                             change({
@@ -662,7 +662,7 @@ export function KnowledgeLab({
                           <textarea
                             required
                             rows={2}
-                            maxLength={4096}
+                            maxLength={32768}
                             value={row.prompt}
                             onChange={(e) => update({ prompt: e.target.value })}
                           />

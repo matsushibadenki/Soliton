@@ -200,6 +200,15 @@ fn normalized(value: &str) -> String {
 fn answer_key(value: &str) -> String {
     value.trim().to_lowercase()
 }
+const TABLE_BYTES: usize = 32 * 1024;
+
+fn bounded_prompt(s: &str) -> Result<(), String> {
+    // Only a whole table with a following request gets the larger source
+    // allowance. Token limits still apply to the resolved model input.
+    let table = s.trim_start().starts_with("<table")
+        && s.split_once("</table>").is_some_and(|(_, q)| !q.trim().is_empty());
+    bounded(s, if table { TABLE_BYTES } else { 4096 })
+}
 fn bounded(s: &str, max: usize) -> Result<(), String> {
     if s.len() > max || s.contains('\0') {
         Err("Text exceeds the allowed size or contains NUL".into())
@@ -306,7 +315,7 @@ impl Draft {
         let mut train_prompts = BTreeSet::new();
         for row in &self.training {
             bounded(&row.family, 256)?;
-            bounded(&row.prompt, 4096)?;
+            bounded_prompt(&row.prompt)?;
             bounded(&row.response, 4096)?;
             if run && (row.prompt.trim().is_empty() || row.response.trim().is_empty()) {
                 return Err("Complete every training question and answer".into());
@@ -333,7 +342,8 @@ impl Draft {
                     return Err("Answer aliases must be nonempty and unique".into());
                 }
             }
-            for text in [&case.prompt, &case.expected, &case.forbidden] {
+            bounded_prompt(&case.prompt)?;
+            for text in [&case.expected, &case.forbidden] {
                 bounded(text, 4096)?;
             }
             if run {
@@ -980,6 +990,15 @@ impl Studio {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn larger_source_allowance_only_for_table_prompts() {
+        let plain = "A".repeat(4500);
+        assert!(bounded_prompt(&plain).is_err());
+        assert!(bounded_prompt(&format!("<table>{plain}</table>")).is_err());
+        assert!(bounded_prompt(&format!("<table>{plain}</table> Copy a field.")).is_ok());
+        assert!(bounded_prompt(&format!("<table>{}</table> Copy a field.", plain.repeat(8))).is_err());
+    }
+
     #[test]
     fn exact_rules_reject_substrings_negations_and_extra_units_with_reviewed_aliases() {
         let mut case = Case {
