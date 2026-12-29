@@ -4,15 +4,19 @@ use super::{
     Decision, Evidence, Node, Operation,
 };
 
-fn span(node: Node<'_, '_>, attr: &str) -> Option<usize> {
+pub(super) fn span(node: Node<'_, '_>, attr: &str) -> Option<usize> {
     let n = node.attribute(attr).unwrap_or("1").parse().ok()?;
     (1..=64).contains(&n).then_some(n)
 }
 
-fn text(node: Node<'_, '_>) -> Option<String> {
+pub(super) fn text(node: Node<'_, '_>) -> Option<String> {
+    content(node, node.has_tag_name("th"))
+}
+
+pub(super) fn content(node: Node<'_, '_>, header: bool) -> Option<String> {
     let mut s = String::new();
     for n in node.descendants().skip(1) {
-        if n.has_tag_name("sup") && node.has_tag_name("th") {
+        if n.has_tag_name("sup") && header {
             continue;
         }
         if n.is_text() {
@@ -31,7 +35,7 @@ fn text(node: Node<'_, '_>) -> Option<String> {
     Some(s.trim().to_owned())
 }
 
-fn columns<'a, 'b>(row: Node<'a, 'b>) -> Option<Vec<Node<'a, 'b>>> {
+pub(super) fn columns<'a, 'b>(row: Node<'a, 'b>) -> Option<Vec<Node<'a, 'b>>> {
     row.has_tag_name("tr")
         .then(|| row.children().filter(Node::is_element).collect())
 }
@@ -75,7 +79,7 @@ fn period(label: &str, cumulative: bool) -> Option<Calendar> {
 
 // Expand only declared spans within the current row group. Missing cells,
 // overlaps, spans across the header/body boundary and ragged rows all fail.
-fn grid<'a, 'b>(rows: &[Node<'a, 'b>], width: usize) -> Option<Vec<Vec<Node<'a, 'b>>>> {
+pub(super) fn grid<'a, 'b>(rows: &[Node<'a, 'b>], width: usize) -> Option<Vec<Vec<Node<'a, 'b>>>> {
     if !(1..=36).contains(&width) || !(1..=256).contains(&rows.len()) {
         return None;
     }
@@ -106,7 +110,7 @@ fn grid<'a, 'b>(rows: &[Node<'a, 'b>], width: usize) -> Option<Vec<Vec<Node<'a, 
         .collect()
 }
 
-fn single(cell: Node<'_, '_>) -> bool {
+pub(super) fn single(cell: Node<'_, '_>) -> bool {
     span(cell, "rowspan") == Some(1) && span(cell, "colspan") == Some(1)
 }
 
@@ -248,18 +252,53 @@ pub(super) fn lookup(
     let top = columns(headers[0])?;
     let corner = *top.first()?;
     let stub = span(corner, "colspan")?;
-    if !corner.has_tag_name("th") || span(corner, "rowspan")? != headers.len() || stub > 4 {
+    if !corner.has_tag_name("th") || stub > 4 {
         return None;
     }
     let width = top
         .iter()
         .try_fold(0, |w, &c| Some(w + span(c, "colspan")?))?;
     let head = grid(headers, width)?;
+    // Some publishers number logical columns in a last header row.
+    // A number may span a value and a flag. Never slide into the flag
+    // column or interpret it as an additional estimate.
+    let numbered = span(corner, "rowspan")? + 1 == headers.len() && headers.len() >= 3;
+    let depth = headers.len() - usize::from(numbered);
+    if span(corner, "rowspan")? != depth {
+        return None;
+    }
+    let mut slots = vec![];
+    if numbered {
+        let mut pos = 0;
+        for (i, cell) in columns(*headers.last()?)?.into_iter().enumerate() {
+            let count = span(cell, "colspan")?;
+            if !cell.has_tag_name("th")
+                || text(cell)? != (i + 1).to_string()
+                || (i == 0 && count != stub)
+                || (i > 0
+                    && (count > 3
+                        || head[..depth]
+                            .iter()
+                            .any(|r| r[pos..pos + count].iter().any(|&x| x != r[pos]))))
+            {
+                return None;
+            }
+            if i > 0 {
+                slots.push((pos, count))
+            }
+            pos += count;
+        }
+        if pos != width {
+            return None;
+        }
+    } else {
+        slots.extend((stub..width).map(|c| (c, 1)));
+    }
     let mut dates = vec![];
     let mut keys = vec![];
-    for c in stub..width {
+    for &(c, _) in &slots {
         let mut path = vec![];
-        for (i, row) in head.iter().enumerate() {
+        for (i, row) in head[..depth].iter().enumerate() {
             if !row[c].has_tag_name("th") {
                 return None;
             }
@@ -277,7 +316,13 @@ pub(super) fn lookup(
         dates.push(path.remove(idx));
         let key = path
             .iter()
-            .map(|s| s.split('(').next().unwrap().trim())
+            .map(|s| {
+                if s.ends_with(')') {
+                    s.split('(').next().unwrap().trim()
+                } else {
+                    s.as_str()
+                }
+            })
             .collect::<Vec<_>>();
         if key.iter().any(|s| s.is_empty()) {
             return None;
@@ -292,6 +337,9 @@ pub(super) fn lookup(
                 .any(|&n| !single(n) || !n.has_tag_name("td"))
         {
             return None;
+        }
+        if numbered && row.iter().all(|&c| text(c).is_some_and(|s| s.is_empty())) {
+            continue;
         }
         let (full, short) = row_label(&row[..stub])?;
         rows.push((full, short, row));
@@ -327,22 +375,57 @@ pub(super) fn lookup(
             intent = intent.replace(word, " ");
         }
     }
+    let mut ordinal = None;
+    if numbered {
+        for i in 0..slots.len() {
+            let n = i + 2;
+            for label in [
+                format!("column {n}"),
+                format!("第{n}列"),
+                format!("列番号{n}"),
+                format!("第{n}栏"),
+            ] {
+                if mentions(&intent, &label) {
+                    if ordinal.replace(i).is_some() {
+                        return Some(Decision::Ambiguous);
+                    }
+                    intent = intent.replace(&label, " ");
+                }
+            }
+        }
+    }
     let (op, residual) = Operation::parse(&intent)?;
     let Some(target) = Calendar::request(&residual, true) else {
         return Some(Decision::Ambiguous);
     };
-    let Some(key) = unique(selected) else {
+    if selected.len() > 1 || selected.is_empty() && ordinal.is_none() {
         return Some(Decision::Ambiguous);
-    };
+    }
     let Some(col) = unique((0..dates.len()).filter(|&i| {
-        keys[i] == measures[key] && period(&dates[i], cumulative).as_ref() == Some(&target)
+        ordinal.is_none_or(|n| n == i)
+            && selected.first().is_none_or(|&k| keys[i] == measures[k])
+            && period(&dates[i], cumulative).as_ref() == Some(&target)
     })) else {
         return Some(Decision::Ambiguous);
     };
+    let (start, count) = slots[col];
+    if numbered && indices.len() > 1 {
+        return Some(Decision::Ambiguous);
+    }
     let mut evidence = Vec::new();
     for i in indices {
         let (name, _, values) = &rows[i];
-        let value = text(values[stub + col])?;
+        if values[start + 1..start + count]
+            .iter()
+            .any(|&c| !text(c).is_some_and(|s| s.is_empty()))
+            || (numbered
+                && values[..stub]
+                    .iter()
+                    .any(|cell| cell.descendants().any(|n| n.has_tag_name("sup"))))
+        {
+            return Some(Decision::Ambiguous);
+        }
+        let value = text(values[start])?;
         if names.iter().filter(|n| *n == &names[i]).count() != 1 || !numeric_cell(&value) {
             return Some(Decision::Ambiguous);
         }
@@ -458,4 +541,46 @@ mod tests {
             assert!(matches!(answer(q), Some(Decision::Ambiguous)), "{q}");
         }
     }
+}
+
+#[test]
+fn numbered_headers_do_not_shift_values_or_consume_flags() {
+    use super::table_decision;
+    let t = r#"<table><thead>
+      <tr><th rowspan="2">Field</th><th>2030-31</th><th colspan="4">2031-32</th></tr>
+      <tr><th>Stores</th><th colspan="2">Stores</th><th colspan="2">Other (open) sites</th></tr>
+      <tr><th>1</th><th>2</th><th colspan="2">3</th><th colspan="2">4</th></tr>
+      </thead><tbody>
+      <tr><th>West</th><td>61</td><td>47</td><td>&nbsp;</td><td>27</td><td></td></tr>
+      <tr><th>East</th><td>40</td><td>20</td><td>*</td><td>81</td><td></td></tr>
+      </tbody></table>"#;
+    for (q, v) in [
+        ("Copy West Stores for 2031-32 column 3.", "47"),
+        ("2031-32年度の第4列のWestを転記。", "27"),
+        ("请抄录2030-31年度第2列的East。", "40"),
+    ] {
+        assert!(
+            matches!(table_decision(&format!("{t} {q}")),Some(Decision::Literal(e)) if e.value==v),
+            "{q}"
+        );
+    }
+    for q in [
+        "Copy West Stores for 2031-32 column 4.",
+        "Copy East Stores for 2031-32.",
+        "2030-31年度の第3列のWestを転記。",
+        "请照录2031-32年度的West。",
+    ] {
+        assert!(
+            matches!(
+                table_decision(&format!("{t} {q}")),
+                Some(Decision::Ambiguous)
+            ),
+            "{q}"
+        );
+    }
+    assert!(table_decision(&format!(
+        "{} Copy West Stores for 2031-32.",
+        t.replace(">4</th>", ">3</th>")
+    ))
+    .is_none());
 }
