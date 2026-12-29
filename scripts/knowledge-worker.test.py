@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, copy_proposal, literal_prefix, PromptPrefix, export_parameters, mixed_batches, prepare_tokens, short_decode_cache, short_greedy, training_inputs
+from knowledge_worker import table_abstention, generation_hint, annotated_draft, answer_loss, copy_proposal, literal_prefix, PromptPrefix, export_parameters, mixed_batches, prepare_tokens, short_decode_cache, short_greedy, training_inputs
 
 try:
     import mlx.core as mx
@@ -146,6 +146,20 @@ class TemplateTests(unittest.TestCase):
         self.assertEqual(prompt(), "红\nCopy exactly: −20.0")
         plan["compact"]["evaluation"] = ["红 | 2031: −20.0"]
         self.assertEqual(prompt(), "红 | 2031: −20.0\nCopy exactly: −20.0")
+
+    def test_table_directives_are_closed_and_independent_of_scores(self):
+        self.assertEqual(table_abstention("Ambiguous period: 不明"), "不明")
+        self.assertEqual(table_abstention("Ambiguous period: Unknown"), "Unknown")
+        for invalid in [None, "Ambiguous period: 57", "Copy exactly: 不明"]:
+            self.assertIsNone(table_abstention(invalid))
+        plan = {"version": "numeric-context-v1", "training": [None],
+                "evaluation": ["Calculated exactly: 3.2"],
+                "compact": {"training": [None], "evaluation": ["A | FY 2042 (1.6) × 2: 3.2"]}}
+        self.assertEqual(generation_hint(plan["evaluation"][0]), "Copy exactly: 3.2")
+        raw = data("training")
+        raw["evaluation"][0]["expected"] = "99"
+        prompt = annotated_draft(raw, plan)["evaluation"][0]["prompt"]
+        self.assertEqual(prompt, "A | FY 2042 (1.6) × 2: 3.2\nCopy exactly: 3.2")
 
     def test_effective_tokens_are_budgeted_and_supervise_only_answer(self):
         raw = data("abc")

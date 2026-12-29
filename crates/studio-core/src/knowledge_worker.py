@@ -40,6 +40,19 @@ def fingerprint(model, metadata_only=False):
 MAX_SEQUENCE = 512
 
 
+def table_abstention(suffix):
+    # The Rust plan marks unresolved period lookups on both arms. User
+    # instructions and scoring metadata cannot specify a custom response.
+    return {"Ambiguous period: Unknown": "Unknown",
+            "Ambiguous period: 不明": "不明"}.get(suffix)
+
+
+def generation_hint(suffix):
+    if suffix and suffix.startswith("Calculated exactly: "):
+        return "Copy exactly: " + suffix.removeprefix("Calculated exactly: ")
+    return suffix
+
+
 def annotated_draft(draft, context):
     """Apply Rust's input-only annotations without mutating the original rows."""
     if context is None:
@@ -53,7 +66,8 @@ def annotated_draft(draft, context):
         cells = context["compact"][group] if "compact" in context else [None] * len(draft[group])
         effective[group] = []
         for row, suffix, cell in zip(draft[group], context[group], cells, strict=True):
-            if cell is not None:
+            if cell is not None and not table_abstention(suffix):
+                suffix = generation_hint(suffix)
                 if (not suffix or not suffix.startswith("Copy exactly: ")
                         or not cell.endswith(": " + suffix.removeprefix("Copy exactly: "))):
                     raise ValueError("Inconsistent literal evidence.")
@@ -417,7 +431,8 @@ def run(folder):
     development = any(row.get("development", False) for row in draft["evaluation"])
 
     eligible = gemma_profile(model) and versions["mlx"] == "0.32.2" and draft["maxTokens"] <= 128
-    suffixes = context["evaluation"] if context else [None] * len(queries)
+    directives = context["evaluation"] if context else [None] * len(queries)
+    suffixes = [generation_hint(s) for s in directives]
     # A long unrelated request must not disable sign handling for a short one.
     use_fast = [eligible and (len(q) <= 128 or (s or "").startswith("Copy exactly: "))
                 for q, s in zip(queries, suffixes, strict=True)]
@@ -426,6 +441,12 @@ def run(folder):
         from mlx_lm.generate import wired_limit
 
     def generate(query, index, history):
+        if response := table_abstention(directives[index]):
+            ids = tokenizer.encode(response, add_special_tokens=False)
+            limit = draft["maxTokens"]
+            if len(ids) >= limit:
+                return tokenizer.decode(ids[:limit]), limit, "length"
+            return response, len(ids), "stop"
         if use_fast[index]:
             suffix = suffixes[index]
             return literal_greedy(model, tokenizer, query, draft["maxTokens"], suffix, history)

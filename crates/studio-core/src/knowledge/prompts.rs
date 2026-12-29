@@ -3,7 +3,7 @@
 mod verbatim;
 use super::Draft;
 use serde_json::{json, Value};
-use verbatim::{column_copy, html_copy};
+use verbatim::{column_copy, table_decision, Decision};
 
 fn identifiers(prompt: &str) -> impl Iterator<Item = &str> {
     prompt
@@ -340,7 +340,31 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
     };
     let annotate = |prompt: &str| {
         let evidence = if mixed && prompt.trim_start().starts_with("<table") {
-            html_copy(prompt)
+            match table_decision(prompt) {
+                Some(Decision::Literal(e)) => Some(e),
+                Some(Decision::Computed(e)) => {
+                    return (
+                        Some(format!("Calculated exactly: {}", e.value)),
+                        Some(format!("{}: {}", e.address, e.value)),
+                    )
+                }
+                None => None,
+                Some(Decision::Ambiguous) => {
+                    let request = prompt.rsplit_once("</table>").unwrap().1.trim();
+                    let cjk = request.chars().any(|c| matches!(c,'ぁ'..='ヿ'|'一'..='鿿'));
+                    return (
+                        Some(
+                            if cjk {
+                                "Ambiguous period: 不明"
+                            } else {
+                                "Ambiguous period: Unknown"
+                            }
+                            .to_string(),
+                        ),
+                        Some(request.to_owned()),
+                    );
+                }
+            }
         } else if mixed && prompt.contains(['|', ';', '；']) && prompt.contains([':', '：']) {
             column_copy(prompt)
         } else {
@@ -360,7 +384,8 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
             "version": "numeric-context-v1", "recordKey": key, "training": train, "evaluation": eval
         });
         if train_cells.iter().chain(&eval_cells).any(Option::is_some) {
-            plan["compact"] = json!({"training":train_cells,"evaluation":eval_cells,"singleFieldOnce":true});
+            plan["compact"] =
+                json!({"training":train_cells,"evaluation":eval_cells,"singleFieldOnce":true});
         }
         plan
     })

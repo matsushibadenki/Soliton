@@ -1,6 +1,8 @@
 //! Input-only extraction for literal transcriptions. Ambiguity disables both
 //! the copy hint and the sign constraint. No question metadata enters here.
+mod arithmetic;
 mod period;
+use arithmetic::Operation;
 use period::{Basis, Calendar};
 use roxmltree::{Document, Node};
 
@@ -43,6 +45,45 @@ fn transcription(request: &str) -> bool {
     let request = cleaned.as_str();
     let any = |terms: &[&str]| terms.iter().any(|s| mentions(request, s));
     !any(&[
+        "twice",
+        "half",
+        "halve",
+        "increase",
+        "decrease",
+        "ratio",
+        "product of",
+        "divided",
+        "dividing",
+        "multiplied",
+        "rounding",
+        "rounded",
+        "scaled",
+        "subtracting",
+        "then",
+        "both",
+        "neither",
+        "unless",
+        "no sign",
+        "半分",
+        "割っ",
+        "増や",
+        "減ら",
+        "合算",
+        "と両方",
+        "せず",
+        "しないで",
+        "一半",
+        "翻番",
+        "缩小",
+        "之和",
+        "之差",
+        "相加",
+        "减半",
+        "增长",
+        "不要把",
+        "分别",
+        "两个",
+        "或",
         "compute",
         "calculate",
         "divide",
@@ -273,55 +314,77 @@ fn cells(row: Node<'_, '_>, header: bool) -> Option<Vec<String>> {
     }
     let mut out = Vec::new();
     for cell in row.children().filter(Node::is_element) {
-        let tag = if header { "th" } else { "td" };
-        if !(cell.has_tag_name(tag) || (!header && out.is_empty() && cell.has_tag_name("th")))
-            || cell.has_attribute("rowspan")
-            || cell.has_attribute("colspan")
-            || cell.children().any(|n| !n.is_text())
+        if !(cell.has_tag_name("td") || ((header || out.is_empty()) && cell.has_tag_name("th")))
+            || ["rowspan", "colspan"]
+                .iter()
+                .any(|&k| cell.attribute(k).is_some_and(|v| v != "1"))
+            || cell.descendants().skip(1).any(|n| {
+                !n.is_text()
+                    && !["strong", "span", "b", "em"]
+                        .iter()
+                        .any(|&tag| n.has_tag_name(tag))
+            })
         {
             return None;
         }
-        out.push(cell.text().unwrap_or("").trim().to_string());
+        let text = cell
+            .descendants()
+            .filter(Node::is_text)
+            .filter_map(|n| n.text())
+            .collect::<String>();
+        out.push(text.trim().to_owned());
     }
     Some(out)
 }
 
-fn locate(labels: &[String], names: &[String], request: &str) -> Option<(usize, usize)> {
-    if let Some(periods) = labels
-        .iter()
-        .map(|s| Calendar::header(s))
-        .collect::<Option<Vec<_>>>()
-    {
-        let target = Calendar::request(request)?;
-        let col = unique((0..labels.len()).filter(|&i| periods[i] == target))?;
-        let row = unique((0..names.len()).filter(|&i| mentions(request, &names[i])))?;
-        return Some((row, col));
+fn numeric_cell(value: &str) -> bool {
+    if literal(value) {
+        return true;
     }
-    // A malformed calendar must never fall through to substring matching.
-    if labels.iter().any(|s| Calendar::header(s).is_some()) {
-        return None;
-    }
-    let basis = Basis::parse(request).ok()?;
-    let col = column(labels, request)?;
-    let row = unique((0..names.len()).filter(|&i| match basis {
-        Some(b) => Basis::parse(&names[i]) == Ok(Some(b)),
-        None => mentions(request, &names[i]),
-    }))?;
-    Some((row, col))
+    let whole = value
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_start_matches(['+', '-', '−']);
+    let mut groups = whole.split(',');
+    value.contains(',')
+        && whole.contains(',')
+        && !value.split_once('.').is_some_and(|(_, f)| f.contains(','))
+        && (1..=3).contains(&groups.next().unwrap_or("").len())
+        && groups.all(|s| s.len() == 3)
+        && literal(&value.replace(',', ""))
 }
 
-pub(super) fn html_copy(prompt: &str) -> Option<Evidence> {
+pub(super) enum Decision {
+    Literal(Evidence),
+    Computed(Evidence),
+    Ambiguous,
+}
+
+fn select_period(axis: &[String], stub: &str, request: &str) -> Option<Option<usize>> {
+    let parsed: Vec<_> = axis.iter().map(|s| Calendar::header(s, stub)).collect();
+    if parsed.iter().all(Option::is_none) {
+        return None;
+    }
+    if parsed.iter().any(Option::is_none) {
+        return Some(None);
+    }
+    let mixed = parsed.iter().flatten().any(Calendar::fiscal)
+        && parsed.iter().flatten().any(|p| !p.fiscal());
+    let target = Calendar::request(request, mixed);
+    Some(target.and_then(|t| unique((0..axis.len()).filter(|&i| parsed[i].as_ref() == Some(&t)))))
+}
+
+pub(super) fn table_decision(prompt: &str) -> Option<Decision> {
     if prompt.len() > 4096 {
         return None;
     }
     let (source, request) = prompt.trim().split_once("</table>")?;
-    let request = normalized(request);
-    if !transcription(&request) {
-        return None;
-    }
+    let (op, request) = Operation::parse(&normalized(request))?;
     let html = format!("{source}</table>")
         .replace("&nbsp;", "&#160;")
-        .replace("&minus;", "&#8722;");
+        .replace("&minus;", "&#8722;")
+        .replace("&ndash;", "&#8211;");
     let doc = Document::parse(&html).ok()?;
     let table = doc.root_element();
     if !table.has_tag_name("table")
@@ -354,11 +417,15 @@ pub(super) fn html_copy(prompt: &str) -> Option<Evidence> {
                 body.children().filter(Node::is_element).collect::<Vec<_>>(),
             )
         }
+        (None, Some(body)) if flat.is_empty() => {
+            let mut rows = body.children().filter(Node::is_element);
+            (rows.next()?, rows.collect())
+        }
         (None, None) if flat.len() >= 2 => (flat.remove(0), flat),
         _ => return None,
     };
     let header = cells(first, true)?;
-    if !(3..=17).contains(&header.len()) {
+    if !(2..=17).contains(&header.len()) {
         return None;
     }
     let labels = header[1..]
@@ -372,18 +439,73 @@ pub(super) fn html_copy(prompt: &str) -> Option<Evidence> {
         let fields = cells(row, false)?;
         if fields.len() != header.len()
             || fields[0].is_empty()
-            || !fields[1..].iter().all(|v| literal(v))
+            || !fields[1..]
+                .iter()
+                .all(|v| numeric_cell(v) || matches!(v.as_str(), "" | "—" | ".." | "N/A"))
         {
             return None;
         }
         names.push(normalized(&fields[0]));
         values.push(fields);
     }
-    let (row, col) = locate(&labels, &names, &request)?;
-    Some(Evidence {
+    let stub = normalized(&header[0]);
+    let cols = select_period(&labels, "", &request);
+    let rows = select_period(&names, &stub, &request);
+    let cell = |row: usize, col: usize| Evidence {
         address: format!("{} | {}", values[row][0], header[col + 1]),
         value: values[row][col + 1].clone(),
+    };
+    let (axis, period, transposed) = match (cols, rows) {
+        (Some(p), None) => (&names, p, false),
+        (None, Some(p)) => (&labels, p, true),
+        (None, None) => {
+            if op != Operation::Copy {
+                return None;
+            }
+            let basis = Basis::parse(&request).ok()?;
+            let col = column(&labels, &request)?;
+            let row = unique((0..names.len()).filter(|&i| match basis {
+                Some(b) => Basis::parse(&names[i]) == Ok(Some(b)),
+                None => mentions(&request, &names[i]),
+            }))?;
+            let e = cell(row, col);
+            return numeric_cell(&e.value).then_some(Decision::Literal(e));
+        }
+        _ => return None,
+    };
+    let Some(period) = period else {
+        return Some(Decision::Ambiguous);
+    };
+    let mut matches = Vec::new();
+    for (i, label) in axis.iter().enumerate() {
+        if mentions(&request, label) {
+            if axis[..i].contains(label) {
+                return Some(Decision::Ambiguous);
+            }
+            let e = if transposed {
+                cell(period, i)
+            } else {
+                cell(i, period)
+            };
+            if !numeric_cell(&e.value) {
+                return Some(Decision::Ambiguous);
+            }
+            matches.push(e);
+        }
+    }
+    Some(match op.resolve(matches) {
+        Some(e) if op == Operation::Copy => Decision::Literal(e),
+        Some(e) => Decision::Computed(e),
+        None => Decision::Ambiguous,
     })
+}
+
+#[cfg(test)]
+fn html_copy(prompt: &str) -> Option<Evidence> {
+    match table_decision(prompt)? {
+        Decision::Literal(e) => Some(e),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -391,6 +513,78 @@ mod tests {
     use super::*;
     const TABLE: &str = r#"<table><caption>Survey</caption><thead><tr><th></th><th>West</th><th>East</th></tr></thead><tfoot><tr><td colspan="3">West +99.0</td></tr></tfoot><tbody><tr><th>Previous quarter</th><td>+3.20</td><td>&minus;1.0</td></tr><tr><td>Same quarter of the previous year</td><td>-3.0</td><td>0.0</td></tr></tbody></table>"#;
     const FLAT: &str = "<table><colgroup><col/></colgroup><tr><th>Region</th><th>2030 Q1</th><th>2030 Q2</th><th>2030</th></tr><tr><th>West</th><td>−0.20</td><td>+0.30</td><td>0.1</td></tr><tr><th>East</th><td>2</td><td>1</td><td>3</td></tr></table>";
+
+    const MIXED: &str = "<table><tbody><tr><th>Period</th><th>Blue</th><th>Red</th></tr><tr><td>FY2031</td><td><strong>−1.50</strong></td><td>3</td></tr><tr><td>CY 2031</td><td>+2.50</td><td>1,200</td></tr><tr><td>FY 2031–32</td><td>1</td><td>0.01</td></tr></tbody></table>";
+
+    #[test]
+    fn fiscal_calendar_and_ranges_require_one_explicit_period() {
+        for (q, v) in [
+            ("Copy Blue in fiscal year 2031. Do not calculate.", "−1.50"),
+            ("Blueの2031暦年を計算せずに転記。", "+2.50"),
+            ("请照录Red在2031/32财年的数值。", "0.01"),
+            ("Copy Red in CY2031.", "1,200"),
+            ("Blueの2031年度を転記。", "−1.50"),
+            ("请原样抄写Blue在2031自然年的值。", "+2.50"),
+        ] {
+            assert_eq!(html_copy(&format!("{MIXED} {q}")).unwrap().value, v, "{q}");
+        }
+        for q in [
+            "Copy Blue for 2031.",
+            "Copy Blue for full year 2031.",
+            "Copy Blue for FY 2031 and CY 2031.",
+            "Blueの2031年通年を転記。",
+            "Blueの2031年度4月から6月を転記。",
+            "请原样抄写Red在2031/33财年的值。",
+            "Copy Blue and Red in CY2031.",
+            "Copy Red in fiscal year 2032.",
+        ] {
+            assert!(
+                matches!(
+                    table_decision(&format!("{MIXED} {q}")),
+                    Some(Decision::Ambiguous)
+                ),
+                "{q}"
+            );
+        }
+        let fiscal = FLAT.replace("2030", "FY 2030");
+        assert_eq!(
+            html_copy(&format!("{fiscal} Copy West for fiscal year 2030 Q2."))
+                .unwrap()
+                .value,
+            "+0.30"
+        );
+        assert!(html_copy(&format!(
+            "{fiscal} Copy West for April through June FY 2030."
+        ))
+        .is_none());
+    }
+
+    #[test]
+    fn decimal_arithmetic_is_explicit_and_never_a_literal_copy() {
+        for (q, v) in [
+            ("Double Blue in FY 2031.", "-3"),
+            ("Redの2031/32年度の半分を計算して。", "0.005"),
+            ("计算2031财年Blue和Red之和。", "1.5"),
+            (
+                "What is the absolute difference between Blue and Red for CY2031?",
+                "1197.5",
+            ),
+            ("Redの2031暦年の2倍を教えて。", "2400"),
+        ] {
+            let Some(Decision::Computed(e)) = table_decision(&format!("{MIXED} {q}")) else {
+                panic!("{q}")
+            };
+            assert_eq!(e.value, v);
+        }
+        for q in [
+            "Do not calculate double Blue in FY 2031.",
+            "Copy Blue in FY 2031 then round it.",
+            "Blueの2031年度の半分を計算しないで。",
+            "不要计算2031财年Blue和Red之和。",
+        ] {
+            assert!(table_decision(&format!("{MIXED} {q}")).is_none(), "{q}");
+        }
+    }
 
     #[test]
     fn resolve_period_before_selecting_a_literal() {

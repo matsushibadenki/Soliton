@@ -55,6 +55,10 @@ impl Basis {
 
 #[derive(Debug, PartialEq)]
 pub(super) struct Calendar {
+    fiscal: bool,
+    // Keep a printed year range distinct from a single year. A publisher
+    // may name a fiscal year after either endpoint.
+    range: bool,
     year: i32,
     quarter: Option<i32>,
 }
@@ -81,28 +85,127 @@ fn consume(text: &mut String, terms: &[&str]) -> Option<bool> {
     Some(found)
 }
 
+fn strip_basis(text: &mut String) -> Option<Option<bool>> {
+    let mut kind = None;
+    for (fiscal, terms) in [
+        (
+            true,
+            &[
+                "fiscal year",
+                "financial year",
+                "会計年度",
+                "会计年度",
+                "财政年度",
+                "财年",
+                "年度",
+                "fy",
+            ][..],
+        ),
+        (
+            false,
+            &["calendar year", "暦年", "公历年", "自然年", "日历年", "cy"][..],
+        ),
+    ] {
+        for term in terms {
+            if mentions(text, term) {
+                if kind.replace(fiscal).is_some() || text.matches(term).count() != 1 {
+                    return None;
+                }
+                *text = text.replacen(term, " ", 1);
+            }
+        }
+    }
+    Some(kind)
+}
+
+fn date(text: &mut String) -> Option<(i32, bool)> {
+    let raw = text
+        .split(|c: char| !c.is_ascii_digit())
+        .find(|d| year(d).is_some())?;
+    let y = year(raw)?;
+    let at = text.find(raw)?;
+    let tail = &text[at + 4..];
+    let mut end = at + 4;
+    if let Some(tail) = tail.strip_prefix(['/', '-', '–']) {
+        let n = tail.bytes().take_while(u8::is_ascii_digit).count();
+        let through = tail[..n].parse::<i32>().ok()?;
+        if !matches!((n,through),(2,x) if x==(y+1)%100) && !(n == 4 && through == y + 1) {
+            return None;
+        }
+        end = text.len() - tail.len() + n;
+    }
+    text.replace_range(at..end, " ");
+    Some((y, end > at + 4))
+}
+
+fn separate_codes(text: &str) -> String {
+    let mut result = String::new();
+    for (i, c) in text.char_indices() {
+        if c.is_ascii_digit() && (text[..i].ends_with("fy") || text[..i].ends_with("cy")) {
+            result.push(' ');
+        }
+        result.push(c);
+    }
+    result
+}
+
 impl Calendar {
-    pub(super) fn header(label: &str) -> Option<Self> {
-        let (date, quarter) = match label.split_once(" q") {
-            Some((y, q @ ("1" | "2" | "3" | "4"))) => (y, Some(q.parse().ok()?)),
-            None => (label, None),
+    pub(super) fn fiscal(&self) -> bool {
+        self.fiscal
+    }
+    pub(super) fn header(label: &str, stub: &str) -> Option<Self> {
+        let mut rest = separate_codes(label);
+        let (y, range) = date(&mut rest)?;
+        let explicit = strip_basis(&mut rest)?;
+        let implied = match stub {
+            "fiscal year" | "financial year" | "fy" | "年度" | "会計年度" | "财年" | "财政年度" => {
+                Some(true)
+            }
+            "calendar year" | "cy" | "暦年" | "自然年" => Some(false),
+            _ => None,
+        };
+        if implied.is_some() && explicit.is_some() && implied != explicit {
+            return None;
+        }
+        let fiscal = explicit.or(implied).unwrap_or(range);
+        if range && !fiscal {
+            return None;
+        }
+        let quarter = match rest.trim().trim_matches('年').trim() {
+            "" => None,
+            "q1" => Some(1),
+            "q2" => Some(2),
+            "q3" => Some(3),
+            "q4" => Some(4),
             _ => return None,
         };
         Some(Self {
-            year: year(date)?,
+            fiscal,
+            range,
+            year: y,
             quarter,
         })
     }
 
-    pub(super) fn request(request: &str) -> Option<Self> {
-        let mut dates = request
-            .split(|c: char| !c.is_ascii_digit())
-            .filter_map(year);
-        let y = dates.next()?;
-        if dates.next().is_some() || Basis::parse(request).ok()?.is_some() {
+    pub(super) fn request(request: &str, mixed: bool) -> Option<Self> {
+        if Basis::parse(request).ok()?.is_some() {
             return None;
         }
-        let mut rest = request.replace(&format!("{y:04}"), " ");
+        let mut rest = separate_codes(request);
+        let (y, range) = date(&mut rest)?;
+        let kind = strip_basis(&mut rest)?;
+        if mixed && kind.is_none() && !range {
+            return None;
+        }
+        let fiscal = kind.unwrap_or(range);
+        if range && !fiscal {
+            return None;
+        }
+        // Fiscal quarter boundaries depend on the issuer. Never map calendar
+        // months to a fiscal quarter without an explicit calendar.
+        if fiscal && (rest.contains('月') || mentions(&rest, "months")) {
+            return None;
+        }
         let next = consume(
             &mut rest,
             &[
@@ -120,10 +223,7 @@ impl Calendar {
         if next && prev {
             return None;
         }
-        let annual = consume(
-            &mut rest,
-            &["full year", "whole year", "calendar year", "通年", "全年"],
-        )?;
+        let annual = consume(&mut rest, &["full year", "whole year", "通年", "全年"])?;
         let mut quarter = None;
         for (i, (start, end, ordinal, ideograph)) in [
             ("january", "march", "first", "一"),
@@ -215,14 +315,39 @@ impl Calendar {
         {
             return None;
         }
-        if annual {
+        if quarter.is_none() && (annual || kind.is_some() || range) {
             return (!next && !prev).then_some(Self {
+                fiscal,
+                range,
                 year: y,
                 quarter: None,
             });
         }
+        if fiscal
+            && (next
+                || prev
+                || request.contains("ending")
+                || request.contains(" through ")
+                || request.contains(" to ")
+                || [
+                    "january",
+                    "march",
+                    "april",
+                    "june",
+                    "july",
+                    "september",
+                    "october",
+                    "december",
+                ]
+                .iter()
+                .any(|s| mentions(request, s)))
+        {
+            return None;
+        }
         let index = quarter? - 1 + i32::from(next) - i32::from(prev);
         Some(Self {
+            fiscal,
+            range,
             year: y + index.div_euclid(4),
             quarter: Some(1 + index.rem_euclid(4)),
         })
