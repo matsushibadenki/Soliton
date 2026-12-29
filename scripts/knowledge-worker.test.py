@@ -116,6 +116,25 @@ class TemplateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "repeats"):
             prepare_tokens(annotated_draft(raw, plan), Tokenizer(), raw)
 
+    def test_compact_evidence_requires_matching_hint_and_preserves_source(self):
+        raw = data("train")
+        raw["evaluation"][0]["prompt"] = "table" * 200
+        plan = {"version": "numeric-context-v1", "training": [None],
+                "evaluation": ["Copy exactly: +2.0"],
+                "compact": {"training": [None], "evaluation": ["East | 2030 Q2: +2.0"]}}
+        effective = annotated_draft(raw, plan)
+        self.assertEqual(effective["evaluation"][0]["prompt"],
+                         "East | 2030 Q2: +2.0\nCopy exactly: +2.0")
+        self.assertEqual(raw["evaluation"][0]["prompt"], "table" * 200)
+        prepare_tokens(effective, Tokenizer(), raw)
+        for suffix in (None, "Record ID: A1", "Copy exactly: 2.0"):
+            plan["evaluation"] = [suffix]
+            with self.assertRaisesRegex(ValueError, "Inconsistent"):
+                annotated_draft(raw, plan)
+        plan["compact"]["evaluation"] = []
+        with self.assertRaises(ValueError):
+            annotated_draft(raw, plan)
+
     def test_effective_tokens_are_budgeted_and_supervise_only_answer(self):
         raw = data("abc")
         plan = {"version": "numeric-context-v1", "training": ["ID"], "evaluation": ["units"]}

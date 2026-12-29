@@ -327,13 +327,6 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
     let mixed = uses_mixture(d);
     let cue = if mixed { "\nStored numeric value:" } else { "" };
     let suffix = |prompt: &str| {
-        if mixed && prompt.trim_start().starts_with("<table") {
-            return html_copy(prompt);
-        }
-        if mixed && prompt.contains(['|', ';', '；']) && prompt.contains([':', '：']) {
-            // A table can mention the learned ID in an unrelated column.
-            return column_copy(prompt);
-        }
         if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
             let digits = if mixed && ["仅用数字", "只用数字"].iter().any(|s| prompt.contains(s))
             {
@@ -345,12 +338,31 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
         }
         conversion(prompt, mixed).or_else(|| if mixed { readback(prompt) } else { None })
     };
-    let train: Vec<_> = d.training.iter().map(|r| suffix(&r.prompt)).collect();
-    let eval: Vec<_> = d.evaluation.iter().map(|r| suffix(&r.prompt)).collect();
+    let annotate = |prompt: &str| {
+        let evidence = if mixed && prompt.trim_start().starts_with("<table") {
+            html_copy(prompt)
+        } else if mixed && prompt.contains(['|', ';', '；']) && prompt.contains([':', '：']) {
+            column_copy(prompt)
+        } else {
+            return (suffix(prompt), None);
+        };
+        // Never fall through to record recall for unresolved table requests.
+        evidence
+            .map(|e| (Some(e.hint()), Some(format!("{}: {}", e.address, e.value))))
+            .unwrap_or_default()
+    };
+    let (train, train_cells): (Vec<_>, Vec<_>) =
+        d.training.iter().map(|r| annotate(&r.prompt)).unzip();
+    let (eval, eval_cells): (Vec<_>, Vec<_>) =
+        d.evaluation.iter().map(|r| annotate(&r.prompt)).unzip();
     train.iter().chain(&eval).any(Option::is_some).then(|| {
-        json!({
+        let mut plan = json!({
             "version": "numeric-context-v1", "recordKey": key, "training": train, "evaluation": eval
-        })
+        });
+        if train_cells.iter().chain(&eval_cells).any(Option::is_some) {
+            plan["compact"] = json!({"training":train_cells,"evaluation":eval_cells});
+        }
+        plan
     })
 }
 
@@ -538,7 +550,10 @@ mod tests {
             ),
             ("东：−4.2；西：+7.0。请抄写东的数值。只写数值。", "−4.2"),
         ] {
-            assert_eq!(column_copy(prompt), Some(format!("Copy exactly: {wanted}")));
+            assert_eq!(
+                column_copy(prompt).map(|e| e.hint()),
+                Some(format!("Copy exactly: {wanted}"))
+            );
         }
         for prompt in [
             "X: 1 | X: 2. Copy X exactly. Number only.",

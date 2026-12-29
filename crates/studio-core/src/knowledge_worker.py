@@ -50,10 +50,15 @@ def annotated_draft(draft, context):
     for group in ("training", "evaluation"):
         if len(context[group]) != len(draft[group]):
             raise ValueError("Prompt context row count mismatch.")
-        effective[group] = [
-            dict(row, prompt=row["prompt"] + "\n" + suffix) if suffix else row
-            for row, suffix in zip(draft[group], context[group])
-        ]
+        cells = context["compact"][group] if "compact" in context else [None] * len(draft[group])
+        effective[group] = []
+        for row, suffix, cell in zip(draft[group], context[group], cells, strict=True):
+            if cell is not None:
+                if (not suffix or not suffix.startswith("Copy exactly: ")
+                        or not cell.endswith(": " + suffix.removeprefix("Copy exactly: "))):
+                    raise ValueError("Inconsistent literal evidence.")
+            prompt = cell if cell is not None else row["prompt"]
+            effective[group].append(dict(row, prompt=prompt + "\n" + suffix) if suffix else row)
     return effective
 
 
