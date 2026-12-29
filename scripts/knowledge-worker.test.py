@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, mixed_batches, prepare_tokens, training_inputs
+from knowledge_worker import annotated_draft, answer_loss, mixed_batches, prepare_tokens, short_greedy, training_inputs
 
 try:
     import mlx.core as mx
@@ -120,6 +120,43 @@ class TemplateTests(unittest.TestCase):
 
 @unittest.skipIf(mx is None, "Requires MLX-LM")
 class LossTests(unittest.TestCase):
+    def test_short_greedy_matches_full_projection_and_stops_at_eos(self):
+        mx.random.seed(19)
+        model = Model(ModelArgs(model_type="gemma2", hidden_size=32, num_hidden_layers=2,
+                      intermediate_size=64, num_attention_heads=2, head_dim=16,
+                      rms_norm_eps=1e-6, vocab_size=64, num_key_value_heads=1))
+        model.eval()
+        prompt = [1, 5, 2, 17]
+        tokens = prompt.copy()
+        for _ in range(4):
+            logits = model(mx.array([tokens]))[:, -1, :]
+            tokens.append(mx.argmax(logits, axis=-1).item())
+        predicted = tokens[len(prompt):]
+
+        class Decoder:
+            def __init__(self):
+                self.last_segment = ""
+
+            def add_token(self, token):
+                self.last_segment = str(token) + " "
+
+            def finalize(self):
+                self.last_segment += "!"
+
+        class Wrapper:
+            eos_token_ids = set()
+
+            @property
+            def detokenizer(self):
+                return Decoder()
+
+        tokenizer = Wrapper()
+        self.assertEqual(short_greedy(model, tokenizer, prompt, 4),
+                         ("".join(str(t) + " " for t in predicted) + "!", 4, "length"))
+        tokenizer.eos_token_ids = {predicted[0]}
+        self.assertEqual(short_greedy(model, tokenizer, prompt, 4), ("!", 1, "stop"))
+        self.assertEqual(prompt, [1, 5, 2, 17])
+
     def test_excludes_padding_even_when_zero_is_a_real_answer(self):
         ids = mx.array([[1, 2, 3, 0, 9, 0, 0]])
         bounds = mx.array([[3, 5]])

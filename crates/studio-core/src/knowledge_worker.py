@@ -132,6 +132,43 @@ def prepare_tokens(draft, tokenizer, original=None):
     return examples, queries
 
 
+def gemma_projection(model, hidden):
+    """Project only the requested positions using Gemma 2's tied output head."""
+    import mlx.core as mx
+
+    raw = model.model.embed_tokens.as_linear(hidden)
+    cap = model.final_logit_softcapping
+    return mx.tanh(raw / cap) * cap
+
+
+def short_greedy(model, tokenizer, query, limit):
+    """Consume the whole prompt once. Never submit another step after EOS."""
+    import mlx.core as mx
+    from mlx_lm.models.cache import make_prompt_cache
+
+    cache = make_prompt_cache(model)
+    tokens = mx.array([query])
+    decoder = tokenizer.detokenizer
+    parts = []
+    finish = "length"
+    for count in range(1, limit + 1):
+        hidden = model.model(tokens, cache=cache)
+        logits = gemma_projection(model, hidden[:, -1, :])
+        # Retain the runtime's rounding and tie behaviour for greedy sampling.
+        logprobs = logits - mx.logsumexp(logits, keepdims=True)
+        tokens = mx.argmax(logprobs, axis=-1, keepdims=True)
+        token = tokens.item()
+        if token in tokenizer.eos_token_ids:
+            finish = "stop"
+            break
+        decoder.add_token(token)
+        if count < limit:
+            parts.append(decoder.last_segment)
+    decoder.finalize()
+    parts.append(decoder.last_segment)
+    return "".join(parts), count, finish
+
+
 def answer_loss(model, batch, lengths, answer_width=None):
     """The first target is at the prompt offset. The row length is exclusive."""
     import mlx.core as mx
@@ -148,14 +185,21 @@ def answer_loss(model, batch, lengths, answer_width=None):
         safe = mx.minimum(positions, lengths[:, 1:] - 1)
         hidden = model.model(batch[:, :-1])
         selected = mx.take_along_axis(hidden, (safe - 1)[..., None], axis=1)
-        raw = model.model.embed_tokens.as_linear(selected)
-        cap = model.final_logit_softcapping
-        logits = mx.tanh(raw / cap) * cap
+        logits = gemma_projection(model, selected)
         targets = mx.take_along_axis(batch, safe, axis=1)
     mask = (positions >= lengths[:, :1]) & (positions < lengths[:, 1:])
     count = mask.sum()
     losses = nn.losses.cross_entropy(logits, targets)
     return mx.where(mask, losses, 0).astype(mx.float32).sum() / count, count
+
+
+def gemma_profile(model):
+    return (
+        type(model).__module__ == "mlx_lm.models.gemma2"
+        and model.args.hidden_size == 2304
+        and model.args.num_hidden_layers == 26
+        and importlib.metadata.version("mlx-lm") == "0.32.0"
+    )
 
 
 def fit(model, examples, draft, folder, progress, context, mixture=None):
@@ -172,12 +216,7 @@ def fit(model, examples, draft, folder, progress, context, mixture=None):
     model.freeze()
     # MLX-LM multiplies the update by scale directly. Keep edits to the
     # qualified small Gemma profile conservative (alpha 16 / rank 8).
-    gemma = (
-        type(model).__module__ == "mlx_lm.models.gemma2"
-        and model.args.hidden_size == 2304
-        and model.args.num_hidden_layers == 26
-        and importlib.metadata.version("mlx-lm") == "0.32.0"
-    )
+    gemma = gemma_profile(model)
     # A repeated constant can otherwise dominate unrelated numerical answers.
     # Use the smaller update only for an unambiguous numeric record edit.
     scale = 2.0 if gemma else 20.0
@@ -258,23 +297,33 @@ def run(folder):
 
     development = any(row.get("development", False) for row in draft["evaluation"])
 
+    fast = (gemma_profile(model) and versions["mlx"] == "0.32.2"
+            and draft["maxTokens"] <= 128 and max(map(len, queries)) <= 128)
+    if fast:
+        from mlx_lm.generate import wired_limit
+
+    def generate(query):
+        if fast:
+            return short_greedy(model, tokenizer, query, draft["maxTokens"])
+        parts = []
+        for result in stream_generate(model, tokenizer, prompt=list(query),
+                                      max_tokens=draft["maxTokens"], sampler=make_sampler(temp=0)):
+            parts.append(result.text)
+        return "".join(parts), result.generation_tokens, result.finish_reason
+
     def evaluate(phase, on_dev):
         emit("phase", phase=phase)
         model.eval()
-        for index, query in enumerate(queries):
-            if draft["evaluation"][index].get("development", False) != on_dev:
-                continue
-            mx.random.seed(0)
-            started = time.monotonic()
-            text, tokens, finish = "", 0, None
-            for result in stream_generate(model, tokenizer, prompt=list(query),
-                                          max_tokens=draft["maxTokens"], sampler=make_sampler(temp=0)):
-                text += result.text
-                tokens = result.generation_tokens
-                finish = result.finish_reason
-            emit("answer", phase=phase, index=index, text=text[:16000], tokens=tokens,
-                 truncated=len(text) > 16000 or finish != "stop",
-                 elapsedMs=round((time.monotonic() - started) * 1000))
+        with wired_limit(model) if fast else contextlib.nullcontext():
+            for index, query in enumerate(queries):
+                if draft["evaluation"][index].get("development", False) != on_dev:
+                    continue
+                mx.random.seed(0)
+                started = time.monotonic()
+                text, tokens, finish = generate(query)
+                emit("answer", phase=phase, index=index, text=text[:16000], tokens=tokens,
+                     truncated=len(text) > 16000 or finish != "stop",
+                     elapsedMs=round((time.monotonic() - started) * 1000))
 
     evaluate("baseline", development)
     data = folder / "data"
@@ -338,7 +387,8 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", mixture=mixture, promptContextVersion=context["version"] if context else None,
+    emit("complete", decode="gemma-short-v1" if fast else "stream",
+         mixture=mixture, promptContextVersion=context["version"] if context else None,
          recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
 
