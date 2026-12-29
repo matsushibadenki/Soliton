@@ -8,10 +8,13 @@ import { dirname, join, resolve } from "node:path";
 import assert from "node:assert/strict";
 import { metrics, originalTable } from "./knowledge-metrics.mjs";
 
-const [dir, library] = process.argv.slice(2);
-assert(dir && library && process.argv.length === 4);
+const [dir, library, mode] = process.argv.slice(2);
+const notes = mode === "--notes";
+assert(dir && library && process.argv.length === (notes ? 5 : 4));
 const cases = [];
-for (const key of ["transport", "environment", "pacific", "chemi"]) {
+const keys = ["transport", "environment", "pacific", "chemi"];
+if (notes) keys.push("education", "vital");
+for (const key of keys) {
   const table = originalTable(dir, key);
   for (const [kind, answer, ...questions] of metrics[key].probes) {
     const expected =
@@ -65,7 +68,9 @@ fn main() {
     }
 }
 `;
-for (const revision of ["ba448ec5", "a53c884d"]) {
+const revisions = notes ? ["6333c5f4", "3d37df85"] : ["ba448ec5", "a53c884d"];
+for (const revision of revisions) {
+  const usesNotes = notes && revision === revisions[1];
   const temp = mkdtempSync(join(tmpdir(), "soliton-tables-"));
   try {
     mkdirSync(join(temp, "verbatim"));
@@ -74,12 +79,16 @@ for (const revision of ["ba448ec5", "a53c884d"]) {
       "verbatim/arithmetic.rs",
       "verbatim/grouped.rs",
       "verbatim/period.rs",
+      ...(usesNotes ? ["verbatim/notes.rs"] : []),
     ]) {
       const object =
         revision + ":crates/studio-core/src/knowledge/prompts/" + file;
       writeFileSync(join(temp, file), execFileSync("git", ["show", object]));
     }
-    writeFileSync(join(temp, "main.rs"), harness);
+    writeFileSync(
+      join(temp, "main.rs"),
+      usesNotes ? harness.replace("32 * 1024", "64 * 1024") : harness,
+    );
     const lib = resolve(library);
     execFileSync(
       "rustc",
@@ -133,7 +142,7 @@ for (const revision of ["ba448ec5", "a53c884d"]) {
         times[Math.ceil(times.length * 0.95) - 1] / 1000,
       );
       console.log(revision, name, { ok, unsupported, wrong, p95us });
-      if (revision === "a53c884d") assert.equal(unsupported + wrong, 0);
+      if (revision === revisions[1]) assert.equal(unsupported + wrong, 0);
     }
   } finally {
     rmSync(temp, { recursive: true, force: true });

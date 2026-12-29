@@ -16,7 +16,8 @@ from mlx_lm.tuner.utils import load_adapters
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "crates/studio-core/src"))
-from knowledge_worker import annotated_draft, fingerprint, literal_greedy, short_decode_cache
+from knowledge_worker import (annotated_draft, fingerprint, generation_hint, literal_greedy,
+                              short_decode_cache, table_abstention)
 
 
 def generate(model, tokenizer, ids, hint):
@@ -29,12 +30,13 @@ def generate(model, tokenizer, ids, hint):
     return text, result.generation_tokens, result.finish_reason
 
 
-def replay(source, folder, output, fiscal_short=False):
+def replay(source, folder, output, fiscal_short=False, japanese_tables=False):
     series = "fiscal" if fiscal_short else "period"
-    reports = {arm: json.loads((folder / f"{series}-{arm}.json").read_text())
-               for arm in ("before", "after")}
+    files = ({"before": "notes-before1", "after": "notes-final"} if japanese_tables else
+             {arm: f"{series}-{arm}" for arm in ("before", "after")})
+    reports = {arm: json.loads((folder / f"{name}.json").read_text()) for arm, name in files.items()}
     sha = fingerprint(source)
-    weights = folder / f"{series}-before.json.adapter"
+    weights = folder / (files["before"] + ".json.adapter")
     adapter = hashlib.sha256((weights / "adapters.safetensors").read_bytes()).hexdigest()
     scale = json.loads((weights / "adapter_config.json").read_text())["lora_parameters"]["scale"]
     for report in reports.values():
@@ -47,10 +49,10 @@ def replay(source, folder, output, fiscal_short=False):
     model.eval()
     observations = []
     with short_decode_cache(mx), wired_limit(model):
-        for lang in ("en", "ja", "zh"):
+        for lang in (("ja",) if japanese_tables else ("en", "ja", "zh")):
             jobs = {arm: report["locker-" + lang] for arm, report in reports.items()}
             prompts = jobs["before"]["prompts"]
-            assert prompts == jobs["after"]["prompts"] and len(prompts) == (32 if fiscal_short else 30)
+            assert prompts == jobs["after"]["prompts"] and len(prompts) == (32 if fiscal_short or japanese_tables else 30)
             prepared = {}
             for arm, job in jobs.items():
                 assert job["adapter"] == adapter and job["scale"] == scale
@@ -62,8 +64,16 @@ def replay(source, folder, output, fiscal_short=False):
             if fiscal_short:
                 assert all(q.startswith("<table") == (i >= 19) for i, q in enumerate(prompts))
                 prompts = prompts[:19]
-            for run in range(4 if fiscal_short else 2):
-                for i, prompt in enumerate(prompts):
+            indices = list(range(len(prompts)))
+            if japanese_tables:
+                hints = jobs["before"]["context"]["evaluation"]
+                assert hints == jobs["after"]["context"]["evaluation"]
+                indices = [i for i, q in enumerate(prompts)
+                           if q.startswith("<table") and not table_abstention(hints[i])]
+                assert len(indices) == 9
+            for run in range(20 if japanese_tables else 4 if fiscal_short else 2):
+                for i in indices:
+                    prompt = prompts[i]
                     order = list(jobs) if (i + run) % 2 == 0 else list(reversed(jobs))
                     for arm in order:
                         job = jobs[arm]
@@ -73,7 +83,10 @@ def replay(source, folder, output, fiscal_short=False):
                         ids = tokenizer.apply_chat_template(
                             [{"role": "user", "content": prepared[arm][i]["prompt"]}],
                             tokenize=True, add_generation_prompt=True, return_dict=False)
-                        answer, tokens, finish = generate(model, tokenizer, ids, job["context"]["evaluation"][i])
+                        hint = job["context"]["evaluation"][i]
+                        if japanese_tables:
+                            hint = generation_hint(hint)
+                        answer, tokens, finish = generate(model, tokenizer, ids, hint)
                         ms = round((time.monotonic() - start) * 1000, 2)
                         assert len(ids) == job["inputTokens"][i]
                         row = job["rows"][i]
@@ -89,5 +102,6 @@ def replay(source, folder, output, fiscal_short=False):
 
 
 if __name__ == "__main__":
-    assert sys.argv[4:] in ([], ["--fiscal-short"])
-    replay(*(Path(p).resolve() for p in sys.argv[1:4]), fiscal_short="--fiscal-short" in sys.argv)
+    assert sys.argv[4:] in ([], ["--fiscal-short"], ["--japanese-tables"])
+    replay(*(Path(p).resolve() for p in sys.argv[1:4]), fiscal_short="--fiscal-short" in sys.argv,
+           japanese_tables="--japanese-tables" in sys.argv)

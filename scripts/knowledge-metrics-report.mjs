@@ -7,21 +7,22 @@ import { metrics } from "./knowledge-metrics.mjs";
 
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
 const levels = process.argv.includes("--levels");
-const archive = levels
-  ? "docs/evaluation/knowledge-levels-20261229.json"
-  : "docs/evaluation/knowledge-metrics-20261229.json";
+const notes = process.argv.includes("--notes");
+assert(!(levels && notes));
+const series = notes ? "notes" : levels ? "levels" : "metrics";
+const archive = "docs/evaluation/knowledge-" + series + "-20261229.json";
 const ref = read("docs/evaluation/knowledge-fiscal-after-20261229.json");
-const runs = levels
-  ? ["before1", "after1", "after2", "before2", "transport", "pacific", "chemi"]
-  : [
-      "metric-before1",
-      "metric-after1",
-      "metric-after2",
-      "metric-before2",
-      "environment",
-      "transport",
-      "metric-after3",
-    ];
+const paired = ["before1", "after1", "after2", "before2"];
+const runs = {
+  notes: [...paired, "final", "education", "vital"],
+  levels: [...paired, "transport", "pacific", "chemi"],
+  metrics: [
+    ...paired.map((n) => "metric-" + n),
+    "environment",
+    "transport",
+    "metric-after3",
+  ],
+}[series];
 const archiveArg = process.argv.indexOf("--archive");
 const archiveMode = archiveArg !== -1;
 const reports = archiveMode ? {} : read(archive);
@@ -33,7 +34,7 @@ for (const name of runs) {
     ? read(
         process.argv[archiveArg + 1] +
           "/" +
-          (levels ? "levels-" : "") +
+          (series === "metrics" ? "" : series + "-") +
           name +
           ".json",
       )
@@ -41,9 +42,9 @@ for (const name of runs) {
   const fixture = metrics[name];
   const arm = fixture
     ? name
-    : name === "metric-after3"
+    : name === "metric-after3" || name === "final"
       ? "final"
-      : name.startsWith(levels ? "before" : "metric-before")
+      : name.includes("before")
         ? "before"
         : "after";
   assert.deepEqual(report.languages, ref.languages);
@@ -71,6 +72,28 @@ for (const name of runs) {
     if (levels && !fixture && name !== "before1") {
       for (const attr of ["context", "inputTokens", "tokens"])
         assert.deepEqual(j[attr], reports.before1[k][attr]);
+    }
+    if (notes) {
+      assert.equal(
+        j.context.compact.tableVerification === true,
+        arm !== "before",
+      );
+      if (!fixture && name !== "before1") {
+        const base = reports.before1[k];
+        assert.deepEqual(j.context.evaluation, base.context.evaluation);
+        assert.deepEqual(
+          j.context.compact.evaluation,
+          base.context.compact.evaluation,
+        );
+        assert.deepEqual(
+          j.inputTokens.slice(0, 19),
+          base.inputTokens.slice(0, 19),
+        );
+        if (arm !== "before") {
+          for (const i of [19, 20, 21, 22, 23, 28, 29, 30, 31])
+            assert(j.inputTokens[i] < base.inputTokens[i]);
+        }
+      }
     }
     assert(j.peak > 0 && j.jobMs > 0);
     assert.equal(
@@ -130,7 +153,7 @@ for (const name of runs) {
       if (!fixture && i === 21)
         assert.equal(
           hint,
-          !levels && arm === "before" ? "" : "Copy exactly: 621",
+          series === "metrics" && arm === "before" ? "" : "Copy exactly: 621",
         );
       if (!x.passed) console.log("miss", name, lang, i, x.answer);
       data.push({
@@ -203,4 +226,21 @@ for (const arm of new Set(data.map((row) => row.arm))) {
       }),
     );
   }
+}
+if (notes && !archiveMode) {
+  const replay = read("docs/evaluation/knowledge-notes-replay-20261229.json");
+  assert.equal(replay.length, 360);
+  const seen = new Set();
+  for (const [pos, row] of replay.entries()) {
+    const { arm, i, run, lang, table, same, ms } = row;
+    assert(lang === "ja" && table && same && ms >= 0);
+    assert([19, 20, 21, 22, 23, 28, 29, 30, 31].includes(i));
+    assert.equal(run, Math.floor(pos / 18));
+    assert.equal(arm, (i + run + pos) % 2 === 0 ? "before" : "after");
+    const key = [arm, i, run].join("-");
+    assert(!seen.has(key));
+    seen.add(key);
+  }
+  for (const arm of ["before", "after"])
+    console.log("ja replay", arm, timing(replay.filter((x) => x.arm === arm)));
 }
