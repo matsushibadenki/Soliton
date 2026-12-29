@@ -236,3 +236,11 @@ Ask to copy one named field or request twice or half of a value, the mean or sum
 **English**　Use the printed names. “Copy Average” reads a published value, while “average of North and South” requests a calculation. Sections with a Unit column have separate year headers. In supported two-level tables the period spans measures and a group label can span rows. Specify the group, row, measure and year basis, for example “Copy Production Total Volume for FY2025 YTD.” Use YTD or year to date for a partial year. An unresolved period or measure in these supported lookups returns Unknown. The effective input limit remains 512 tokens.
 
 **简体中文**　请使用原表中的字段名。“抄录平均值”读取已公布的数值，“计算North与South的平均值”则对两项求平均。带单位列的表按区块匹配年份。若表头上层为时期、下层为指标，请明确行组、项目、指标和年份类型，例如“请照录2025财年累计的Production Total的Volume”。年内数据须注明“累计”。支持的查询无法确定时期或指标时返回“不明”。
+
+### Units and scope / 単位と集計範囲 / 单位与统计范围
+
+**日本語**　[公開表での検証](evaluation/knowledge-levels-20261229.md)。上段に期間と指標を含む2〜4段の列見出し、または2〜4列の行見出しに単位列・任意の集計範囲列・年列が続く表に対応する。後者で「2025年度のGroupのNumber of employees (regular)を転記」のように範囲を指定すると、同名の項目を区別できる。2項目の計算では単位の大文字と小文字を区別する。単位列に空欄や異なる単位があるとき、または集計範囲が異なるときは「不明」を返す。単位の自動換算は行わない。
+
+**English**　Use 2–4 header rows containing a period and named measures, or 2–4 row label columns under a merged heading followed by Unit, optional Scope and year columns. Specify the complete printed metric and scope, e.g. “Copy Number of employees (regular) for Group in FY2025.” Two operands must agree on explicit units (case-sensitive) and scope. Missing or incompatible units in a Unit column prevent arithmetic. This lookup never converts between units. Grouped tables require a single thead and tbody, at most 36 columns and 256 body rows. Numeric cells cannot be merged. Invalid or unsupported layouts can still pass through to the ordinary generation path or exceed the effective token budget.
+
+**简体中文**　支持含时期与指标的2至4层列表头，也支持合并表头下的2至4列行标题，后接单位、可选的统计范围及年份列。可用“请照录2025财年Group的Number of employees (regular)”区分同名项目。两项计算会区分单位的大小写。单位列为空、单位不同或统计范围不同时返回“不明”。查表时不会自动换算单位。

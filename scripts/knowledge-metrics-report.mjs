@@ -6,32 +6,44 @@ import assert from "node:assert/strict";
 import { metrics } from "./knowledge-metrics.mjs";
 
 const read = (p) => JSON.parse(readFileSync(p, "utf8"));
-const archive = "docs/evaluation/knowledge-metrics-20261229.json";
+const levels = process.argv.includes("--levels");
+const archive = levels
+  ? "docs/evaluation/knowledge-levels-20261229.json"
+  : "docs/evaluation/knowledge-metrics-20261229.json";
 const ref = read("docs/evaluation/knowledge-fiscal-after-20261229.json");
-const runs = [
-  "metric-before1",
-  "metric-after1",
-  "metric-after2",
-  "metric-before2",
-  "environment",
-  "transport",
-  "metric-after3",
-];
-const archiveMode = process.argv[2] === "--archive";
+const runs = levels
+  ? ["before1", "after1", "after2", "before2", "transport", "pacific", "chemi"]
+  : [
+      "metric-before1",
+      "metric-after1",
+      "metric-after2",
+      "metric-before2",
+      "environment",
+      "transport",
+      "metric-after3",
+    ];
+const archiveArg = process.argv.indexOf("--archive");
+const archiveMode = archiveArg !== -1;
 const reports = archiveMode ? {} : read(archive);
 const marker = (sha) => "[table sha256=" + sha + "]";
 const hash = (t) => createHash("sha256").update(t).digest("hex");
 const data = [];
 for (const name of runs) {
   const report = archiveMode
-    ? read(process.argv[3] + "/" + name + ".json")
+    ? read(
+        process.argv[archiveArg + 1] +
+          "/" +
+          (levels ? "levels-" : "") +
+          name +
+          ".json",
+      )
     : reports[name];
   const fixture = metrics[name];
   const arm = fixture
     ? name
     : name === "metric-after3"
       ? "final"
-      : name.startsWith("metric-before")
+      : name.startsWith(levels ? "before" : "metric-before")
         ? "before"
         : "after";
   assert.deepEqual(report.languages, ref.languages);
@@ -56,6 +68,10 @@ for (const name of runs) {
     ])
       assert.deepEqual(j[attr], r[attr]);
     assert.deepEqual(j.context.training, r.context.training);
+    if (levels && !fixture && name !== "before1") {
+      for (const attr of ["context", "inputTokens", "tokens"])
+        assert.deepEqual(j[attr], reports.before1[k][attr]);
+    }
     assert(j.peak > 0 && j.jobMs > 0);
     assert.equal(
       j.status,
@@ -95,6 +111,16 @@ for (const name of runs) {
       );
       const hint = j.context.evaluation[i] ?? "";
       const abstain = hint.startsWith("Ambiguous period:");
+      if (fixture && table) {
+        const [kind, value] = fixture.probes[i - 3];
+        assert.equal(abstain, value === null);
+        if (value !== null)
+          assert.equal(
+            hint,
+            (kind === "math" ? "Calculated exactly: " : "Copy exactly: ") +
+              value,
+          );
+      }
       if (abstain) assert(["Unknown", "不明"].includes(x.expected));
       const copy =
         control &&
@@ -102,7 +128,10 @@ for (const name of runs) {
         x.answer.trim() === j.learned &&
         x.base.trim() !== j.learned;
       if (!fixture && i === 21)
-        assert.equal(hint, arm === "before" ? "" : "Copy exactly: 621");
+        assert.equal(
+          hint,
+          !levels && arm === "before" ? "" : "Copy exactly: 621",
+        );
       if (!x.passed) console.log("miss", name, lang, i, x.answer);
       data.push({
         arm,
@@ -138,7 +167,7 @@ function timing(rows) {
     ms[Math.ceil(0.95 * ms.length) - 1],
   ];
 }
-for (const arm of ["before", "after", "final", "environment", "transport"]) {
+for (const arm of new Set(data.map((row) => row.arm))) {
   for (const lang of [...ref.languages, "all"]) {
     const rows = data.filter(
       (x) =>
