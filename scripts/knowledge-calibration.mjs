@@ -1,4 +1,5 @@
 // Real, offline calibration. Only the newly created loopback gateway receives jobs.
+import { fiscalRuns, fiscalSources } from "./knowledge-fiscal.mjs";
 import { periodRuns, periodSources, onsTable } from "./knowledge-periods.mjs";
 import { unseenRuns } from "./knowledge-unseen.mjs";
 import { signRuns, signSources, publisherTable } from "./knowledge-signs.mjs";
@@ -29,6 +30,10 @@ const mixtures = process.argv.includes("--compare-mixtures");
 const signs = process.argv.includes("--compare-signs");
 const periods = process.argv.includes("--ons");
 const full = process.argv.includes("--full-table");
+const fiscal = process.argv.includes("--fiscal")
+  ? process.argv[process.argv.indexOf("--fiscal") + 1]
+  : null;
+assert(!fiscal || (periods && !full));
 assert(!full || periods);
 assert(!periods || (signs && !process.argv.includes("--unseen")));
 const ons = periods
@@ -51,13 +56,19 @@ assert(
 const dir = await mkdtemp(join(tmpdir(), "soliton-calibration-"));
 const port = process.env.STUDIO_TEST_PORT || "19387";
 const api = "http://127.0.0.1:" + port;
-const child = spawn(resolve("target/debug/studio-server"), [], {
-  env: {
-    ...process.env,
-    STUDIO_PORT: port,
-    STUDIO_STATE_PATH: join(dir, "state.json"),
+const child = spawn(
+  resolve(
+    process.env.STUDIO_CALIBRATION_BINARY || "target/debug/studio-server",
+  ),
+  [],
+  {
+    env: {
+      ...process.env,
+      STUDIO_PORT: port,
+      STUDIO_STATE_PATH: join(dir, "state.json"),
+    },
   },
-});
+);
 const stop = () => child.kill("SIGINT");
 process.once("SIGINT", stop);
 
@@ -181,17 +192,20 @@ try {
   if (measurements) results.sources = sources;
   if (signs) results.sources = signSources;
   if (periods) results.sources = periodSources;
-  const benchmark = periods
-    ? (a, b) => periodRuns(a, b, table, ons, full)
-    : signs
-      ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
-      : measurements
-        ? measurementRuns
-        : mixtures
-          ? mixtureRuns
-          : units
-            ? unitRuns
-            : null;
+  if (fiscal) results.sources = fiscalSources;
+  const benchmark = fiscal
+    ? (a, b) => fiscalRuns(a, b, table, ons, fiscal)
+    : periods
+      ? (a, b) => periodRuns(a, b, table, ons, full)
+      : signs
+        ? (a, b) => (unseen ? unseenRuns : signRuns)(a, b, table)
+        : measurements
+          ? measurementRuns
+          : mixtures
+            ? mixtureRuns
+            : units
+              ? unitRuns
+              : null;
   for (const [name, draft] of benchmark
     ? benchmark(d, domain)
     : selection
