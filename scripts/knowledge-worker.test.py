@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, export_parameters, mixed_batches, prepare_tokens, short_greedy, training_inputs
+from knowledge_worker import annotated_draft, answer_loss, copy_proposal, export_parameters, mixed_batches, prepare_tokens, short_decode_cache, short_greedy, training_inputs
 
 try:
     import mlx.core as mx
@@ -34,6 +34,27 @@ def data(prompt, answer="A"):
 
 
 class TemplateTests(unittest.TestCase):
+    def test_copy_proposal_uses_only_a_single_verbatim_literal(self):
+        from unittest.mock import Mock
+        tokenizer = Mock()
+        for suffix in (None, "Record ID: AB4", "Input numbers: 4, 7", "1 day = ___ hours."):
+            self.assertEqual(copy_proposal(suffix, tokenizer), [])
+        tokenizer.encode.assert_not_called()
+        tokenizer.encode.return_value = [1, 2]
+        self.assertEqual(copy_proposal("Copy exactly: −1.20", tokenizer), [1, 2])
+        tokenizer.encode.assert_called_once_with("−1.20", add_special_tokens=False)
+
+    def test_short_decode_cache_restores_the_training_limit_on_failure(self):
+        from unittest.mock import Mock
+        runtime = Mock()
+        runtime.set_cache_limit.return_value = 256 * 1024 * 1024
+        with self.assertRaisesRegex(RuntimeError, "stop"):
+            with short_decode_cache(runtime):
+                runtime.set_cache_limit.assert_called_once_with(64 * 1024 * 1024)
+                raise RuntimeError("stop")
+        runtime.set_cache_limit.assert_called_with(256 * 1024 * 1024)
+        runtime.clear_cache.assert_called_once()
+
     def test_export_scale_is_fixed_for_the_measured_recipe_only(self):
         params = {"rank": 8, "scale": 1.25, "dropout": 0.0}
         recipe = {"layers": 2, "steps": 30, "learningRate": 0.0001}
@@ -166,7 +187,12 @@ class LossTests(unittest.TestCase):
         tokenizer = Wrapper()
         self.assertEqual(short_greedy(model, tokenizer, prompt, 4),
                          ("".join(str(t) + " " for t in predicted) + "!", 4, "length"))
+        reference = short_greedy(model, tokenizer, prompt, 4)
+        for accepted in range(4):
+            proposal = predicted[:accepted] + [(predicted[accepted] + 1) % 64, 0, 0]
+            self.assertEqual(short_greedy(model, tokenizer, prompt, 4, proposal), reference)
         tokenizer.eos_token_ids = {predicted[0]}
+        self.assertEqual(short_greedy(model, tokenizer, prompt, 4, predicted), ("!", 1, "stop"))
         self.assertEqual(short_greedy(model, tokenizer, prompt, 4), ("!", 1, "stop"))
         self.assertEqual(prompt, [1, 5, 2, 17])
 

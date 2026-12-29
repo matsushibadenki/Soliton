@@ -141,29 +141,73 @@ def gemma_projection(model, hidden):
     return mx.tanh(raw / cap) * cap
 
 
-def short_greedy(model, tokenizer, query, limit):
-    """Consume the whole prompt once. Never submit another step after EOS."""
+@contextlib.contextmanager
+def short_decode_cache(mx):
+    # Different prefill lengths otherwise leave many idle buffers cached
+    # across the batch and into training. Keep a small reuse pool per phase.
+    previous = mx.set_cache_limit(64 * 1024 * 1024)
+    try:
+        yield
+    finally:
+        mx.set_cache_limit(previous)
+        mx.clear_cache()
+
+
+def copy_proposal(suffix, tokenizer):
+    """Speculate only on one literal in the input. No training or scoring data."""
+    if not suffix:
+        return []
+    if suffix.startswith("Copy exactly: "):
+        value = suffix.removeprefix("Copy exactly: ")
+    elif suffix.startswith("Input numbers: "):
+        value = suffix.splitlines()[0].removeprefix("Input numbers: ")
+        if not value.isdecimal():
+            return []
+    else:
+        return []
+    if not value or len(value) > 12:
+        return []
+    return tokenizer.encode(value, add_special_tokens=False)[:10]
+
+
+def short_greedy(model, tokenizer, query, limit, proposal=()):
+    """Verify a short copy proposal causally, then resume greedy decoding."""
     import mlx.core as mx
-    from mlx_lm.models.cache import make_prompt_cache
+    from mlx_lm.models.cache import make_prompt_cache, trim_prompt_cache
 
     cache = make_prompt_cache(model)
-    tokens = mx.array([query])
+    draft = list(proposal[:limit - 1])
+    tokens = mx.array([list(query) + draft])
     decoder = tokenizer.detokenizer
     parts = []
+    count = 0
     finish = "length"
-    for count in range(1, limit + 1):
+    while count < limit:
         hidden = model.model(tokens, cache=cache)
-        logits = gemma_projection(model, hidden[:, -1, :])
-        # Retain the runtime's rounding and tie behaviour for greedy sampling.
-        logprobs = logits - mx.logsumexp(logits, keepdims=True)
-        tokens = mx.argmax(logprobs, axis=-1, keepdims=True)
-        token = tokens.item()
-        if token in tokenizer.eos_token_ids:
-            finish = "stop"
+        # The last prompt position predicts draft[0]. Each subsequent
+        # position can be used only if every preceding guess was correct.
+        logits = gemma_projection(model, hidden[0, -(len(draft) + 1):, :])
+        logprobs = logits - mx.logsumexp(logits, axis=-1, keepdims=True)
+        predictions = mx.argmax(logprobs, axis=-1)
+        for i, token in enumerate(predictions.tolist()):
+            count += 1
+            if token in tokenizer.eos_token_ids:
+                finish = "stop"
+                break
+            decoder.add_token(token)
+            if count < limit:
+                parts.append(decoder.last_segment)
+            if i < len(draft) and token != draft[i]:
+                # Keep only the prompt and accepted prefix. Feed the model's
+                # actual token, never the rejected guess, into the next step.
+                rejected = len(draft) - i
+                if trim_prompt_cache(cache, rejected) != rejected:
+                    return short_greedy(model, tokenizer, query, limit)
+                break
+        if finish == "stop" or count == limit:
             break
-        decoder.add_token(token)
-        if count < limit:
-            parts.append(decoder.last_segment)
+        tokens = mx.array([[token]])
+        draft = []
     decoder.finalize()
     parts.append(decoder.last_segment)
     return "".join(parts), count, finish
@@ -312,9 +356,11 @@ def run(folder):
     if fast:
         from mlx_lm.generate import wired_limit
 
-    def generate(query):
+    def generate(query, index):
         if fast:
-            return short_greedy(model, tokenizer, query, draft["maxTokens"])
+            suffix = context["evaluation"][index] if context else None
+            proposal = copy_proposal(suffix, tokenizer)
+            return short_greedy(model, tokenizer, query, draft["maxTokens"], proposal)
         parts = []
         for result in stream_generate(model, tokenizer, prompt=list(query),
                                       max_tokens=draft["maxTokens"], sampler=make_sampler(temp=0)):
@@ -324,13 +370,16 @@ def run(folder):
     def evaluate(phase, on_dev):
         emit("phase", phase=phase)
         model.eval()
-        with wired_limit(model) if fast else contextlib.nullcontext():
+        with contextlib.ExitStack() as stack:
+            if fast:
+                stack.enter_context(short_decode_cache(mx))
+                stack.enter_context(wired_limit(model))
             for index, query in enumerate(queries):
                 if draft["evaluation"][index].get("development", False) != on_dev:
                     continue
                 mx.random.seed(0)
                 started = time.monotonic()
-                text, tokens, finish = generate(query)
+                text, tokens, finish = generate(query, index)
                 emit("answer", phase=phase, index=index, text=text[:16000], tokens=tokens,
                      truncated=len(text) > 16000 or finish != "stop",
                      elapsedMs=round((time.monotonic() - started) * 1000))
@@ -397,7 +446,7 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", decode="gemma-short-v1" if fast else "stream",
+    emit("complete", decode="gemma-short-v2" if fast else "stream",
          mixture=mixture, promptContextVersion=context["version"] if context else None,
          recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
