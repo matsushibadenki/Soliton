@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, prepare_tokens
+from knowledge_worker import annotated_draft, answer_loss, mixed_batches, prepare_tokens, training_inputs
 
 try:
     import mlx.core as mx
@@ -75,6 +75,37 @@ class TemplateTests(unittest.TestCase):
         plan["evaluation"] = []
         with self.assertRaisesRegex(ValueError, "row count"):
             annotated_draft(raw, plan)
+
+    def test_control_pool_interleaves_at_a_fixed_step_budget(self):
+        from itertools import cycle, islice
+        rows = ["e1", "e2", "e3", "c1", "c2"]
+        for interval in (5, 10):
+            mixed = mixed_batches(rows, every=interval, copies=2, iterator=cycle)
+            sampled = list(islice(mixed, 30))
+            copies = [i for i, x in enumerate(sampled, 1) if x.startswith("c")]
+            self.assertEqual(copies, list(range(interval, 31, interval)))
+            self.assertEqual([x for x in sampled if x.startswith("e")],
+                             list(islice(cycle(rows[:3]), 30 - len(copies))))
+        with self.assertRaisesRegex(ValueError, "Invalid"):
+            next(mixed_batches(rows, every=1, copies=5, iterator=cycle))
+
+    def test_control_rows_are_held_out_and_budgeted(self):
+        raw = data("abc")
+        ctx = {"recordKey": "AB9", "version": "numeric-context-v1",
+               "training": ["ID"], "evaluation": [None]}
+        copy = {"prompt": "copy", "response": "2"}
+        plan = {"version": "numeric-copy-v1", "every": 5, "training": [copy]}
+        draft = training_inputs(raw, ctx, plan)
+        self.assertEqual(len(raw["training"]), 1)
+        examples, _ = prepare_tokens(draft, Tokenizer(), raw)
+        self.assertEqual(len(examples), 2)
+        self.assertEqual(draft["training"][-1], copy)
+        self.assertEqual(draft["evaluation"], raw["evaluation"])
+        raw["evaluation"][0]["prompt"] = "copy"
+        with self.assertRaisesRegex(ValueError, "repeats"):
+            prepare_tokens(training_inputs(raw, ctx, plan), Tokenizer(), raw)
+        with self.assertRaisesRegex(ValueError, "mixture"):
+            training_inputs(raw, None, plan)
 
     def test_template_cannot_drop_or_change_answer_boundary(self):
         with self.assertRaisesRegex(ValueError, "stop token"):

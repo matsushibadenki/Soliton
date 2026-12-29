@@ -761,6 +761,9 @@ impl Studio {
             .flatten();
         if let Some(ref plan) = context {
             manifest["promptContext"] = plan.clone();
+            if let Some(mixture) = prompts::mixture(&experiment.draft) {
+                manifest["mixture"] = mixture;
+            }
         }
         if experiment.draft.auto_recipe {
             manifest["recipes"] = json!(evaluation::RECIPES);
@@ -798,6 +801,7 @@ impl Studio {
         let mut child = command
             .spawn()
             .map_err(|e| format!("Could not start MLX Python: {e}"))?;
+        let mut confirmed_mixture = Value::Null;
         let mut grant = child.stdin.take();
         let mut review = None;
         let mut gate = evaluation::Gate::new(&experiment.draft);
@@ -852,6 +856,7 @@ impl Studio {
                                         let mut resolved = experiment.budget.clone().ok_or("capacity")?;
                                         resolved.recheck_source(&experiment.draft).await?;
                                         let decision = resolved.resolve_tokens(&experiment.draft, &event);
+                                        confirmed_mixture = event["mixture"].clone();
                                         self.update_knowledge(&experiment.id, |e| {
                                             resolved.peak_bytes = e.budget.as_ref().and_then(|b| b.peak_bytes);
                                             e.budget = Some(resolved);
@@ -915,6 +920,9 @@ impl Studio {
                                                 return Err("Missing numeric prompt context".into());
                                             }
                                             event["promptContext"] = plan.clone();
+                                        }
+                                        if event["mixture"] != confirmed_mixture {
+                                            return Err("Training mixture changed after authorization".into());
                                         }
                                         event["finalEvaluation"] = json!(gate.finish()?);
                                         if experiment.draft.auto_recipe && event["recipe"] != json!(evaluation::RECIPES.get(gate.trials.len().saturating_sub(1))) {

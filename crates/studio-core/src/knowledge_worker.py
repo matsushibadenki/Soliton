@@ -57,6 +57,30 @@ def annotated_draft(draft, context):
     return effective
 
 
+def mixed_batches(dataset, *, every, copies, iterator, **kwargs):
+    """One update per step. Give each pool its own shuffled passes."""
+    if not 0 < copies < len(dataset) or every < 2:
+        raise ValueError("Invalid numeric mixture.")
+    edits = iterator(dataset[:-copies], **kwargs)
+    anchors = iterator(dataset[-copies:], **kwargs)
+    step = 0
+    while True:
+        step += 1
+        try:
+            yield next(anchors if step % every == 0 else edits)
+        except StopIteration:
+            return
+
+
+def training_inputs(raw, context, mixture):
+    effective = annotated_draft(raw, context)
+    if not mixture:
+        return effective
+    if not context or not context.get("recordKey") or mixture["version"] != "numeric-copy-v1":
+        raise ValueError("Invalid numeric mixture.")
+    return dict(effective, training=effective["training"] + mixture["training"])
+
+
 def prepare_tokens(draft, tokenizer, original=None):
     """Use the same exact tokens for bounds, training and both evaluation arms."""
     def encode(prompt, answer=None):
@@ -72,7 +96,7 @@ def prepare_tokens(draft, tokenizer, original=None):
 
     def forms(group, index, ids):
         keys = {tuple(ids)}
-        if original is not None:
+        if original is not None and index < len(original[group]):
             raw = original[group][index]["prompt"]
             if raw != draft[group][index]["prompt"]:
                 keys.add(tuple(encode(raw)))
@@ -134,12 +158,12 @@ def answer_loss(model, batch, lengths, answer_width=None):
     return mx.where(mask, losses, 0).astype(mx.float32).sum() / count, count
 
 
-def fit(model, examples, draft, folder, progress, context):
+def fit(model, examples, draft, folder, progress, context, mixture=None):
     from functools import partial
     import mlx.core as mx
     import mlx.optimizers as optim
     import numpy as np
-    from mlx_lm.tuner.trainer import TrainingArgs, train
+    from mlx_lm.tuner.trainer import TrainingArgs, train, iterate_batches
     from mlx_lm.tuner.utils import linear_to_lora_layers
 
     # The MLX-LM batch iterator shuffles with NumPy independently of MLX.
@@ -173,15 +197,21 @@ def fit(model, examples, draft, folder, progress, context):
     width = None
     if gemma:
         width = max(len(ids) - offset for ids, offset in examples)
+    batches = iterate_batches
+    if mixture:
+        batches = partial(mixed_batches, iterator=iterate_batches,
+                          copies=len(mixture["training"]), every=mixture["every"])
     train(model, optim.Adam(learning_rate=draft["learningRate"]), examples,
-          args=args, loss=partial(answer_loss, answer_width=width), training_callback=progress)
+          args=args, iterate_batches=batches, loss=partial(answer_loss, answer_width=width), training_callback=progress)
     return width, params
 
 
 def run(folder):
     manifest = json.loads((folder / "manifest.json").read_text())
     context = manifest.get("promptContext")
-    draft = annotated_draft(manifest["draft"], context)
+    versions = {name: importlib.metadata.version(name) for name in ("mlx", "mlx-lm")}
+    mixture = manifest.get("mixture") if versions == {"mlx": "0.32.2", "mlx-lm": "0.32.0"} else None
+    draft = training_inputs(manifest["draft"], context, mixture)
     auto = draft.get("autoRecipe", False)
     recipes = manifest["recipes"] if auto else [
         {key: draft[key] for key in ("steps", "layers", "learningRate")}
@@ -216,8 +246,7 @@ def run(folder):
     counts = {"training": [len(ids) for ids, _ in examples],
               "supervised": [len(ids) - offset for ids, offset in examples],
               "evaluation": [len(ids) for ids in queries]}
-    versions = {name: importlib.metadata.version(name) for name in ("mlx", "mlx-lm")}
-    emit("tokenPlan", tokenCounts=counts, versions=versions)
+    emit("tokenPlan", tokenCounts=counts, versions=versions, mixture=mixture)
     if sys.stdin.readline() != "load\n":
         raise RuntimeError("Model load was not authorized.")
     original = fingerprint(source)
@@ -266,7 +295,7 @@ def run(folder):
     for index, recipe in enumerate(recipes):
         emit("phase", phase="training")
         with contextlib.redirect_stdout(sys.stderr):
-            width, params = fit(model, examples, {**draft, **recipe}, folder, Progress(), context)
+            width, params = fit(model, examples, {**draft, **recipe}, folder, Progress(), context, mixture)
         # Reload the saved adapter; evaluation therefore covers the deliverable on disk.
         # Reuse only a fully stripped, frozen base. Unexpected adapter types
         # require a fresh model, never an overlay on top of the trained weights.
@@ -309,7 +338,7 @@ def run(folder):
         for chunk in iter(lambda: file.read(4 * 1024 * 1024), b""):
             digest.update(chunk)
     # A successful process is not a quality verdict. Rust computes all score gates.
-    emit("complete", promptContextVersion=context["version"] if context else None,
+    emit("complete", mixture=mixture, promptContextVersion=context["version"] if context else None,
          recipe=recipe, sourceSha256=original, lossVersion="assistant-exclusive-v1", answerWidth=width, lora=params,
          tokenCounts=counts, adapterSha256=digest.hexdigest(), versions=versions)
 

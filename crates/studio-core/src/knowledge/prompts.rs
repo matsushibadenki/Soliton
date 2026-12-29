@@ -35,6 +35,49 @@ fn record_key(d: &Draft) -> Option<&str> {
         .then_some(id)
 }
 
+// Self-contained copying exercises unrelated to any experiment or test label.
+// Each number is present in the corresponding input. They are never model facts.
+const COPY_ROWS: [(&str, &str); 6] = [
+    ("An unrelated card shows 17. Copy the number only.", "17"),
+    ("別のラベルには29と書かれています。数字だけ答えて。", "29"),
+    ("另一张表格中的数字是41。只写数字。", "41"),
+    (
+        "Value on a separate form: 306. Give only the digits.",
+        "306",
+    ),
+    (
+        "伝票の記載値は582です。記載値を数字のみで答えてください。",
+        "582",
+    ),
+    ("读出这条记录中的数值：914。只回答数字。", "914"),
+];
+
+pub(super) fn uses_mixture(d: &Draft) -> bool {
+    d.operation == "add"
+        && (d.auto_recipe || (d.layers == 2 && d.steps == 30 && d.learning_rate == 0.0001))
+        && d.training.len() <= 6
+        && record_key(d).is_some()
+        && COPY_ROWS.iter().all(|(_, a)| d.training[0].response != *a)
+}
+
+pub(super) fn copy_overlap(d: &Draft) -> bool {
+    uses_mixture(d)
+        && d.evaluation.iter().any(|r| {
+            let prompt = super::normalized(&r.prompt);
+            COPY_ROWS
+                .iter()
+                .any(|(q, _)| prompt == super::normalized(q))
+        })
+}
+
+pub(super) fn mixture(d: &Draft) -> Option<Value> {
+    uses_mixture(d).then(|| json!({
+        "version": "numeric-copy-v1",
+        "every": 10,
+        "training": COPY_ROWS.map(|(prompt,response)| json!({"prompt":prompt,"response":response})),
+    }))
+}
+
 // Keep calendar months separate from fixed time. In particular, no
 // interpretation is supplied for days in a month/year or compound conditions.
 fn unit(s: &str) -> Option<(&'static str, &'static str)> {
@@ -121,9 +164,14 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
         return None;
     }
     let key = record_key(d);
+    let cue = if uses_mixture(d) {
+        "\nStored numeric value:"
+    } else {
+        ""
+    };
     let suffix = |prompt: &str| {
         if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
-            return Some(format!("Record ID: {id}"));
+            return Some(format!("Record ID: {id}{cue}"));
         }
         conversion(prompt)
     };
@@ -231,6 +279,43 @@ mod tests {
         assert_eq!(annotations(&d), Some(plan));
         d.operation = "suppress".into();
         assert!(annotations(&d).is_none());
+    }
+
+    #[test]
+    fn copy_exercises_are_disjoint_and_do_not_follow_evaluation_labels() {
+        let mut d = records();
+        assert!(!uses_mixture(&d));
+        d.layers = 2;
+        d.steps = 30;
+        let m = mixture(&d).unwrap();
+        assert_eq!(m["every"], 10);
+        let context = annotations(&d).unwrap();
+        assert_eq!(
+            context["training"][0],
+            "Record ID: RX4\nStored numeric value:"
+        );
+        assert_eq!(context["training"][0], context["evaluation"][0]);
+        assert_eq!(context["evaluation"][1], Value::Null);
+        let rows = m["training"].as_array().unwrap();
+        assert_eq!(rows.len(), 6);
+        for row in rows {
+            assert!(row["prompt"]
+                .as_str()
+                .unwrap()
+                .contains(row["response"].as_str().unwrap()));
+            assert_ne!(row["response"], "79");
+        }
+        d.evaluation[0].expected = "different".into();
+        d.evaluation[0].kind = "locality".into();
+        assert_eq!(mixture(&d), Some(m));
+        assert!(!copy_overlap(&d));
+        d.evaluation[1].prompt = format!("  {}   ", COPY_ROWS[0].0.to_uppercase());
+        assert!(copy_overlap(&d));
+        d.operation = "suppress".into();
+        assert!(!uses_mixture(&d));
+        d.operation = "add".into();
+        d.training[0].response = "42".into();
+        assert!(!uses_mixture(&d));
     }
 
     #[test]

@@ -62,6 +62,18 @@ Rust records suffixes in the local manifest and `provenance.promptContext` with 
 
 **简体中文**　适用于在指定 Gemma 2 2B 4-bit（组大小64）上添加知识。日语和简体中文的简短纯数字换算问题会附上英文复述，只明确数量和换算方向，不提供换算系数。含多个条件、年月转天数等情况保持原文。至少两条训练样本的答案为同一数字串且仅含同一明确编号时，给匹配该编号的问题补充编号，MLX-LM 0.32.0 将 LoRA 更新强度从2降到1.25。原模型与候选模型接收相同输入。报告记录补充内容，在其他环境使用适配器时须另行复现。
 
+## Preserving explicit numbers
+
+**日本語**　Gemma 2 2B 4-bit の対象構成で同じ識別子に同じ整数を登録する場合、30回中27回は登録例を学習し、10・20・30回目には入力内の数字を読み取る練習を行う。登録対象にだけ「保存した数値」を求める行を補う。元の下書きは変更しない。別項目の明示値を上書きしないか、別の識別子・紛らわしい識別子・複数の数値がある例で確認すること。全問合格が保持条件のままである。
+
+**English**　The [numeric edit policy](../crates/studio-core/src/knowledge/prompts.rs) targets additions with 2–6 examples that satisfy the shared-key rule above. It applies to automatic selection or a manual run at 30 steps, two layers and learning rate 0.0001. On matched prompts the identifier line is followed by `Stored numeric value:`. Other records receive no such cue. The value itself is absent from the cue.
+
+On the tested MLX 0.32.2 and MLX-LM 0.32.0 runtime, updates 10, 20 and 30 use short synthetic number-copying examples. The remaining 27 updates sample the supplied edits. The two pools shuffle separately within the existing seed and batch-size limits. The six available copy examples draw their answers from their own inputs. If the learned value duplicates one of these six values the policy stays off. Other library versions omit the extra training rows. Neither evaluation prompts nor their labels set the ratio.
+
+The original draft remains intact. The local manifest and report identify the mixture and its full pool. Training JSONL lists the available rows, not the update order. The supervisor checks the additional token counts before loading weights and rejects a changed schedule. Duplicate checks include the extra rows. Test unrelated items explicitly and inspect the raw answers before reuse. The adapter is still capable of repeating a trained number.
+
+**简体中文**　在指定的 Gemma 2 2B 4-bit 配置中，如果2至6条训练样本使用同一明确编号和相同整数，自动选择或指定的手动配置会在匹配编号的问题后补充「已记录数值」提示。在验证过的运行环境下，30次更新中27次使用原始编辑样本，第10、20、30次从独立的数字抄录练习池中取样。原草稿保持不变。报告记录样本池与混合安排。请用不同编号、相似编号和多个数值测试无关记录，保留适配器仍需通过全部检查。
+
 ## Training preflight
 
 **日本語**　編集画面でモデルと Python を指定し、必要に応じてメモリ上限を入力して「学習前チェック」を押す。判定を選ぶと各工程の理由が分かる。「候補」はファイル構成と予算の一次判定。MLX-LM の動作や最終モデルの適用を保証しない。自動では利用可能メモリの20%と1 GiBの大きい方を残す。実行中は約0.5秒間隔で監視するため、瞬間的に上限を超えることがある。

@@ -300,8 +300,23 @@ impl Budget {
         }
         let counts: Counts =
             serde_json::from_value(event["tokenCounts"].clone()).map_err(|_| "data")?;
-        if counts.training.len() != d.training.len()
-            || counts.supervised.len() != d.training.len()
+        let qualified =
+            event["versions"]["mlx-lm"] == "0.32.0" && event["versions"]["mlx"] == "0.32.2";
+        let mixture = if qualified && self.gemma_numeric_context {
+            super::prompts::mixture(d)
+        } else {
+            None
+        };
+        if &event["mixture"] != mixture.as_ref().unwrap_or(&Value::Null) {
+            return Err("data");
+        }
+        let rows = d.training.len()
+            + mixture
+                .as_ref()
+                .and_then(|plan| plan["training"].as_array())
+                .map_or(0, Vec::len);
+        if counts.training.len() != rows
+            || counts.supervised.len() != rows
             || counts.evaluation.len() != d.evaluation.len()
             || counts
                 .training
@@ -312,8 +327,6 @@ impl Budget {
         {
             return Err("data");
         }
-        let qualified =
-            event["versions"]["mlx-lm"] == "0.32.0" && event["versions"]["mlx"] == "0.32.2";
         if d.auto_recipe && !qualified {
             return Err("trialRuntime");
         }
@@ -479,6 +492,10 @@ fn plan(d: &Draft, available: Option<u64>, disk: Option<u64>, mlx_lm: bool) -> P
         .err()
         .copied()
         .or_else(|| (d.auto_recipe && !src.as_ref().ok()?.short_profile).then_some("trialModel"))
+        .or_else(|| {
+            (src.as_ref().ok()?.short_profile && super::prompts::copy_overlap(d))
+                .then_some("leakage")
+        })
         .or_else(|| budget.as_ref()?.problem())
         .or_else(|| family_issue.as_ref().map(|issue| issue.reason))
         .or_else(|| {
@@ -685,6 +702,39 @@ mod tests {
         assert_eq!(preview["blocker"], "familyOverlap");
         assert_eq!(preview["familyIssue"]["row"], 3);
         assert_eq!(preview["familyIssue"]["training"], 1);
+    }
+
+    #[test]
+    fn mixture_requires_the_declared_schedule_and_all_token_counts() {
+        let mut d = Draft {
+            layers: 2,
+            steps: 30,
+            ..Draft::default()
+        };
+        d.training[0].prompt = "Amount ZX2".into();
+        d.training[0].response = "51".into();
+        d.training.push(d.training[0].clone());
+        d.training[1].prompt = "ZX2の値".into();
+        let b = Budget {
+            available_bytes: Some(1 << 33),
+            disk_free_bytes: Some(1 << 33),
+            limit_bytes: Some(1 << 32),
+            gemma_numeric_context: true,
+            ..Budget::default()
+        };
+        let mut event = json!({"versions":{"mlx":"0.32.2","mlx-lm":"0.32.0"},
+          "tokenCounts":{"training":[20,19],"supervised":[4,4],"evaluation":[10,10,10,10]}});
+        assert_eq!(b.clone().resolve_tokens(&d, &event), Err("data"));
+        event["mixture"] = super::super::prompts::mixture(&d).unwrap();
+        assert_eq!(b.clone().resolve_tokens(&d, &event), Err("data"));
+        event["tokenCounts"]["training"] = json!(vec![20; 8]);
+        event["tokenCounts"]["supervised"] = json!(vec![4; 8]);
+        assert_eq!(b.clone().resolve_tokens(&d, &event), Ok(()));
+        event["tokenCounts"]["training"][7] = json!(513);
+        assert_eq!(b.clone().resolve_tokens(&d, &event), Err("data"));
+        event["tokenCounts"]["training"][7] = json!(20);
+        event["mixture"]["every"] = json!(1);
+        assert_eq!(b.clone().resolve_tokens(&d, &event), Err("data"));
     }
 
     #[test]
