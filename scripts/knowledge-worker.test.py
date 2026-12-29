@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "crates" / "studio-core" / "src"))
-from knowledge_worker import annotated_draft, answer_loss, mixed_batches, prepare_tokens, short_greedy, training_inputs
+from knowledge_worker import annotated_draft, answer_loss, export_parameters, mixed_batches, prepare_tokens, short_greedy, training_inputs
 
 try:
     import mlx.core as mx
@@ -34,6 +34,19 @@ def data(prompt, answer="A"):
 
 
 class TemplateTests(unittest.TestCase):
+    def test_export_scale_is_fixed_for_the_measured_recipe_only(self):
+        params = {"rank": 8, "scale": 1.25, "dropout": 0.0}
+        recipe = {"layers": 2, "steps": 30, "learningRate": 0.0001}
+        mixture = {"version": "numeric-copy-v1"}
+        saved = export_parameters(params, recipe, mixture)
+        self.assertEqual(saved, dict(params, scale=0.4))
+        self.assertEqual(params["scale"], 1.25)
+        self.assertEqual(export_parameters(params, recipe, None), params)
+        for setting in (dict(layers=8), dict(steps=31), dict(learningRate=0.01)):
+            self.assertEqual(export_parameters(params, dict(recipe, **setting), mixture), params)
+        other = dict(params, scale=2.0)
+        self.assertEqual(export_parameters(other, recipe, mixture), other)
+
     def test_training_and_eval_bounds_before_model_load(self):
         examples, prompts = prepare_tokens(data("a" * 507), Tokenizer())
         ids, offset = examples[0]

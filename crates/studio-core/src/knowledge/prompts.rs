@@ -86,22 +86,26 @@ pub(super) fn mixture(d: &Draft) -> Option<Value> {
 // interpretation is supplied for days in a month/year or compound conditions.
 fn unit(s: &str) -> Option<(&'static str, &'static str)> {
     Some(match s {
-        "年" | "年間" => ("calendar", "year"),
-        "か月" | "カ月" | "ヶ月" | "箇月" | "个月" => ("calendar", "month"),
-        "週" | "週間" | "周" | "星期" => ("time", "week"),
-        "日" | "日間" | "天" => ("time", "day"),
-        "時間" | "小时" | "个小时" => ("time", "hour"),
-        "分" | "分間" | "分钟" => ("time", "minute"),
-        "秒" | "秒間" | "秒钟" => ("time", "second"),
-        "キロメートル" | "千米" | "公里" => ("length", "kilometer"),
-        "メートル" | "米" => ("length", "meter"),
-        "センチ" | "センチメートル" | "厘米" => ("length", "centimeter"),
-        "ミリメートル" | "毫米" => ("length", "millimeter"),
-        "キログラム" | "公斤" | "千克" => ("mass", "kilogram"),
-        "グラム" | "克" => ("mass", "gram"),
-        "ミリグラム" | "毫克" => ("mass", "milligram"),
-        "リットル" | "升" => ("volume", "liter"),
-        "ミリリットル" | "毫升" => ("volume", "milliliter"),
+        "年" | "年間" | "year" => ("calendar", "year"),
+        "か月" | "カ月" | "ヶ月" | "箇月" | "个月" | "month" => ("calendar", "month"),
+        "週" | "週間" | "周" | "星期" | "week" => ("time", "week"),
+        "日" | "日間" | "天" | "day" => ("time", "day"),
+        "時間" | "小时" | "个小时" | "hour" => ("time", "hour"),
+        "分" | "分間" | "分钟" | "minute" => ("time", "minute"),
+        "秒" | "秒間" | "秒钟" | "second" => ("time", "second"),
+        "キロメートル" | "千米" | "公里" | "kilometer" | "kilometre" => {
+            ("length", "kilometer")
+        }
+        "メートル" | "米" | "meter" | "metre" => ("length", "meter"),
+        "センチ" | "センチメートル" | "厘米" | "centimeter" | "centimetre" => {
+            ("length", "centimeter")
+        }
+        "ミリメートル" | "毫米" | "millimeter" | "millimetre" => ("length", "millimeter"),
+        "キログラム" | "公斤" | "千克" | "kilogram" => ("mass", "kilogram"),
+        "グラム" | "克" | "gram" => ("mass", "gram"),
+        "ミリグラム" | "毫克" | "milligram" => ("mass", "milligram"),
+        "リットル" | "升" | "liter" | "litre" => ("volume", "liter"),
+        "ミリリットル" | "毫升" | "milliliter" | "millilitre" => ("volume", "milliliter"),
         _ => return None,
     })
 }
@@ -121,7 +125,28 @@ fn quantity(s: &str) -> Option<(u32, &str)> {
     Some((s[..len].parse().ok()?, &s[len..]))
 }
 
-fn conversion(prompt: &str) -> Option<String> {
+fn english_units(question: &str) -> Option<(u32, &str, &str)> {
+    let terms = question.strip_prefix("how many ")?;
+    let (dst, source) = terms
+        .split_once(" are there in ")
+        .or_else(|| terms.split_once(" are in "))?;
+    let (amount, src) = source.split_once(' ')?;
+    let n = match amount {
+        "a" | "one" => 1,
+        "two" => 2,
+        _ if amount.len() <= 4
+            && !amount.starts_with('0')
+            && amount.bytes().all(|c| c.is_ascii_digit()) =>
+        {
+            amount.parse().ok()?
+        }
+        _ => return None,
+    };
+    let src = if n == 1 { src } else { src.strip_suffix('s')? };
+    Some((n, src, dst.strip_suffix('s')?))
+}
+
+fn conversion(prompt: &str, mixed: bool) -> Option<String> {
     let compact: String = prompt
         .trim()
         .chars()
@@ -133,34 +158,124 @@ fn conversion(prompt: &str) -> Option<String> {
     let (question, instruction) = compact
         .trim_end_matches(['。', '.'])
         .split_once(['？', '?', '。'])?;
-    let (n, rest) = quantity(question)?;
-    let (src, dst) = match instruction.trim() {
-        "数字のみ"
-        | "数字だけ"
-        | "数字だけ答えて"
-        | "数字だけで答えてください"
-        | "数字のみで答えてください" => rest
-            .strip_suffix("ですか")
-            .unwrap_or(rest)
-            .split_once("は何")?,
-        "只写数字" | "只回答数字" | "只用数字回答" | "仅写数字" => {
-            ["有多少", "有几", "等于多少", "等于几", "是多少"]
-                .iter()
-                .find_map(|sep| rest.split_once(sep))?
-        }
-        _ => return None,
+    let english = mixed
+        && matches!(
+            instruction.trim().to_ascii_lowercase().as_str(),
+            "digits only" | "number only"
+        );
+    let lower;
+    let (n, src, dst) = if english {
+        lower = question.to_ascii_lowercase();
+        english_units(&lower)?
+    } else {
+        let (n, rest) = quantity(question)?;
+        let (src, dst) = match instruction.trim() {
+            "数字のみ"
+            | "数字だけ"
+            | "数字だけ答えて"
+            | "数字だけで答えてください"
+            | "数字のみで答えてください" => rest
+                .strip_suffix("ですか")
+                .unwrap_or(rest)
+                .split_once("は何")?,
+            "只写数字" | "只回答数字" | "只用数字回答" | "仅写数字" => {
+                ["有多少", "有几", "等于多少", "等于几", "是多少"]
+                    .iter()
+                    .find_map(|sep| rest.split_once(sep))?
+            }
+            _ => return None,
+        };
+        (n, src, dst)
     };
     let (a, source) = unit(src)?;
     let (b, target) = unit(dst)?;
     if a != b || source == target {
         return None;
     }
+    // Fixed durations and calendar units use a blank, never a multiplier.
+    if mixed && matches!(a, "time" | "calendar") {
+        let plural = if n == 1 { "" } else { "s" };
+        return Some(format!(
+            "{n} {source}{plural} = ___ {target}s. Return only the number."
+        ));
+    }
+    if english {
+        return Some("Use standard units. Return only the number.".into());
+    }
     let amount = match n {
         1 => format!("one {source}"),
         2 => format!("two {source}s"),
         _ => format!("{n} {source}s"),
     };
-    Some(format!("How many {target}s are in {amount}? Digits only."))
+    let mut suffix = format!("How many {target}s are in {amount}? Digits only.");
+    if mixed {
+        suffix.push_str("\nConvert units. Number only.");
+    }
+    Some(suffix)
+}
+
+// Verbatim column requests only. Keep the source lexeme, including signs and
+// trailing zeros. A decimal point cannot act as the sentence separator.
+fn column_copy(prompt: &str) -> Option<String> {
+    if prompt.len() > 768 || prompt.contains(['\r', '\n']) {
+        return None;
+    }
+    let prompt = prompt.trim();
+    let (row, request) = prompt
+        .split_once('。')
+        .or_else(|| prompt.split_once(". "))?;
+    let request = request.trim().trim_end_matches(['.', '。']);
+    let target = [
+        (
+            "Copy the value for ",
+            " exactly, including any sign. Number only",
+        ),
+        ("Copy ", " exactly. Number only"),
+        ("", "の値を符号も含めてそのまま転記してください。数値のみ"),
+        ("", "の値を転記。数値のみ"),
+        ("请原样抄写", "的数值，保留正负号。只写数值"),
+        ("请抄写", "的数值。只写数值"),
+    ]
+    .iter()
+    .find_map(|(prefix, suffix)| request.strip_prefix(prefix)?.strip_suffix(suffix))?;
+
+    let mut labels = Vec::new();
+    let mut selected = None;
+    for (index, field) in row.split(['|', ';', '；']).enumerate() {
+        let field = field.trim();
+        if index == 0 && !field.is_empty() && !field.contains([':', '：']) {
+            continue; // optional heading
+        }
+        let (label, value) = field.split_once([':', '：'])?;
+        let (label, value) = (label.trim(), value.trim());
+        if label.is_empty()
+            || labels.contains(&label)
+            || labels.len() == 8
+            || !label
+                .chars()
+                .all(|c| c.is_alphanumeric() || " -_".contains(c))
+        {
+            return None;
+        }
+        labels.push(label);
+        let number = value.strip_prefix(['+', '-', '−']).unwrap_or(value);
+        let digits = |s: &str| !s.is_empty() && s.bytes().all(|c| c.is_ascii_digit());
+        if number.len() > 20
+            || !number.split_once('.').map_or_else(
+                || digits(number),
+                |(whole, fraction)| digits(whole) && digits(fraction),
+            )
+        {
+            return None;
+        }
+        if label == target {
+            selected = Some(value);
+        }
+    }
+    if labels.len() < 2 {
+        return None;
+    }
+    Some(format!("Copy exactly: {}", selected?))
 }
 
 // For a short statement followed by a numeric lookup, surface every supplied
@@ -274,10 +389,20 @@ pub(super) fn annotations(d: &Draft) -> Option<Value> {
     let mixed = uses_mixture(d);
     let cue = if mixed { "\nStored numeric value:" } else { "" };
     let suffix = |prompt: &str| {
-        if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
-            return Some(format!("Record ID: {id}{cue}"));
+        if mixed && prompt.contains(['|', ';', '；']) && prompt.contains([':', '：']) {
+            // A table can mention the learned ID in an unrelated column.
+            return column_copy(prompt);
         }
-        conversion(prompt).or_else(|| if mixed { readback(prompt) } else { None })
+        if let Some(id) = key.filter(|id| identifier(prompt) == Some(*id)) {
+            let digits = if mixed && ["仅用数字", "只用数字"].iter().any(|s| prompt.contains(s))
+            {
+                " Copy every digit."
+            } else {
+                ""
+            };
+            return Some(format!("Record ID: {id}{cue}{digits}"));
+        }
+        conversion(prompt, mixed).or_else(|| if mixed { readback(prompt) } else { None })
     };
     let train: Vec<_> = d.training.iter().map(|r| suffix(&r.prompt)).collect();
     let eval: Vec<_> = d.evaluation.iter().map(|r| suffix(&r.prompt)).collect();
@@ -317,7 +442,7 @@ mod tests {
                 "How many minutes are in 10 seconds? Digits only.",
             ),
         ] {
-            assert_eq!(conversion(question).as_deref(), Some(expected));
+            assert_eq!(conversion(question, false).as_deref(), Some(expected));
         }
     }
 
@@ -335,7 +460,7 @@ mod tests {
             "一年有几个月？请解释。",
             "一升有多少克？只写数字。",
         ] {
-            assert_eq!(conversion(prompt), None, "{prompt}");
+            assert_eq!(conversion(prompt, true), None, "{prompt}");
         }
     }
 
@@ -457,6 +582,75 @@ mod tests {
         ] {
             assert_eq!(readback(q), None, "{q}");
         }
+    }
+
+    #[test]
+    fn column_copy_preserves_literals_and_refuses_ambiguous_rows() {
+        for (prompt, wanted) in [
+            (
+                "Depth | Oak: 8.2 | Elm: -7.40 | Pine: +0.5. Copy Elm exactly. Number only.",
+                "-7.40",
+            ),
+            (
+                "1月 | 東: -5.3 | 西: +1.80。西の値を転記。数値のみ。",
+                "+1.80",
+            ),
+            ("东：−4.2；西：+7.0。请抄写东的数值。只写数值。", "−4.2"),
+        ] {
+            assert_eq!(column_copy(prompt), Some(format!("Copy exactly: {wanted}")));
+        }
+        for prompt in [
+            "X: 1 | X: 2. Copy X exactly. Number only.",
+            "X: 1 | Y: 2. Copy X and Y exactly. Number only.",
+            "X: 1 | Y: 2. Do not copy X exactly. Number only.",
+            "X: 1 | Y: 2. Copy Z exactly. Number only.",
+            "X: 1 | Y: 2e3. Copy X exactly. Number only.",
+            "X: 1 | Y: +2.0.1. Copy Y exactly. Number only.",
+            "X: 1 | Y: 2. Copy X exactly. Number only. Add one.",
+            "X: 1 | Y: 2。XとYの合計の値を転記。数値のみ。",
+            "东：−4.2；西：+7.0。请抄写东的数值。只写数值。加一。",
+        ] {
+            assert_eq!(column_copy(prompt), None, "{prompt}");
+        }
+    }
+
+    #[test]
+    fn mixed_prompts_are_directional_and_do_not_supply_conversion_results() {
+        for q in [
+            "How many minutes are there in two hours? Digits only.",
+            "２時間は何分ですか。数字のみ。",
+            "两小时有多少分钟？只写数字。",
+        ] {
+            assert_eq!(
+                conversion(q, true).as_deref(),
+                Some("2 hours = ___ minutes. Return only the number.")
+            );
+        }
+        assert_eq!(
+            conversion("How many millimetres are in a metre? Digits only.", true).as_deref(),
+            Some("Use standard units. Return only the number.")
+        );
+        for q in [
+            "How many days are in one year? Digits only.",
+            "How many grams are in one litre? Number only.",
+            "How many seconds are in a day excluding breaks? Digits only.",
+            "How many hours are in a day? Explain.",
+        ] {
+            assert_eq!(conversion(q, true), None);
+        }
+        let mut d = records();
+        d.layers = 2;
+        d.steps = 30;
+        d.evaluation[0].prompt = "请仅用数字给出RX4的容量。".into();
+        d.evaluation[1].prompt = "请仅用数字给出RX40的容量。".into();
+        d.evaluation[2].prompt = "RX4: 20 | A: +8.0. Copy A exactly. Number only.".into();
+        let plan = annotations(&d).unwrap();
+        assert_eq!(
+            plan["evaluation"][0],
+            "Record ID: RX4\nStored numeric value: Copy every digit."
+        );
+        assert_eq!(plan["evaluation"][1], Value::Null);
+        assert_eq!(plan["evaluation"][2], "Copy exactly: +8.0");
     }
 
     #[test]

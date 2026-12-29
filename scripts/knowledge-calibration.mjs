@@ -224,6 +224,7 @@ try {
         const report = auditUnits(e);
         results[name] = { ...report, jobMs: Date.now() - started };
         if (measurements) {
+          results[name].trainingScale = e.provenance.lora.trainingScale ?? report.scale;
           results[name].decode = e.provenance.decode ?? "stream";
           results[name].tokens = e.results.map((r) => r.candidate.tokens);
         }
